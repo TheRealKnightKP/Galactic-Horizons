@@ -422,17 +422,22 @@ function buildMobileControls() {
   // Sticks and trackpad sit in the middle of the free space between the screen edge and the centre
   // buttons (reload, deploy, ping, formation), not jammed in the corner. Sizes are in panel pixels;
   // the panels are scaled by _uiScale from their corner, so screen px are divided by it.
-  const _MID_HALF = 100;                    // half-width of the centre button cluster
+  const _MID_HALF = 100, _TRACK_MARGIN = 12;   // half-width of the centre button cluster; trackpad side margin (screen px)
   let _trackW = 170, _trackH = 120;
   function _layoutSticks(){
     const s = _uiScale || 1, gap = Math.max(120, window.innerWidth / 2 - _MID_HALF);   // screen px, per side
     const cx = gap / 2 / s;                                                              // panel px from the screen edge
-    // Trackpad keeps its original size (170x120 panel px); only its position changed.
+    // Trackpad: as wide as the gap between the screen edge and the centre buttons, minus an even margin on
+    // both sides; a bit taller than the old 170x120. It is raised until its top is just under BOOST, which
+    // stays where it always was (bottom:185).
+    _trackW = Math.round((gap - 2 * _TRACK_MARGIN) / s);
+    _trackH = 140;
     const crosshair = (aimMode === "crosshair"), rw = crosshair ? _trackW : 140, rh = crosshair ? _trackH : 140;
     const lw = 160;
     leftBase.style.left = Math.round(cx - lw / 2) + "px";
     rightBase.style.right = Math.round(cx - rw / 2) + "px";
     if(crosshair){ rightBase.style.width = _trackW + "px"; rightBase.style.height = _trackH + "px"; }
+    rightBase.style.bottom = crosshair ? (185 - 8 - _trackH) + "px" : "20px";
     // The action buttons sit above their stick.
     missileBtn.style.left = Math.round(cx - 35) + "px";
     cycleMissileBtn.style.left = Math.round(cx - 20) + "px";

@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.11.4.2";
+const CACHE = "galactic-horizons-v1.11.4.3";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -290,4 +290,5 @@ Versions:
 -V1.11.4 - Game feel and effects, step 4. New file fx.js and the game finally FEELS like something. Heavy guns kick the camera, shields break with a burst, boosting and missiles and overheating all shake the screen, and big kills freeze the game for a split second (boss kills go slow-mo too, hell yeah). Muzzle flashes on your guns, damage numbers (Settings: Off, Big hits, All hits), a red chromatic flash when something really hurts you, and a pulsing red warning plus a beep when your hull gets low. Every special has its OWN effect now (all 15, none look alike), dodges leave a ghost and a streak, and thrusters grow a trail the faster you go. Descent shows red arrows at the edge for enemies you cant see yet. Settings got a screen shake slider and Reduce flashes. Quality Low turns all of it off so phones dont suffer. Next up: V1.11.5 combat depth.
 -V1.11.4.1 - Mobile controls fix. The sticks moved in from the corners to the middle of the free space on each side, and the trackpad is way bigger now and sits in the middle of its side instead of squished on the edge. BOOST rides on top of the trackpad when you use it.
 -V1.11.4.2 - Trackpad is back to its ORIGINAL size (I made it huge, my bad), it just sits in the middle of its side now. And updates reach the app way more reliably: the cache no longer hands back old files, the app checks for a new version every time you open it and every 15 min, and reloads itself on the menu (or shows a banner mid-run).
+-V1.11.4.3 - Trackpad is wider (fills the space between the edge and the middle buttons with an even gap each side), a bit taller and sits higher, right under BOOST, which didnt move.
 */
