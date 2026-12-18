@@ -7,8 +7,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
   <link rel="manifest" href="manifest.json">
   <script>
+    // Updates: check for a new sw.js on every open, on coming back to the app, when back online and every
+    // 15 minutes. When a new version takes over, reload on the menu, or show a banner mid-run so nothing is lost.
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("sw.js", { updateViaCache: "none" });
+      var hadSW = !!navigator.serviceWorker.controller, reloading = false;
+      var updateReady = function () {
+        if (reloading) return;
+        if (typeof state !== "undefined" && state === "playing") {
+          if (!document.getElementById("updBanner")) {
+            var b = document.createElement("div"); b.id = "updBanner";
+            b.textContent = "New version ready. It installs when you leave the run (tap to update now)";
+            b.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:99999;background:#0a3;color:#fff;font:bold 13px monospace;text-align:center;padding:8px;cursor:pointer";
+            b.onclick = function () { reloading = true; location.reload(); };
+            document.body.appendChild(b);
+          }
+          setTimeout(updateReady, 1500);
+        } else { reloading = true; location.reload(); }
+      };
+      navigator.serviceWorker.addEventListener("controllerchange", function () { if (hadSW) updateReady(); });
+      navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) {
+        var check = function () { try { reg.update().catch(function () {}); } catch (e) {} };
+        document.addEventListener("visibilitychange", function () { if (!document.hidden) check(); });
+        window.addEventListener("online", check);
+        setInterval(check, 15 * 60 * 1000);
+        check();
+      }).catch(function () {});
     }
   </script>
   <link rel="icon" href="data:,">
@@ -47,7 +70,7 @@
 <!-- ═══ TOP-LEVEL MENU (shown after login) ═══ -->
 <div id="topMenu" class="menu" style="display:none">
   <h1>Galactic Horizons</h1>
-  <p style="color:#555;font-size:11px;margin-top:-10px">v1.11.4.1</p>
+  <p style="color:#555;font-size:11px;margin-top:-10px">v1.11.4.2</p>
   <button onclick="openAccountPanel()">Account</button>
   <button onclick="enterArenaMenu()">Arena</button>
   <button onclick="enterUniverseMenu()">Universe</button>
