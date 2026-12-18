@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.11.4.3";
+const CACHE = "galactic-horizons-v1.11.4.4";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -291,4 +291,5 @@ Versions:
 -V1.11.4.1 - Mobile controls fix. The sticks moved in from the corners to the middle of the free space on each side, and the trackpad is way bigger now and sits in the middle of its side instead of squished on the edge. BOOST rides on top of the trackpad when you use it.
 -V1.11.4.2 - Trackpad is back to its ORIGINAL size (I made it huge, my bad), it just sits in the middle of its side now. And updates reach the app way more reliably: the cache no longer hands back old files, the app checks for a new version every time you open it and every 15 min, and reloads itself on the menu (or shows a banner mid-run).
 -V1.11.4.3 - Trackpad is wider (fills the space between the edge and the middle buttons with an even gap each side), a bit taller and sits higher, right under BOOST, which didnt move.
+-V1.11.4.4 - Mobile buttons: PING and SPECIAL swapped places, MISSILE and its swap button moved out to the left edge, BOOST moved out to the right edge.
 */

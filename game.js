@@ -422,7 +422,7 @@ function buildMobileControls() {
   // Sticks and trackpad sit in the middle of the free space between the screen edge and the centre
   // buttons (reload, deploy, ping, formation), not jammed in the corner. Sizes are in panel pixels;
   // the panels are scaled by _uiScale from their corner, so screen px are divided by it.
-  const _MID_HALF = 100, _TRACK_MARGIN = 12;   // half-width of the centre button cluster; trackpad side margin (screen px)
+  const _MID_HALF = 125, _TRACK_MARGIN = 12;   // half-width of the centre button cluster; trackpad side margin (screen px)
   let _trackW = 170, _trackH = 120;
   function _layoutSticks(){
     const s = _uiScale || 1, gap = Math.max(120, window.innerWidth / 2 - _MID_HALF);   // screen px, per side
@@ -438,10 +438,11 @@ function buildMobileControls() {
     rightBase.style.right = Math.round(cx - rw / 2) + "px";
     if(crosshair){ rightBase.style.width = _trackW + "px"; rightBase.style.height = _trackH + "px"; }
     rightBase.style.bottom = crosshair ? (185 - 8 - _trackH) + "px" : "20px";
-    // The action buttons sit above their stick.
-    missileBtn.style.left = Math.round(cx - 35) + "px";
-    cycleMissileBtn.style.left = Math.round(cx - 20) + "px";
-    boostBtn.style.right = Math.round(cx - 35) + "px";
+    // MISSILE and its swap button sit out toward the left edge, BOOST toward the right edge (the sticks moved
+    // inward, so the corners are free). 40 panel px keeps them clear of the edge and of any notch.
+    missileBtn.style.left = "40px";
+    cycleMissileBtn.style.left = "55px";
+    boostBtn.style.right = "40px";
   }
   window._applyAimModeUI = function(){
     if(!rightBase || !touchAimPad) return;
@@ -565,14 +566,14 @@ function buildMobileControls() {
   const specialMobileBtn = document.createElement("div");
   specialMobileBtn.id = "mobileSpecialBtn";
   specialMobileBtn.textContent = "SPECIAL";
-  specialMobileBtn.style.cssText = "position:absolute;bottom:68px;left:calc(50% - 110px);padding:8px 16px;background:rgba(255,130,0,0.18);border:2px solid rgba(255,130,0,0.7);border-radius:14px;color:#f80;font:bold 15px monospace;pointer-events:all;touch-action:none;user-select:none;-webkit-user-select:none;white-space:nowrap;z-index:10";
+  specialMobileBtn.style.cssText = "position:absolute;bottom:68px;left:calc(50% + 20px);padding:8px 16px;background:rgba(255,130,0,0.18);border:2px solid rgba(255,130,0,0.7);border-radius:14px;color:#f80;font:bold 15px monospace;pointer-events:all;touch-action:none;user-select:none;-webkit-user-select:none;white-space:nowrap;z-index:10";
   specialMobileBtn.addEventListener("touchstart", e=>{e.preventDefault();Input.tap("special");},{passive:false});
   _tagCtl(specialMobileBtn);
 
   const pingMobileBtn = document.createElement("div");
   pingMobileBtn.id = "mobilePingBtn";
   pingMobileBtn.textContent = "PING";
-  pingMobileBtn.style.cssText = "position:absolute;bottom:68px;left:calc(50% + 20px);padding:8px 16px;background:rgba(255,220,0,0.18);border:2px solid rgba(255,220,0,0.7);border-radius:14px;color:#fc0;font:bold 15px monospace;pointer-events:all;touch-action:none;user-select:none;-webkit-user-select:none;white-space:nowrap;z-index:10";
+  pingMobileBtn.style.cssText = "position:absolute;bottom:68px;left:calc(50% - 92px);padding:8px 16px;background:rgba(255,220,0,0.18);border:2px solid rgba(255,220,0,0.7);border-radius:14px;color:#fc0;font:bold 15px monospace;pointer-events:all;touch-action:none;user-select:none;-webkit-user-select:none;white-space:nowrap;z-index:10";
   pingMobileBtn.addEventListener("touchstart", e=>{e.preventDefault();Input.tap("ping");},{passive:false});
   _tagCtl(pingMobileBtn);
 
