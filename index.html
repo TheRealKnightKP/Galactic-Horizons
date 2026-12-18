@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
+  <meta charset="utf-8">
   <title>Galactic Horizons</title>
   <link rel="stylesheet" href="style.css">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -18,24 +19,40 @@
 </div>
 <div id="hud">
   HP: <span id="health">100</span> |
-  Armor: <span id="armorHUD">100</span>% |
+  Armor: <span id="armorHUD">100</span> |
   Shields: <span id="shields">200</span> |
   Credits: <span id="money">0</span> |
   Wave: <span id="wave">0</span> |
   Missiles: <span id="missiles">2</span>
 </div>
 <div id="inGameBack">
+  <button id="pauseBtn" onclick="togglePause()">❚❚ Pause</button>
   <button onclick="confirmLeaveGame()">✕ Leave</button>
+</div>
+
+<!-- ═══ PAUSE + SETTINGS ═══ -->
+<div id="pauseMenu" class="menu" style="display:none;z-index:1100;min-width:300px">
+  <h2>Paused</h2>
+  <button onclick="resumeGame()">Resume</button>
+  <button onclick="openSettings('pause')">Settings</button>
+  <button onclick="confirmLeaveGame()">Leave to menu</button>
+  <p style="color:#666;font-size:11px;margin:10px 0 0">Esc or P also resumes</p>
+</div>
+<div id="settingsMenu" class="menu" style="display:none;z-index:1100;min-width:340px">
+  <h2>Settings</h2>
+  <div id="settingsBody"></div>
+  <button onclick="closeSettings()" style="margin-top:14px">← Back</button>
 </div>
 
 <!-- ═══ TOP-LEVEL MENU (shown after login) ═══ -->
 <div id="topMenu" class="menu" style="display:none">
   <h1>Galactic Horizons</h1>
-  <p style="color:#555;font-size:11px;margin-top:-10px">v1.10.12</p>
+  <p style="color:#555;font-size:11px;margin-top:-10px">v1.11.4</p>
   <button onclick="openAccountPanel()">Account</button>
   <button onclick="enterArenaMenu()">Arena</button>
   <button onclick="enterUniverseMenu()">Universe</button>
   <button onclick="openBasePanel()">Base</button>
+  <button onclick="openSettings('top')">Settings</button>
 </div>
 
 <!-- ═══ ACCOUNT PANEL (top-level, shared across modes) ═══ -->
@@ -49,8 +66,8 @@
 <!-- ═══ ARENA MENU (sub-menu of top level) ═══ -->
 <div id="arenaMenu" class="menu" style="display:none">
   <h2>Arena</h2>
-  <p>WASD/Arrows: Move &nbsp; Mouse: Aim &nbsp; Click/Space: Shoot &nbsp; F: Missile</p>
-  <button onclick="startGame(false)">Campaign (20 Waves)</button>
+  <p>WASD/Arrows: Move &nbsp; Mouse: Aim &nbsp; Click/Space: Shoot &nbsp; Shift: Boost<br>F: Missile &nbsp; V: Reload &nbsp; T: Cycle missile &nbsp; Q: Special &nbsp; E: Formation &nbsp; R: Ping</p>
+  <button onclick="startGame(false)">Campaign (30 Waves)</button>
   <button onclick="startGame(true)">Infinite Mode</button>
   <button onclick="startDescent()">Descent Mode</button>
   <button onclick="openShopFromMenu()">Ship Shop</button>
@@ -110,6 +127,8 @@
 <script src="universe_saves.js"></script>
 <script src="universe_menu.js"></script>
 <script src="universe.js"></script>
+<script src="input.js"></script>
+<script src="fx.js"></script>
 <script src="game.js"></script>
 <script src="cards.js"></script>
 <script src="descent.js"></script>

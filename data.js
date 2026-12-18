@@ -373,7 +373,7 @@ ENEMIES.Dreadnaught.beamSpread         = 0.28;
 ENEMIES.ShadowVengeance = {
   hp: 1500, shields: 800, armor: 300, speed: 5.0, score: 0,
   fireRate: 22, weaponType: "vengeance_cannon", weaponSize: 8,
-  armorType: "medium", image: "Meteor.png", color: "#cc0033",
+  armorType: "medium", image: "Galactic_Horizons_Vengeance.png", color: "#cc0033",
 };
 ENEMIES.ShadowVengeance.size = 2;
 ENEMIES.ShadowVengeance.turrets = [];
@@ -894,14 +894,121 @@ const FLIGHT_OVERRIDES = {
 };
 
 // SHIPS has no "supercapital" armorType, so size >= 8 promotes capital -> supercapital.
+function getShipClass(shipName) {
+  const d = (typeof SHIPS !== "undefined" && SHIPS[shipName]) || null;
+  if (!d) return "medium";
+  let cls = d.armorType || "medium";
+  if (cls === "capital" && (d.size || 0) >= 8) cls = "supercapital";
+  return cls;
+}
 function getFlightProfile(shipName) {
   const d = (typeof SHIPS !== "undefined" && SHIPS[shipName]) || null;
   if (!d) return { ...FLIGHT_PROFILES.medium };
-  let cls = d.armorType || "medium";
-  if (cls === "capital" && (d.size || 0) >= 8) cls = "supercapital";
-  const base = FLIGHT_PROFILES[cls] || FLIGHT_PROFILES.medium;
+  const base = FLIGHT_PROFILES[getShipClass(shipName)] || FLIGHT_PROFILES.medium;
   return { ...base, ...(FLIGHT_OVERRIDES[shipName] || {}) };
 }
+
+// ============================================================
+// HANDLING PROFILES (Step 3) - how a hull gets up to speed and how long it glides
+// ============================================================
+// Top speed stays in SHIPS.speed (engine tier and mastery scale it). Handling is the
+// rest of the feel: acceleration, friction, boost punch. Turn rate and gimbal live in
+// FLIGHT_PROFILES above.
+//
+// Every logic frame (60Hz):   v = (v + accelFrac * vmax) * friction,   then v is capped at vmax.
+// Without the cap that is      v_n = r * vmax * (1 - friction^n),     r = accelFrac * friction / (1 - friction)
+// Profiles are authored as two times, so nobody has to think in friction numbers:
+//   coastSec  seconds for speed to fall to 10% once input stops:   friction = 0.1 ^ (1 / (60 * coastSec))
+//   topSec    seconds to reach top speed from a standstill (n = 60 * topSec frames, r * (1 - friction^n) = 1):
+//             r = 1 / (1 - friction^n),   accelFrac = r * (1 - friction) / friction
+// MEDIUM is the original game (friction 0.86, accelFrac 0.20 = 0.19 s to top speed, 0.25 s coast) and is
+// kept as literal numbers so medium hulls move exactly like before Step 3.
+// Roles and controlMode are data hooks for the combat rework: a "pilot" hull is flown
+// directly; a later "turret" mode could let capitals hold position and aim batteries.
+const _hFric  = coastSec => Math.pow(0.1, 1 / (60 * coastSec));
+const _hAccel = (topSec, f) => { const r = 1 / (1 - Math.pow(f, 60 * topSec)); return r * (1 - f) / f; };
+const BOOST_LEGACY = { boostSpeedMult: 2.0, boostAccelMult: 2.5, boostTurnMult: 1.4 };
+function _H(topSec, coastSec, extra) {
+  const friction = _hFric(coastSec);
+  return { friction, accelFrac: _hAccel(topSec, friction), ...BOOST_LEGACY, controlMode: "pilot", ...(extra || {}) };
+}
+const HANDLING_PROFILES = {
+  light:        { role: "interceptor", ..._H(0.08, 0.18) },
+  medium:       { role: "fighter", friction: 0.86, accelFrac: 0.20, ...BOOST_LEGACY, controlMode: "pilot" },
+  heavy:        { role: "gunship",    ..._H(0.40, 0.50) },
+  subcapital:   { role: "frigate",    ..._H(0.55, 0.70) },
+  capital:      { role: "cruiser",    ..._H(0.75, 0.95) },
+  supercapital: { role: "battleship", ..._H(1.00, 1.30) },
+};
+// Per-ship overrides. The three special hulls are the fastest in the game: near-instant
+// thrust, a longer glide, and a harder boost. They keep their class turn rate overrides.
+const HANDLING_OVERRIDES = {
+  Comet:       _H(0.05, 0.30, { role: "interceptor", boostSpeedMult: 2.4, boostAccelMult: 3.0, boostTurnMult: 1.6 }),
+  Vengeance:   _H(0.07, 0.28, { role: "striker",     boostSpeedMult: 2.3, boostAccelMult: 2.8, boostTurnMult: 1.5 }),
+  Retribution: _H(0.12, 0.30, { role: "assault",     boostSpeedMult: 2.2, boostAccelMult: 2.7, boostTurnMult: 1.5 }),
+};
+function getHandling(shipName) {
+  const base = HANDLING_PROFILES[getShipClass(shipName)] || HANDLING_PROFILES.medium;
+  return { ...base, ...(HANDLING_OVERRIDES[shipName] || {}) };
+}
+// Readable numbers for a profile (debug overlay, tests, tuning).
+function describeHandling(h) {
+  const r = h.accelFrac * h.friction / (1 - h.friction);
+  const topFrames = r > 1 ? Math.log(1 - 1 / r) / Math.log(h.friction) : Infinity;
+  return { overshoot: r, topSec: topFrames / 60, coastSec: Math.log(0.1) / Math.log(h.friction) / 60 };
+}
+
+// ============================================================
+// INPUT: ACTIONS, DEFAULT BINDINGS, TUNING (Step 3)
+// ============================================================
+// Every device produces the same actions (input.js). kind "hold" is read as a state,
+// "press" fires once per press. buffer = frames a press is remembered when the action is not ready yet.
+// Aim is analog (mouse position, right stick, touch) so it is not a bindable action.
+// There is no dodge button: dodge is a passive chance to avoid a hit.
+const INPUT_ACTIONS = {
+  moveUp:       { label: "Move up",           kind: "hold" },
+  moveDown:     { label: "Move down",         kind: "hold" },
+  moveLeft:     { label: "Move left",         kind: "hold" },
+  moveRight:    { label: "Move right",        kind: "hold" },
+  fire:         { label: "Fire",              kind: "hold" },
+  missile:      { label: "Fire missile",      kind: "hold" },
+  boost:        { label: "Boost",             kind: "hold",  buffer: 12 },
+  reload:       { label: "Reload",            kind: "press" },
+  special:      { label: "Special ability",   kind: "press", buffer: 12 },
+  ping:         { label: "Ping target",       kind: "press" },
+  formation:    { label: "Cycle formation",   kind: "press" },
+  cycleMissile: { label: "Cycle missile",     kind: "press" },
+  deploy:       { label: "Deploy / recall",   kind: "press" },
+  pause:        { label: "Pause",             kind: "press" },
+};
+// Keyboard uses KeyboardEvent.code, gamepad uses the names in GAMEPAD_BUTTONS (standard mapping:
+// Xbox, PlayStation and Switch pads all report the same layout). Players' changes are stored in
+// gameSettings.bindings with the same shape and only for the actions they changed.
+const DEFAULT_BINDINGS = {
+  keyboard: {
+    moveUp: ["KeyW", "ArrowUp"], moveDown: ["KeyS", "ArrowDown"], moveLeft: ["KeyA", "ArrowLeft"], moveRight: ["KeyD", "ArrowRight"],
+    fire: ["Space"], missile: ["KeyF"], boost: ["ShiftLeft", "ShiftRight"],
+    reload: ["KeyV"], special: ["KeyQ"], ping: ["KeyR"], formation: ["KeyE"], cycleMissile: ["KeyT"], deploy: ["KeyG"],
+    pause: ["Escape", "KeyP"],
+  },
+  gamepad: {
+    moveUp: ["DUp"], moveDown: ["DDown"], moveLeft: ["DLeft"], moveRight: ["DRight"],
+    fire: ["RT"], missile: ["LT"], boost: ["A"],
+    reload: ["B"], special: ["X"], ping: ["Y"], formation: ["RB"], cycleMissile: ["LB"], deploy: ["Back"],
+    pause: ["Start"],
+  },
+};
+// Index = Gamepad API standard-mapping button index. The sticks move (axes 0,1) and aim (axes 2,3).
+const GAMEPAD_BUTTONS = ["A", "B", "X", "Y", "LB", "RB", "LT", "RT", "Back", "Start", "L3", "R3", "DUp", "DDown", "DLeft", "DRight", "Home"];
+const RESERVED_KEYS = ["F3", "F5", "F11", "F12", "Tab"];   // cannot be bound
+const INPUT_TUNING = {
+  padDeadzone: 0.20,        // default, player can change it in Settings
+  padAimThreshold: 0.20,    // aim stick deflection (after the deadzone) that takes over aim from the mouse
+  padAimDistance: 800,      // how far ahead of the ship the aim point sits (same as the phone stick)
+  navStickThreshold: 0.6,   // left stick push that counts as a menu direction
+  navFirstRepeatMs: 380, navRepeatMs: 130,
+  navFocusWindowMs: 20000,  // menus auto-focus a button for this long after the last controller input
+};
 
 // Shortest signed angle from a to b, in (-PI, PI].
 function angleDelta(a, b) {

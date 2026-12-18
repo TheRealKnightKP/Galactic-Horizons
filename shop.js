@@ -487,14 +487,6 @@ function renderShopWeapons(container) {
   container.innerHTML = html;
 }
 
-function buyWeapon(type, size) {
-  const price = wPrice(type, size);
-  if (money < price) return;
-  money -= price;
-  const k = wKey(type, size);
-  weaponInventory[k] = (weaponInventory[k] || 0) + 1;
-  renderShopTab(); updateHUD();
-}
 function buyWeaponQty(type, size, qty) {
   const price = wPrice(type, size) * qty;
   if (money < price) return;
@@ -537,16 +529,16 @@ function equipShip(name) {
 function openShopFromMenu() {
   shopOpenedFromMenu = true;
   document.getElementById("arenaMenu").style.display = "none";
-  state = "shop"; showShop();
+  setState("shop"); showShop();
 }
 function closeShop() {
   document.getElementById("shopMenu").style.display = "none";
   if (shopOpenedFromMenu) {
     shopOpenedFromMenu = false;
     document.getElementById("arenaMenu").style.display = "block";
-    state = "menu"; return;
+    setState("menu"); return;
   }
-  if (currentWave === 0) nextWave(); else state = "playing";
+  if (currentWave === 0) nextWave(); else setState("playing");
 }
 
 function _updateShopCloseBtn() {
@@ -1099,7 +1091,7 @@ function buildMissileRackUI(shipName, _unused) {
       </div>`;
     }
     html += `</div>`;
-    html += `<button onclick="rackClear()" style="width:auto;font-size:10px;padding:1px 7px;opacity:0.55;margin-bottom:8px">Clear All</button>`;
+    html += `<button onclick="clearMissileRack()" style="width:auto;font-size:10px;padding:1px 7px;opacity:0.55;margin-bottom:8px">Clear All</button>`;
   }
 
   // Load section
@@ -1228,7 +1220,6 @@ function buildWeaponQualitySelect(ownedTiers, curTier, onchangeFn, buyFn) {
 }
 
 // === SETTERS ===
-function setMissileKind(k) { playerLoadout.missileKind=k; if(typeof setPlayerMissileKind==="function")setPlayerMissileKind(k); renderLoadout(); }
 function setMainWeapon(wk)           { playerLoadout.mainWeapon = wk; renderLoadout(); }
 function setPDCWeapon(idx, wk)       { if (!playerLoadout.pdcWeapons) playerLoadout.pdcWeapons = []; playerLoadout.pdcWeapons[idx] = wk; renderLoadout(); }
 function setPlayerShieldTier(tier)   { if ((playerLoadout.ownedShieldTiers||[1]).includes(tier)) { playerLoadout.shieldTier = tier; renderLoadout(); } }
@@ -1328,12 +1319,6 @@ function buyAllyShipFromShop(shipName) {
   renderShopTab(); updateHUD();
 }
 
-function buyAllyShip(shipName, slotIdx) {
-  const slot = _purchaseAlly(shipName);
-  if (!slot) return;
-  playerLoadout.allies[slotIdx] = slot;
-  renderLoadout(); updateHUD();
-}
 
 // ============================================================
 // V1.6.0 SHOP TABS: MASTERY, CHALLENGES, RECORDS, ACCOUNT
@@ -1483,7 +1468,7 @@ function renderShopAccount(container) {
         <button onclick="showLoginFromMenu?.()" style="padding:8px 16px;background:#0af;color:#000;font:bold 12px monospace;border:none;cursor:pointer;border-radius:4px">Login / Register</button>
       </div>`;
   } else {
-    html += `<div style="color:#fff;margin-bottom:6px">Logged in as: <span style="color:#0af;font-weight:bold">${acct.username}${acct.isAdmin?"":""}</span></div>
+    html += `<div style="color:#fff;margin-bottom:6px">Logged in as: <span style="color:#0af;font-weight:bold">${_escAttr(acct.username)}</span></div>
       <div id="logoutErrMsg" style="color:#f84;font:10px monospace;min-height:14px;margin-bottom:4px"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
         <button onclick="(()=>{
@@ -1627,7 +1612,7 @@ async function loadLBCat(catId) {
   el.innerHTML = data.map(e => {
     const isMe = e.username?.toLowerCase() === myUser.toLowerCase();
     return `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #111;${isMe?'background:#0a1a0a;':''}">
-      <span style="color:${e.rank===1?'#ffd700':e.rank===2?'#c0c0c0':e.rank===3?'#cd7f32':isMe?'#44ff88':'#aaa'}">${e.rank}. ${e.username}${isMe?' (you)':''}</span>
+      <span style="color:${e.rank===1?'#ffd700':e.rank===2?'#c0c0c0':e.rank===3?'#cd7f32':isMe?'#44ff88':'#aaa'}">${e.rank}. ${_escAttr(e.username)}${isMe?' (you)':''}</span>
       <span style="color:#fff">${e.value?.toLocaleString?.()??e.value}</span>
     </div>`;
   }).join('');
@@ -1720,23 +1705,31 @@ function renderCCLeaderboard(container) {
   if (cats.length > 0) loadLBCat(cats[0].id);
 }
 
-// ── ADMIN PANEL (temp — remove /admin/delete before public launch) ──────────
+// Usernames come from the server; escape before they go into innerHTML.
+function _escAttr(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+// ── ADMIN PANEL (needs the admin key from this session's admin login) ───────
 async function renderAdminPanel(container) {
   container.innerHTML = `<div style="padding:12px;font:12px monospace;color:#ccc;max-width:640px">
     <div style="color:#ffcc00;font:bold 16px monospace;margin-bottom:12px">Admin Panel</div>
     <div id="adminBody" style="color:#888">Loading...</div>
   </div>`;
 
-  const ADMIN_KEY = "650392026";
+  const ADMIN_KEY = (typeof currentAccount !== "undefined" && currentAccount?.isAdmin && currentAccount.adminKey) || "";
   const WORKER = typeof LEADERBOARD_URL !== "undefined" ? LEADERBOARD_URL : "";
+  if (!ADMIN_KEY) { document.getElementById("adminBody").textContent = "Log in as admin to use this panel."; return; }
 
   try {
+    const hdr = { "X-Admin-Key": ADMIN_KEY };
     const [acctRes, orphanRes] = await Promise.all([
-      fetch(`${WORKER}/accounts?adminKey=${ADMIN_KEY}`),
-      fetch(`${WORKER}/admin/orphans?adminKey=${ADMIN_KEY}`),
+      fetch(`${WORKER}/accounts`, { headers: hdr }),
+      fetch(`${WORKER}/admin/orphans`, { headers: hdr }),
     ]);
     const acctData   = await acctRes.json();
     const orphanData = await orphanRes.json();
+    if (!acctRes.ok || !orphanRes.ok) { document.getElementById("adminBody").textContent = "Admin request refused: " + (acctData.error || orphanData.error || "unknown"); return; }
 
     const accounts = acctData.accounts || [];
     const orphans  = orphanData.orphans || [];
@@ -1753,10 +1746,10 @@ async function renderAdminPanel(container) {
         const created = a.createdAt ? new Date(a.createdAt).toLocaleDateString() : "unknown";
         html += `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:${i<accounts.length-1?'1px solid #1a1a2a':'none'}">
           <div>
-            <span style="color:#0af;font-weight:bold">${a.username}</span>
+            <span style="color:#0af;font-weight:bold">${_escAttr(a.username)}</span>
             <span style="color:#444;font:10px monospace;margin-left:10px">joined ${created}</span>
           </div>
-          <button onclick="adminDeleteAccount('${a.username}', this)"
+          <button data-u="${_escAttr(a.username)}" onclick="adminDeleteAccount(this.dataset.u, this)"
             style="width:auto;padding:4px 10px;background:#1a0000;color:#f44;font:10px monospace;border:1px solid #f444;cursor:pointer;border-radius:3px">
             🗑 Delete</button>
         </div>`;
@@ -1773,8 +1766,8 @@ async function renderAdminPanel(container) {
         <div style="background:#0a0e1a;border:1px solid #332200;border-radius:6px;overflow:hidden;margin-bottom:16px">`;
       orphans.forEach((a, i) => {
         html += `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:${i<orphans.length-1?'1px solid #1a1a2a':'none'}">
-          <span style="color:#f84">${a.username}</span>
-          <button onclick="adminDeleteOrphan('${a.username}', this)"
+          <span style="color:#f84">${_escAttr(a.username)}</span>
+          <button data-u="${_escAttr(a.username)}" onclick="adminDeleteOrphan(this.dataset.u, this)"
             style="width:auto;padding:4px 10px;background:#1a0000;color:#f44;font:10px monospace;border:1px solid #f444;cursor:pointer;border-radius:3px">
             🗑 Delete</button>
         </div>`;
@@ -1782,7 +1775,6 @@ async function renderAdminPanel(container) {
       html += `</div>`;
     }
 
-    html += `<div style="color:#555;font:10px monospace">/admin/delete and /admin/orphans are TEMP endpoints — remove before public launch.</div>`;
     document.getElementById("adminBody").innerHTML = html;
   } catch(e) {
     document.getElementById("adminBody").textContent = "Error reaching server.";
@@ -1792,13 +1784,13 @@ async function renderAdminPanel(container) {
 async function adminDeleteAccount(username, btn) {
   if (!confirm(`Delete account "${username}" permanently? This cannot be undone.`)) return;
   btn.disabled = true; btn.textContent = "...";
-  const ADMIN_KEY = "650392026";
+  const ADMIN_KEY = (typeof currentAccount !== "undefined" && currentAccount?.isAdmin && currentAccount.adminKey) || "";
   const WORKER = typeof LEADERBOARD_URL !== "undefined" ? LEADERBOARD_URL : "";
   try {
     const res = await fetch(`${WORKER}/admin/delete`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ adminKey: ADMIN_KEY, username }),
+      headers: { "Content-Type": "application/json", "X-Admin-Key": ADMIN_KEY },
+      body: JSON.stringify({ username }),
     });
     const data = await res.json();
     if (data.ok) {
@@ -1817,13 +1809,13 @@ async function adminDeleteAccount(username, btn) {
 async function adminDeleteOrphan(username, btn) {
   if (!confirm(`Delete orphaned leaderboard entry for "${username}"?`)) return;
   btn.disabled = true; btn.textContent = "...";
-  const ADMIN_KEY = "650392026";
+  const ADMIN_KEY = (typeof currentAccount !== "undefined" && currentAccount?.isAdmin && currentAccount.adminKey) || "";
   const WORKER = typeof LEADERBOARD_URL !== "undefined" ? LEADERBOARD_URL : "";
   try {
     const res = await fetch(`${WORKER}/admin/delete`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ adminKey: ADMIN_KEY, username }),
+      headers: { "Content-Type": "application/json", "X-Admin-Key": ADMIN_KEY },
+      body: JSON.stringify({ username }),
     });
     const data = await res.json();
     if (data.ok) {

@@ -1,9 +1,11 @@
-const CACHE = "galactic-horizons-v1.10.12";
+const CACHE = "galactic-horizons-v1.11.4";
 const ASSETS = [
   "./index.html",
   "./style.css",
   "./data.js",
   "./shop.js",
+  "./input.js",
+  "./fx.js",
   "./game.js",
   "./cards.js",
   "./manifest.json",
@@ -13,6 +15,7 @@ const ASSETS = [
   "./universe_data.js",
   "./universe_saves.js",
   "./universe_menu.js",
+  "./descent.js",
   "./assets/Galactic_Horizons_SIcon.png",
   "./assets/Galactic_Horizons_Icon.png",
   "./assets/Starlight.png",
@@ -276,4 +279,9 @@ Versions:
 -V1.10.10 - One 10/10 update with multiple new descent level mechanics variations and screen shake. Yes,i said one 10/10, 1.10.10, i know its not funny for you, it is for me.
 -V1.10.11 - Descent fixes... 3. More work for me. Yeah thats the best i got. Dont really have a LOT. Eh? IT RHIMES. Its funny right?
 -V1.10.12 - Descent fixes 4! Surely there wont be more!
+-V1.11.0 - The big overhaul starts here, and this is the cleanup before it. Security: the admin key lives on the server now and leaderboard submits need a real account. Sprites went on a diet (43MB -> 11MB, about 500MB less RAM) and drawing is faster. Game speed is locked to 60Hz so 144Hz screens stop running in fast forward. Reload is V now and F is only missiles, fire doesnt get stuck anymore, no missile while reloading, browser shortcuts work, touch laptops get keyboard+mouse. HUD and mobile controls scale, hit and shield rings actually draw, the death report doesnt sit on top of Game Over, Clear All missiles works. Descent bosses and spawns use the whole map now and Descent stops leaking into Arena. Surely there wont be more bugs! (there will be, thats what V1.11.1 is for)
+-V1.11.1 - Bug sweep and safety net, step 1 of the overhaul. If the game throws an error mid-frame it now keeps running instead of freezing for good. Descent aiming finally points where your mouse is when you are far from the corner. The two card conditions that were free (no shield face down, no damage near debris) are real now. Deleted 7 functions nobody ever called. F3 shows a debug overlay with FPS, enemy counts and the error counter. Version label on the main menu and the service worker now match, so you can tell the update landed. Probably.
+-V1.11.2 - Pause finally exists. Esc or P (or the Pause button up top) freezes everything, and the game pauses by itself if you switch tabs or windows. The card timer conditions (clear in under 25s) run on game time now, so pausing cant cheat them, and they start when the wave starts instead of when the last one ended. New Settings screen (main menu and pause menu): volume, mute, graphics quality low/medium/high, and aim mode on phones. Every state change goes through one function now. Universe cant be paused yet, it is abandoned anyway. Next up: V1.11.3 controls.
+-V1.11.3 - Controls and ship handling, step 3. Every input (keyboard, touch, controller) goes through one action map now, new file input.js, and the key bindings are data so rebinding can come in step 8. Controllers work: left stick moves, right stick aims, RT fires, LT missile, A boost, B reload, X special, Y ping, LB missile type, RB formation, Back deploy, Start pause, and the D-pad and A/B walk through the menus. Boost and special remember a press for 0.2s so hitting them a hair early still works. Ships handle by class now (light snappy, heavy and capitals floaty, Comet/Vengeance/Retribution fastest of all), numbers live in data.js per ship. Medium ships feel exactly like before. Hotkeys no longer fire while paused. A deployed hull can aim and shoot now (it was spawning with no turn speed, so it could never fire), and leaving a run asks with an in-game box a controller can answer. Next up: V1.11.4 game feel.
+-V1.11.4 - Game feel and effects, step 4. New file fx.js and the game finally FEELS like something. Heavy guns kick the camera, shields break with a burst, boosting and missiles and overheating all shake the screen, and big kills freeze the game for a split second (boss kills go slow-mo too, hell yeah). Muzzle flashes on your guns, damage numbers (Settings: Off, Big hits, All hits), a red chromatic flash when something really hurts you, and a pulsing red warning plus a beep when your hull gets low. Every special has its OWN effect now (all 15, none look alike), dodges leave a ghost and a streak, and thrusters grow a trail the faster you go. Descent shows red arrows at the edge for enemies you cant see yet. Settings got a screen shake slider and Reduce flashes. Quality Low turns all of it off so phones dont suffer. Next up: V1.11.5 combat depth.
 */

@@ -28,32 +28,47 @@ window.quadH = 720;
 // following camera. One helper instead of 13 scattered string compares.
 // ── Camera shake ──────────────────────────────────────────────
 // Applied to the camera translate, so it works in every mode.
-let _shakeAmt = 0, _shakeX = 0, _shakeY = 0;
-function addShake(n){ _shakeAmt = Math.min(26, _shakeAmt + n); }
+let _shakeAmt = 0, _shakeX = 0, _shakeY = 0, _shakeOn = false;
+// Every shake goes through here, so the Settings slider (0 to 100%) scales all of them, Descent's too.
+function addShake(n){
+  const u = (typeof gameSettings.shake === "number") ? gameSettings.shake : 1;
+  n *= u; if(!(n > 0)) return;
+  _shakeAmt = Math.min(26, _shakeAmt + n);
+}
+// Random jitter that decays, plus fx.js's directional camera kick (recoil, boost).
 function updateShake(){
-  if(_shakeAmt <= 0.05){ _shakeAmt = 0; _shakeX = 0; _shakeY = 0; return; }
-  _shakeX = (Math.random()-0.5) * 2 * _shakeAmt;
-  _shakeY = (Math.random()-0.5) * 2 * _shakeAmt;
-  _shakeAmt *= 0.86;
+  const kicked = FX.kicking();
+  if(_shakeAmt <= 0.05 && !kicked){ _shakeAmt = 0; _shakeX = 0; _shakeY = 0; _shakeOn = false; return; }
+  _shakeOn = true;
+  const a = _shakeAmt > 0.05 ? _shakeAmt : 0;
+  _shakeX = (Math.random()-0.5) * 2 * a + FX.kx();
+  _shakeY = (Math.random()-0.5) * 2 * a + FX.ky();
+  _shakeAmt = a > 0 ? a * 0.86 : 0;
+  FX.kdecay();
 }
 
 // ── Geometry-style burst: radial shards on death ──────────────
 // Impact spark: directional shards along the bullet vector + a bright core.
+// Ring effects were being pushed but drawHitEffects had no branch for them, so
+// they never showed. Capped so heavy waves cannot flood the list.
+function _pushRing(o){ if(hitEffects.length < MAX_HIT_EFFECTS*2) hitEffects.push(o); }
 function spawnImpactSpark(x, y, color, vx, vy, power){
+  if(_thrusterParticles.length > MAX_THRUSTER_PARTICLES*2){ _pushRing({ x, y, life:7, maxLife:7, color:"#ffffff", r:2, maxR:9+(power||1)*3, ring:true }); return; }
   const a0 = Math.atan2(vy||0, vx||1) + Math.PI;
-  const n = 4 + Math.floor((power||1)*2);
+  const n = Math.max(2, Math.round((4 + Math.floor((power||1)*2)) * FX.burstScale()));
   for(let i=0;i<n;i++){
     const a = a0 + (Math.random()-0.5)*1.5;
     const sp = 1.5 + Math.random()*3.5;
     _thrusterParticles.push({ x, y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp,
       life:8+Math.random()*8, maxLife:16, color, shape:"classic", size:1.4+Math.random()*1.4 });
   }
-  hitEffects.push({ x, y, life:7, maxLife:7, color:"#ffffff", r:2, maxR:9+(power||1)*3, ring:true });
+  _pushRing({ x, y, life:7, maxLife:7, color:"#ffffff", r:2, maxR:9+(power||1)*3, ring:true });
 }
 // Shield impact: an arc ripple on the struck face rather than a generic spark.
 function spawnShieldRipple(target, x, y, color){
-  hitEffects.push({ x, y, life:11, maxLife:11, color: color||"#66ccff",
+  _pushRing({ x, y, life:11, maxLife:11, color: color||"#66ccff",
                     r:3, maxR:22, ring:true });
+  if(_thrusterParticles.length > MAX_THRUSTER_PARTICLES*2) return;
   for(let i=0;i<5;i++){
     const a = Math.random()*Math.PI*2, sp = 0.8+Math.random()*1.8;
     _thrusterParticles.push({ x, y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp,
@@ -61,7 +76,7 @@ function spawnShieldRipple(target, x, y, color){
   }
 }
 function spawnGeoBurst(x, y, color, power){
-  const n = 10 + Math.floor(power * 3);
+  const n = Math.max(4, Math.round((10 + Math.floor(power * 3)) * FX.burstScale()));
   for(let i=0;i<n;i++){
     const a = (i/n)*Math.PI*2 + Math.random()*0.4;
     const sp = 2.5 + Math.random()*4.5 + power*0.5;
@@ -69,14 +84,18 @@ function spawnGeoBurst(x, y, color, power){
       life:22+Math.random()*16, maxLife:34, color, shape:"blade", size:2.2+Math.random()*1.8 });
   }
   for(let i=0;i<3;i++)
-    hitEffects.push({ x, y, life:12+i*4, maxLife:12+i*4, color,
+    _pushRing({ x, y, life:12+i*4, maxLife:12+i*4, color,
       r:4+i*6, maxR:26+i*18+power*4, ring:true });
 }
 
 function usesOpenMap(){ return window.gameMode === "universe" || window.gameMode === "descent"; }
-function isDescent(){ return window.gameMode === "descent"; }
+// World extents / camera origin. On the fixed arena these are the screen; on open maps (Descent, Universe) they are the map.
+function worldBoundW(){ return usesOpenMap() ? (window.quadW || GAME_W) : GAME_W; }
+function worldBoundH(){ return usesOpenMap() ? (window.quadH || GAME_H) : GAME_H; }
+function camOx(){ return usesOpenMap() ? (window.camX || 0) : 0; }
+function camOy(){ return usesOpenMap() ? (window.camY || 0) : 0; }
 
-const IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1);
+const IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && !!window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
 
 let _starCanvas = null; // declared early — resizeCanvas nulls it on resize
 
@@ -136,14 +155,14 @@ let aimMode = "stick";
 let aimCursor = { x: 0, y: 0, sx: 0, sy: 0, active: false, initialised: false };
 let aimTarget = null;          // locked enemy in "target" mode
 let _aimErr = 0;               // current aim error in radians
-function setAimMode(m){
+function setAimMode(m, quiet){
   if(!["stick","touch","crosshair","target"].includes(m)) return;
   aimMode = m;
   aimCursor.active = false; aimCursor.initialised = false;
   // seed the screen anchor so the crosshair starts somewhere sensible
   aimCursor.sx = GAME_W * 0.65; aimCursor.sy = GAME_H * 0.5;
   try { localStorage.setItem("gh_aimMode", m); } catch(e) {}
-  if (typeof openAccountPanel === "function") openAccountPanel();
+  if (!quiet && typeof openAccountPanel === "function") openAccountPanel();
   if (typeof _applyAimModeUI === "function") _applyAimModeUI();
 }
 try { const _am = localStorage.getItem("gh_aimMode"); if(_am) aimMode = _am; } catch(e) {}
@@ -185,18 +204,21 @@ if (!IS_MOBILE) {
   canvas.addEventListener("mousemove", e => {
     mouse.x = e.clientX * (GAME_W / window.innerWidth);
     mouse.y = e.clientY * (GAME_H / window.innerHeight);
+    Input.noteMouse();
   });
-  canvas.addEventListener("mousedown", () => { mouse.down = true; initAudio(); });
+  canvas.addEventListener("mousedown", () => { mouse.down = true; Input.noteMouse(); initAudio(); });
   canvas.addEventListener("mouseup",   () => mouse.down = false);
+  // Release anywhere (HUD, menus, outside the window) or on focus loss, otherwise fire/keys stick.
+  window.addEventListener("mouseup", () => { mouse.down = false; });
+  window.addEventListener("blur", () => { mouse.down = false; for (const k in keys) keys[k] = false; });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { mouse.down = false; for (const k in keys) keys[k] = false; } });
   document.addEventListener("keydown", e => {
     keys[e.code] = true;
-    if(e.code==="KeyE"&&state==="playing"&&window.gameMode!=="universe") cycleFormation();
-    if(e.code==="KeyQ"&&state==="playing"&&window.gameMode!=="universe") activateSpecial();
-    if(e.code==="KeyR"&&state==="playing"&&window.gameMode!=="universe") activatePing();
-    if(e.code==="KeyF"&&state==="playing"){ if(player.reloadTimer>0) tapReload(player); else if(usesReload(player)&&player.mag<player.magMax) startReload(player); }
-    if(e.code==="KeyT"&&state==="playing"&&window.gameMode!=="universe") cycleMissileKind();
+    // Action map (input.js): reload, special, ping, formation, missile type, deploy, pause, and buffered boost.
+    Input.onKeyDown(e);
+    if(e.code==="F3"){ e.preventDefault(); toggleDebugOverlay(); }
     const tag = document.activeElement?.tagName;
-    if (tag !== "INPUT" && tag !== "TEXTAREA") e.preventDefault();
+    if (tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT" && !e.ctrlKey && !e.metaKey && !e.altKey && !/^F\d+$/.test(e.code)) e.preventDefault();
   });
   document.addEventListener("keyup",   e => { keys[e.code] = false; });
 } else {
@@ -219,6 +241,8 @@ if (!IS_MOBILE) {
   window.addEventListener("load", buildMobileControls);
 }
 
+// Mobile controls are authored for ~560px of height; shrink them on shorter phones in landscape.
+let _uiScale = 1;
 function buildMobileControls() {
   const ui = document.createElement("div");
   ui.id = "mobileUI";
@@ -232,13 +256,13 @@ function buildMobileControls() {
   const missileBtn = document.createElement("div");
   missileBtn.textContent = "MISSILE";
   missileBtn.style.cssText = "position:absolute;left:65px;bottom:185px;width:70px;height:70px;background:rgba(255,120,0,0.18);border:2px solid rgba(255,120,0,0.7);border-radius:50%;color:#f80;font:bold 12px monospace;display:flex;align-items:center;justify-content:center;pointer-events:all;touch-action:none;user-select:none;-webkit-user-select:none";
-  missileBtn.addEventListener("touchstart", e => { e.preventDefault(); keys["KeyF"] = true;  initAudio(); }, { passive: false });
-  missileBtn.addEventListener("touchend",   e => { e.preventDefault(); keys["KeyF"] = false; }, { passive: false });
+  missileBtn.addEventListener("touchstart", e => { e.preventDefault(); Input.setVirtual("missile", true);  initAudio(); }, { passive: false });
+  missileBtn.addEventListener("touchend",   e => { e.preventDefault(); Input.setVirtual("missile", false); }, { passive: false });
   const cycleMissileBtn = document.createElement("div");
   cycleMissileBtn.textContent = "⇄";
   cycleMissileBtn.title = "Cycle missile type";
   cycleMissileBtn.style.cssText = "position:absolute;left:80px;bottom:262px;width:40px;height:40px;background:rgba(255,180,0,0.15);border:2px solid rgba(255,180,0,0.6);border-radius:50%;color:#fb0;font:bold 18px monospace;display:flex;align-items:center;justify-content:center;pointer-events:all;touch-action:none;user-select:none;-webkit-user-select:none";
-  cycleMissileBtn.addEventListener("touchstart", e => { e.preventDefault(); if(state==="playing") cycleMissileKind(); initAudio(); }, { passive: false });
+  cycleMissileBtn.addEventListener("touchstart", e => { e.preventDefault(); Input.tap("cycleMissile"); initAudio(); }, { passive: false });
 
   const leftBase = document.createElement("div");
   leftBase.setAttribute("data-ctl","1");
@@ -266,14 +290,14 @@ function buildMobileControls() {
       if (e.touches[i].identifier === mobileJoy.touchId) { t = e.touches[i]; break; }
     }
     if (!t) return;
-    const maxR = 56;
+    const maxR = 56 * _uiScale;
     let dx = t.clientX - mobileJoy.startX;
     let dy = t.clientY - mobileJoy.startY;
     const dist = Math.hypot(dx, dy);
     if (dist > maxR) { dx *= maxR / dist; dy *= maxR / dist; }
     mobileJoy.dx = dx / maxR; mobileJoy.dy = dy / maxR;
-    leftKnob.style.left = (50 + dx) + "px";
-    leftKnob.style.top  = (50 + dy) + "px";
+    leftKnob.style.left = (50 + dx / _uiScale) + "px";
+    leftKnob.style.top  = (50 + dy / _uiScale) + "px";
   }, { passive: false });
   leftBase.addEventListener("touchend", e => {
     for (let i = 0; i < e.changedTouches.length; i++) {
@@ -295,8 +319,8 @@ function buildMobileControls() {
   const boostBtn = document.createElement("div");
   boostBtn.textContent = "BOOST";
   boostBtn.style.cssText = "position:absolute;right:65px;bottom:185px;width:70px;height:70px;background:rgba(0,180,255,0.18);border:2px solid rgba(0,180,255,0.7);border-radius:50%;color:#0af;font:bold 13px monospace;display:flex;align-items:center;justify-content:center;pointer-events:all;touch-action:none;user-select:none;-webkit-user-select:none";
-  boostBtn.addEventListener("touchstart", e => { e.preventDefault(); keys["ShiftLeft"] = true;  initAudio(); }, { passive: false });
-  boostBtn.addEventListener("touchend",   e => { e.preventDefault(); keys["ShiftLeft"] = false; }, { passive: false });
+  boostBtn.addEventListener("touchstart", e => { e.preventDefault(); Input.setVirtual("boost", true); Input.tap("boost"); initAudio(); }, { passive: false });
+  boostBtn.addEventListener("touchend",   e => { e.preventDefault(); Input.setVirtual("boost", false); }, { passive: false });
 
   const rightBase = document.createElement("div");
   rightBase.setAttribute("data-ctl","1");
@@ -391,7 +415,7 @@ function buildMobileControls() {
   ui.appendChild(reloadBtn);
   window._reloadBtnEl = reloadBtn;
   const _tapRl = (ev) => { ev.preventDefault(); ev.stopPropagation();
-    if(typeof tapReload === "function") tapReload(player); };
+    Input.tap("reload"); };
   reloadBtn.addEventListener("touchstart", _tapRl, { passive:false });
   reloadBtn.addEventListener("mousedown", _tapRl);
 
@@ -441,14 +465,14 @@ function buildMobileControls() {
       if (e.touches[i].identifier === mobileAim.touchId) { t = e.touches[i]; break; }
     }
     if (!t) return;
-    const maxR = 56;
+    const maxR = 56 * _uiScale;
     let dx = t.clientX - mobileAim.startX;
     let dy = t.clientY - mobileAim.startY;
     const dist = Math.hypot(dx, dy);
     if (dist > maxR) { dx *= maxR / dist; dy *= maxR / dist; }
     mobileAim.dx = dx / maxR; mobileAim.dy = dy / maxR;
-    rightKnob.style.left = (50 + dx) + "px";
-    rightKnob.style.top  = (50 + dy) + "px";
+    rightKnob.style.left = (50 + dx / _uiScale) + "px";
+    rightKnob.style.top  = (50 + dy / _uiScale) + "px";
     if (aimMode === "crosshair") {
       // TRACKPAD, not a stick. Cursor moves by the FINGER DELTA since the last
       // frame, like a laptop touchpad. A stick pushing a cursor at a constant
@@ -501,7 +525,7 @@ function buildMobileControls() {
   formationBtn.textContent = "< BEHIND";
   formationBtn.setAttribute("data-ctl","1");
   formationBtn.style.cssText = "position:absolute;bottom:28px;left:50%;transform:translateX(-50%);padding:8px 20px;background:rgba(0,170,255,0.18);border:2px solid rgba(0,170,255,0.7);border-radius:16px;color:#0af;font:bold 15px monospace;pointer-events:all;touch-action:none;user-select:none;-webkit-user-select:none;white-space:nowrap;z-index:10";
-  formationBtn.addEventListener("touchstart", e => { e.preventDefault(); cycleFormation(); }, { passive: false });
+  formationBtn.addEventListener("touchstart", e => { e.preventDefault(); Input.tap("formation"); }, { passive: false });
   _tagCtl(formationBtn);
 
   const deployBtn = document.createElement("div");
@@ -509,30 +533,41 @@ function buildMobileControls() {
   deployBtn.textContent = "DEPLOY";
   deployBtn.setAttribute("data-ctl","1");
   deployBtn.style.cssText = "position:absolute;bottom:112px;left:50%;transform:translateX(-50%);padding:7px 18px;background:rgba(255,170,0,0.18);border:2px solid rgba(255,170,0,0.7);border-radius:14px;color:#ffaa00;font:bold 14px monospace;pointer-events:all;touch-action:none;user-select:none;-webkit-user-select:none;white-space:nowrap;z-index:10;display:none";
-  deployBtn.addEventListener("touchstart", e => {
-    e.preventDefault();
-    if (isDeployed) recallToCapital();
-    else if (isCurrentShipCapital && isCurrentShipCapital() && deployedShipAvail) deployFromCapital();
-  }, { passive: false });
+  deployBtn.addEventListener("touchstart", e => { e.preventDefault(); Input.tap("deploy"); }, { passive: false });
   _tagCtl(deployBtn);
 
   const specialMobileBtn = document.createElement("div");
   specialMobileBtn.id = "mobileSpecialBtn";
   specialMobileBtn.textContent = "SPECIAL";
   specialMobileBtn.style.cssText = "position:absolute;bottom:68px;left:calc(50% - 110px);padding:8px 16px;background:rgba(255,130,0,0.18);border:2px solid rgba(255,130,0,0.7);border-radius:14px;color:#f80;font:bold 15px monospace;pointer-events:all;touch-action:none;user-select:none;-webkit-user-select:none;white-space:nowrap;z-index:10";
-  specialMobileBtn.addEventListener("touchstart", e=>{e.preventDefault();activateSpecial();},{passive:false});
+  specialMobileBtn.addEventListener("touchstart", e=>{e.preventDefault();Input.tap("special");},{passive:false});
   _tagCtl(specialMobileBtn);
 
   const pingMobileBtn = document.createElement("div");
   pingMobileBtn.id = "mobilePingBtn";
   pingMobileBtn.textContent = "PING";
-  pingMobileBtn.style.cssText = "position:absolute;bottom:68px;left:calc(50% + 20px);padding:8px 16px;background:rgba(255,220,0,0.18);border:2px solid rgba(255,220,0,0.7);border-radius:14px;color:#fc0;font:bold 15px monospace;pointer-events:all;touch-action:none;user-select:none;-webkit-user-select:none;white-space:nowrap;z:10";
-  pingMobileBtn.addEventListener("touchstart", e=>{e.preventDefault();activatePing();},{passive:false});
+  pingMobileBtn.style.cssText = "position:absolute;bottom:68px;left:calc(50% + 20px);padding:8px 16px;background:rgba(255,220,0,0.18);border:2px solid rgba(255,220,0,0.7);border-radius:14px;color:#fc0;font:bold 15px monospace;pointer-events:all;touch-action:none;user-select:none;-webkit-user-select:none;white-space:nowrap;z-index:10";
+  pingMobileBtn.addEventListener("touchstart", e=>{e.preventDefault();Input.tap("ping");},{passive:false});
   _tagCtl(pingMobileBtn);
 
   _tagCtl(leftPanel);
   _tagCtl(rightPanel);
   document.body.appendChild(ui);
+  function _applyUIScale() {
+    _uiScale = Math.max(0.6, Math.min(1, window.innerHeight / 560));
+    leftPanel.style.transformOrigin = "0 100%";
+    rightPanel.style.transformOrigin = "100% 100%";
+    leftPanel.style.transform = rightPanel.style.transform = "scale(" + _uiScale + ")";
+    reloadBtn.style.bottom = Math.round(210 * _uiScale) + "px";
+  }
+  _applyUIScale();
+  // A system gesture / incoming call cancels touches without touchend; without this the stick or fire stays stuck on.
+  leftBase.addEventListener("touchcancel", () => { mobileJoy.active = false; mobileJoy.touchId = null; mobileJoy.dx = mobileJoy.dy = 0; leftKnob.style.left = "50px"; leftKnob.style.top = "50px"; });
+  rightBase.addEventListener("touchcancel", () => { mobileAim.active = false; mobileAim.shooting = false; mobileAim.touchId = null; mobileAim.dx = mobileAim.dy = 0; mouse.down = false; rightKnob.style.left = "50px"; rightKnob.style.top = "50px"; });
+  missileBtn.addEventListener("touchcancel", () => { Input.setVirtual("missile", false); });
+  boostBtn.addEventListener("touchcancel", () => { Input.setVirtual("boost", false); });
+  window.addEventListener("resize", _applyUIScale);
+  window.addEventListener("orientationchange", _applyUIScale);
 }
 
 // ============================================================
@@ -566,15 +601,17 @@ function initAudio() {
   }
 }
 
-function playSound(key, { volume = 1.0, pitch = 1.0 } = {}) {
+function playSound(key, { volume = 1.0, pitch = 1.0, ui = false } = {}) {
   if (!audioCtx || !audioBuffers[key]) return;
+  if (gameSettings.mute || gameSettings.volume <= 0) return;
+  if (gamePaused && !ui) return;
   if (audioCtx.state === "suspended") { audioCtx.resume(); return; }
   try {
     const src  = audioCtx.createBufferSource();
     const gain = audioCtx.createGain();
     src.buffer = audioBuffers[key];
     src.playbackRate.value = Math.max(0.1, pitch);
-    gain.gain.value = Math.min(2.0, volume);
+    gain.gain.value = Math.min(2.0, volume) * gameSettings.volume;
     src.connect(gain); gain.connect(audioCtx.destination);
     src.start();
   } catch(e) {}
@@ -649,6 +686,10 @@ function drawHitEffects() {
       const r=e.maxR*Math.min(1,t*2.5);
       ctx.save(); ctx.globalAlpha=alpha*0.9; ctx.fillStyle=t<0.4?"#ffffff":"#ff7700"; ctx.shadowColor="#ffaa00"; ctx.shadowBlur=12;
       ctx.beginPath(); ctx.arc(e.x,e.y,Math.max(0.5,r),0,Math.PI*2); ctx.fill(); ctx.restore();
+    } else if (e.ring) {
+      const rr=(e.r||0)+((e.maxR||20)-(e.r||0))*t;
+      ctx.save(); ctx.globalAlpha=alpha*0.9; ctx.strokeStyle=e.color||"#ffffff"; ctx.lineWidth=Math.max(1,2.5*(1-t));
+      ctx.beginPath(); ctx.arc(e.x,e.y,Math.max(0.5,rr),0,Math.PI*2); ctx.stroke(); ctx.restore();
     } else if (e.arc) {
       ctx.save(); ctx.globalAlpha = e.life/e.maxLife; ctx.strokeStyle = e.color||"#44ffff";
       ctx.lineWidth = 2; ctx.shadowColor = e.color||"#44ffff"; ctx.shadowBlur = 10;
@@ -657,7 +698,7 @@ function drawHitEffects() {
   });
 }
 // ============================================================
-const MAX_THRUSTER_PARTICLES = typeof IS_MOBILE !== "undefined" && IS_MOBILE ? 80 : 200;
+let MAX_THRUSTER_PARTICLES = typeof IS_MOBILE !== "undefined" && IS_MOBILE ? 80 : 200;   // set by applyQuality
 
 function _buildStarBg() {
   _starCanvas = document.createElement("canvas");
@@ -699,7 +740,48 @@ function _buildStarBg() {
   sc.fillStyle = vig; sc.fillRect(0, 0, GAME_W, GAME_H);
 }
 
-const _shadowsEnabled = !(typeof IS_MOBILE !== "undefined" && IS_MOBILE);
+let _shadowsEnabled = !(typeof IS_MOBILE !== "undefined" && IS_MOBILE);
+let _shadowsForceCrowd = false;   // quality "medium": glow on the player only
+// Glow (shadowBlur) is the most expensive thing on the canvas. With a crowd on
+// screen, only the player keeps it; recomputed each frame in render().
+let _shadowsCrowd = false;
+function _glowFor(obj){ return _shadowsEnabled && (obj === player || !(_shadowsCrowd || _shadowsForceCrowd)); }
+
+// ── Settings (saved on this device; moves into the profile in Step 7) ──
+const QUALITY_LEVELS = ["low", "medium", "high"];
+let gameSettings = { volume: 1, mute: false, quality: IS_MOBILE ? "low" : "high", padDeadzone: INPUT_TUNING.padDeadzone, bindings: {}, shake: 1, reduceFlash: false, dmgNumbers: "big" };
+try {
+  const _gs = JSON.parse(localStorage.getItem("gh_settings") || "null");
+  if (_gs) {
+    if (typeof _gs.volume === "number" && isFinite(_gs.volume)) gameSettings.volume = Math.max(0, Math.min(1, _gs.volume));
+    if (typeof _gs.mute === "boolean") gameSettings.mute = _gs.mute;
+    if (QUALITY_LEVELS.includes(_gs.quality)) gameSettings.quality = _gs.quality;
+    if (typeof _gs.padDeadzone === "number" && isFinite(_gs.padDeadzone)) gameSettings.padDeadzone = Math.max(0.05, Math.min(0.5, _gs.padDeadzone));
+    if (typeof _gs.shake === "number" && isFinite(_gs.shake)) gameSettings.shake = Math.max(0, Math.min(1, _gs.shake));
+    if (typeof _gs.reduceFlash === "boolean") gameSettings.reduceFlash = _gs.reduceFlash;
+    if (["off", "big", "all"].includes(_gs.dmgNumbers)) gameSettings.dmgNumbers = _gs.dmgNumbers;
+    if (_gs.bindings && typeof _gs.bindings === "object") gameSettings.bindings = _gs.bindings;   // checked again by Input.rebuild
+  }
+} catch (e) {}
+function saveSettings() { try { localStorage.setItem("gh_settings", JSON.stringify(gameSettings)); } catch (e) {} }
+Input.init();   // input.js: builds the key and button bindings from the defaults plus gameSettings.bindings
+function setPadDeadzone(v) { gameSettings.padDeadzone = Math.max(0.05, Math.min(0.5, +v || 0)); saveSettings(); const l = document.getElementById("dzLabel"); if (l) l.textContent = Math.round(gameSettings.padDeadzone * 100) + "%"; }
+function applyQuality() {
+  const q = gameSettings.quality;
+  _shadowsEnabled = q !== "low";
+  _shadowsForceCrowd = q === "medium";
+  MAX_THRUSTER_PARTICLES = q === "low" ? 80 : q === "medium" ? 130 : 200;
+}
+applyQuality();
+function setVolume(v) {
+  gameSettings.volume = Math.max(0, Math.min(1, v)); saveSettings();
+  const l = document.getElementById("volLabel"); if (l) l.textContent = Math.round(gameSettings.volume * 100) + "%";
+}
+function setMute(b) { gameSettings.mute = !!b; saveSettings(); renderSettings(); }
+function setShake(v) { gameSettings.shake = Math.max(0, Math.min(1, +v || 0)); saveSettings(); const l = document.getElementById("shakeLabel"); if (l) l.textContent = Math.round(gameSettings.shake * 100) + "%"; }
+function setReduceFlash(b) { gameSettings.reduceFlash = !!b; saveSettings(); renderSettings(); }
+function setDmgNumbers(m) { if (!["off", "big", "all"].includes(m)) return; gameSettings.dmgNumbers = m; saveSettings(); renderSettings(); }
+function setQuality(q) { if (!QUALITY_LEVELS.includes(q)) return; gameSettings.quality = q; applyQuality(); saveSettings(); renderSettings(); }
 let _hudFrame = 0;
 
 function spawnThrusterParticles(obj, isPlayer, shipName) {
@@ -712,7 +794,8 @@ function spawnThrusterParticles(obj, isPlayer, shipName) {
   const backY = cy - Math.sin(angle) * (obj.w * 0.5);
   const spd = Math.hypot(obj.vx||0, obj.vy||0);
   if (spd < 0.5 && !obj.boosting) return;
-  const count = obj.boosting ? 4 : 2;
+  const _tk = FX.trailK(obj, spd);   // 0 when thruster trails are off (quality low)
+  const count = (obj.boosting ? 4 : 2) + (_tk > 0.75 ? 1 : 0);
   for (let i = 0; i < count; i++) {
     if (_thrusterParticles.length >= MAX_THRUSTER_PARTICLES) break;
     let px=backX, py=backY, pvx, pvy, life, size;
@@ -728,6 +811,7 @@ function spawnThrusterParticles(obj, isPlayer, shipName) {
       default: pvx=-Math.cos(angle)*base+(Math.random()-0.5)*1.2; pvy=-Math.sin(angle)*base+(Math.random()-0.5)*1.2; life=12; size=3+Math.random()*2;
     }
     if (obj.boosting) { life=Math.round(life*1.5); size*=1.3; }
+    if (_tk > 0) { life = Math.round(life*(0.85+0.5*_tk)); size *= (0.85+0.45*_tk); }
     _thrusterParticles.push({ x:px, y:py, vx:pvx, vy:pvy, life, maxLife:life, color, shape, size });
   }
 }
@@ -800,7 +884,7 @@ function drawDeathEffects() {
 // ============================================================
 // GAME STATE
 // ============================================================
-let state="menu", money=5000, currentWave=0, infiniteMode=false, currentShipName="Starlight";
+let state="menu", gamePaused=false, money=5000, currentWave=0, infiniteMode=false, currentShipName="Starlight";
 let player={}, allies=[], enemies=[], playerBullets=[], enemyBullets=[];
 let missileTimer=0, ownedShips=[], shopOpenedFromMenu=false;
 let waveTransitionTimer=0, waveTransitionText="", beamFlashes=[], nukeRings=[];
@@ -809,7 +893,6 @@ let playerDodgeHistory = [];
 let _prevPlayerVx = 0, _prevPlayerVy = 0;
 let allyFormation = "behind";
 let isDeployed        = false;
-let _gKeyPrev         = false;
 let capitalShipObj    = null;
 let deployedShipKey   = null;
 let deployedShipAvail = true;
@@ -1051,7 +1134,7 @@ function drawShieldFaces(obj) {
       ctx.save();
       ctx.setLineDash([5,4]); ctx.lineWidth = 2;
       ctx.strokeStyle = f>0 ? "rgba(255,255,255,0.95)" : "rgba(255,60,60,0.75)";
-      if (_shadowsEnabled) { ctx.shadowColor = "rgba(255,60,60,0.7)"; ctx.shadowBlur = 6; }
+      if (_glowFor(obj)) { ctx.shadowColor = "rgba(255,60,60,0.7)"; ctx.shadowBlur = 6; }
       ctx.beginPath(); ctx.arc(cx, cy, r, centerAngle - arcHalf, centerAngle + arcHalf); ctx.stroke();
       ctx.restore();
       continue;
@@ -1067,7 +1150,7 @@ function drawShieldFaces(obj) {
     if (fb>0) { glowR = Math.round(glowR + (255-glowR)*fb); glowG = Math.round(glowG + (255-glowG)*fb); }
     ctx.lineWidth = 3 + fb*2.5;
     ctx.strokeStyle = "rgba("+glowR+","+glowG+","+glowB+","+alpha+")";
-    if (_shadowsEnabled) { ctx.shadowColor = "rgba(0,180,255,"+(alpha*0.8)+")"; ctx.shadowBlur = 8 + 6*frac + fb*10; }
+    if (_glowFor(obj)) { ctx.shadowColor = "rgba(0,180,255,"+(alpha*0.8)+")"; ctx.shadowBlur = 8 + 6*frac + fb*10; }
     ctx.beginPath(); ctx.arc(cx, cy, r, startAngle, endAngle); ctx.stroke();
     ctx.lineWidth = 3;
   }
@@ -1150,12 +1233,13 @@ function setPlayerShip(name) {
   const _mastDodge=Math.min(0.90, dodgeBase+_mbDodge), _mastDodgeB=Math.min(0.95, dodgeBoosted+_mbDodge);
   const _mastWStats=wStats?{...wStats, damage:Math.round(wStats.damage*_mbDmg), fireInterval:Math.max(1, Math.round(wStats.fireInterval/_mbFR))}:null;
 
+  const _hnd=getHandling(name);   // per-ship acceleration, friction and boost (data.js)
   player={
     x:80, y:GAME_H/2-20, w:Math.round((40+(d.size||1)*16)*SIZE_SCALE), h:Math.round((24+(d.size||1)*8)*SIZE_SCALE),
     hp:_mastHp, maxHp:_mastHp, shields:_mastSh, maxShields:_mastSh,
     armor:baseArmor, maxArmor:baseArmor, armorType:d.armorType||"light",
     missiles:(playerLoadout.missileRack||[]).length, maxMissiles:(playerLoadout.missileRack||[]).length,
-    speed:_mastSpd, maxSpeed:_mastSpd, accel:_mastSpd*0.20,
+    speed:_mastSpd, maxSpeed:_mastSpd, accel:_mastSpd*_hnd.accelFrac, handling:_hnd,
     weaponType:wType, weaponSize:d.weaponSize, weaponStats:_mastWStats,
     bespoke:d.bespoke, doubleShot:d.doubleShot||false, pdcCount:d.pdc, missileType:d.missileType||2,
     missileRack:[...(playerLoadout.missileRack||[])], missileActiveKind:(playerLoadout.missileRack||[])[0]?.kind||null,
@@ -1265,7 +1349,7 @@ function updateShadowCometCutscene() {
   } else if (shadowCometCutsceneState === "dialogue" && shadowCometCutsceneTimer <= 0) {
     shadowCometCutsceneState = "fighting";
     if (window._pendingShadowComet) { enemies.push(window._pendingShadowComet); window._pendingShadowComet = null; }
-    state = "playing";
+    setState("playing");
   }
 }
 
@@ -1308,7 +1392,7 @@ function updateShadowCometAI(e) {
   if (e.repositionTimer <= 0) {
     // +60f dwell: it should visibly STOP between moves, not slide continuously.
     e.repositionTimer = 100 + Math.floor(Math.random() * 60);
-    e.repositionTarget = { x: GAME_W * (0.55 + Math.random() * 0.35), y: 60 + Math.random() * (GAME_H - 120) };
+    e.repositionTarget = { x: camOx() + GAME_W * (0.55 + Math.random() * 0.35), y: camOy() + 60 + Math.random() * (GAME_H - 120) };
   }
   if (e.repositionTarget) {
     const tdx = e.repositionTarget.x - e.x, tdy = e.repositionTarget.y - e.y, dist = Math.hypot(tdx, tdy) || 1;
@@ -1325,7 +1409,7 @@ function updateShadowCometAI(e) {
   const spd = Math.hypot(e.vx, e.vy);
   if (spd > e.speed * 2) { e.vx *= (e.speed*2)/spd; e.vy *= (e.speed*2)/spd; }
   e.x += e.vx; e.y += e.vy;
-  e.x = Math.max(10, Math.min(GAME_W - e.w - 10, e.x)); e.y = Math.max(10, Math.min(GAME_H - e.h - 10, e.y));
+  e.x = Math.max(10, Math.min(worldBoundW() - e.w - 10, e.x)); e.y = Math.max(10, Math.min(worldBoundH() - e.h - 10, e.y));
   e.shootTimer--;
   if (e.shootTimer <= 0) {
     const wStats = getWeaponStats("ballistic_cannon", 5);
@@ -1360,7 +1444,7 @@ function checkShadowCometDefeat() {
   try { if(typeof resetConditionProgress==="function") resetConditionProgress(); } catch(e){}
   waveTransitionTimer = (typeof isCardWave==="function" && isCardWave(currentWave)) ? 300 : (typeof WAVE_TRANSITION_FAST!=="undefined"?WAVE_TRANSITION_FAST:120);
   try { if(typeof isCardWave==="function" && isCardWave(currentWave)) showCardScreen(currentWave); } catch(e){}
-  state = "waveTransition"; updateHUD();
+  setState("waveTransition"); updateHUD();
 }
 
 function isCometFullyUpgraded() {
@@ -1421,7 +1505,7 @@ function updateShadowVenganceCutscene() {
   } else if (shadowVenganceCutsceneState === "dialogue" && shadowVenganceCutsceneTimer <= 0) {
     shadowVenganceCutsceneState = "fighting";
     if (window._pendingShadowVengance) { enemies.push(window._pendingShadowVengance); window._pendingShadowVengance = null; }
-    state = "playing";
+    setState("playing");
   }
 }
 
@@ -1465,7 +1549,7 @@ function updateShadowVenganceAI(e) {
   e.repositionTimer = (e.repositionTimer||0) - 1;
   if (e.repositionTimer <= 0) {
     e.repositionTimer = 30 + Math.floor(Math.random() * 50);
-    e.repositionTarget = { x: GAME_W * (0.50 + Math.random() * 0.40), y: 50 + Math.random() * (GAME_H - 100) };
+    e.repositionTarget = { x: camOx() + GAME_W * (0.50 + Math.random() * 0.40), y: camOy() + 50 + Math.random() * (GAME_H - 100) };
   }
   if (e.repositionTarget) {
     const tdx = e.repositionTarget.x - e.x, tdy = e.repositionTarget.y - e.y, dist = Math.hypot(tdx, tdy) || 1;
@@ -1482,7 +1566,7 @@ function updateShadowVenganceAI(e) {
   const spd = Math.hypot(e.vx, e.vy);
   if (spd > e.speed * 2.2) { e.vx *= (e.speed*2.2)/spd; e.vy *= (e.speed*2.2)/spd; }
   e.x += e.vx; e.y += e.vy;
-  e.x = Math.max(10, Math.min(GAME_W - e.w - 10, e.x)); e.y = Math.max(10, Math.min(GAME_H - e.h - 10, e.y));
+  e.x = Math.max(10, Math.min(worldBoundW() - e.w - 10, e.x)); e.y = Math.max(10, Math.min(worldBoundH() - e.h - 10, e.y));
   if (!e.burstState) e.burstState = 0;
   if (!e.burstTimer) e.burstTimer = 0;
   e.burstTimer--;
@@ -1531,13 +1615,9 @@ function checkShadowVenganceDefeat() {
   try { if(typeof resetConditionProgress==="function") resetConditionProgress(); } catch(e){}
   waveTransitionTimer = (typeof isCardWave==="function" && isCardWave(currentWave)) ? 300 : (typeof WAVE_TRANSITION_FAST!=="undefined"?WAVE_TRANSITION_FAST:120);
   try { if(typeof isCardWave==="function" && isCardWave(currentWave)) showCardScreen(currentWave); } catch(e){}
-  state = "waveTransition"; updateHUD();
+  setState("waveTransition"); updateHUD();
 }
 
-function isVenganceFullyUpgraded() {
-  const ups = shipUpgrades["Vengeance"]; if (!ups) return false;
-  return ups.shieldTier >= 3 && ups.armorTier >= 3 && ups.engineTier >= 3;
-}
 
 function countVenganceUpgrades() {
   const ups = shipUpgrades["Vengeance"] || {};
@@ -1568,7 +1648,7 @@ function createEnemyObject(name, spawnX, spawnY) {
       speed: u.speed || 1.0, fireRate: 60,
       weaponType: u.weaponType || "laser_repeater", weaponSize: u.weaponSize || 2,
       armorType: u.armorType || "medium", size: u.size || 3,
-      image: u.image || "HammerHead.png", color: "#aaaaaa", score: 0,
+      image: u.image || "Galactic_Horizons_Rougue_Enemy.png", color: "#aaaaaa", score: 0,
       turrets: [],
     };
   }
@@ -1576,8 +1656,8 @@ function createEnemyObject(name, spawnX, spawnY) {
   const sizeNum = d.size || 2;
   const ew = Math.round((32 + sizeNum*18)*SIZE_SCALE);
   const eh = Math.round((20 + sizeNum*10)*SIZE_SCALE);
-  const x = spawnX !== undefined ? spawnX : Math.floor(GAME_W*0.5 + Math.random()*GAME_W*0.45);
-  const y = spawnY !== undefined ? spawnY : Math.floor(40 + Math.random()*(GAME_H-80));
+  const x = spawnX !== undefined ? spawnX : Math.floor(camOx() + GAME_W*0.5 + Math.random()*GAME_W*0.45);
+  const y = spawnY !== undefined ? spawnY : Math.floor(camOy() + 40 + Math.random()*(GAME_H-80));
   const e = {
     type: name, x, y, w: ew, h: eh,
     hp: d.hp, maxHp: d.hp, shields: d.shields, maxShields: d.shields,
@@ -1660,12 +1740,12 @@ function spawnWave() {
     try { waveData = { ...waveData, enemies: perturbWave(waveData.enemies) }; } catch(e){}
   }
   if (waveData && waveData.shadowCometWave) {
-    spawnShadowCometWave(); state = "shadowCometCutscene";
+    spawnShadowCometWave(); setState("shadowCometCutscene");
     document.getElementById("hud").style.display = "block"; document.getElementById("inGameBack").style.display = "block";
     if(IS_MOBILE){const ui=document.getElementById("mobileUI");if(ui)ui.style.display="block";} return;
   }
   if (waveData && waveData.shadowVenganceWave) {
-    spawnShadowVenganceWave(); state = "shadowVenganceCutscene";
+    spawnShadowVenganceWave(); setState("shadowVenganceCutscene");
     document.getElementById("hud").style.display = "block"; document.getElementById("inGameBack").style.display = "block";
     if(IS_MOBILE){const ui=document.getElementById("mobileUI");if(ui)ui.style.display="block";} return;
   }
@@ -1673,8 +1753,8 @@ function spawnWave() {
   waveData.enemies.forEach(name=>{
     const d=ENEMIES[name];if(!d)return;
     const sizeNum=d.size||2; const ew=Math.round((32+sizeNum*18)*SIZE_SCALE);
-    const spawnX=name==="Dreadnaught"?GAME_W-Math.round(ew*0.75):undefined;
-    const spawnY=name==="Dreadnaught"?GAME_H/2:undefined;
+    const spawnX=name==="Dreadnaught"?camOx()+GAME_W-Math.round(ew*0.75):undefined;
+    const spawnY=name==="Dreadnaught"?camOy()+GAME_H/2:undefined;
     const e=createEnemyObject(name,spawnX,spawnY); if(e) enemies.push(e);
   });
 
@@ -1689,8 +1769,9 @@ function nextWave() {
   isDeployed = false; capitalShipObj = null; deployedShipAvail = true; capitalDestroyed = false;
   if (capitalNoRespawn > 0) capitalNoRespawn--;
   respawnDeadAllies(); spawnWave();
+  if (typeof conditionProgress !== "undefined") conditionProgress.waveStartFrame = frameCount;   // game clock, not wall clock
   if (state !== "shadowCometCutscene" && state !== "shadowVenganceCutscene") {
-    state="playing"; document.getElementById("hud").style.display="block"; document.getElementById("inGameBack").style.display="block";
+    setState("playing"); document.getElementById("hud").style.display="block"; document.getElementById("inGameBack").style.display="block";
     if(IS_MOBILE){const ui=document.getElementById("mobileUI");if(ui)ui.style.display="block";}
   }
 }
@@ -1710,48 +1791,62 @@ function showWavesConfirm(infinite) {
   document.getElementById("arenaMenu").style.display="none";
   let el=document.getElementById("wavesConfirm");
   if(!el){
-    el=document.createElement("div"); el.id="wavesConfirm";
+    el=document.createElement("div"); el.id="wavesConfirm"; el.setAttribute("data-gp-layer","1");
     el.style.cssText="position:fixed;inset:0;background:rgba(0,0,20,0.92);display:flex;align-items:center;justify-content:center;z-index:9000";
     const box=document.createElement("div");
     box.style.cssText="background:#090914;border:2px solid #0af;border-radius:12px;padding:32px 40px;text-align:center;font-family:monospace;max-width:420px";
     box.innerHTML='<div style="color:#0af;font:bold 22px monospace;margin-bottom:10px">Enter Waves Mode?</div><div style="color:#aaa;font:14px monospace;margin-bottom:18px;line-height:1.6">Once you enter, your credits carry over<br>between waves but there\'s no turning back.<br>Configure your ship in <b style="color:#fff">Loadout</b> before entering.</div><div style="display:flex;gap:12px;justify-content:center"><button id="wc_yes" style="padding:10px 28px;font:bold 15px monospace;background:rgba(0,170,255,0.18);border:2px solid #0af;color:#0af;border-radius:8px;cursor:pointer">Let\'s go!</button><button id="wc_no" style="padding:10px 28px;font:bold 15px monospace;background:rgba(255,60,60,0.12);border:2px solid #f44;color:#f44;border-radius:8px;cursor:pointer">Go Back</button></div>';
     el.appendChild(box); document.body.appendChild(el);
+    el._boxHTML = box.innerHTML;
+  } else if (el._boxHTML && !(typeof descentActive !== "undefined" && descentActive)) {
+    // Descent rewrites this dialog's text; put the arena wording back for normal runs.
+    el.firstChild.innerHTML = el._boxHTML;
   }
   el.style.display="flex";
   el.querySelector("#wc_yes").onclick=()=>{ el.style.display="none"; nextWave(); };
-  el.querySelector("#wc_no").onclick=()=>{ el.style.display="none"; document.getElementById("arenaMenu").style.display="block"; state="menu"; };
+  el.querySelector("#wc_no").onclick=()=>{ el.style.display="none"; document.getElementById("arenaMenu").style.display="block"; setState("menu"); };
 }
 
 function returnToMenuPreserveMoney() {
-  document.getElementById("gameOverMenu").style.display="none"; document.getElementById("arenaMenu").style.display="block"; state="menu";
+  document.getElementById("gameOverMenu").style.display="none"; document.getElementById("arenaMenu").style.display="block"; setState("menu");
 }
 
 function endGame(won) {
+  if (typeof descentActive !== "undefined" && descentActive && typeof endDescent === "function") endDescent();   // otherwise the next Arena run starts in Descent mode
   if(window._reloadBtnEl) window._reloadBtnEl.style.display = "none";
-  if(!won){ try { showDeathReport({ killer: window._lastKiller || "unknown" }); } catch(e){} }
-  state="gameover"; if (!won) window.recordPlayerDeath?.(); window.recordSessionEnd?.(); window.saveGame?.(); window.submitLeaderboard?.();
+  let reportShown=false;
+  if(!won){ try { showDeathReport({ killer: window._lastKiller || "unknown" }); reportShown=true; } catch(e){} }
+  setState("gameover"); if (!won) window.recordPlayerDeath?.(); window.recordSessionEnd?.(); window.saveGame?.(); window.submitLeaderboard?.();
   document.getElementById("gameOverText").textContent=won?"Victory!":"Game Over";
   document.getElementById("finalMoney").textContent=money;
-  document.getElementById("gameOverMenu").style.display="block"; document.getElementById("hud").style.display="none"; document.getElementById("inGameBack").style.display="none";
+  // The death report sits on top; the Game Over menu appears when it is dismissed so the two never overlap.
+  document.getElementById("gameOverMenu").style.display=reportShown?"none":"block"; document.getElementById("hud").style.display="none"; document.getElementById("inGameBack").style.display="none";
   if(IS_MOBILE){const ui=document.getElementById("mobileUI");if(ui)ui.style.display="none";}
 }
 
 // ============================================================
 // DAMAGE
 // ============================================================
+// FX reads what a hit changed (damage numbers, shield breaks, the chromatic hit flash) and never alters it.
 function applyDamage(target,bullet) {
+  const _h0 = target.hp, _s0 = target.shields || 0;
+  _applyDamageCore(target,bullet);
+  FX.onDamage(target,bullet,_h0,_s0);
+}
+function _applyDamageCore(target,bullet) {
   if(bullet.visualOnly)return;
   if (target===player && bullet.shadowCometBullet) shadowCometNoHitWave = false;
   if (target===player && bullet.shadowVenganceBullet) shadowVenganceNoHitWave = false;
   if(target===player){
-    if(player.specialActive&&(currentShipName==="Falcon"||currentShipName==="Comet"))return;
-    if(player.specialActive&&currentShipName==="Starlight"&&Math.random()<0.5)return;
-    if(currentShipName==="Vengeance"&&player.revengeActive&&Math.random()<0.90)return;
-    if(currentShipName==="Retribution"&&player.retributionSpeedBuff&&Math.random()<0.95)return;
+    if(player.specialActive&&(currentShipName==="Falcon"||currentShipName==="Comet")){FX.block(player,bullet);return;}
+    if(player.specialActive&&currentShipName==="Starlight"&&Math.random()<0.5){FX.block(player,bullet);return;}
+    if(currentShipName==="Vengeance"&&player.revengeActive&&Math.random()<0.90){FX.block(player,bullet);return;}
+    if(currentShipName==="Retribution"&&player.retributionSpeedBuff&&Math.random()<0.95){FX.block(player,bullet);return;}
     if(player.dodgeIFrames > 0) return;                 // still invulnerable from the last dodge
     const dodge=player.boosting?player.dodgeBoosted:player.dodgeBase;
     if(dodge>0&&Math.random()<dodge){ doDodgeBlink(); return; }
     playerTookDamageThisWave=true;
+    try{ if(typeof noteCoverDamage==="function"){ const _pcx=player.x+player.w/2,_pcy=player.y+player.h/2; if(debris.some(d=>!d.dead&&Math.hypot(d.x+d.w/2-_pcx,d.y+d.h/2-_pcy)<200)) noteCoverDamage(); } }catch(e){}
     addShake(Math.min(7, 1.5 + (bullet.damage||0)*0.02));
     try{ if(typeof alertAdd==="function"){ alertAdd(ALERT_ON_HIT); addCorruption((bullet.damage||0)*0.04); } }catch(e){}
     try{ const _im=modIncomingMult(); if(_im!==1) bullet={...bullet,damage:(bullet.damage||0)*_im}; }catch(e){}
@@ -1761,13 +1856,13 @@ function applyDamage(target,bullet) {
   }
   if(target.isAlly){
     if(target.vanguardActive)return;
-    const allyDodge=target.dodge||0.25; if(Math.random()<allyDodge)return;
+    const allyDodge=target.dodge||0.25; if(Math.random()<allyDodge){FX.miniDodge(target);return;}
     let dmgMult=0.75;
     if(allyFormation==="surround"&&!pingTarget) dmgMult*=0.8;
     if(pingTarget&&!pingTarget.dead) dmgMult*=0.9;
     bullet={...bullet,damage:(bullet.damage||0)*dmgMult};
   }
-  if(target.isShadowComet && Math.random() < (target.dodgeChance||0.55)) return;
+  if(target.isShadowComet && Math.random() < (target.dodgeChance||0.55)){ FX.miniDodge(target); return; }
   if(bullet.missile){
     if(target.shields>0){target.shields-=bullet.damage;if(target.shields<0){target.hp+=target.shields;target.shields=0;}}
     else target.hp-=bullet.damage; return;
@@ -1779,7 +1874,7 @@ function applyDamage(target,bullet) {
   const laserShieldMult=(cat==="laser"&&target.distortionWeakened)?1.5:1.0;
   let critBoost = 1.0;
   if (bullet.critChance && Math.random() < bullet.critChance) {
-    critBoost = bullet.critMult || 3.0;
+    critBoost = bullet.critMult || 3.0; FX.noteCrit();
     if (target !== player && !target.isAlly) spawnHitEffect(target.x+target.w/2, target.y+target.h/2, {...bullet, category:"railgun", size: wSize+2});
     if (typeof recordCareerStat === "function") recordCareerStat("railgunCrits");
   }
@@ -1803,6 +1898,7 @@ function applyDamage(target,bullet) {
   const faceWasDown = isFaceDown(target, bullet);
   applyShieldFaceHit(target, bullet, shieldDmg);
   const faceIsDownNow = isFaceDown(target, bullet);
+  if (target===player && faceIsDownNow && typeof noteFaceZero==="function") noteFaceZero();
   const hullExposed = cat==="phase" || cat==="lc_ballistic" || faceWasDown || faceIsDownNow || cat==="ballistic" || cat==="distortion";
   if (hullExposed) {
     target.armor = Math.max(0, target.armor - pen * armorMult);
@@ -1878,8 +1974,9 @@ function rayHitsRect(ox,oy,cos,sin,obj) {
 
 function rayEndpoint(ox,oy,cos,sin) {
   let tMax=99999;
-  if(cos>0)tMax=Math.min(tMax,(GAME_W-ox)/cos);if(cos<0)tMax=Math.min(tMax,-ox/cos);
-  if(sin>0)tMax=Math.min(tMax,(GAME_H-oy)/sin);if(sin<0)tMax=Math.min(tMax,-oy/sin);
+  const _bw=worldBoundW(),_bh=worldBoundH();
+  if(cos>0)tMax=Math.min(tMax,(_bw-ox)/cos);if(cos<0)tMax=Math.min(tMax,-ox/cos);
+  if(sin>0)tMax=Math.min(tMax,(_bh-oy)/sin);if(sin<0)tMax=Math.min(tMax,-oy/sin);
   return{x:ox+cos*tMax,y:oy+sin*tMax};
 }
 
@@ -1934,7 +2031,7 @@ function fireBullets(origin,wStats,angle,isPlayer) {
     if(!isPlayer){ const cos=Math.cos(angle),sin=Math.sin(angle); const ep=rayEndpoint(bx,by,cos,sin); beamFlashes.push({x1:bx,y1:by,x2:ep.x,y2:ep.y,life:12,maxLife:12,color:col||"#ffff88"}); }
     return[];
   }
-  if(isPlayer)playShootSound(wStats.category,true);
+  if(isPlayer){ playShootSound(wStats.category,true); FX.muzzle(origin, angle, wStats); }
   if (wStats.novaFan) {
     const shots = wStats.fanShots || 3;
     return Array.from({length:shots}, (_,i) => {
@@ -2001,8 +2098,8 @@ function spawnDebris(e){
   const h = Math.round(w * (0.70 + Math.random()*0.30));
   if(w < 6 || h < 6) return;
   const cx = e.x + e.w/2, cy = e.y + e.h/2;
-  const x = Math.max(0, Math.min(GAME_W - w, cx - w/2));
-  const y = Math.max(0, Math.min(GAME_H - h, cy - h/2));
+  const x = Math.max(0, Math.min(worldBoundW() - w, cx - w/2));
+  const y = Math.max(0, Math.min(worldBoundH() - h, cy - h/2));
   // spacing rules
   const pcx = player.x + player.w/2, pcy = player.y + player.h/2;
   if(Math.hypot(x + w/2 - pcx, y + h/2 - pcy) < DEBRIS_PLAYER_CLR) return;
@@ -2104,6 +2201,7 @@ function killEnemy(e, source){
   e.dead = true;
   spawnDeathEffect(e);
   addShake(2 + Math.min(9, ((ENEMIES[e.type]?.size)||1) * 1.2));
+  FX.onKill(e);
   spawnGeoBurst(e.x+e.w/2, e.y+e.h/2, e.color || "#ff66aa", (ENEMIES[e.type]?.size)||1);
   playExplosion(ENEMIES[e.type]?.size || 2);
   money += (e.score || 0);
@@ -2156,6 +2254,7 @@ function addHeat(obj, wStats){
   if(obj.heat >= 100 && obj.heatLockout <= 0){
     obj.heatLockout = HEAT_LOCKOUT_FRAMES;
     if(typeof showSpecialToast === "function") showSpecialToast("WEAPON OVERHEATED");
+    FX.overheat(obj);
   }
 }
 function updateHeat(obj){
@@ -2175,6 +2274,7 @@ function updateHeat(obj){
       if(Math.random() < chance && obj.gunBroken <= 0){
         obj.gunBroken = HEAT_REPAIR_FRAMES;
         if(typeof showSpecialToast === "function") showSpecialToast("WEAPON DAMAGED - REPAIRING");
+        FX.gunBroken(obj);
       }
     }
     if(obj.heatLockout === 0){ obj.heat = 0; obj._redlineSecs = 0; obj._redlineAcc = 0; }
@@ -2380,7 +2480,7 @@ function drawReloadBar(){
   ctx.lineWidth = 2; ctx.strokeRect(x-6, y-22, w+12, h+52);
   ctx.font = "bold 11px monospace"; ctx.textAlign = "center";
   ctx.fillStyle = grace ? "#999" : "#ffdd55";
-  ctx.fillText(grace ? "GET READY..." : "TAP TO RELOAD", GAME_W/2, y-8);
+  ctx.fillText(grace ? "GET READY..." : (IS_MOBILE ? "TAP TO RELOAD" : "PRESS V TO RELOAD"), GAME_W/2, y-8);
   // zones
   ctx.fillStyle = "rgba(20,24,30,0.9)"; ctx.fillRect(x, y, w, h);
   ctx.fillStyle = "rgba(90,190,90,0.40)";
@@ -2401,7 +2501,7 @@ function drawReloadBar(){
   ctx.strokeStyle = grace ? "#666" : "#ffbe3c"; ctx.lineWidth = 2;
   ctx.strokeRect(bx, by, bw, bh);
   ctx.fillStyle = grace ? "#888" : "#ffdd55"; ctx.font = "bold 12px monospace";
-  ctx.fillText("RELOAD", GAME_W/2, by + 16);
+  ctx.fillText(IS_MOBILE ? "RELOAD" : "[V] RELOAD", GAME_W/2, by + 16);
   ctx.textAlign = "left";
   ctx.restore();
 }
@@ -2493,7 +2593,7 @@ function vendettaMult(){
 // A successful dodge should READ as a dodge: brief invulnerability, a short
 // hop out of the line of fire, and a white flash marking where you were.
 function _blinkClear(nx, ny){
-  if(nx < 0 || ny < 0 || nx + player.w > GAME_W || ny + player.h > GAME_H) return false;
+  if(nx < 0 || ny < 0 || nx + player.w > worldBoundW() || ny + player.h > worldBoundH()) return false;
   const hit = (o)=> o && !o.dead && nx < o.x + o.w && nx + player.w > o.x
                              && ny < o.y + o.h && ny + player.h > o.y;
   for(const e of enemies) if(hit(e)) return false;
@@ -2510,6 +2610,7 @@ function doDodgeBlink(){
     const nx = ox + Math.cos(a) * r, ny = oy + Math.sin(a) * r;
     if(_blinkClear(nx, ny)){ player.x = nx; player.y = ny; break; }
   }
+  FX.dodge(ox, oy, player.x, player.y);
   // white trail between the two positions
   const steps = 7;
   for(let i = 0; i <= steps; i++){
@@ -2787,6 +2888,14 @@ function spawnRetributionAllies() {
   player.retributionSpeedBuff = true;
 }
 
+// Would activateSpecial() do anything right now? The input buffer uses this to hold an early press.
+function specialReady() {
+  if(!player||state!=="playing") return false;
+  const sp=typeof SHIP_SPECIALS!=="undefined"?SHIP_SPECIALS[currentShipName]:null; if(!sp) return true;   // nothing to wait for
+  if(currentShipName==="Vengeance") return !!player.revengeActive || player.revengeCooldown<=0;
+  if(currentShipName==="Dominion") return player.specialCooldown<=0 && !player.dominionOvercharged;
+  return player.specialCooldown<=0 && !player.specialActive;
+}
 function activateSpecial() {
   if(!player||state!=="playing")return;
   const sp=typeof SHIP_SPECIALS!=="undefined"?SHIP_SPECIALS[currentShipName]:null; if(!sp)return;
@@ -2861,7 +2970,7 @@ function drawSpecialHUD() {
     const bx=8,by=GAME_H-82,bw=166,bh=26;
     if (player.revengeActive) { const pulse=0.7+0.3*Math.abs(Math.sin(Date.now()/150)); ctx.fillStyle="rgba(200,0,50,"+(0.25*pulse)+")";ctx.fillRect(bx,by,bw,bh); ctx.globalAlpha=pulse;ctx.fillStyle="#ff2244";ctx.font="bold 12px monospace"; ctx.fillText("REVENGE — TAP TO END",bx+5,by+17);ctx.globalAlpha=1; }
     else if (player.revengeCooldown > 0) { const frac = 1 - player.revengeCooldown/300; ctx.fillStyle="rgba(50,50,50,0.4)";ctx.fillRect(bx,by,bw,bh); ctx.fillStyle="rgba(90,90,90,0.7)";ctx.fillRect(bx,by,bw*frac,bh); ctx.fillStyle="#666";ctx.font="bold 12px monospace"; ctx.fillText("Revenge CD "+(player.revengeCooldown/60).toFixed(1)+"s",bx+5,by+17); }
-    else { ctx.fillStyle="rgba(200,0,50,0.22)";ctx.fillRect(bx,by,bw,bh); ctx.fillStyle="#ff2244";ctx.font="bold 12px monospace"; ctx.fillText((IS_MOBILE?"TAP":"[Q] ")+"REVENGE",bx+5,by+17); }
+    else { ctx.fillStyle="rgba(200,0,50,0.22)";ctx.fillRect(bx,by,bw,bh); ctx.fillStyle="#ff2244";ctx.font="bold 12px monospace"; ctx.fillText((IS_MOBILE?"TAP: ":"[Q] ")+"REVENGE",bx+5,by+17); }
     return;
   }
   const sp=typeof SHIP_SPECIALS!=="undefined"?SHIP_SPECIALS[currentShipName]:null; if(!sp)return;
@@ -2869,7 +2978,7 @@ function drawSpecialHUD() {
   if(player.dominionOvercharged){ ctx.fillStyle="rgba(255,150,0,0.28)";ctx.fillRect(bx,by,bw,bh); const pulse=0.7+0.3*Math.abs(Math.sin(Date.now()/200)); ctx.globalAlpha=pulse;ctx.fillStyle="#ffaa00";ctx.font="bold 12px monospace"; ctx.fillText("OVERCHARGE READY",bx+5,by+18);ctx.globalAlpha=1; }
   else if(player.specialActive){ const frac=player.specialTimer/Math.max(1,sp.duration); ctx.fillStyle="rgba(255,100,0,0.18)";ctx.fillRect(bx,by,bw,bh); ctx.fillStyle="rgba(255,130,0,0.7)";ctx.fillRect(bx,by,bw*frac,bh); ctx.fillStyle="#ff8800";ctx.font="bold 12px monospace";ctx.fillText(sp.name,bx+5,by+17); }
   else if(player.specialCooldown>0){ const frac=1-player.specialCooldown/Math.max(1,sp.cooldown); ctx.fillStyle="rgba(50,50,50,0.4)";ctx.fillRect(bx,by,bw,bh); ctx.fillStyle="rgba(90,90,90,0.7)";ctx.fillRect(bx,by,bw*frac,bh); ctx.fillStyle="#666";ctx.font="bold 12px monospace"; ctx.fillText(sp.name+" "+(player.specialCooldown/60).toFixed(1)+"s",bx+5,by+17); }
-  else { ctx.fillStyle="rgba(255,100,0,0.22)";ctx.fillRect(bx,by,bw,bh); ctx.fillStyle="#ff8800";ctx.font="bold 12px monospace"; ctx.fillText((IS_MOBILE?"TAP":"[Q] ")+sp.name,bx+5,by+17); }
+  else { ctx.fillStyle="rgba(255,100,0,0.22)";ctx.fillRect(bx,by,bw,bh); ctx.fillStyle="#ff8800";ctx.font="bold 12px monospace"; ctx.fillText((IS_MOBILE?"TAP: ":"[Q] ")+sp.name,bx+5,by+17); }
   if(pingTarget&&!pingTarget.dead){ ctx.fillStyle="rgba(255,200,0,0.15)";ctx.fillRect(bx,by+bh+2,bw,20); ctx.fillStyle="#ffcc00";ctx.font="12px monospace"; ctx.fillText(""+pingTarget.type,bx+5,by+bh+16); }
 }
 
@@ -2908,7 +3017,7 @@ function deployFromCapital() {
     hp: Math.round(dDef.hp*armorMult), maxHp: Math.round(dDef.hp*armorMult),
     shields: Math.round(dDef.shields*shieldMult), maxShields: Math.round(dDef.shields*shieldMult),
     armor: Math.round(dDef.armor*armorMult), maxArmor: Math.round(dDef.armor*armorMult), armorType: dDef.armorType||"light",
-    speed: dDef.speed*engTier.speedMult, maxSpeed: dDef.speed*engTier.speedMult, accel: dDef.speed*engTier.speedMult*0.20,
+    speed: dDef.speed*engTier.speedMult, maxSpeed: dDef.speed*engTier.speedMult, accel: dDef.speed*engTier.speedMult*getHandling(sn).accelFrac, handling: getHandling(sn),
     weaponType: dDef.weaponType, weaponSize: dDef.weaponSize,
     weaponStats: dDef.bespoke||dDef.weaponType==="none" ? (dDef.weaponType!=="none"?getWeaponStats(dDef.weaponType,dDef.weaponSize):null) : getWeaponStats(dDef.weaponType,dDef.weaponSize),
     bespoke: dDef.bespoke, doubleShot: dDef.doubleShot||false,
@@ -2920,6 +3029,9 @@ function deployFromCapital() {
     boostCooldownMax: Math.round((sn==="Comet"||sn==="Vengeance"||sn==="Retribution"?120:180)*engTier.boostCDMult),
     dodgeBase: 0.09, dodgeBoosted: 0.18, specialCooldown: 0, specialActive: false, specialTimer: 0,
     railgunCharge: 0, railgunCharging: false, turrets: [], shipName: sn, _isDeployedShip: true,
+    // Turn rate and gimbal were missing here, so a deployed hull had NaN rotation and could never fire.
+    turnSpeed: getFlightProfile(sn).turnSpeed, gimbalCone: getFlightProfile(sn).gimbalCone,
+    targetRotation: 0, gimbalAngle: 0, gimbalLocked: false,
   };
   initShieldFaces(deployedObj);
   deployedShipKey = deployKey; isDeployed = true; player = deployedObj; currentShipName = deployKey;
@@ -2940,8 +3052,10 @@ function updateCapitalAutopilot() {
   cap._capitalDriftTimer = (cap._capitalDriftTimer||0) + 1;
   if (cap._capitalDriftTimer > 180) { cap._capitalDriftDir *= -1; cap._capitalDriftTimer = 0; }
   cap.vy = (cap.vy||0) * 0.92 + cap._capitalDriftDir * cap.speed * 0.3;
-  cap.y = Math.max(20, Math.min(GAME_H - cap.h - 20, cap.y + cap.vy));
-  cap.vx = (cap.vx||0) * 0.92; cap.x = Math.max(0, Math.min(GAME_W*0.35, cap.x + cap.vx));
+  // Arena: the capital drifts in the left third of the screen. Open map: it drifts where it was deployed.
+  const _cmaxX = usesOpenMap() ? worldBoundW() - cap.w : GAME_W*0.35;
+  cap.y = Math.max(20, Math.min(worldBoundH() - cap.h - 20, cap.y + cap.vy));
+  cap.vx = (cap.vx||0) * 0.92; cap.x = Math.max(0, Math.min(_cmaxX, cap.x + cap.vx));
   if (enemies.length > 0) {
     const ccx=cap.x+cap.w/2, ccy=cap.y+cap.h/2; let closest=null, cd=1e9;
     enemies.forEach(e=>{const d=Math.hypot(e.x+e.w/2-ccx,e.y+e.h/2-ccy);if(d<cd){cd=d;closest=e;}});
@@ -3005,7 +3119,7 @@ function drawEnemyCapFormationHUD() {
   const LABELS = { vanguard:"VANGUARD", rearguard:"REARGUARD", surround:"SURROUND", hunt:"HUNT CAPITAL", intercept:"INTERCEPT", pincer:"PINCER", standalone:"1v1 SPLIT", siege:"SIEGE", wolfpack:"WOLF PACK" };
   const COLORS = { vanguard:"#ff4444", rearguard:"#4488ff", surround:"#ff8800", hunt:"#ff44ff", intercept:"#ff8800", pincer:"#ffff00", standalone:"#ffff44", siege:"#00aaff", wolfpack:"#ff2200" };
   const label = LABELS[_enemyCapFormation] || "> HOLDING", color = COLORS[_enemyCapFormation] || "#666";
-  const panelW = 148, panelH = 28, px = GAME_W - panelW - 8, py = isDeployed ? 72 : 8;
+  const panelW = 148, panelH = 28, px = GAME_W - panelW - 8, py = isDeployed ? 72 : 46;
   ctx.fillStyle = "rgba(0,0,0,0.72)"; ctx.strokeStyle = color; ctx.lineWidth = 1;
   ctx.fillRect(px, py, panelW, panelH); ctx.strokeRect(px, py, panelW, panelH);
   ctx.fillStyle = "#555"; ctx.font = "8px monospace"; ctx.fillText("ENEMY TACTIC", px+5, py+10);
@@ -3017,26 +3131,26 @@ function drawEnemyCapFormationHUD() {
 // ============================================================
 function updatePlayer() {
   if(player.specialCooldown>0)player.specialCooldown--;
+  Input.step();   // queued presses (special, reload, ping, formation, missile type, deploy), buffering, pad aim
   if(state==="shadowCometCutscene"||state==="shadowVenganceCutscene") return;
-  if(!_gKeyPrev && keys["KeyG"]) { if (isDeployed) recallToCapital(); else if (isCurrentShipCapital() && deployedShipAvail) deployFromCapital(); }
-  _gKeyPrev = !!keys["KeyG"];
+  const H = player.handling || (player.handling = getHandling(player.shipName || currentShipName));
   const nemMult=(player.specialActive&&currentShipName==="Nemesis")?2.0:(player.specialActive&&currentShipName==="Starlight")?1.5:(currentShipName==="Vengeance"&&player.revengeActive)?2.0:(currentShipName==="Retribution"&&player.retributionSpeedBuff)?1.5:1.0;
   if(player.boosting){ player.boostTimer--; if(player.boostTimer<=0){player.boosting=false;player.boostCooldown=player.boostCooldownMax;} window.recordBoostFrame?.(); }
   else if(player.boostCooldown>0) player.boostCooldown--;
-  else if(keys["ShiftLeft"]||keys["ShiftRight"]){ player.boosting=true;player.boostTimer=player.boostDuration; }
-  const curMaxSpd=player.boosting?player.maxSpeed*2:player.maxSpeed*nemMult;
-  const curAccel=player.boosting?player.accel*2.5:player.accel*nemMult;
-  const FRICTION=0.86;
-  if(IS_MOBILE&&mobileJoy.active){player.vx+=mobileJoy.dx*curAccel;player.vy+=mobileJoy.dy*curAccel;}
-  if(keys["ArrowUp"]||keys["KeyW"])player.vy-=curAccel; if(keys["ArrowDown"]||keys["KeyS"])player.vy+=curAccel;
-  if(keys["ArrowLeft"]||keys["KeyA"])player.vx-=curAccel; if(keys["ArrowRight"]||keys["KeyD"])player.vx+=curAccel;
+  else if(Input.boostWanted()){ player.boosting=true;player.boostTimer=player.boostDuration; Input.boostConsumed(); FX.boostStart(); }
+  const curMaxSpd=player.boosting?player.maxSpeed*H.boostSpeedMult:player.maxSpeed*nemMult;
+  const curAccel=player.boosting?player.accel*H.boostAccelMult:player.accel*nemMult;
+  const FRICTION=H.friction;
+  const _mv=Input.move();   // keys, d-pad, phone stick and pad stick, -1..1 per axis
+  player.vx+=_mv.x*curAccel; player.vy+=_mv.y*curAccel;
   player.vx*=FRICTION;player.vy*=FRICTION;
   const spd=Math.hypot(player.vx,player.vy); if(spd>curMaxSpd){player.vx*=curMaxSpd/spd;player.vy*=curMaxSpd/spd;}
   const _boundW = usesOpenMap() ? window.quadW : GAME_W;
   const _boundH = usesOpenMap() ? window.quadH : GAME_H;
   player.x=Math.max(0,Math.min(_boundW-player.w,player.x+player.vx)); player.y=Math.max(0,Math.min(_boundH-player.h,player.y+player.vy));
-  if (window.gameMode === "universe") {
-    player.targetRotation=Math.atan2((mouse.y+window.camY)-player.y-player.h/2,(mouse.x+window.camX)-player.x-player.w/2);
+  if (usesOpenMap()) {
+    // Open maps (Universe AND Descent): mouse is in screen space, player in world space.
+    player.targetRotation=Math.atan2((mouse.y+(window.camY||0))-player.y-player.h/2,(mouse.x+(window.camX||0))-player.x-player.w/2);
   } else {
     player.targetRotation=Math.atan2(mouse.y-player.y-player.h/2,mouse.x-player.x-player.w/2);
   }
@@ -3056,7 +3170,7 @@ function updatePlayer() {
     player.targetRotation = Math.atan2(mouse.y - player.y - player.h/2, mouse.x - player.x - player.w/2); }
   // ── Arena V2 §10: hull turns at a rate; weapons gimbal within a cone ──
   {
-    const ts = player.boosting ? player.turnSpeed*1.4 : player.turnSpeed;
+    const ts = player.boosting ? player.turnSpeed*H.boostTurnMult : player.turnSpeed;
     const diff = angleDelta(player.rotation, player.targetRotation);
     player.rotation += Math.sign(diff)*Math.min(Math.abs(diff), ts);
     const off = angleDelta(player.rotation, player.targetRotation);
@@ -3069,7 +3183,7 @@ function updatePlayer() {
   }
   updateReload(player);
   const shieldRegen=SHIELD_TIERS[playerLoadout.shieldTier||1].regenRate; regenShieldFaces(player, shieldRegen);
-  let isShooting=IS_MOBILE?mobileAim.shooting:(keys["Space"]||mouse.down);
+  let isShooting=Input.fire();
   if(aimMode === "target" && aimTarget && !aimTarget.dead) isShooting = true;
   if(player.gimbalLocked) isShooting=false;   // Arena V2 §10: out of arc, hold fire
   if(player.dodgeIFrames > 0) player.dodgeIFrames--;
@@ -3134,7 +3248,7 @@ function updatePlayer() {
     }
   }
   missileTimer--;
-  if(keys["KeyF"]&&missileTimer<=0&&player.missileRack&&player.missileRack.length>0){
+  if(Input.held("missile")&&missileTimer<=0&&!(usesReload(player)&&player.reloadTimer>0)&&player.missileRack&&player.missileRack.length>0){
     const freeAmmo=player.specialActive&&currentShipName==="Supernova";
     const _activeKind = player.missileActiveKind; let _fireIdx = -1;
     if (_activeKind) _fireIdx = player.missileRack.findIndex(e=>e.kind===_activeKind);
@@ -3357,7 +3471,7 @@ function updateEnemyCapitalAI() {
       case "surround": s._ecTx=ccx; s._ecTy=ccy; s._ecOrbitR=150+(cap._assignedCount||0)*6; break;
       case "hunt": s._ecTx=capitalShipObj?capitalShipObj.x+capitalShipObj.w/2:pcx; s._ecTy=capitalShipObj?capitalShipObj.y+capitalShipObj.h/2:pcy; s._ecOrbitR=90; s._ecFireMult=0.85; break;
       case "intercept": { const la=allies.filter(a=>!a.dead); const tgt=la.length>0?la[gi%la.length]:null; s._ecTx=tgt?tgt.x+tgt.w/2:pcx; s._ecTy=tgt?tgt.y+tgt.h/2:pcy; s._ecOrbitR=75; break; }
-      case "pincer": s._ecTx=pcx; s._ecTy=isTopGroup?Math.max(55,pcy-280):Math.min(GAME_H-55,pcy+280); s._ecOrbitR=50; break;
+      case "pincer": s._ecTx=pcx; s._ecTy=isTopGroup?Math.max(55,pcy-280):Math.min(worldBoundH()-55,pcy+280); s._ecOrbitR=50; break;
       case "standalone": { const la=allies.filter(a=>!a.dead); const tgt=la.length>0?la[gi%la.length]:null; s._ecTx=tgt?tgt.x+tgt.w/2:pcx; s._ecTy=tgt?tgt.y+tgt.h/2:pcy; s._ecOrbitR=85; break; }
       case "siege": s._ecTx=pcx; s._ecTy=pcy; s._ecOrbitR=620; break;
       case "wolfpack": s._ecTx=_wpTarget?_wpTarget.x+_wpTarget.w/2:pcx; s._ecTy=_wpTarget?_wpTarget.y+_wpTarget.h/2:pcy; s._ecOrbitR=55; s._ecFireMult=0.75; break;
@@ -3374,8 +3488,9 @@ function updateEnemies() {
     if(e.isShadowComet){ updateShadowCometAI(e); regenShieldFaces(e, 0.01); return; }
     if(e.isShadowVengance){ updateShadowVenganceAI(e); regenShieldFaces(e, 0.008); return; }
     if(e.type==="Dreadnaught"){
-      e.x=GAME_W-Math.round(e.w*0.75);e.y+=e.vy;
-      if(e.y<=0){e.y=0;e.vy=Math.abs(e.vy);}if(e.y+e.h>=GAME_H){e.y=GAME_H-e.h;e.vy=-Math.abs(e.vy);}
+      const _dyo=camOy();
+      e.x=camOx()+GAME_W-Math.round(e.w*0.75);e.y+=e.vy;
+      if(e.y<=_dyo){e.y=_dyo;e.vy=Math.abs(e.vy);}if(e.y+e.h>=_dyo+GAME_H){e.y=_dyo+GAME_H-e.h;e.vy=-Math.abs(e.vy);}
       if(Math.abs(e.vy)<e.speed*0.8)e.vy=e.speed*(e.vy>=0?1:-1);
       const targetRot=Math.atan2(pcy-e.y-e.h/2,pcx-e.x-e.w/2); let rotDiff=targetRot-(e.rotation||0);
       while(rotDiff>Math.PI)rotDiff-=Math.PI*2;while(rotDiff<-Math.PI)rotDiff+=Math.PI*2;
@@ -3407,7 +3522,7 @@ function updateEnemies() {
         if(!dreadnaughtReinforceTriggered && e.hp <= e.maxHp * 0.5) {
           dreadnaughtReinforceTriggered = true;
           const rList = _dwd.reinforceEnemies || [];
-          rList.forEach(name=>{ const spx = GAME_W*0.5+Math.random()*GAME_W*0.4; const spy = 40+Math.random()*(GAME_H-80); const re = createEnemyObject(name, spx, spy); if(re) enemies.push(re); });
+          rList.forEach(name=>{ const spx = camOx()+GAME_W*0.5+Math.random()*GAME_W*0.4; const spy = camOy()+40+Math.random()*(GAME_H-80); const re = createEnemyObject(name, spx, spy); if(re) enemies.push(re); });
           showSpecialToast("DREADNAUGHT CALLS REINFORCEMENTS!");
         }
         if(!dreadnaughtEnraged && e.hp <= e.maxHp * 0.25) { dreadnaughtEnraged = true; e.beamTimer = Math.min(e.beamTimer, 90); showSpecialToast("DREADNAUGHT ENRAGED!"); }
@@ -3552,7 +3667,7 @@ function checkCollisions() {
     enemies.forEach(e=>{
       if(e.dead||!overlaps(b,e))return;
       if(b.missile&&b.aoeRadius>0){
-        b.dead=true; const bx=b.x+b.w/2,by=b.y+b.h/2;
+        b.dead=true; const bx=b.x+b.w/2,by=b.y+b.h/2; FX.missileImpact(bx,by,b);
         enemies.forEach(target=>{ if(target.dead)return; const dist=Math.hypot(target.x+target.w/2-bx,target.y+target.h/2-by); if(dist>b.aoeRadius)return; const falloff=1-(dist/b.aoeRadius)*0.5;
           if(b.missileKind==="emp"){ if(target.shieldFaces) for(const f of Object.keys(target.shieldFaces)) target.shieldFaces[f]=0; target.shields=0; target.stunTimer=Math.max(target.stunTimer||0,180); }
           else { applyDamage(target,{...b,damage:(b.damage||0)*falloff,aoeRadius:0}); if(b.corrosion) target.corrosionTimer=600; }
@@ -3566,6 +3681,7 @@ function checkCollisions() {
       if(b.piercing){ if(!b.hitSet)b.hitSet=new Set(); if(b.hitSet.has(e))return; b.hitSet.add(e); if(!b.lastEffectFrame||b.lastEffectFrame<frameCount){ spawnHitEffect(b.x+b.w/2,b.y+b.h/2,b); playHitSound(b.category); b.lastEffectFrame=frameCount; } }
       else { spawnHitEffect(b.x+b.w/2,b.y+b.h/2,b); playHitSound(b.category); b.dead=true; }
       applyDamage(e,b);
+      if (b.missile) FX.missileImpact(b.x+b.w/2,b.y+b.h/2,b);
       if (b._isPlayerBullet) window.recordShotHit?.(b.category, false);
       if (b.chainHops > 0) {
         let hopsLeft = b.chainHops, lastHit = e, dmg = (b.damage || 0) * (b.chainDmgMult || 0.55); const alreadyHit = new Set([e]);
@@ -3647,11 +3763,13 @@ function drawEntity(obj) {
   const frameColor=isCapitalAuto?"#ffaa00":isPlayer?"#4488ff":isAlly?"#44ff88":isShadow?"#ff2200":"#ff4444";
   const hw=obj.w/2, hh=obj.h/2, cs=Math.min(hw,hh)*0.35, lw=2.5;
   ctx.strokeStyle=frameColor; ctx.lineWidth=lw;
-  if (_shadowsEnabled) { ctx.shadowColor=frameColor; ctx.shadowBlur=6; }
-  ctx.beginPath();ctx.moveTo(-hw,-hh+cs);ctx.lineTo(-hw,-hh);ctx.lineTo(-hw+cs,-hh);ctx.stroke();
-  ctx.beginPath();ctx.moveTo(hw-cs,-hh);ctx.lineTo(hw,-hh);ctx.lineTo(hw,-hh+cs);ctx.stroke();
-  ctx.beginPath();ctx.moveTo(-hw,hh-cs);ctx.lineTo(-hw,hh);ctx.lineTo(-hw+cs,hh);ctx.stroke();
-  ctx.beginPath();ctx.moveTo(hw-cs,hh);ctx.lineTo(hw,hh);ctx.lineTo(hw,hh-cs);ctx.stroke();
+  if (_glowFor(obj)) { ctx.shadowColor=frameColor; ctx.shadowBlur=6; }
+  ctx.beginPath();
+  ctx.moveTo(-hw,-hh+cs);ctx.lineTo(-hw,-hh);ctx.lineTo(-hw+cs,-hh);
+  ctx.moveTo(hw-cs,-hh);ctx.lineTo(hw,-hh);ctx.lineTo(hw,-hh+cs);
+  ctx.moveTo(-hw,hh-cs);ctx.lineTo(-hw,hh);ctx.lineTo(-hw+cs,hh);
+  ctx.moveTo(hw-cs,hh);ctx.lineTo(hw,hh);ctx.lineTo(hw,hh-cs);
+  ctx.stroke();
   ctx.restore();
   if(obj.stunTimer>0){ctx.fillStyle="rgba(160,80,255,0.25)";ctx.fillRect(obj.x,obj.y,obj.w,obj.h);}
   if(obj===player&&currentShipName==="Vengeance"&&player.revengeActive){ ctx.save(); ctx.globalAlpha=0.18+0.10*Math.abs(Math.sin(Date.now()/120)); ctx.fillStyle="#ff0044";ctx.shadowColor="#ff0044";ctx.shadowBlur=30; ctx.fillRect(obj.x-4,obj.y-4,obj.w+8,obj.h+8); ctx.restore(); }
@@ -3709,11 +3827,12 @@ function render() {
     return;
   }
 
+  _shadowsCrowd = (enemies.length + allies.length) > 12;
   if (!_starCanvas) _buildStarBg(); ctx.drawImage(_starCanvas, 0, 0);
   if(state==="shadowCometCutscene"){ drawShadowCometCutscene(); return; }
   if(state==="shadowVenganceCutscene"){ drawShadowVenganceCutscene(); return; }
   if(state==="waveTransition"){
-    allies.forEach(drawEntity);drawEntity(player);drawDeathEffects();
+    allies.forEach(drawEntity);drawEntity(player);drawDeathEffects();FX.draw();
     const secs=Math.ceil(waveTransitionTimer/60);
     ctx.fillStyle="rgba(0,0,0,0.55)";ctx.fillRect(GAME_W/2-320,GAME_H/2-55,640,110);
     ctx.textAlign="center"; ctx.fillStyle="#0af";ctx.font="bold 30px monospace";ctx.fillText(waveTransitionText,GAME_W/2,GAME_H/2-8);
@@ -3726,7 +3845,7 @@ function render() {
   const _isUni = usesOpenMap();
   updateShake();
   if (_isUni) { ctx.save(); ctx.translate(-window.camX + _shakeX, -window.camY + _shakeY); }
-  else if (_shakeAmt > 0) { ctx.save(); ctx.translate(_shakeX, _shakeY); }
+  else if (_shakeOn) { ctx.save(); ctx.translate(_shakeX, _shakeY); }
 
   if(!_isUni && currentShipName==="Vengeance"&&player.revengeActive){ ctx.save();ctx.globalAlpha=0.07;ctx.fillStyle="#ff0000";ctx.fillRect(0,0,GAME_W,GAME_H);ctx.restore(); }
   if(!_isUni && pdcDisabledThisWave){ ctx.save();ctx.globalAlpha=0.7;ctx.fillStyle="#ff2200";ctx.font="bold 13px monospace"; ctx.fillText("TURRETS DISABLED",10,GAME_H-30);ctx.restore(); }
@@ -3734,10 +3853,10 @@ function render() {
   drawThrusterParticles(); enemies.forEach(drawEntity); allies.forEach(drawEntity);
   if(isDeployed && capitalShipObj && !capitalDestroyed) drawEntity(capitalShipObj);
   try{ if(typeof descentDrawWorld==="function") descentDrawWorld(); }catch(e){}
-  drawAffixAuras(); drawDistortMeters(); drawEntity(player); drawRailgunCharge(); drawTelegraphs(); drawDodgeAura(); drawTargetLock(); drawAimArrow(); drawAimCursor(); drawBullets(); drawNukeRings(); drawBeamFlashes(); drawHitEffects(); drawDeathEffects(); drawBeamWarnings();
+  drawAffixAuras(); drawDistortMeters(); drawEntity(player); drawRailgunCharge(); drawTelegraphs(); drawDodgeAura(); drawTargetLock(); drawAimArrow(); drawAimCursor(); drawBullets(); drawNukeRings(); drawBeamFlashes(); drawHitEffects(); drawDeathEffects(); drawBeamWarnings(); FX.draw();
 
   // Restore camera offset before drawing HUD (HUD is screen-space)
-  if (_isUni || _shakeAmt > 0) { ctx.restore(); }
+  if (_isUni || _shakeOn) { ctx.restore(); }
 
   // Screen-space HUD. These MUST be outside the camera transform or they
   // render at world coordinates and scroll away with the map.
@@ -3759,7 +3878,7 @@ function render() {
     ctx.fillStyle="rgba(255,255,255,0.4)";ctx.font="18px monospace";
     ctx.fillText(infiniteMode?"Wave "+currentWave+" (Infinite)":"Wave "+currentWave+" / "+WAVES.length,10,GAME_H-12);
   }
-  if(player.hp<player.maxHp*0.25){ctx.fillStyle="rgba(255,0,0,0.12)";ctx.fillRect(0,0,GAME_W,GAME_H);}
+  FX.drawScreen();   // low-hull warning, chromatic hit flash, boss slow-mo vignette, Descent threat arrows
 }
 
 // ============================================================
@@ -3767,11 +3886,13 @@ function render() {
 // ============================================================
 function getMissileKindsInRack() { const seen = [], rack = player?.missileRack || []; rack.forEach(e => { if (!seen.includes(e.kind)) seen.push(e.kind); }); return seen; }
 
-function showNotification(text, color) {
+function showNotification(text, color, atBottom) {
   let el = document.getElementById("gameNotif");
-  if (!el) { el = document.createElement("div"); el.id = "gameNotif"; el.style.cssText = "position:fixed;top:18%;left:50%;transform:translateX(-50%);font:bold 18px monospace;padding:7px 22px;border-radius:8px;pointer-events:none;z-index:8000;transition:opacity 0.4s"; document.body.appendChild(el); }
+  if (!el) { el = document.createElement("div"); el.id = "gameNotif"; el.style.cssText = "position:fixed;top:18%;left:50%;transform:translateX(-50%);font:bold 18px monospace;padding:7px 22px;border-radius:8px;pointer-events:none;z-index:8000;transition:opacity 0.4s;max-width:90vw;text-align:center;box-sizing:border-box"; document.body.appendChild(el); }
+  // Long informational toasts go to the bottom so they never cover a menu title or the play area.
+  el.style.top = atBottom ? "auto" : "18%"; el.style.bottom = atBottom ? "16px" : "auto"; el.style.fontSize = atBottom ? "13px" : "18px";
   el.textContent = text; el.style.color = color || "#fff"; el.style.background = "rgba(0,0,0,0.75)"; el.style.border = "1.5px solid " + (color || "#888"); el.style.opacity = "1";
-  clearTimeout(el._t); el._t = setTimeout(() => { el.style.opacity = "0"; }, 1600);
+  clearTimeout(el._t); el._t = setTimeout(() => { el.style.opacity = "0"; }, atBottom ? 3500 : 1600);
 }
 
 function cycleMissileKind() {
@@ -3822,9 +3943,169 @@ function cycleFormation() {
   toast.textContent = labels[allyFormation] || allyFormation; toast.style.opacity = "1"; clearTimeout(toast._t); toast._t = setTimeout(() => toast.style.opacity = "0", 1500);
 }
 
-function checkMeteorUnlock() {}
 
-function gameLoop() {
+// Logic is tuned per-frame at 60Hz. On a 120/144Hz screen requestAnimationFrame
+// fires 2-2.4x as often, which made everything run that much faster. Accumulate
+// real time and only step once a 60Hz tick is due (render stays in the step).
+const GAME_STEP_MS = 1000/60;
+let _stepAcc = 0, _stepPrev = 0;
+// ── Game states ───────────────────────────────────────────────
+// Every state change goes through setState so there is one place to hook into.
+const GAME_STATES = ["menu", "playing", "waveTransition", "gameover", "shop", "shadowCometCutscene", "shadowVenganceCutscene"];
+function _pausableState(s) { return s === "playing" || s === "waveTransition" || s === "shadowCometCutscene" || s === "shadowVenganceCutscene"; }
+function setState(s) {
+  if (!GAME_STATES.includes(s)) console.warn("unknown game state:", s);
+  state = s;
+  if (s === "menu" || s === "gameover") FX.clear();
+  if (gamePaused && !_pausableState(s)) _closePause();   // leaving a run always ends the pause
+}
+
+// ── Pause ─────────────────────────────────────────────────────
+// Pause is a flag, not a state: every state keeps its own meaning and gameLoop
+// simply stops stepping (and so stops game time) while the flag is set.
+function canPause() {
+  return _pausableState(state) && window.gameMode !== "universe" && !(typeof cardPending !== "undefined" && cardPending);
+}
+let _uiHiddenByPause = false;
+function _showPauseUI(on) {
+  // Touch controls sit above ordinary menus (z-index 999); hide them while paused.
+  const mui = document.getElementById("mobileUI");
+  if (mui) {
+    if (on && mui.style.display !== "none") { mui.style.display = "none"; _uiHiddenByPause = true; }
+    else if (!on && _uiHiddenByPause) { _uiHiddenByPause = false; if (_pausableState(state)) mui.style.display = "block"; }
+  }
+  const m = document.getElementById("pauseMenu"); if (m) m.style.display = on ? "block" : "none";
+  if (!on) { const s = document.getElementById("settingsMenu"); if (s) s.style.display = "none"; }
+  const b = document.getElementById("pauseBtn"); if (b) b.textContent = on ? "\u25B6 Resume" : "\u275A\u275A Pause";
+}
+function pauseGame() {
+  if (gamePaused || !canPause()) return;
+  gamePaused = true; mouse.down = false; for (const k in keys) keys[k] = false; Input.releaseAll();
+  _showPauseUI(true);
+}
+function resumeGame() {
+  if (!gamePaused) return;
+  gamePaused = false; _stepPrev = 0; mouse.down = false; for (const k in keys) keys[k] = false; Input.releaseAll();
+  _showPauseUI(false);
+}
+function _closePause() { gamePaused = false; _showPauseUI(false); }
+function togglePause() { if (gamePaused) resumeGame(); else pauseGame(); }
+function _pauseKey(e) {
+  const s = document.getElementById("settingsMenu");
+  if (s && s.style.display === "block") { if (e.code === "Escape") closeSettings(); return; }
+  togglePause();
+}
+// Switching tab or window pauses a run by itself (works on phones too).
+window.addEventListener("blur", () => { if (canPause()) pauseGame(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden && canPause()) pauseGame(); });
+
+// ── Settings screen ───────────────────────────────────────────
+let _settingsFrom = "top";
+function openSettings(from) {
+  _settingsFrom = from || "top";
+  for (const id of ["topMenu", "pauseMenu"]) { const el = document.getElementById(id); if (el) el.style.display = "none"; }
+  const s = document.getElementById("settingsMenu"); if (s) s.style.display = "block";
+  renderSettings();
+}
+function closeSettings() {
+  const s = document.getElementById("settingsMenu"); if (s) s.style.display = "none";
+  const back = document.getElementById(_settingsFrom === "pause" && gamePaused ? "pauseMenu" : "topMenu");
+  if (back) back.style.display = "block";
+}
+function renderSettings() {
+  const el = document.getElementById("settingsBody"); if (!el) return;
+  const q = gameSettings.quality;
+  const opt = (on, label, fn) => '<button onclick="' + fn + '" style="flex:1;margin:0;border-color:' + (on ? "#ffcc00" : "#0af") + ';color:' + (on ? "#ffcc00" : "#fff") + '">' + label + '</button>';
+  const qDesc = { low: "No glow. Fastest. Also off: damage numbers, muzzle flashes, thruster trails, special and dodge ghosts.", medium: "Glow on your ship and effects, not on crowds. All effects on.", high: "Glow on everything. All effects on." };
+  let h = '<div style="font:13px monospace;color:#9cf;text-align:left;margin:8px 0 4px">Volume: <span id="volLabel">' + Math.round(gameSettings.volume * 100) + '%</span></div>'
+    + '<input type="range" min="0" max="100" value="' + Math.round(gameSettings.volume * 100) + '" style="width:100%" oninput="setVolume(this.value/100)" onchange="playSound(\'hit_balistic\',{volume:0.5,ui:true})">'
+    + '<button onclick="setMute(' + !gameSettings.mute + ')">Sound: ' + (gameSettings.mute ? "MUTED" : "ON") + '</button>'
+    + '<div style="font:13px monospace;color:#9cf;text-align:left;margin:14px 0 4px">Graphics quality</div>'
+    + '<div style="display:flex;gap:6px">' + QUALITY_LEVELS.map(l => opt(q === l, l.charAt(0).toUpperCase() + l.slice(1), "setQuality(\'" + l + "\')")).join("") + '</div>'
+    + '<div style="font:11px monospace;color:#888;text-align:left;margin-top:4px">' + qDesc[q] + '</div>';
+  const dn = gameSettings.dmgNumbers;
+  h += '<div style="font:13px monospace;color:#9cf;text-align:left;margin:14px 0 4px">Screen shake: <span id="shakeLabel">' + Math.round(gameSettings.shake * 100) + '%</span></div>'
+    + '<input type="range" min="0" max="100" value="' + Math.round(gameSettings.shake * 100) + '" style="width:100%" oninput="setShake(this.value/100)">'
+    + '<div style="font:13px monospace;color:#9cf;text-align:left;margin:12px 0 4px">Damage numbers</div>'
+    + '<div style="display:flex;gap:6px">' + opt(dn === "off", "Off", "setDmgNumbers(\'off\')") + opt(dn === "big", "Big hits", "setDmgNumbers(\'big\')") + opt(dn === "all", "All hits", "setDmgNumbers(\'all\')") + '</div>'
+    + '<button onclick="setReduceFlash(' + !gameSettings.reduceFlash + ')" style="margin-top:10px">Reduce flashes: ' + (gameSettings.reduceFlash ? "ON" : "OFF") + '</button>'
+    + '<div style="font:11px monospace;color:#888;text-align:left;margin-top:2px">Reduce flashes: no bright bursts, no screen-edge hit flash, steady low-hull warning.</div>';
+  {
+    const pi = Input.info(), L = (d, a) => Input.label(d, a);
+    h += '<div style="font:13px monospace;color:#9cf;text-align:left;margin:14px 0 4px">Controller: <span style="color:' + (pi.on ? "#4f9" : "#888") + '">' + (pi.on ? "connected" : "not detected (press any button)") + '</span></div>'
+      + '<div style="font:13px monospace;color:#9cf;text-align:left;margin:6px 0 4px">Stick deadzone: <span id="dzLabel">' + Math.round(gameSettings.padDeadzone * 100) + '%</span></div>'
+      + '<input type="range" min="5" max="50" value="' + Math.round(gameSettings.padDeadzone * 100) + '" style="width:100%" oninput="setPadDeadzone(this.value/100)">'
+      + '<div style="font:11px monospace;color:#888;text-align:left;margin-top:6px;line-height:1.5">Pad: left stick moves, right stick aims, ' + L("gamepad", "fire") + ' fire, ' + L("gamepad", "missile") + ' missile, ' + L("gamepad", "boost") + ' boost, '
+      + L("gamepad", "reload") + ' reload, ' + L("gamepad", "special") + ' special, ' + L("gamepad", "ping") + ' ping, ' + L("gamepad", "cycleMissile") + ' missile type, ' + L("gamepad", "formation") + ' formation, ' + L("gamepad", "deploy") + ' deploy, ' + L("gamepad", "pause") + ' pause. D-pad and A walk the menus, B goes back.</div>';
+    if (!IS_MOBILE) h += '<div style="font:11px monospace;color:#888;text-align:left;margin-top:6px;line-height:1.5">Keys: move ' + L("keyboard", "moveUp") + ' / ' + L("keyboard", "moveLeft") + ' / ' + L("keyboard", "moveDown") + ' / ' + L("keyboard", "moveRight") + ', mouse aims, ' + L("keyboard", "fire") + ' fire, ' + L("keyboard", "missile") + ' missile, ' + L("keyboard", "boost") + ' boost, '
+      + L("keyboard", "reload") + ' reload, ' + L("keyboard", "special") + ' special, ' + L("keyboard", "ping") + ' ping, ' + L("keyboard", "cycleMissile") + ' missile type, ' + L("keyboard", "formation") + ' formation, ' + L("keyboard", "deploy") + ' deploy, ' + L("keyboard", "pause") + ' pause.</div>';
+  }
+  if (IS_MOBILE) {
+    const modes = [["stick", "Stick"], ["touch", "Touch"], ["crosshair", "Crosshair"], ["target", "Target"]];
+    h += '<div style="font:13px monospace;color:#9cf;text-align:left;margin:14px 0 4px">Aim mode</div>'
+      + '<div style="display:flex;gap:6px;flex-wrap:wrap">' + modes.map(([k, l]) => opt(aimMode === k, l, "setAimMode(\'" + k + "\',true);renderSettings()")).join("") + '</div>';
+  }
+  el.innerHTML = h;
+}
+
+// One thrown error used to stop requestAnimationFrame for good (frozen game).
+// Now the frame is guarded: the error is logged, counted, and the loop goes on.
+let _errCount = 0, _errRun = 0, _errToastAt = 0;
+function _frameError(err) {
+  _errCount++; _errRun++;
+  window.__ghErrors = { count: _errCount, last: (err && err.message) || String(err) };
+  if (_errRun === 1 || _errRun % 120 === 0) console.error("frame error (game kept running):", err);
+  const t = Date.now();
+  if (t - _errToastAt > 5000) { _errToastAt = t; try { showNotification("Something broke. Error logged, game still running.", "#ff6644"); } catch (e) {} }
+}
+// F3 debug overlay (desktop): FPS, logic steps per second, state, counts, error counter.
+let _dbgEl = null, _dbgOn = false, _dbgT = 0, _dbgRaf = 0, _dbgFrames = 0, _dbgFps = 0, _dbgSteps = 0;
+function toggleDebugOverlay() {
+  _dbgOn = !_dbgOn;
+  if (!_dbgEl) {
+    _dbgEl = document.createElement("div");
+    _dbgEl.id = "debugOverlay";
+    _dbgEl.style.cssText = "position:fixed;left:6px;bottom:6px;z-index:9999;background:rgba(0,0,0,0.7);color:#7fff9f;font:11px/1.35 monospace;padding:5px 8px;border-radius:4px;pointer-events:none;white-space:pre";
+    document.body.appendChild(_dbgEl);
+  }
+  _dbgEl.style.display = _dbgOn ? "block" : "none";
+}
+function _updateDebugOverlay(now) {
+  if (!_dbgOn) return;
+  _dbgRaf++;
+  if (now - _dbgT < 500) return;
+  const dt = (now - _dbgT) / 1000; _dbgT = now;
+  _dbgFps = Math.round(_dbgRaf / dt); _dbgRaf = 0;
+  const steps = Math.round((frameCount - _dbgFrames) / dt); _dbgFrames = frameCount; _dbgSteps = steps;
+  const n = a => (typeof a !== "undefined" && a ? a.length : 0);
+  _dbgEl.textContent =
+    "fps " + _dbgFps + "  logic/s " + _dbgSteps + "\n" +
+    "state " + state + "  mode " + window.gameMode + "  wave " + (typeof currentWave !== "undefined" ? currentWave : "-") + "\n" +
+    "enemies " + n(enemies) + "  allies " + n(allies) + "\n" +
+    "bullets " + (n(playerBullets) + n(enemyBullets)) + "  fx " + (n(hitEffects) + n(deathEffects)) + "  debris " + n(debris) + "\n" +
+    (() => { const s = FX.stats(); return "feel particles " + s.particles + "  rings " + s.rings + "  numbers " + s.texts + (s.hold ? "  HOLD " + s.hold : "") + (s.slow < 1 ? "  slow " + s.slow.toFixed(2) : "") + (s.special ? "  special " + s.special : "") + "\n"; })() +
+    (() => { const i = Input.info(), h = player && player.handling ? describeHandling(player.handling) : null;
+      return "input " + (i.on ? "pad (" + i.mapping + ")" : "keys+mouse") + "  aim " + i.aim + (i.menu ? "  menu" : "") + "\n" +
+        "ship " + currentShipName + (h ? "  " + player.handling.role + "  top " + h.topSec.toFixed(2) + "s  coast " + h.coastSec.toFixed(2) + "s" : "") + "\n"; })() +
+    "errors " + _errCount + (window.__ghErrors ? "  last: " + window.__ghErrors.last : "");
+}
+function gameLoop(now) {
+  try { _gameFrame(now); _errRun = 0; }
+  catch (err) { _frameError(err); requestAnimationFrame(gameLoop); return; }
+  _updateDebugOverlay(typeof now === "number" ? now : performance.now());
+}
+function _gameFrame(now) {
+  Input.poll(now);   // controller: read buttons, walk menus, pause. Runs every animation frame.
+  if (typeof now === "number") {
+    if (_stepPrev === 0) { _stepPrev = now; _stepAcc = GAME_STEP_MS; }
+    const _dt = Math.min(100, now - _stepPrev); _stepPrev = now;
+    if (!gamePaused) FX.tickReal(_dt);          // slow motion runs on real time
+    _stepAcc += _dt * FX.timeScale();
+    if (_stepAcc < GAME_STEP_MS - 2) { requestAnimationFrame(gameLoop); return; }
+    _stepAcc -= GAME_STEP_MS; if (_stepAcc > GAME_STEP_MS) _stepAcc = 0;
+  }
+  if (gamePaused) { render(); requestAnimationFrame(gameLoop); return; }   // frozen: no logic step, so no game time passes
+  if (FX.hold()) { render(); requestAnimationFrame(gameLoop); return; }      // hit-stop: a few frozen ticks on big kills, no game time passes either
   frameCount++;
   if(state==="shadowCometCutscene"){ updateShadowCometCutscene(); updateDeathEffects(); render(); updateHUD(); requestAnimationFrame(gameLoop); return; }
   if(state==="shadowVenganceCutscene"){ updateShadowVenganceCutscene(); updateDeathEffects(); render(); updateHUD(); requestAnimationFrame(gameLoop); return; }
@@ -3833,7 +4114,7 @@ function gameLoop() {
       // Universe mode — game.js handles movement, combat, particles
       // universe.js handles fuel, mining, stations, patrols, map
       updatePlayer();updateEnemies();updateBullets();checkCollisions();
-      updateHitEffects();updateDeathEffects();updateThrusterParticles();
+      updateHitEffects();updateDeathEffects();updateThrusterParticles();FX.update();
       if (player && !player.dead) spawnThrusterParticles(player, true, currentShipName);
       if (typeof uniUpdate === "function") uniUpdate();
       if (typeof _uniCheckMapKey === "function") _uniCheckMapKey();
@@ -3845,7 +4126,7 @@ function gameLoop() {
       if (player && !player.dead) spawnThrusterParticles(player, true, currentShipName);
       allies.forEach(a => { if(!a.dead) spawnThrusterParticles(a, false, a.shipName||""); });
       if (isDeployed && capitalShipObj && !capitalDestroyed) spawnThrusterParticles(capitalShipObj, true, currentShipName);
-      updateThrusterParticles();
+      updateThrusterParticles(); FX.update();
       if(waveReinforceTimer>0){waveReinforceTimer--;if(waveReinforceTimer<=0&&!waveReinforceDone){
         waveReinforceDone=true; const wd=infiniteMode?generateInfiniteWave(currentWave):WAVES[currentWave-1];
         if(wd&&wd.reinforceEnemies){ wd.reinforceEnemies.forEach(name=>{ const re=createEnemyObject(name, GAME_W, 80+Math.random()*(GAME_H-160)); if(re) enemies.push(re); }); showSpecialToast("REINFORCEMENTS!"); }
@@ -3862,7 +4143,7 @@ function gameLoop() {
         waveTransitionTimer = _isCard ? 300 : (typeof WAVE_TRANSITION_FAST!=="undefined"?WAVE_TRANSITION_FAST:120);
         if(_isCard){ try { showCardScreen(currentWave); } catch(err){ console.error("card screen:", err); } }
         try { if(typeof resetConditionProgress==="function") resetConditionProgress(); } catch(err){}
-        state="waveTransition";updateHUD();
+        setState("waveTransition");updateHUD();
         const _hitless = !playerTookDamageThisWave, _allAlliesAlive = allies.length > 0 && allies.every(a => !a.dead), _noMissiles = !_waveMissileFired;
         window.recordCreditsEarned?.(reward); window.recordWaveEnd?.(currentWave, _hitless, _allAlliesAlive, _noMissiles, _hitless); window.tickSessionWave?.();
         if (typeof infiniteMode !== "undefined" && infiniteMode) window.checkChallengeCondition?.("waveReach", { wave: currentWave, infinite: true });
@@ -3873,19 +4154,44 @@ function gameLoop() {
   }
   if(state==="waveTransition"){
     if(typeof cardPending!=="undefined" && cardPending){ render(); updateHUD(); requestAnimationFrame(gameLoop); return; }
-    if(typeof descentActive!=="undefined" && descentActive){ state="playing"; } updatePlayer();updateDeathEffects();waveTransitionTimer--; if(waveTransitionTimer<=0)nextWave(); if (_hudFrame % 3 === 0) updateHUD(); }
+    if(typeof descentActive!=="undefined" && descentActive){ setState("playing"); } updatePlayer();updateDeathEffects();FX.update();waveTransitionTimer--; if(waveTransitionTimer<=0)nextWave(); if (_hudFrame % 3 === 0) updateHUD(); }
   render();
   if(IS_MOBILE){ const ui=document.getElementById("mobileUI"); if(ui){ const idle=Date.now()-lastTouchTime>4000; ui.style.opacity=idle?"0.3":"1.0"; ui.style.transition="opacity 0.6s"; } }
   requestAnimationFrame(gameLoop);
 }
 
+// In-page yes/no box. A native confirm() freezes the page and a controller cannot answer it.
+function askConfirm(message, onYes) {
+  let el = document.getElementById("confirmBox");
+  if (!el) {
+    el = document.createElement("div"); el.id = "confirmBox"; el.setAttribute("data-gp-layer", "1");
+    el.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:3000;display:none;align-items:center;justify-content:center";
+    el.innerHTML = '<div style="background:#0a0a1a;border:2px solid #0af;border-radius:10px;padding:22px 28px;text-align:center;font-family:monospace;color:#cde;max-width:360px">' +
+      '<div id="confirmMsg" style="margin-bottom:14px;line-height:1.5"></div>' +
+      '<button id="confirmYes" style="display:inline-block;width:auto;min-width:90px;margin:4px 6px">Yes</button>' +
+      '<button id="confirmNo" data-gp-default="1" style="display:inline-block;width:auto;min-width:90px;margin:4px 6px">No</button></div>';
+    document.body.appendChild(el);
+    document.addEventListener("keydown", e => {
+      if (el.style.display === "none") return;
+      if (e.code === "Escape" || e.code === "KeyN") { e.stopImmediatePropagation(); el.querySelector("#confirmNo").click(); }
+      else if (e.code === "KeyY") { e.stopImmediatePropagation(); el.querySelector("#confirmYes").click(); }
+    }, true);
+  }
+  el.querySelector("#confirmMsg").textContent = message;
+  const close = () => { el.style.display = "none"; };
+  el.querySelector("#confirmYes").onclick = () => { close(); onYes(); };
+  el.querySelector("#confirmNo").onclick = close;
+  el.style.display = "flex";
+}
 function confirmLeaveGame() {
-  if(confirm("Are you sure you want to leave? All progress will be lost.")) {
+  askConfirm("Are you sure you want to leave? All progress will be lost.", _leaveGame);
+}
+function _leaveGame() {
     enemies=[]; playerBullets=[]; enemyBullets=[]; beamFlashes=[]; nukeRings=[]; hitEffects=[]; deathEffects=[]; debris=[]; _debrisArea=0;
-    shadowCometActive=false; pdcDisabledThisWave=false; state="menu";
+    shadowCometActive=false; pdcDisabledThisWave=false; setState("menu");
+    if (typeof descentActive !== "undefined" && descentActive && typeof endDescent === "function") endDescent();
     document.getElementById("arenaMenu").style.display="block"; document.getElementById("hud").style.display="none"; document.getElementById("inGameBack").style.display="none";
     if(IS_MOBILE){const ui=document.getElementById("mobileUI");if(ui)ui.style.display="none";}
-  }
 }
 
 // ── V1.6.0 Init ──

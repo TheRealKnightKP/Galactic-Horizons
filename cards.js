@@ -67,7 +67,7 @@ function pickNextCondition() {
   return nextCondition;
 }
 function resetConditionProgress() {
-  conditionProgress = { affixKills: 0, tookCoverDamage: false, faceHitZero: false, waveStartFrame: Date.now() };
+  conditionProgress = { affixKills: 0, tookCoverDamage: false, faceHitZero: false, waveStartFrame: frameCount };
 }
 function noteAffixKill() { conditionProgress.affixKills++; }
 function noteFaceZero() { conditionProgress.faceHitZero = true; }
@@ -75,7 +75,7 @@ function noteCoverDamage() { conditionProgress.tookCoverDamage = true; }
 
 function conditionMet(cond) {
   if (!cond) return false;
-  const secs = (Date.now() - (conditionProgress.waveStartFrame || Date.now())) / 1000;
+  const secs = (frameCount - (conditionProgress.waveStartFrame || frameCount)) / 60;   // game time (60 logic steps a second), so pause cannot count
   switch (cond.id) {
     case "fast":      return secs < 25;
     case "reinforce": return secs >= 25;                       // you waited them out
@@ -205,7 +205,7 @@ function showCardScreen(wave) {
   let el = document.getElementById("cardOverlay");
   if (!el) {
     el = document.createElement("div");
-    el.id = "cardOverlay";
+    el.id = "cardOverlay"; el.setAttribute("data-gp-layer", "1");
     el.style.cssText = "position:fixed;inset:0;background:rgba(0,8,16,0.94);z-index:1200;display:flex;" +
       "flex-direction:column;align-items:center;justify-content:center;padding:14px;overflow-y:auto";
     document.body.appendChild(el);
@@ -324,7 +324,7 @@ function showDeathReport(info) {
   let el = document.getElementById("deathReport");
   if (!el) {
     el = document.createElement("div");
-    el.id = "deathReport";
+    el.id = "deathReport"; el.setAttribute("data-gp-layer", "1");
     el.style.cssText = "position:fixed;inset:0;background:rgba(10,0,0,0.93);z-index:1250;display:flex;" +
       "flex-direction:column;align-items:center;justify-content:center;padding:20px";
     document.body.appendChild(el);
@@ -359,6 +359,7 @@ function showDeathReport(info) {
   el.style.display = "flex";
   el.querySelector("#dr_close").onclick = () => {
     el.style.display = "none";
+    { const g = document.getElementById("gameOverMenu"); if (g && state === "gameover") g.style.display = "block"; }
     applyCarryover();
     runCards = []; runMods = {};
   };

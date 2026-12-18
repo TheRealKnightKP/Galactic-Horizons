@@ -57,7 +57,7 @@ async function refreshUniverseWorldList() {
         html += '</div>';
         html += '<div style="display:flex;gap:6px">';
         html += '<button onclick="loadAndPlayWorld(\'' + w.worldId + '\')" style="background:rgba(0,255,100,0.15);border:1px solid #0f0;color:#0f0;font:bold 12px monospace;padding:8px 16px;border-radius:6px;cursor:pointer">PLAY</button>';
-        html += '<button onclick="confirmDeleteWorld(\'' + w.worldId + '\',\'' + escapeHTML(w.name) + '\')" style="background:rgba(255,50,50,0.10);border:1px solid #f44;color:#f44;font:bold 12px monospace;padding:8px 12px;border-radius:6px;cursor:pointer">✕</button>';
+        html += '<button data-id="' + escapeHTML(w.worldId) + '" data-name="' + escapeHTML(w.name) + '" onclick="confirmDeleteWorld(this.dataset.id,this.dataset.name)" style="background:rgba(255,50,50,0.10);border:1px solid #f44;color:#f44;font:bold 12px monospace;padding:8px 12px;border-radius:6px;cursor:pointer">✕</button>';
         html += '</div>';
         html += '</div>';
       }
@@ -283,8 +283,9 @@ function closeAccountPanel() {
 // ── UTILITY ───────────────────────────────────────────────────
 function escapeHTML(str) {
   const div = document.createElement("div");
-  div.textContent = str || "";
-  return div.innerHTML;
+  div.textContent = str == null ? "" : String(str);
+  // innerHTML leaves quotes alone, which breaks (and injects into) attributes and inline onclick strings.
+  return div.innerHTML.replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
 // ── LOGIN FLOW INTEGRATION ────────────────────────────────────

@@ -166,11 +166,6 @@ function recordPlayerDeath() {
   checkChallengeCondition("careerStat", { stat:"deaths", value: personalRecords.deaths });
 }
 
-function recordNearDeath() {
-  // hp hit 0 but ship survived
-  getMastery(currentShipName).stats.neardDeaths++;
-  addMasteryXP(currentShipName, 100);
-}
 
 function recordBoostFrame() {
   personalRecords.boostFrames++;

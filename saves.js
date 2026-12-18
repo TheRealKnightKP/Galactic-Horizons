@@ -8,7 +8,6 @@ function _apiFetch(path, opts = {}) {
   return fetch(`${LEADERBOARD_URL}${path}`, { credentials: "omit", ...opts });
 }
 const ADMIN_USER      = "TheRealKnightAdmin";
-const ADMIN_PASS      = "650392026";
 const ADMIN_SAVE = {
   username: ADMIN_USER,
   money: 50000000,
@@ -156,9 +155,22 @@ function loadGame(username) {
 
 // Async wrappers — UI calls these and awaits
 async function loginAccount(username, password) {
-  // Admin shortcut — never hits server, never touches cloud
-  if (username === ADMIN_USER && password === ADMIN_PASS) {
-    currentAccount = { username: ADMIN_USER, isAdmin: true };
+  // Admin/cheat account. The password is checked by the server against a
+  // Cloudflare secret (ADMIN_KEY) — it is NOT stored anywhere in this repo.
+  // The admin key is kept in memory only, for the Admin Panel.
+  if (username.toLowerCase() === ADMIN_USER.toLowerCase()) {
+    try {
+      const res = await _apiFetch("/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) return { ok: false, error: d.error || "Admin login failed" };
+    } catch {
+      return { ok: false, error: "Cannot reach server." };
+    }
+    currentAccount = { username: ADMIN_USER, isAdmin: true, adminKey: password };
     const adminSave = { ...ADMIN_SAVE, version: SAVE_VERSION };
     if (typeof FIXED_CHALLENGES !== "undefined")
       adminSave.unlockedChallengeIds = FIXED_CHALLENGES.map(c => c.id);
@@ -315,7 +327,7 @@ const LB_CATEGORIES = [
 ];
 
 async function submitLeaderboard() {
-  if (!currentAccount || currentAccount.username === "guest" || !navigator.onLine) return;
+  if (!currentAccount || currentAccount.username === "guest" || currentAccount.isAdmin || !navigator.onLine) return;
   const entries = {};
   LB_CATEGORIES.forEach(c => { entries[c.id] = c.stat(); });
   try {
@@ -347,7 +359,7 @@ function buildLoginUI() {
   if (existing) { existing.style.display = "flex"; return; }
 
   const overlay = document.createElement("div");
-  overlay.id = "loginOverlay";
+  overlay.id = "loginOverlay"; overlay.setAttribute("data-gp-layer", "1");
   overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:10000;display:flex;align-items:center;justify-content:center;font-family:monospace";
 
   overlay.innerHTML = `
@@ -364,7 +376,7 @@ function buildLoginUI() {
         style="width:100%;box-sizing:border-box;background:#111;border:1px solid #333;color:#eee;padding:8px;font:13px monospace;margin-bottom:16px;border-radius:4px">
       <button onclick="loginSubmit()" class="login-submit-btn" style="width:100%;padding:10px;background:#0af;color:#000;font:bold 13px monospace;border:none;cursor:pointer;border-radius:4px">LOGIN</button>
       <div style="text-align:center;margin-top:12px">
-        <a onclick="loginGuest()" style="color:#555;font:11px monospace;cursor:pointer;text-decoration:underline">Play as guest (no save)</a>
+        <a onclick="loginGuest()" data-gp-default="1" style="color:#555;font:11px monospace;cursor:pointer;text-decoration:underline">Play as guest (no save)</a>
       </div>
     </div>`;
   document.body.appendChild(overlay);
@@ -422,7 +434,7 @@ function loginGuest() {
   const overlay = document.getElementById("loginOverlay");
   if (overlay) overlay.remove();
   document.getElementById("topMenu").style.display = "block";
-  showNotification?.("Playing as guest — progress won't be saved. Log in from the Shop to save.", "#888");
+  showNotification?.("Playing as guest — progress won't be saved. Log in from the Shop to save.", "#888", true);
 }
 
 // Call this to show the login UI from the shop/menu

@@ -140,7 +140,7 @@ function enterUniverse(world) {
       if (q) {
         uniLoadQuadrant(q);
         uniState = "flying";
-        if (typeof state !== "undefined") state = "playing";
+        if (typeof state !== "undefined") setState("playing");
         _buildUniUI();
         return;
       }
@@ -155,7 +155,7 @@ function enterUniverse(world) {
       _uniCurrentArea = area;
       uniLoadQuadrant(stationQuad);
       uniState = "flying";
-      if (typeof state !== "undefined") state = "playing";
+      if (typeof state !== "undefined") setState("playing");
       _buildUniUI();
       return;
     }
@@ -163,7 +163,7 @@ function enterUniverse(world) {
 
   // Fallback if no station found: show map
   uniState = "map";
-  if (typeof state !== "undefined") state = "menu";
+  if (typeof state !== "undefined") setState("menu");
   _startUniMapLoop();
 }
 
@@ -174,7 +174,7 @@ function exitUniverse() {
   _hideUniUI();
   uniState = "inactive";
   window.gameMode = "arena";
-  if (typeof state !== "undefined") state = "menu";
+  if (typeof state !== "undefined") setState("menu");
 
   // Save player state back to world
   const world = typeof getCurrentWorld === "function" ? getCurrentWorld() : null;
@@ -639,7 +639,7 @@ function uniUpdate() {
     _uniInCombat = false;
     if (typeof showSpecialToast === "function") showSpecialToast("SHIP LOST — Escape pod activated. Recover at a station.");
     uniState = "map";
-    if (typeof state !== "undefined") state = "menu";
+    if (typeof state !== "undefined") setState("menu");
     _uniMapLevel = "system";
     _startUniMapLoop();
   }
@@ -1805,7 +1805,7 @@ function _uniCheckStation() {
     _uniMissionSelected = -1;
     _uniCheckDeliveryMissions(uniStation.data.id);
     uniState = "docked";
-    if (typeof state !== "undefined") state = "menu";
+    if (typeof state !== "undefined") setState("menu");
     if (typeof autoSaveUniverse === "function") autoSaveUniverse();
     _startUniMapLoop();
   }
@@ -1931,7 +1931,7 @@ function _uniCheckMapKey() {
   if (k["Escape"] && !_uniInCombat) {
     k["Escape"] = false;
     uniState = "map";
-    if (typeof state !== "undefined") state = "menu";
+    if (typeof state !== "undefined") setState("menu");
     _uniMapLevel = "quadrant";
     _startUniMapLoop();
   }
@@ -2095,7 +2095,7 @@ function uniStartQuantum(systemId, areaId, quad) {
   // Stop the map loop — game.js takes over rendering during launch phase
   _stopUniMapLoop();
   // Stay in playing state — game.js renders the current quadrant, we overlay effects
-  if (typeof state !== "undefined") state = "playing";
+  if (typeof state !== "undefined") setState("playing");
   return true;
 }
 
@@ -2129,7 +2129,7 @@ function uniStartWormhole(toSystemId) {
   _uniQuantumTimer = UNI_QT_TRAVEL + 20; // slightly longer for wormholes
   _uniQuantumPhase = "travel";
   uniState = "quantum";
-  if (typeof state !== "undefined") state = "menu";
+  if (typeof state !== "undefined") setState("menu");
   _startUniMapLoop();
   return true;
 }
@@ -2143,7 +2143,7 @@ function _uniUpdateQuantumInGame() {
       // Transition to travel phase — switch to cutscene
       _uniQuantumPhase = "travel";
       _uniQuantumTimer = UNI_QT_TRAVEL;
-      if (typeof state !== "undefined") state = "menu";
+      if (typeof state !== "undefined") setState("menu");
       _startUniMapLoop();
     }
   } else if (_uniQuantumPhase === "arrive") {
@@ -2178,7 +2178,7 @@ function _uniUpdateQuantum() {
         // Transition to arrive phase — back to in-game
         _uniQuantumPhase = "arrive";
         _uniQuantumTimer = UNI_QT_ARRIVE;
-        if (typeof state !== "undefined") state = "playing";
+        if (typeof state !== "undefined") setState("playing");
         _stopUniMapLoop();
         _buildUniUI();
       } else {
@@ -3948,7 +3948,7 @@ function _uniHandleClick(mx, my) {
       if (_uniShipyardTab === "owned" && window._uniShipyardRows) { for (const r of window._uniShipyardRows) { if (mx > r.x && mx < r.x + r.w && my > r.y && my < r.y + r.h) { const world = typeof getCurrentWorld === "function" ? getCurrentWorld() : null; if (world) { const curShip = world.player.ownedShips[world.player.activeShipIdx || 0]; if (curShip && typeof player !== "undefined" && player) { curShip.fuel = player.fuel; curShip.hp = player.hp; curShip.shields = player.shields; curShip.cargo = player.cargo ? [...player.cargo] : []; } world.player.activeShipIdx = r.idx; const newShip = world.player.ownedShips[r.idx]; if (newShip && typeof setPlayerShip === "function") { if (typeof playerLoadout !== "undefined") playerLoadout.ship = newShip.key; setPlayerShip(newShip.key); const uniStats = typeof UNIVERSE_SHIP_STATS !== "undefined" ? UNIVERSE_SHIP_STATS[newShip.key] : null; if (player) { player.fuel = newShip.fuel || uniStats?.fuelMax || 50; player.fuelMax = uniStats?.fuelMax || 50; player.fuelEfficiency = uniStats?.fuelEfficiency || 1.0; player.cargo = newShip.cargo ? [...newShip.cargo] : []; player.cargoCapacity = uniStats?.cargoCapacity || 2; player.miningPower = uniStats?.miningPower || 0; player.scanRange = uniStats?.scanRange || 100; if (newShip.hp !== null && newShip.hp !== undefined) player.hp = newShip.hp; if (newShip.shields !== null && newShip.shields !== undefined) player.shields = newShip.shields; } } } return; } } }
       if (_uniShipyardTab === "buy" && window._uniShipBuyRects) { for (const r of window._uniShipBuyRects) { if (mx > r.x && mx < r.x + r.w && my > r.y && my < r.y + r.h) { const world = typeof getCurrentWorld === "function" ? getCurrentWorld() : null; if (world && world.player.credits >= r.price) { world.player.credits -= r.price; if (window._activeUniverse) window._activeUniverse.player.credits = world.player.credits; const shipDef = typeof SHIPS !== "undefined" ? SHIPS[r.key] : null; const uniStats = typeof UNIVERSE_SHIP_STATS !== "undefined" ? UNIVERSE_SHIP_STATS[r.key] : null; world.player.ownedShips.push({ id: "ship_" + Date.now(), key: r.key, fuel: uniStats?.fuelMax || 50, cargo: [], hp: shipDef?.hp || 500, shields: shipDef?.shields || 300, armor: shipDef?.armor || 100, }); if (typeof autoSaveUniverse === "function") autoSaveUniverse(); } return; } } }
     }
-    if (window._uniUndockRect) { const r = window._uniUndockRect; if (mx > r.x && mx < r.x + r.w && my > r.y && my < r.y + r.h) { uniState = "flying"; if (typeof state !== "undefined") state = "playing"; _uniDockedStation = null; _stopUniMapLoop(); return; } }
+    if (window._uniUndockRect) { const r = window._uniUndockRect; if (mx > r.x && mx < r.x + r.w && my > r.y && my < r.y + r.h) { uniState = "flying"; if (typeof state !== "undefined") setState("playing"); _uniDockedStation = null; _stopUniMapLoop(); return; } }
     return;
   }
 }
@@ -4008,7 +4008,7 @@ document.addEventListener("keydown", function(e) {
     if (e.code === "Escape") { _uniCloseSalvageMinigame(false); return; }
   }
   if (uniState === "map" && e.code === "Escape") { e.preventDefault(); _uniMapBack(); return; }
-  if (uniState === "docked" && e.code === "Escape") { e.preventDefault(); uniState = "flying"; if (typeof state !== "undefined") state = "playing"; _uniDockedStation = null; _stopUniMapLoop(); return; }
+  if (uniState === "docked" && e.code === "Escape") { e.preventDefault(); uniState = "flying"; if (typeof state !== "undefined") setState("playing"); _uniDockedStation = null; _stopUniMapLoop(); return; }
 });
 
 function _uniSalvageDrag(mx, my) {
@@ -4052,7 +4052,7 @@ function _uniMapBack() {
   else {
     // At system level — close map, return to flying
     uniState = "flying";
-    if (typeof state !== "undefined") state = "playing";
+    if (typeof state !== "undefined") setState("playing");
     _stopUniMapLoop();
   }
 }
@@ -4089,7 +4089,7 @@ function _buildUniUI() {
   mapBtn.id = "uniMapBtn";
   mapBtn.textContent = "MAP";
   mapBtn.style.cssText = "position:absolute;top:38px;right:10px;padding:8px 18px;" + btnCss + "background:rgba(0,170,255,0.18);border:2px solid rgba(0,170,255,0.7);color:#0af";
-  const mapAction = () => { if (!_uniInCombat && uniState === "flying") { uniState = "map"; if (typeof state !== "undefined") state = "menu"; _uniMapLevel = "quadrant"; _startUniMapLoop(); } };
+  const mapAction = () => { if (!_uniInCombat && uniState === "flying") { uniState = "map"; if (typeof state !== "undefined") setState("menu"); _uniMapLevel = "quadrant"; _startUniMapLoop(); } };
   mapBtn.addEventListener("click", mapAction);
   mapBtn.addEventListener("touchstart", e => { e.preventDefault(); mapAction(); }, { passive: false });
   ui.appendChild(mapBtn);
@@ -4108,7 +4108,7 @@ function _buildUniUI() {
       _uniMissionSelected = -1;
       _uniCheckDeliveryMissions(uniStation.data.id);
       uniState = "docked";
-      if (typeof state !== "undefined") state = "menu";
+      if (typeof state !== "undefined") setState("menu");
       if (typeof autoSaveUniverse === "function") autoSaveUniverse();
       _startUniMapLoop();
     }

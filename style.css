@@ -7,7 +7,7 @@ body {
 canvas { display: block; }
 
 #hud {
-  position: fixed; top: 10px; left: 10px;
+  position: fixed; top: 10px; left: 10px; max-width: calc(100vw - 230px); line-height: 1.35;
   color: lime; font-family: monospace; font-size: 14px;
   pointer-events: none; text-shadow: 0 0 6px lime;
   display: none;
@@ -24,6 +24,15 @@ canvas { display: block; }
   color: #f44;
 }
 #inGameBack button:hover { background: rgba(80,0,0,0.8); }
+#inGameBack button { display: inline-block; margin-left: 6px; }
+#inGameBack #pauseBtn { border-color: #0af; color: #0af; }
+/* Short screens (phones in landscape): keep pause and settings compact */
+@media (max-height: 520px) {
+  #pauseMenu button, #settingsMenu button { padding: 6px 12px; margin: 4px 0; }
+  #pauseMenu, #settingsMenu { padding: 10px 12px; }
+  #pauseMenu h2, #settingsMenu h2 { margin: 0 0 6px; }
+}
+#inGameBack #pauseBtn:hover { background: rgba(0,60,100,0.8); }
 
 .menu {
   position: fixed; top: 50%; left: 50%;
@@ -88,3 +97,6 @@ button:disabled { opacity: 0.4; cursor: default; }
   background: #001122; color: #eee; border: 1px solid #0af;
   padding: 2px 4px; font-family: monospace; font-size: 12px; margin-top: 4px;
 }
+
+/* Controller menu navigation (input.js) */
+.gpfocus { outline: 3px solid #ffd54a !important; outline-offset: 2px; }
