@@ -419,6 +419,28 @@ function buildMobileControls() {
   reloadBtn.addEventListener("touchstart", _tapRl, { passive:false });
   reloadBtn.addEventListener("mousedown", _tapRl);
 
+  // Sticks and trackpad sit in the middle of the free space between the screen edge and the centre
+  // buttons (reload, deploy, ping, formation), not jammed in the corner. Sizes are in panel pixels;
+  // the panels are scaled by _uiScale from their corner, so screen px are divided by it.
+  const _MID_HALF = 100, _EDGE_PAD = 14;     // half-width of the centre button cluster, min gap to the edge
+  let _trackW = 170, _trackH = 120;
+  function _layoutSticks(){
+    const s = _uiScale || 1, gap = Math.max(120, window.innerWidth / 2 - _MID_HALF);   // screen px, per side
+    const cx = gap / 2 / s;                                                              // panel px from the screen edge
+    // Trackpad: as wide as the gap allows (max 300 screen px), and tall enough to swipe on.
+    _trackW = Math.round(Math.min(300, gap - 2 * _EDGE_PAD) / s);
+    _trackH = Math.round(Math.min(210, window.innerHeight * 0.42) / s);
+    const crosshair = (aimMode === "crosshair"), rw = crosshair ? _trackW : 140, rh = crosshair ? _trackH : 140;
+    const lw = 160;
+    leftBase.style.left = Math.round(cx - lw / 2) + "px";
+    rightBase.style.right = Math.round(cx - rw / 2) + "px";
+    if(crosshair){ rightBase.style.width = _trackW + "px"; rightBase.style.height = _trackH + "px"; }
+    // The action buttons sit above their stick; with the taller trackpad, BOOST rides on top of it instead.
+    missileBtn.style.left = Math.round(cx - 35) + "px";
+    cycleMissileBtn.style.left = Math.round(cx - 20) + "px";
+    boostBtn.style.right = Math.round(cx - 35) + "px";
+    boostBtn.style.bottom = (crosshair ? 20 + _trackH + 12 : 185) + "px";
+  }
   window._applyAimModeUI = function(){
     if(!rightBase || !touchAimPad) return;
     rightBase.style.display = (aimMode==="touch") ? "none" : "block";
@@ -427,8 +449,8 @@ function buildMobileControls() {
     if(aimMode==="crosshair"){
       // trackpad: a rectangle, visually distinct from the round stick
       rightBase.style.borderRadius = "14px";
-      rightBase.style.width  = "170px";
-      rightBase.style.height = "120px";
+      rightBase.style.width  = _trackW + "px";
+      rightBase.style.height = _trackH + "px";
       rightBase.style.background = "rgba(255,180,80,0.10)";
       rightBase.style.border = "2px dashed rgba(255,190,90,0.55)";
       if(rightKnob) rightKnob.style.display = "none";
@@ -440,8 +462,10 @@ function buildMobileControls() {
       rightBase.style.border = "2px solid rgba(255,120,80,0.45)";
       if(rightKnob) rightKnob.style.display = "block";
     }
+    _layoutSticks();
   };
   _applyAimModeUI();
+  _layoutSticks();
 
   rightBase.addEventListener("touchstart", e => {
     e.preventDefault();
@@ -559,6 +583,7 @@ function buildMobileControls() {
     rightPanel.style.transformOrigin = "100% 100%";
     leftPanel.style.transform = rightPanel.style.transform = "scale(" + _uiScale + ")";
     reloadBtn.style.bottom = Math.round(210 * _uiScale) + "px";
+    _layoutSticks();
   }
   _applyUIScale();
   // A system gesture / incoming call cancels touches without touchend; without this the stick or fire stays stuck on.
