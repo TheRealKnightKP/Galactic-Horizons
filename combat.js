@@ -189,6 +189,7 @@ const CB = (function () {
     say(z.wx, z.wy - 10, z.n.toUpperCase() + " DOWN", COL[z.k], 12);
     if (typeof addShake === "function") addShake(2.5);
     shrapnel(z.wx, z.wy, 4, 3.2, 0.014);
+    if (typeof STY !== "undefined" && window.gameMode === "story") STY.feed("part", 70);
     if (z.k === "engine") e._engOut = (e._engOut || 0) + 1;
     if (z.k === "mount") (e.turrets || []).forEach(t => { if (t.mount === z.i) t.off = true; });
     if (z.k === "special") say(e.x + e.w / 2, e.y - 22, z.id === "beam" ? "BEAM OFFLINE" : "SYSTEM OFFLINE", COL.special, 11);

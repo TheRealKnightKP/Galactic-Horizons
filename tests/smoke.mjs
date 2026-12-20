@@ -1159,7 +1159,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
       add('drawing: zones, statuses, mines, cache and shrapnel draw on Low and High without frame errors', errs() === er);
       const fr = (await (await fetch('index.html')).text()), sw = await (await fetch('sw.js')).text();
       add('files: combat.js is loaded by the page and cached by the service worker', /<script src="combat.js"><\/script>/.test(fr) && /"\.\/combat\.js"/.test(sw));
-      add('files: version label and cache name say 1.12.3, and the SW and index carry guns.js, ships.js and the Dominion data', /v1\.12\.3/.test(fr) && /galactic-horizons-v1\.12\.3"/.test(sw) && /"\.\/guns\.js"/.test(sw) && /<script src="guns.js"><\/script>/.test(fr) && /"\.\/ships\.js"/.test(sw) && /"\.\/ships_dominion\.js"/.test(sw) && /<script src="ships\.js"><\/script>/.test(fr) && /<script src="ships_dominion\.js"><\/script>/.test(fr) && fr.indexOf('ships_dominion.js') < fr.indexOf('ships.js') && fr.indexOf('ships.js') < fr.indexOf('game.js'));
+      add('files: version label and cache name say 1.12.4, and the SW and index carry guns.js, ships.js, style.js, level.js and the Dominion data', /v1\.12\.4/.test(fr) && /galactic-horizons-v1\.12\.4"/.test(sw) && /"\.\/style\.js"/.test(sw) && /"\.\/level\.js"/.test(sw) && /<script src="style\.js"><\/script>/.test(fr) && /<script src="level\.js"><\/script>/.test(fr) && fr.indexOf('ships.js') < fr.indexOf('style.js') && fr.indexOf('style.js') < fr.indexOf('level.js') && fr.indexOf('level.js') < fr.indexOf('guns.js') && /"\.\/guns\.js"/.test(sw) && /<script src="guns.js"><\/script>/.test(fr) && /"\.\/ships\.js"/.test(sw) && /"\.\/ships_dominion\.js"/.test(sw) && /<script src="ships\.js"><\/script>/.test(fr) && /<script src="ships_dominion\.js"><\/script>/.test(fr) && fr.indexOf('ships_dominion.js') < fr.indexOf('ships.js') && fr.indexOf('ships.js') < fr.indexOf('game.js'));
     }
     add('combat: no frame errors anywhere in the combat tests', errs() === e0, window.__ghErrors && window.__ghErrors.last);
     return R;
@@ -1530,13 +1530,10 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     fresh('Comet'); GN.reset(); GN.pick(1); runp(10);
     const big = put('Bulwark', 170, 0); aimEnemy(big); log.length = 0;
     Input.setVirtual('fire', true); runp(1); Input.setVirtual('fire', false);
-    const pel = playerBullets.filter(b => b._gn === 'pellet');
-    add('r2 burst: one shot is a spread of 7 pellets and uses one shell', pel.length === 7 && GN.S.mag === 5, pel.length + ' ' + GN.S.mag);
-    runp(40);
-    add('r2 burst: every pellet at close range hits for 0.30x the weapon', log.length === 7 && log.every(l => Math.abs(l.damage - U * 0.3) < 0.01 && l.cat === 'laser'), log.length + ' ' + (log[0] && log[0].damage));
-    clear(); aimWorld(pcx() + 600, pcy()); Input.setVirtual('fire', true); GN.S.cds[1] = 0; runp(1); Input.setVirtual('fire', false); const far0 = playerBullets.filter(b => b._gn === 'pellet'); let maxd = 0;
-    const sx0 = pcx(), sy0 = pcy(); for (let i = 0; i < 40; i++) { for (const b of playerBullets) maxd = Math.max(maxd, Math.hypot(b.x - sx0, b.y - sy0)); runp(1); }
-    add('r2 burst: pellets die at their range (about 260 units)', far0.length === 7 && playerBullets.filter(b => b._gn === 'pellet').length === 0 && maxd > 200 && maxd < 290, maxd.toFixed(0));
+    const shell = playerBullets.filter(b => b._gc);
+    add('r2 burst: the primary is the hero\'s own old cannon, one shell for Comet, and uses one shell of the magazine', shell.length === 1 && !shell[0]._gn && GN.S.mag === 5, shell.length + ' ' + GN.S.mag);
+    runp(60);
+    add('r2 burst: a cannon shell at close range hits for the full weapon damage', log.length >= 1 && Math.abs(log[0].damage - U) < 0.01 && log[0].cat === 'ballistic', log.length + ' ' + (log[0] && log[0].damage));
     // blast
     fresh('Comet'); GN.reset(); GN.pick(1); runp(10);
     const A = put('Corsair', 260, 0), B = put('Raptor', 260, 70); aimEnemy(A); log.length = 0; const tb = total(B);
@@ -1554,8 +1551,9 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     while (GN.reloadFrac() < 0.5) runp(1);
     log.length = 0; const tapAt = GN.reloadFrac(); tapFire();
     add('r2 reload: a tap in the green zone is a perfect reload (full magazine, +20%)', GN.S.perfects === 1 && GN.S.reloadT === 0 && GN.S.mag >= GN.S.magMax - 1 && GN.S.buff >= GN.S.magMax - 1, tapAt.toFixed(2) + ' ' + JSON.stringify(GN.info()));
-    runp(5);
-    add('r2 reload: the next shot hits 1.2x harder', log.length > 0 && Math.abs(log[0].damage - U * 0.3 * 1.2) < 0.01, log[0] && log[0].damage);
+    // the Burst primary is the hero's cannon now: one shell at full weapon damage that has to fly to the target
+    GN.S.cds[1] = 0; Input.setVirtual('fire', true); for (let i = 0; i < 80 && log.length === 0; i++) runp(1); Input.setVirtual('fire', false);
+    add('r2 reload: the next shot hits 1.2x harder', log.length > 0 && Math.abs(log[0].damage - U * 1.2) < 0.01, log[0] && (log[0].damage + ' vs ' + U * 1.2));
     for (let i = 0; i < 8; i++) { GN.S.cds[1] = 0; Input.setVirtual('fire', true); runp(1); Input.setVirtual('fire', false); runp(1); }
     add('r2 reload: the buff lasts one magazine', GN.S.buff === 0, GN.S.buff + '');
     // miss
@@ -1592,7 +1590,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     fresh('Comet'); GN.reset(); GN.pick(3); runp(10); clear(); aimWorld(pcx() + 300, pcy() - 100);
     Input.setVirtual('fire', true); runp(60); Input.setVirtual('fire', false);
     add('r2 utility: light rapid fire, 10 to 16 shots a second', GN.S.shots >= 10 && GN.S.shots <= 16, GN.S.shots + '');
-    add('r2 utility: it builds heat on the shared bar', GN.S.heat > 15 && GN.S.heat < 60, GN.S.heat.toFixed(1));
+    add('r2 utility: it builds heat on the shared bar', GN.S.heat > 30 && GN.S.heat < 100, GN.S.heat.toFixed(1));
     GN.reset(); GN.pick(3); runp(10); const hk = playerBullets.length; Input.setVirtual('alt', true); runp(2); Input.setVirtual('alt', false);
     add('r2 utility alt: the hook is a placeholder that fires nothing and costs nothing (R6)', GN.S.last === 'hookOff' && GN.S.heat < 1 && playerBullets.length === hk);
 
@@ -1975,6 +1973,262 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
   for (const [n, ok, d] of out9) report(n, ok, d);
   report('r3: no uncaught page errors', errs7.length === 0, errs7.slice(0, 2).join(' | '));
   await page7.close();
+}
+
+// R4 (1.12.4): style meter, survival level, checkpoints, grading, gun changes. Runs inside smoke.mjs scope (browser, port, report).
+{
+  const page8 = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const errs8 = []; page8.on('pageerror', e => errs8.push(e.message));
+  await page8.goto(`http://localhost:${port}/index.html`);
+  await page8.waitForTimeout(1500);
+  const out11 = await page8.evaluate(async () => {
+    const R = [];
+    const add = (name, ok, detail = '') => R.push([name, !!ok, ok ? '' : String(detail)]);
+    window.requestAnimationFrame = () => 0; window.confirm = () => true; window.alert = () => {};
+    loginGuest();
+    const run = n => { for (let i = 0; i < n; i++) gameLoop(); };
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const quiet = () => document.querySelectorAll('.menu,.toast').forEach(n => { if (n.id !== 'storyUI') n.style.display = 'none'; });
+    const near = (a, b, e = 0.01) => Math.abs(a - b) <= e;
+    const pcx = () => player.x + player.w / 2, pcy = () => player.y + player.h / 2;
+    let pins = [], clearFire = true;
+    const runp = n => { for (let i = 0; i < n; i++) {
+      for (const p of pins) if (!p.e.dead) { p.e.x = p.cx - p.e.w / 2; p.e.y = p.cy - p.e.h / 2; p.e.rotation = p.rot; p.e.vx = p.e.vy = 0; }
+      if (clearFire) enemyBullets.length = 0;
+      gameLoop();
+    } };
+    const put = (type, dx, dy) => { const cx = pcx() + dx, cy = pcy() + dy; const e = ST.spawnAt(type, cx, cy); e.x = cx - e.w / 2; e.y = cy - e.h / 2; pins.push({ e, cx, cy, rot: e.rotation || 0 }); return e; };
+    const clear = () => { enemies.length = 0; pins = []; playerBullets.length = 0; enemyBullets.length = 0; };
+    const aimWorld = (x, y) => { for (let k = 0; k < 8; k++) {
+      const zt = ST.S.cam.zt, L = ST.T.lead;
+      aimCursor.sx = clamp(GAME_W / 2 + (x - pcx()) * zt / (1 + L), 16, GAME_W - 16); aimCursor.sy = clamp(GAME_H / 2 + (y - pcy()) * zt / (1 + L), 16, GAME_H - 16); runp(20);
+    } };
+    const log = [], logP = [];
+    const origAD = applyDamage;
+    applyDamage = (t, b) => { (t === player ? logP : log).push({ damage: b.damage, cat: b.category, veng: !!b.vengeanceShot, color: b.color, ov: !!b._overload, gm: b._gm, ga: b._ga }); return origAD(t, b); };
+    const total = e => e.hp + (e.shields || 0) + (e.armor || 0);
+    const free = (hero) => { ST.stop(); document.getElementById('topMenu').style.display = 'block'; startStory(hero || 'Comet'); quiet(); clear(); clearFire = true; run(3); player.dodgeIFrames = 99999; player.hp = player.maxHp; STY.reset(); GN.reset(); };
+    const lvl = (hero) => { ST.stop(); document.getElementById('topMenu').style.display = 'block'; startStory(hero || 'Comet', 'level'); quiet(); clear(); run(1); };
+    const lvstep = n => { for (let i = 0; i < n; i++) { player.hp = player.maxHp; player.shields = player.maxShields; player.armor = player.maxArmor; enemyBullets.length = 0; gameLoop(); } };
+    const killLv = () => { for (const e of enemies.slice()) if (e._lv && !e.dead) killEnemy(e, 'bullet'); };
+
+    // ── style meter: ranks, feeding, decay ──
+    free('Comet');
+    add('r4 style: eight ranks D C B A S SS SSS G, rising thresholds', STY.RANKS.map(r => r.n).join(' ') === 'D C B A S SS SSS G' && STY.RANKS.every((r, i) => i === 0 || r.at > STY.RANKS[i - 1].at));
+    add('r4 style: the rank follows the meter at every boundary', [0, 119, 120, 299, 300, 559, 560, 899, 900, 1349, 1350, 1899, 1900, 2599, 2600, 3000].map(STY.rankOf).join() === '0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7', [0, 119, 120, 299, 300, 559, 560, 899, 900, 1349, 1350, 1899, 1900, 2599, 2600, 3000].map(STY.rankOf).join());
+    STY.reset(); const p1 = STY.feed('swap', 30), p2 = STY.feed('swap', 30), p3 = STY.feed('swap', 30);
+    add('r4 style: repeating the same action pays less each time (30, 21, 12)', near(p1, 30) && near(p2, 21) && near(p3, 12), [p1, p2, p3]);
+    let last = 0; for (let i = 0; i < 6; i++) last = STY.feed('swap', 30);
+    add('r4 style: the repeat penalty bottoms out at a quarter', near(last, 7.5), last);
+    STY.S.f += 400; const back = STY.feed('swap', 30);
+    add('r4 style: after the window the same action pays in full again', near(back, 30), back);
+    STY.reset(); STY.add(1000); player.vx = player.maxSpeed; player.vy = 0; ST.S.tier = 0; const m0 = STY.S.meter; for (let i = 0; i < 60; i++) STY.tick();
+    add('r4 style: S rank decays 28 points a second', near(m0 - STY.S.meter, 28, 0.2) && STY.S.rank === 4, m0 - STY.S.meter);
+    STY.reset(); STY.add(200); player.vx = player.maxSpeed; const c0 = STY.S.meter; for (let i = 0; i < 60; i++) STY.tick();
+    add('r4 style: C rank decays slower, 10 a second', near(c0 - STY.S.meter, 10, 0.2), c0 - STY.S.meter);
+    STY.reset(); STY.add(1000); player.vx = 0; player.vy = 0; const s0 = STY.S.meter; for (let i = 0; i < 120; i++) STY.tick();
+    add('r4 style: standing still for a second doubles the decay (28 + 56 over two seconds)', near(s0 - STY.S.meter, 84, 0.5), s0 - STY.S.meter);
+    STY.reset(); STY.add(1000); STY.onHit(5);
+    add('r4 style: taking damage costs 18% and 30 points (1000 to 790, rank A)', near(STY.S.meter, 790) && STY.S.rank === 3, STY.S.meter + ' ' + STY.S.rank);
+    STY.reset(); player.vx = player.maxSpeed; ST.S.tier = 2; for (let i = 0; i < 60; i++) STY.tick(); ST.S.tier = 0;
+    add('r4 style: momentum feeds it a trickle (tier 2 gives 10 a second against 4 of decay)', near(STY.S.meter, 6, 0.3), STY.S.meter);
+    STY.reset(); STY.add(1000); const e0 = STY.S.earned; STY.add(100);
+    add('r4 style: points earned at a high rank count for more in the level grade', near(STY.S.earned - e0, 140), STY.S.earned - e0);
+    add('r4 style: boosts per rank are 4% damage, 6% reload, 8% momentum, 7% dash', (() => { let ok = true; for (let r = 0; r < 8; r++) { STY.S.rank = r; ok = ok && near(STY.mul('dmg'), 1 + 0.04 * r, 1e-9) && near(STY.mul('rel'), 1 + 0.06 * r, 1e-9) && near(STY.mul('mom'), 1 + 0.08 * r, 1e-9) && near(STY.mul('dash'), 1 + 0.07 * r, 1e-9); } STY.S.rank = 0; return ok; })());
+
+    // ── boosts in play ──
+    free('Comet'); GN.pick(0); run(10);
+    const U = player.weaponStats.damage;
+    const tgt = put('Bulwark', 220, 0); aimWorld(tgt.x + tgt.w / 2, tgt.y + tgt.h / 2);
+    log.length = 0; STY.S.rank = 0; GN.S.cds[0] = 0; Input.setVirtual('fire', true); runp(1); Input.setVirtual('fire', false); runp(2);
+    const d0 = log.length ? log[0].damage : 0;
+    log.length = 0; STY.S.rank = 4; STY.S.on = true; GN.S.cds[0] = 0; Input.setVirtual('fire', true); runp(1); Input.setVirtual('fire', false); runp(2);
+    const d4 = log.length ? log[0].damage : 0; STY.S.rank = 0;
+    add('r4 boost: an S rank shot hits 16% harder', d0 > 0 && near(d4 / d0, 1.16, 0.001), [d0, d4]);
+    ST.S.charges = 0; ST.S.refill = 150; STY.S.rank = 0; let f0 = 0; while (ST.S.charges < 1 && f0 < 400) { ST.tick(); f0++; }
+    ST.S.charges = 0; ST.S.refill = 150; STY.S.rank = 4; let f4 = 0; while (ST.S.charges < 1 && f4 < 400) { ST.tick(); f4++; } STY.S.rank = 0;
+    add('r4 boost: an S rank recharges a dash in 118 frames instead of 150', f0 === 150 && f4 === Math.ceil(150 / 1.28), [f0, f4]);
+    free('Comet'); ST.S.mom = 0; STY.S.rank = 0; ST.addMomentum(10); const mm0 = ST.S.mom; ST.S.mom = 0; STY.S.rank = 4; ST.addMomentum(10); const mm4 = ST.S.mom; ST.addMomentum(-5); STY.S.rank = 0;
+    add('r4 boost: momentum gain is boosted but losses are not', near(mm0, 10) && near(mm4, 13.2, 0.01) && near(ST.S.mom, 8.2, 0.01), [mm0, mm4, ST.S.mom]);
+    free('Comet'); GN.pick(1); GN.S.mag = 0; GN.S.reloadT = 78; GN.S.reloadLen = 78; STY.S.rank = 0; let r0 = 0; while (GN.S.reloadT > 0 && r0 < 200) { run(1); r0++; }
+    GN.S.mag = 0; GN.S.reloadT = 78; STY.S.rank = 4; let r4 = 0; while (GN.S.reloadT > 0 && r4 < 200) { run(1); STY.S.rank = 4; r4++; } STY.S.rank = 0;
+    add('r4 boost: an S rank reloads faster (78 frames down to about 62)', r0 >= 77 && r0 <= 79 && r4 < r0 - 10 && r4 > 55, [r0, r4]);
+
+    // ── what feeds it ──
+    free('Comet'); STY.reset(); GN.reset(); GN.S.usedAt = [-9999, -9999, -9999, -9999]; GN.pick(1);
+    const sw1 = STY.S.lastPts; GN.S.usedAt[2] = frameCount - 10; GN.pick(2); const sw2 = STY.S.lastPts;
+    add('r4 feed: swapping to a mode you have not used lately pays 55, a recent one 30 (then the repeat penalty)', near(sw1, 55) && near(sw2, 21), [sw1, sw2]);
+    free('Comet'); clear(); aimWorld(pcx() + 300, pcy()); STY.reset(); GN.S.parryT = 0; GN.S.parryRec = 0; GN.parry();
+    enemyBullets.push({ x: pcx() + 14, y: pcy() - 3, w: 6, h: 6, vx: -4, vy: 0, damage: 5, category: 'laser', color: '#f55', weaponSize: 2, penetration: 10 }); clearFire = false; runp(3); clearFire = true;
+    add('r4 feed: a clean parry pays 80', GN.S.parries >= 1 && STY.S.last === 'parry' && near(STY.S.lastPts, 80), JSON.stringify([GN.S.parries, STY.info()]));
+    free('Comet'); STY.reset(); const DOM = ST.spawnAt('Dominion', pcx() + 900, pcy()); SH.breakPart(DOM, 'wingT');
+    add('r4 feed: shooting a part off a modular ship pays 70', STY.S.last === 'part' && near(STY.S.lastPts, 70), STY.info().last + ' ' + STY.info().lastPts);
+    STY.reset(); const PRO = ST.spawnAt('Prometheus', pcx() + 900, pcy()); CB.breakZone(PRO, PRO.zones.list[0]);
+    add('r4 feed: breaking a legacy hit zone pays 70 too', STY.S.last === 'part' && near(STY.S.lastPts, 70), STY.info().last + ' ' + STY.info().lastPts);
+    STY.reset(); const RAP = ST.spawnAt('Raptor', pcx() + 900, pcy()); killEnemy(RAP, 'bullet'); const RZ = ENEMIES.Raptor.size || 1;
+    add('r4 feed: a kill pays by ship size (18 + 14 per size)', STY.S.last === 'kill' && near(STY.S.lastPts, Math.min(250, 18 + 14 * RZ)), STY.info().last + ' ' + STY.info().lastPts + ' ' + RZ);
+    STY.reset(); GN.S.altHit = null; GN.onLanded({ _gm: 0, _ga: true }); const c1 = GN.S.combos; GN.onLanded({ _gm: 1, _ga: false });
+    add('r4 feed: an alt lands, then a different mode hits soon after: combo, 70 points', GN.S.combos === c1 + 1 && STY.S.last === 'combo' && near(STY.S.lastPts, 70), JSON.stringify(STY.info()));
+    STY.reset(); GN.S.altHit = null; const c2 = GN.S.combos; GN.onLanded({ _gm: 0, _ga: true }); GN.onLanded({ _gm: 0, _ga: false });
+    add('r4 feed: the same mode cashing in its own alt is not a combo', GN.S.combos === c2 && STY.S.last !== 'combo');
+    STY.reset(); GN.S.altHit = null; const c3 = GN.S.combos; GN.onLanded({ _gm: 0, _ga: true }); GN.S.altHit.f -= 200; GN.onLanded({ _gm: 1, _ga: false });
+    add('r4 feed: a set-up older than 3 seconds is stale, no combo', GN.S.combos === c3 && STY.S.last !== 'combo');
+    // the same thing through the real fire path: a Burst blast lands, then a Precision shot hits
+    free('Comet'); STY.reset(); GN.pick(1); run(10); const cc0 = GN.S.combos;
+    const BIG = put('Bulwark', 240, 0); aimWorld(BIG.x + BIG.w / 2, BIG.y + BIG.h / 2); GN.S.cds[1] = 0;
+    Input.setVirtual('alt', true); runp(1); Input.setVirtual('alt', false); runp(80);
+    GN.pick(0); runp(12); GN.S.cds[0] = 0; Input.setVirtual('fire', true); runp(2); Input.setVirtual('fire', false); runp(4);
+    add('r4 feed: the real thing works end to end (Burst blast lands, Precision shot cashes it in)', GN.S.combos === cc0 + 1, GN.S.combos + ' vs ' + cc0 + ' ' + JSON.stringify(log.slice(-3).map(l => [l.gm, l.ga])));
+
+    // ── guns: Burst is the old cannon ──
+    free('Comet'); GN.pick(1); run(10); clear();
+    const CU = player.weaponStats.damage; aimWorld(pcx() + 500, pcy()); GN.S.cds[1] = 0; const mg0 = GN.S.mag;
+    Input.setVirtual('fire', true); runp(1); Input.setVirtual('fire', false); const sh1 = playerBullets.filter(b => b._gc);
+    add('r4 cannon: Comet fires one old-cannon shell for one magazine shell', sh1.length === 1 && GN.S.mag === mg0 - 1 && near(sh1[0].damage, CU, 0.01) && !sh1[0].vengeanceShot && GN.S.pend.length === 0, [sh1.length, GN.S.mag, sh1[0] && sh1[0].damage, CU]);
+    add('r4 cannon: it is a legacy bullet, drawn by the old renderer, with no pellet kind left', !sh1[0]._gn && !GN.MODES.some(m => m.prim.kind === 'spread') && GN.MODES[1].prim.kind === 'cannon');
+    for (const hero of ['Vengeance', 'Retribution']) {
+      free(hero); GN.pick(1); run(10); clear(); const HU = player.weaponStats.damage; aimWorld(pcx() + 500, pcy()); GN.S.cds[1] = 0;
+      Input.setVirtual('fire', true); runp(1); Input.setVirtual('fire', false);
+      const first = playerBullets.filter(b => b._gc).length, pend = GN.S.pend.length; runp(7); const mid = playerBullets.filter(b => b._gc).length; runp(2); const all = playerBullets.filter(b => b._gc);
+      add('r4 cannon: ' + hero + ' fires a double, the second shell 8 frames later for 1.5x', first === 1 && pend === 1 && mid === 1 && all.length === 2 && near(all[0].damage, HU, 0.01) && near(all[1].damage, HU * 1.5, 0.01), [first, pend, mid, all.length, all.map(b => b.damage), HU]);
+      if (hero === 'Vengeance') add('r4 cannon: Vengeance shells are the red rings that heal it', all.length === 2 && all.every(b => b.vengeanceShot && b.color === '#ff2a3a'), JSON.stringify(all.map(b => [b.vengeanceShot, b.color])));
+      else add('r4 cannon: Retribution shells are plain', all.length === 2 && all.every(b => !b.vengeanceShot));
+    }
+    // ── Vengeance is red in every mode ──
+    free('Vengeance'); clear(); const VT = put('Bulwark', 200, 0); aimWorld(VT.x + VT.w / 2, VT.y + VT.h / 2); log.length = 0;
+    GN.pick(0); run(10); GN.S.cds[0] = 0; Input.setVirtual('fire', true); runp(1); Input.setVirtual('fire', false); runp(2);
+    const vh = log.find(l => l.cat === 'ballistic');
+    add('r4 red: Vengeance\'s hitscan is a red round that heals', !!vh && vh.veng && vh.color === '#ff2a3a', JSON.stringify(vh));
+    GN.pick(1); run(10); playerBullets.length = 0; GN.S.cds[1] = 0; Input.setVirtual('alt', true); runp(1); Input.setVirtual('alt', false); const bl = playerBullets.find(b => b._gn === 'blast');
+    add('r4 red: the burst ball is red', !!bl && bl.vengeanceShot && bl.color === '#ff2a3a');
+    GN.pick(2); run(10); playerBullets.length = 0; GN.S.cds[2] = 0; Input.setVirtual('fire', true); runp(1); Input.setVirtual('fire', false); const ms = playerBullets.find(b => b._gn === 'missile');
+    add('r4 red: missiles are red', !!ms && ms.vengeanceShot && ms.color === '#ff2a3a');
+    GN.pick(3); run(10); playerBullets.length = 0; GN.S.cds[3] = 0; GN.S.heat = 0; Input.setVirtual('fire', true); runp(4); Input.setVirtual('fire', false); const rp = playerBullets.find(b => b._gn === 'rapid');
+    add('r4 red: rapid fire is red', !!rp && rp.vengeanceShot && rp.color === '#ff2a3a');
+    free('Comet'); GN.pick(3); run(10); playerBullets.length = 0; GN.S.cds[3] = 0; Input.setVirtual('fire', true); runp(4); Input.setVirtual('fire', false); const rc = playerBullets.find(b => b._gn === 'rapid');
+    add('r4 red: Comet\'s shots are not red', !!rc && !rc.vengeanceShot && rc.color !== '#ff2a3a');
+    // ── missiles slower ──
+    free('Comet'); GN.pick(2); run(10); clear(); GN.S.cds[2] = 0; Input.setVirtual('fire', true); runp(1); Input.setVirtual('fire', false); const m1 = playerBullets.find(b => b._gn === 'missile');
+    GN.S.cds[2] = 0; playerBullets.length = 0; GN.S.miss = 8; Input.setVirtual('alt', true); runp(1); Input.setVirtual('alt', false); const cl = playerBullets.find(b => b._gn === 'missile');
+    add('r4 missiles: slower, top speed 6 for a missile and 6.6 for a cluster (was 9.6 and 10.2)', !!m1 && !!cl && near(m1._sp, 6, 0.01) && near(cl._sp, 6.6, 0.01), [m1 && m1._sp, cl && cl._sp]);
+
+    // ── rapid fire ──
+    const RF = GN.MODES[3].prim;
+    add('r4 rapid: two thirds of the damage, half the penetration, heat 4 a shot', near(RF.dmg, 0.147, 1e-9) && near(RF.pen, 0.2, 1e-9) && near(RF.heat, 4, 1e-9), JSON.stringify(RF));
+    free('Comet'); GN.pick(3); run(10); clear(); const RU = player.weaponStats.damage; const RT = put('Bulwark', 200, 0); aimWorld(RT.x + RT.w / 2, RT.y + RT.h / 2); log.length = 0;
+    GN.S.cds[3] = 0; Input.setVirtual('fire', true); runp(8); Input.setVirtual('fire', false);
+    add('r4 rapid: each shot hits for 0.147 of the weapon', log.length >= 1 && log.every(l => near(l.damage, RU * 0.147, 0.01)), log.map(l => l.damage).join());
+    free('Comet'); GN.pick(3); run(10); clear(); aimWorld(pcx() + 300, pcy()); GN.S.heat = 0; let lockF = 0; Input.setVirtual('fire', true); while (!GN.S.lock && lockF < 400) { runp(1); lockF++; } Input.setVirtual('fire', false);
+    add('r4 rapid: held down it overheats in under two and a half seconds', lockF >= 85 && lockF <= 150, lockF);
+
+    // ── overload ──
+    const overRun = (dodgeAt) => {
+      free('Comet'); player.dodgeIFrames = 0; GN.pick(3); run(10); clear(); const Bw = put('Bulwark', 150, 0); aimWorld(pcx() + 300, pcy()); log.length = 0; logP.length = 0; GN.S.heat = 0; GN.S.cds[3] = 0;
+      Input.setVirtual('fire', true); let f = 0; while (!GN.S.lock && f < 400) { runp(1); player.dodgeIFrames = 0; f++; }
+      const info = { lockedAt: f, armed: -1, flashes: 0, boomAt: -1, bw: Bw }; let prevOn = false, g = 0, ov = GN.S.overloads, dashed = false;
+      while (g < 200 && GN.S.overloads === ov) {
+        if (!dashed) player.dodgeIFrames = 0;
+        runp(1); g++;
+        if (GN.S.overBoom > 0 && info.armed < 0) info.armed = g;
+        const on = GN.S.overBoom > 0 && GN.S.overBoom % GN.T.over.flash >= GN.T.over.flash / 2; if (on && !prevOn) info.flashes++; prevOn = on;
+        if (dodgeAt && GN.S.overBoom === dodgeAt) { Input.tap('dash'); dashed = true; }
+      }
+      Input.setVirtual('fire', false); info.boomAt = g; info.dodged = GN.S.last === 'overloadDodged'; return info;
+    };
+    const o1 = overRun(0);
+    add('r4 overload: keep firing after an overheat and it arms after 24 frames', o1.armed >= 22 && o1.armed <= 27, o1.armed);
+    add('r4 overload: the ship flashes red exactly three times, then it goes off 48 frames after arming', o1.flashes === 3 && o1.boomAt - o1.armed >= 46 && o1.boomAt - o1.armed <= 50, [o1.flashes, o1.boomAt - o1.armed]);
+    const ovE = log.filter(l => l.ov), ovP = logP.filter(l => l.ov);
+    add('r4 overload: undodged it hits the enemy for 3x and the ship for 30% of its pool', ovE.length >= 1 && ovE.every(l => near(l.damage, RU * 3, 0.01)) && ovP.length === 1 && near(ovP[0].damage, (player.maxHp + player.maxShields + player.maxArmor) * 0.3, 0.5), JSON.stringify([ovE.map(l => l.damage), ovP.map(l => l.damage), RU]));
+    add('r4 overload: afterwards the gun is locked out for four seconds', GN.S.lock && GN.S.lockT >= 235 && GN.S.heat >= 99 && GN.S.last === 'overload', JSON.stringify([GN.S.lock, GN.S.lockT, GN.S.heat, GN.S.last]));
+    const o2 = overRun(6);
+    const ovE2 = log.filter(l => l.ov), ovP2 = logP.filter(l => l.ov);
+    add('r4 overload: a dash timed to the blast takes no damage and hits the enemy 7x', o2.dodged && ovP2.length === 0 && ovE2.length >= 1 && ovE2.every(l => near(l.damage, RU * 7, 0.01)), JSON.stringify([o2.dodged, ovP2.length, ovE2.map(l => l.damage)]));
+    add('r4 overload: a dodged blast pays 150 style', STY.S.last === 'overload' && near(STY.S.lastPts, 150), JSON.stringify(STY.info()));
+    free('Comet'); GN.pick(0); run(10); const ovN = GN.S.overloads; GN.S.lock = true; GN.S.lockT = 100; GN.S.heat = 100; Input.setVirtual('fire', true); runp(60); Input.setVirtual('fire', false);
+    add('r4 overload: only rapid fire can overload, other modes just stay locked out', GN.S.over === 0 && GN.S.overBoom === 0 && GN.S.overloads === ovN, JSON.stringify(GN.info()));
+    free('Comet'); GN.pick(3); run(10); GN.S.lock = true; GN.S.lockT = 400; GN.S.heat = 100; Input.setVirtual('fire', true); runp(15); Input.setVirtual('fire', false); const part = GN.S.over; runp(8);
+    add('r4 overload: let go of the trigger and the build-up fades', part >= 12 && GN.S.over < part && GN.S.overBoom === 0, [part, GN.S.over]);
+
+    // ── level: script, checkpoints, death ──
+    lvl('Comet'); player.dodgeIFrames = 0;
+    add('r4 level: the survival test has 26 ships (six groups and the Dominion)', LV.S.total === 26 && LV.L.groups.length === 6 && LV.S.on && ST.S.kind === 'level', JSON.stringify(LV.info()));
+    add('r4 level: the level hides the free-playground spawn button', document.getElementById('stSpawn').style.display === 'none');
+    lvstep(125); const g1 = enemies.filter(e => e._lv);
+    add('r4 level: group 1 (three Raptors) arrives at 2 seconds, off screen', g1.length === 3 && g1.every(e => e.type === 'Raptor') && LV.S.next === 1 && g1.every(e => Math.hypot(e.x + e.w / 2 - pcx(), e.y + e.h / 2 - pcy()) > 550), g1.map(e => Math.round(Math.hypot(e.x + e.w / 2 - pcx(), e.y + e.h / 2 - pcy()))).join());
+    lvstep(60); add('r4 level: no checkpoint while ships are alive', LV.S.cps.length === 0);
+    killLv(); lvstep(2);
+    add('r4 level: clearing the group saves a checkpoint and counts the kills', LV.S.cps.length === 1 && LV.S.kills === 3 && LV.S.cpCount === 1, JSON.stringify(LV.info()));
+    const cp1 = LV.S.cps[0];
+    add('r4 level: with the field empty the script skips ahead to 5 seconds before the next group', LV.S.scriptT >= 1195 && LV.S.scriptT <= 1205, LV.S.scriptT);
+    lvstep(1); add('r4 level: an empty field does not save the same checkpoint twice', LV.S.cps.length === 1);
+    lvstep(310); const g2 = enemies.filter(e => e._lv);
+    add('r4 level: group 2 arrives (2 Raptors, 2 Sprites)', g2.length === 4 && LV.S.next === 2, g2.map(e => e.type).join());
+    // die in the middle of group 2
+    g2.slice(0, 2).forEach(e => killEnemy(e, 'bullet')); STY.add(500); const clk0 = LV.S.clock, earnedCp = cp1.earned, kills5 = LV.S.kills;
+    player.hp = 0; run(1); const dying = ST.S.deadT > 0; run(95);
+    add('r4 death: dying is counted, you come back at the last checkpoint, and it is used up', dying && LV.S.deaths === 1 && LV.S.cps.length === 0 && LV.S.kills === 3 && kills5 === 5 && LV.S.next === 1, JSON.stringify(LV.info()));
+    add('r4 death: the ships since the checkpoint are gone, bullets too, and the script is back where it was', enemies.filter(e => e._lv).length === 0 && LV.S.scriptT >= cp1.scriptT && LV.S.scriptT < 1500 && enemyBullets.length === 0, [enemies.length, LV.S.scriptT, cp1.scriptT]);
+    add('r4 death: the clock keeps running', LV.S.clock > clk0 + 90, [LV.S.clock, clk0]);
+    add('r4 death: the live style meter is lost and the earned score goes back to the checkpoint', STY.S.meter === 0 && STY.S.rank === 0 && near(STY.S.earned, earnedCp, 1e-6) && ST.S.mom === 0, JSON.stringify(STY.info()));
+    add('r4 death: you respawn where the checkpoint was saved', near(player.x, cp1.x, 1) && near(player.y, cp1.y, 1), [player.x, player.y, cp1.x, cp1.y]);
+    // second death with no checkpoint left: back to the very start
+    lvstep(130); player.hp = 0; run(1); run(95);
+    add('r4 death: dying again with no checkpoint sends you to the very start', LV.S.deaths === 2 && LV.S.kills === 0 && LV.S.next === 0 && LV.S.scriptT < 12 && near(player.x, LV.S.start.x, 1), JSON.stringify(LV.info()));
+    // two checkpoints on the stack: one death uses up only the newest
+    lvl('Comet'); lvstep(125); killLv(); lvstep(2); lvstep(310); killLv(); lvstep(2); const cpsBefore = LV.S.cps.length, secondKills = LV.S.kills;
+    player.hp = 0; run(1); run(95);
+    add('r4 death: with two checkpoints, you return to the newest and it is used up, the older one stays', cpsBefore === 2 && LV.S.cps.length === 1 && LV.S.kills === 7 && secondKills === 7, [cpsBefore, LV.S.cps.length, LV.S.kills, secondKills]);
+    player.hp = 0; run(1); run(95);
+    add('r4 death: the next death goes one further back, to the older checkpoint', LV.S.cps.length === 0 && LV.S.kills === 3 && LV.S.deaths === 2, JSON.stringify(LV.info()));
+    // boss
+    lvl('Comet'); LV.S.next = 6; LV.S.scriptT = 10799; LV.S.spawnedSinceCp = 0; lvstep(3);
+    const boss = enemies.find(e => e._boss);
+    add('r4 level: after the last group the Dominion arrives, the modular one', !!boss && boss.type === 'Dominion' && !!boss.mod && LV.S.boss, JSON.stringify(LV.info()));
+    const cpsB = LV.S.cps.length; lvstep(200);
+    add('r4 level: no checkpoints are saved during the boss fight', LV.S.cps.length === cpsB);
+    LV.S.kills = 25; STY.S.earned = 9000; LV.S.clock = 3000; LV.S.deaths = 0; killEnemy(boss, 'bullet');
+    add('r4 level: killing the Dominion ends the level and fixes the result', LV.S.done && LV.S.result && LV.S.result.p === true && LV.S.result.grades.time === 'S' && LV.S.result.kills === 26, JSON.stringify(LV.S.result));
+    const clkEnd = LV.S.clock; run(60);
+    add('r4 level: the run clock stops when the boss dies', LV.S.clock === clkEnd && !document.getElementById('lvEnd'), [LV.S.clock, clkEnd]);
+    run(70);
+    const endEl = document.getElementById('lvEnd');
+    add('r4 end: two seconds later the end screen shows time, kills, style, deaths, overall and P', !!endEl && /TIME/.test(endEl.innerText) && /KILLS/.test(endEl.innerText) && /STYLE/.test(endEl.innerText) && /DEATHS 0/.test(endEl.innerText) && document.getElementById('lvOverall').innerText === 'P', endEl && endEl.innerText.replace(/\s+/g, ' ').slice(0, 200));
+    const clkF = LV.S.clock, fcF = frameCount; run(30);
+    add('r4 end: the game is frozen behind it', LV.frozen() && LV.S.clock === clkF);
+    // retry via the button
+    document.getElementById('lvRetry').click();
+    add('r4 end: RETRY starts a fresh level', !document.getElementById('lvEnd') && LV.S.on && !LV.S.done && LV.S.clock < 5 && LV.S.kills === 0 && LV.S.deaths === 0 && STY.S.earned === 0 && ST.S.kind === 'level', JSON.stringify(LV.info()));
+    LV.S.next = 6; LV.S.scriptT = 10799; lvstep(3); killEnemy(enemies.find(e => e._boss), 'bullet'); run(130);
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', bubbles: true }));
+    add('r4 end: Enter also retries', !document.getElementById('lvEnd') && LV.S.clock < 5 && LV.S.on);
+    LV.S.next = 6; LV.S.scriptT = 10799; lvstep(3); killEnemy(enemies.find(e => e._boss), 'bullet'); run(130);
+    document.getElementById('lvLeave').click();
+    add('r4 end: LEAVE goes back to the menu and clears everything', !document.getElementById('lvEnd') && state === 'menu' && !LV.S.on && !STY.S.on && document.getElementById('topMenu').style.display === 'block', state);
+    // ── grades ──
+    const G = LV.gradeOf;
+    add('r4 grade: time boundaries (12600 S, 16200 A, 19800 B, 25200 C)', [12600, 12601, 16200, 16201, 19800, 19801, 25200, 25201].map(v => G('time', v)).join('') === 'SAABBCCD', [12600, 12601, 16200, 16201, 19800, 19801, 25200, 25201].map(v => G('time', v)).join(''));
+    add('r4 grade: kills boundaries (95% S, 85% A, 70% B, 50% C)', [0.95, 0.9499, 0.85, 0.8499, 0.7, 0.6999, 0.5, 0.4999].map(v => G('kills', v)).join('') === 'SAABBCCD', [0.95, 0.9499, 0.85, 0.8499, 0.7, 0.6999, 0.5, 0.4999].map(v => G('kills', v)).join(''));
+    add('r4 grade: style boundaries (6000 S, 4000 A, 2500 B, 1200 C)', [6000, 5999, 4000, 3999, 2500, 2499, 1200, 1199].map(v => G('style', v)).join('') === 'SAABBCCD', [6000, 5999, 4000, 3999, 2500, 2499, 1200, 1199].map(v => G('style', v)).join(''));
+    lvl('Comet'); const setR = (t, k, s, d) => { LV.S.clock = t; LV.S.kills = Math.round(k * LV.S.total); STY.S.earned = s; LV.S.deaths = d; return LV.result(); };
+    const rA = setR(1000, 0.9, 6500, 0), rB = setR(1000, 1, 6500, 1), rC = setR(30000, 0.3, 7000, 0), rD = setR(1000, 1, 6500, 0);
+    add('r4 grade: overall is the average of the three, rounded (S, A, S gives S)', rA.grades.time === 'S' && rA.grades.kills === 'A' && rA.grades.style === 'S' && rA.overall === 'S' && !rA.p, JSON.stringify(rA));
+    add('r4 grade: D, D, S averages to C', rC.grades.time === 'D' && rC.grades.kills === 'D' && rC.grades.style === 'S' && rC.overall === 'C', JSON.stringify(rC));
+    add('r4 grade: P needs S in all three and no deaths; one death forfeits it', rD.p === true && rB.p === false && rB.overall === 'S', [rD.p, rB.p]);
+    // ── free playground ──
+    ST.stop(); document.getElementById('topMenu').style.display = 'block'; startStory('Comet'); quiet(); run(2);
+    add('r4 free: the free playground has no level and keeps the spawn button, the style meter still runs', !LV.S.on && enemies.length > 0 && !enemies.some(e => e._lv) && document.getElementById('stSpawn').style.display !== 'none' && STY.S.on);
+    add('r4 menu: the story menu starts the level and the free playground', /startStory\('Comet','level'\)/.test(document.getElementById('storyMenu').innerHTML) && /startStory\('Comet'\)/.test(document.getElementById('storyMenu').innerHTML));
+    // ── drawing and cost ──
+    lvl('Vengeance'); lvstep(130); STY.add(1000); let drawErr = ''; try { render(); } catch (e) { drawErr = e.message; }
+    add('r4 hud: style panel, level timer and kill counter draw without errors', drawErr === '', drawErr);
+    const t0 = performance.now(); for (let i = 0; i < 2000; i++) { STY.tick(); LV.alive(); STY.feed('kill', 10); } const per = (performance.now() - t0) / 2000;
+    add('r4 perf: style tick, feed and alive count cost well under a tenth of a millisecond', per < 0.1, per.toFixed(4));
+    return R;
+  });
+  for (const [name, ok, detail] of out11) report(name, ok, detail);
+  report('r4: no uncaught page errors', errs8.length === 0, errs8.slice(0, 2).join(' | '));
+  await page8.close();
 }
 
 report('no uncaught page errors', pageErrors.length === 0, pageErrors.slice(0, 2).join(' | '));

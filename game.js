@@ -1881,7 +1881,7 @@ function applyDamage(target,bullet) {
   }
   _applyDamageCore(target,bullet);
   FX.onDamage(target,bullet,_h0,_s0);
-  if (window.gameMode === "story") { if (target === player) ST.onHit(target,bullet,_h0,_s0); else ST.onLanded(target,_h0,_s0); }
+  if (window.gameMode === "story") { if (target === player) ST.onHit(target,bullet,_h0,_s0); else ST.onLanded(target,_h0,_s0,bullet); }
   if (target !== player && !target.isAlly) { CB.after(target,bullet,_z,_h0,_s0,_m); if (target.mod) SH.after(target,bullet,_h0); }
 }
 function _applyDamageCore(target,bullet) {
@@ -2252,6 +2252,7 @@ function drawDebris(){
 function killEnemy(e, source){
   if(!e || e.dead) return false;
   e.dead = true;
+  if(window.gameMode==="story") ST.onKill(e);
   spawnDeathEffect(e);
   addShake(2 + Math.min(9, ((ENEMIES[e.type]?.size)||1) * 1.2));
   FX.onKill(e);

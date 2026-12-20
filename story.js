@@ -190,13 +190,13 @@ const ST = (function () {
       _thrusterParticles.push({ x: p.x + p.w / 2, y: p.y + p.h / 2, vx: 0, vy: 0, life: 14, maxLife: 14, color: "#cfefff", shape: "classic", size: Math.max(3, p.w * 0.12) });
     return true;
   }
-  function addMomentum(n) { S.mom = clamp(S.mom + n, 0, T.mom.max); }
+  function addMomentum(n) { S.mom = clamp(S.mom + (n > 0 ? n * STY.mul("mom") : n), 0, T.mom.max); }
   function momTier() { let t = 0; for (const lim of T.mom.tiers) if (S.mom >= lim * 0.999) t++; return Math.min(t, T.mom.colors.length - 1); }
   function tick() {   // once per logic step, after movement
     const p = player; if (!p) return;
     refreshSwap();
     // dash charges refill one at a time
-    if (S.charges < S.maxCharges) { if (--S.refill <= 0) { S.charges++; S.refill = S.charges < S.maxCharges ? T.dash.refill : 0; buzz(6, "charge"); } }
+    if (S.charges < S.maxCharges) { if ((S.refill -= STY.mul("dash")) <= 0) { S.charges++; S.refill = S.charges < S.maxCharges ? T.dash.refill : 0; buzz(6, "charge"); } }
     // momentum
     const M = T.mom, spd = Math.hypot(p.vx, p.vy), f = spd / Math.max(0.01, p.maxSpeed);
     if (f >= M.fastFrac) addMomentum(M.build * clamp(f, 0, 1.6)); else if (f < M.stallFrac) addMomentum(-M.stall); else addMomentum(-M.idle);
@@ -208,16 +208,19 @@ const ST = (function () {
     if (target !== player) return;
     const lost = (h0 - target.hp) + (s0 - (target.shields || 0));
     if (lost <= 0) return;
-    S.mom *= T.mom.onDamage;
+    S.mom *= T.mom.onDamage; STY.onHit(lost);
     buzz(clamp(12 + lost * 0.15, 12, 60), "hit");
   }
-  function onLanded(target, h0, s0) {         // the player's shot hurt something
+  function onLanded(target, h0, s0, bullet) {         // the player's shot hurt something
     if (!player || target === player || target.isAlly) return;
     const lost = (h0 - target.hp) + (s0 - (target.shields || 0));
     if (lost <= 0) return;
+    GN.onLanded(bullet);
     const f = Math.hypot(player.vx, player.vy) / Math.max(0.01, player.maxSpeed);
     if (f >= T.mom.hitFrac) addMomentum(T.mom.hit);
   }
+
+  function onKill(e) { if (!active() || !e || e.isAlly) return; STY.onKill(e); LV.onKill(e); }
 
   // ── Haptics ────────────────────────────────────────────────
   // navigator.vibrate works on Android Chrome. iOS Safari has no vibration API, so it is simply silent there.
@@ -258,16 +261,18 @@ const ST = (function () {
     const p = player;
     p.hp = p.maxHp; p.shields = p.maxShields; p.armor = p.maxArmor; if (p.shieldFaces) initShieldFaces(p);
     p.x = S.spawnPoint.x; p.y = S.spawnPoint.y; p.vx = p.vy = 0; p.dodgeIFrames = 90;
-    enemyBullets.length = 0; S.mom = 0; S.charges = S.maxCharges; S.fuel = S.maxFuel; S.fuelLock = false;
+    enemyBullets.length = 0; S.mom = 0; STY.restore(STY.S.earned); S.charges = S.maxCharges; S.fuel = S.maxFuel; S.fuelLock = false;
     GN.reset(true);                                          // same gun mode, fresh heat, magazine and missiles
+    const back = LV.rollback(); if (back) { p.x = back.x; p.y = back.y; S.spawnPoint = { x: back.x, y: back.y }; }   // a level sends you to the last checkpoint
     camUpdate(true);
   }
 
   // ── Start / stop ───────────────────────────────────────────
-  function start(hero) {
+  // kind: "level" runs the R4 survival level; anything else is the free playground (spawn button, no grading)
+  function start(hero, kind) {
     hero = T.size[hero] ? hero : "Comet";
     const wasOn = S.on;
-    S.on = true; S.hero = hero;
+    S.on = true; S.hero = hero; S.kind = kind === "level" ? "level" : "free";
     window.gameMode = "story";
     window.quadW = T.worldW; window.quadH = T.worldH;
     if (!wasOn || !S.prevAimMode) S.prevAimMode = aimMode;   // starting twice in a row must not lose the player's own choice
@@ -289,15 +294,17 @@ const ST = (function () {
     GN.reset();
     aimCursor.sx = GAME_W * 0.7; aimCursor.sy = GAME_H * 0.5; aimCursor.initialised = true; aimCursor.active = true;
     S.cam.zt = zBase(); S.cam.x = player.x + player.w / 2; S.cam.y = player.y + player.h / 2; camUpdate(true);
-    seedPlayground();
+    STY.reset(); LV.close();
+    if (S.kind === "level") LV.begin(hero); else seedPlayground();
     setState("playing");
     const hud = document.getElementById("hud"); if (hud) hud.style.display = "none";
     document.getElementById("inGameBack").style.display = "block";
     const old = document.getElementById("mobileUI"); if (old) old.style.display = "none";
     S.touch = isTouch(); buildTouch(); showTouch(S.touch);
+    const sp = document.getElementById("stSpawn"); if (sp) sp.style.display = S.kind === "level" ? "none" : "";
   }
   function stop() {
-    S.on = false;
+    S.on = false; LV.close(); STY.reset(false);
     if (S.prevAimMode) { aimMode = S.prevAimMode; S.prevAimMode = null; }
     window.gameMode = "arena"; window.quadW = GAME_W; window.quadH = GAME_H; window.camX = 0; window.camY = 0;
     window.viewW = GAME_W; window.viewH = GAME_H;
@@ -312,11 +319,12 @@ const ST = (function () {
     document.getElementById("topMenu").style.display = "block";
   }
   function frame() {   // one logic step (called from _gameFrame)
+    if (LV.frozen()) return;                                 // the end screen is up
     observePlayer();
     updatePlayer(); GN.update(); updateEnemies(); updateBullets(); checkCollisions();
     if (player && !player.dead) spawnThrusterParticles(player, true, currentShipName);
     updateThrusterParticles(); FX.update();
-    tick();
+    tick(); STY.tick(); LV.update();
     if (S.deadT > 0) { if (--S.deadT === 0) respawn(); }
     else if (player.hp <= 0) death();
   }
@@ -380,6 +388,7 @@ const ST = (function () {
     }
     _bar(c2, px - 60, py + 10, 120, 5, S.fuel / S.maxFuel, S.fuelLock ? "#ff5a5a" : S.boostOn ? "#ffd24a" : "#4aa8ff");
     c2.font = "9px monospace"; c2.fillStyle = "#8fa4b8"; c2.textAlign = "right"; c2.fillText(S.boostOn ? "BOOST ON" : S.fuelLock ? "BOOST EMPTY" : "BOOST", px - 66, py + 16); c2.textAlign = "center";
+    STY.drawHUD(c2); LV.drawHUD(c2);
     GN.drawHUD(c2);
     // crosshair, in screen space so it never lags the camera
     const sx = aimCursor.sx, sy = aimCursor.sy;
@@ -480,7 +489,7 @@ const ST = (function () {
   function legacyVisible() { return /[?&]legacy=1/.test(location.search); }
 
   return { T, S, active, start, stop, leave, frame, sizeEnemy, sizeHero, sizeFor, camUpdate, camTransform, toWorldX, toWorldY, zBase, aimInput,
-    boostStep, boostToggle, dash, dashReady, dashVelocity, addMomentum, onHit, onLanded, buzz, spawnNext, spawnAt, drawBackdrop, drawGrid, drawHUD,
+    boostStep, boostToggle, dash, dashReady, dashVelocity, addMomentum, onHit, onLanded, onKill, buzz, spawnNext, spawnAt, drawBackdrop, drawGrid, drawHUD,
     info, m: S.m, buildTouch, showTouch, legacyVisible, isTouch, tick, updatePlayerTail };
 })();
 
@@ -489,7 +498,7 @@ function enterStoryMenu() {
   document.getElementById("topMenu").style.display = "none";
   document.getElementById("storyMenu").style.display = "block";
 }
-function startStory(hero) { ST.start(hero); }
+function startStory(hero, kind) { ST.start(hero, kind); }
 // backToTopMenu lives in universe_menu.js and does not know about the Story menu.
 (function () {
   const prev = window.backToTopMenu;

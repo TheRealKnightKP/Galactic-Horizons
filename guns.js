@@ -6,6 +6,8 @@
 //   - heat modes (Precision, Utility) share one heat bar and lock out at 100
 //   - Burst has a magazine that reloads on its own; tap fire in the green zone for a perfect reload
 //   - Missile has a count that recharges
+// R4: Burst's primary is now each hero's own old cannon (Comet single, Vengeance and Retribution a delayed double),
+// Utility's rapid fire overloads if you keep firing after an overheat, and Vengeance fires red rounds in every mode.
 // Also here: the parry (a short tap that reflects shots back), and the weak-point reveal near the crosshair.
 const GN = (function () {
   "use strict";
@@ -18,13 +20,13 @@ const GN = (function () {
       prim: { kind: "hitscan", dmg: 2.0, pen: 2.0, cat: "ballistic", interval: 26, heat: 14, miss: 16, range: 1100 },
       alt:  { kind: "charge", frames: 40, dmg: 6.0, pen: 3.0, cat: "ballistic", heat: 40, range: 1400 } },
     { id: "burst", name: "BURST", short: "BST", color: "#ffb84a", res: "mag",
-      prim: { kind: "spread", pellets: 7, dmg: 0.30, pen: 0.5, cat: "laser", interval: 34, spread: 0.32, range: 260, speed: 15, cost: 1 },
+      prim: { kind: "cannon", interval: 30, cost: 1 },
       alt:  { kind: "blast", dmg: 3.5, pen: 1.0, cat: "laser", interval: 50, aoe: 130, speed: 8, cost: 2, range: 520 } },
     { id: "missile", name: "MISSILE", short: "MSL", color: "#ff7a5a", res: "missiles",
-      prim: { kind: "missile", dmgMul: 0.5, aoe: 60, interval: 40, speedMul: 1.6, turn: 0.06, cost: 1, lockR: 220 },
-      alt:  { kind: "cluster", count: 5, dmgMul: 0.2, aoe: 36, interval: 70, speedMul: 1.7, turn: 0.07, cost: 3, lockR: 420 } },
+      prim: { kind: "missile", dmgMul: 0.5, aoe: 60, interval: 40, speedMul: 1.0, turn: 0.06, cost: 1, lockR: 220 },
+      alt:  { kind: "cluster", count: 5, dmgMul: 0.2, aoe: 36, interval: 70, speedMul: 1.1, turn: 0.07, cost: 3, lockR: 420 } },
     { id: "utility", name: "UTILITY", short: "UTL", color: "#9cff8a", res: "heat",
-      prim: { kind: "rapid", dmg: 0.22, pen: 0.4, cat: "laser", interval: 5, heat: 2.4, spread: 0.03, speed: 14, range: 520 },
+      prim: { kind: "rapid", dmg: 0.147, pen: 0.2, cat: "laser", interval: 5, heat: 4.0, spread: 0.03, speed: 14, range: 520 },
       alt:  { kind: "hook", off: true, note: "HOOK COMES IN R6" } },
   ];
   // Per hero: fire-rate multiplier, magazine, missile count, parry window (frames), reload length
@@ -41,6 +43,10 @@ const GN = (function () {
     parry: { arc: 65 * Math.PI / 180, reach: 1.6, reachAdd: 22, dmgMul: 2, speedMul: 1.5, minSpeed: 9,
              momentum: 25, cool: 30, recoverHit: 4, recoverWhiff: 24, exposeMul: 1.5 },
     reveal: { margin: 70, fadeIn: 0.12, fadeOut: 0.08 },
+    // Utility overload: keep the trigger down after an overheat and the ship flashes red three times, then goes off.
+    over: { start: 24, flash: 16, flashes: 3, radius: 230, dmgDodged: 7, dmgHit: 3, selfFrac: 0.30, lock: 240, decay: 2 },
+    combo: { window: 180 },                            // frames after an alt lands in which a different mode can cash it in
+    fresh: 240,                                        // frames a mode must sit unused for a swap to it to count as fresh
   };
   const S = {
     mode: 0, swaps: 0, cds: [0, 0, 0, 0], swapCd: 0, fireHeld: false, altHeld: false,
@@ -50,11 +56,21 @@ const GN = (function () {
     miss: 8, missMax: 8, missT: 0,
     parryT: 0, parryRec: 0, parryRecMax: 0, parryHit: 0, parried: 0, parries: 0, whiffs: 0, exposed: 0,
     flash: 0, hero: "Comet", last: "",
+    pend: [], over: 0, overBoom: 0, overDodged: false, usedAt: [-9999, -9999, -9999, -9999], src: null, altHit: null, combos: 0, overloads: 0,
   };
 
   // ── Small helpers ──────────────────────────────────────────
   const hero = () => HERO[currentShipName] || HERO.Comet;
-  const ws = () => (player && player.weaponStats) || { damage: 70, penetration: 60, size: 5 };
+  // the hero's weapon, with the style-rank damage boost folded in
+  const ws = () => {
+    const w = (player && player.weaponStats) || { damage: 70, penetration: 60, size: 5 };
+    const k = typeof STY !== "undefined" ? STY.mul("dmg") : 1;
+    return k === 1 ? w : Object.assign({}, w, { damage: w.damage * k });
+  };
+  const isVeng = () => currentShipName === "Vengeance";
+  const RED = "#ff2a3a";
+  const shotCol = (c) => isVeng() ? RED : c;                      // Vengeance fires red in every mode
+  const vx = (o) => isVeng() ? Object.assign(o || {}, { vengeanceShot: true }) : o;   // red rounds are the ones that heal it
   const pc = () => ({ x: player.x + player.w / 2, y: player.y + player.h / 2 });
   const buzz = (ms, tag) => { if (typeof ST !== "undefined") ST.buzz(ms, tag); };
   const shotFx = (cat) => { try { playShootSound(cat, true); } catch (e) {} };
@@ -76,15 +92,17 @@ const GN = (function () {
     S.magMax = S.mag = h.mag; S.reloadT = 0; S.reloadLen = h.reload; S.reloadTried = false; S.buff = 0;
     S.missMax = S.miss = h.miss; S.missT = 0;
     S.parryT = 0; S.parryRec = 0; S.parryRecMax = 0; S.parryHit = 0;
-    S.flash = 0; S.last = "";
+    S.flash = 0; S.last = ""; S.pend = []; S.over = 0; S.overBoom = 0; S.src = null; S.altHit = null;
     if (typeof enemies !== "undefined") for (const e of enemies) e._revA = 0;
   }
 
   // ── Mode swap ──────────────────────────────────────────────
   function pick(i) {
     if (!player || player.dead || i < 0 || i >= MODES.length || i === S.mode) return false;
+    const idle = frameCount - S.usedAt[i];
     S.mode = i; S.swaps++; S.last = "swap";
     cancelCharge(); S.swapCd = T.swapDelay; S.flash = 14;
+    if (typeof STY !== "undefined") STY.feed("swap", idle > T.fresh ? 55 : 30);
     const c = pc(), m = MODES[i];
     FX.ring("ring", c.x, c.y, player.w * 0.5, player.w * 1.4, 12, m.color, 0.9, 2);
     FX.label(c.x, c.y - player.h - 8, m.name, m.color, 12, 40);
@@ -108,10 +126,14 @@ const GN = (function () {
     if (S.swapCd > 0) S.swapCd--;
     if (S.flash > 0) S.flash--;
     // heat
-    if (S.heatDelay > 0) S.heatDelay--; else cool(T.heat.cool);
+    const rk = typeof STY !== "undefined" ? STY.mul("rel") : 1;
+    if (S.heatDelay > 0) S.heatDelay--; else cool(T.heat.cool * rk);
     if (S.lock) { if (S.lockT > 0) S.lockT--; if (S.lockT <= 0 && S.heat <= T.heat.resume) S.lock = false; }
     // magazine: reloads by itself the moment it is empty
-    if (S.reloadT > 0) { if (--S.reloadT === 0) { S.mag = S.magMax; S.reloadTried = false; } }
+    if (S.reloadT > 0) {
+      S.rAcc = (S.rAcc || 0) + (rk - 1); const extra = S.rAcc >= 1 ? (S.rAcc -= 1, 1) : 0;   // a style rank reloads a little faster
+      S.reloadT = Math.max(0, S.reloadT - 1 - extra); if (S.reloadT === 0) { S.mag = S.magMax; S.reloadTried = false; }
+    }
     else if (S.mag <= 0) { S.reloadT = S.reloadLen; S.reloadTried = false; }
     // missiles recharge one at a time
     if (S.miss < S.missMax) { if (++S.missT >= T.missRegen) { S.miss++; S.missT = 0; } } else S.missT = 0;
@@ -168,11 +190,24 @@ const GN = (function () {
   }
   function strike(e, x, y, ang, dmg, pen, cat, size, color, extra) {
     const b = Object.assign({ x: x - 2, y: y - 2, w: 4, h: 4, vx: Math.cos(ang) * 14, vy: Math.sin(ang) * 14, damage: dmg, category: cat,
-      weaponSize: size, penetration: pen, color: color, _isPlayerBullet: true, hitscan: true }, extra || {});
+      weaponSize: size, penetration: pen, color: shotCol(color), _isPlayerBullet: true, hitscan: true }, vx(extra) || {});
+    if (S.src) { b._gm = S.src.mode; b._ga = S.src.alt; }
     spawnHitEffect(x, y, b); playHitSound(cat);
     applyDamage(e, b);
     if (window.recordShotHit) window.recordShotHit(cat, false);
     if (e.hp <= 0 && !e.dead) killEnemy(e, "bullet");
+  }
+
+  // One cannon shell, built by the same code the old game used, so the weapon feels like it did. mult scales a follow-up shot.
+  function cannonShot(a, mult) {
+    const w = ws(), arr = fireBullets(player, w, a, true) || [];
+    for (const b of arr) {
+      b.damage = (b.damage || 0) * mult * (S.buff > 0 ? RELOAD_PERFECT_BUFF : 1); b._isPlayerBullet = true; b._gc = true; b._gm = S.mode; b._ga = false;
+      if (isVeng()) { b.vengeanceShot = true; b.color = RED; }
+      playerBullets.push(b);
+    }
+    if (S.buff > 0 && mult === 1) S.buff--;
+    FX.kick(a, 5 + mult); FX.shake("heavyFire", 1.2 + 0.4 * mult); buzz(25, "cannon");
   }
 
   // ── Fire behaviours ────────────────────────────────────────
@@ -180,7 +215,7 @@ const GN = (function () {
   const FIRE = {
     hitscan(d, a) {
       const w = ws(), c = pc(), range = Math.min(d.range, viewDiag());
-      const hits = castRay(c.x, c.y, a, range), hit = hits[0], col = mode().color;
+      const hits = castRay(c.x, c.y, a, range), hit = hits[0], col = shotCol(mode().color);
       let x2 = c.x + Math.cos(a) * range, y2 = c.y + Math.sin(a) * range;
       if (hit) { x2 = hit.x; y2 = hit.y; strike(hit.e, hit.x, hit.y, a, w.damage * d.dmg, w.penetration * d.pen, d.cat, w.size || 5, col, { _gn: "ray" }); }
       beamFlashes.push({ x1: c.x, y1: c.y, x2, y2, life: 9, maxLife: 9, color: col, width: 3 });
@@ -188,25 +223,18 @@ const GN = (function () {
       shotFx(d.cat); addHeat(d.heat); S.last = hit ? (hit.zone ? "hit:" + hit.zone.k : "hit") : "miss"; buzz(10, "shot");
       return { cd: hit ? 0 : d.miss };
     },
-    spread(d, a) {
-      const w = ws(), c = pc(), dmg = w.damage * d.dmg * (S.buff > 0 ? RELOAD_PERFECT_BUFF : 1), col = mode().color;
-      const sx = c.x + Math.cos(a) * player.w * 0.5, sy = c.y + Math.sin(a) * player.w * 0.5;
-      for (let i = 0; i < d.pellets; i++) {
-        const k = d.pellets === 1 ? 0 : i / (d.pellets - 1) * 2 - 1, pa = a + k * d.spread + (Math.random() - 0.5) * 0.05;
-        playerBullets.push({ x: sx - 2.5, y: sy - 2.5, w: 5, h: 5, vx: Math.cos(pa) * d.speed, vy: Math.sin(pa) * d.speed, damage: dmg, category: d.cat,
-          weaponSize: 2, penetration: w.penetration * d.pen, color: col, maxRange: d.range, distTraveled: 0, _isPlayerBullet: true, _gn: "pellet" });
-      }
-      if (S.buff > 0) S.buff--;
-      S.mag -= d.cost;
-      FX.muzzle(player, a, { size: 6, playerColor: col, fireInterval: d.interval }); FX.kick(a, 4); FX.shake("heavyFire", 1.3);
-      shotFx("ballistic"); S.last = "spread"; buzz(25, "burst");
+    cannon(d, a) {                                           // the hero's own old cannon: Comet one shell, the others a delayed double
+      const sh = SHIPS[currentShipName], n = sh && sh.burstFire ? Math.max(2, sh.burstCount || 2) : 1;
+      cannonShot(a, 1);
+      for (let k = 2; k <= n; k++) S.pend.push({ t: 8 * (k - 1), mult: 1 + 0.5 * (k - 1) });
+      S.mag -= d.cost; S.last = "cannon";
       return {};
     },
     blast(d, a) {
-      const w = ws(), c = pc(), col = mode().color, dmg = w.damage * d.dmg * (S.buff > 0 ? RELOAD_PERFECT_BUFF : 1);
+      const w = ws(), c = pc(), col = shotCol(mode().color), dmg = w.damage * d.dmg * (S.buff > 0 ? RELOAD_PERFECT_BUFF : 1);
       const sx = c.x + Math.cos(a) * player.w * 0.5, sy = c.y + Math.sin(a) * player.w * 0.5;
       playerBullets.push({ x: sx - 8, y: sy - 8, w: 16, h: 16, vx: Math.cos(a) * d.speed, vy: Math.sin(a) * d.speed, damage: dmg, category: d.cat,
-        weaponSize: w.size || 5, penetration: w.penetration * d.pen, color: col, aoeRadius: d.aoe, maxRange: d.range, distTraveled: 0, _isPlayerBullet: true, _gn: "blast" });
+        weaponSize: w.size || 5, penetration: w.penetration * d.pen, color: col, aoeRadius: d.aoe, maxRange: d.range, distTraveled: 0, _isPlayerBullet: true, _gn: "blast", vengeanceShot: isVeng() || undefined, _gm: S.mode, _ga: true });
       if (S.buff > 0) S.buff = Math.max(0, S.buff - d.cost);
       S.mag -= d.cost;
       FX.muzzle(player, a, { size: 9, playerColor: col, fireInterval: 80 }); FX.kick(a, 7); FX.shake("heavyFire", 2);
@@ -216,7 +244,7 @@ const GN = (function () {
     missile(d, a) {
       const tgt = pickLock(aimCursor.x, aimCursor.y, d.lockR);
       launch(d, a, tgt, d.dmgMul, 0);
-      FX.muzzle(player, a, { size: 5, playerColor: mode().color, fireInterval: d.interval }); FX.kick(a, 3);
+      FX.muzzle(player, a, { size: 5, playerColor: shotCol(mode().color), fireInterval: d.interval }); FX.kick(a, 3);
       playSound("shoot_railgun", { volume: 0.4, pitch: 1.2 }); S.miss -= d.cost; S.last = tgt ? "lock" : "missile"; buzz(18, "missile");
       return {};
     },
@@ -226,15 +254,15 @@ const GN = (function () {
         const spreadA = (i - (d.count - 1) / 2) * 0.22;
         launch(d, a + spreadA, tg.length ? tg[i % tg.length] : null, d.dmgMul, i);
       }
-      FX.muzzle(player, a, { size: 7, playerColor: mode().color, fireInterval: 70 }); FX.kick(a, 5); FX.shake("missile", 0.8);
+      FX.muzzle(player, a, { size: 7, playerColor: shotCol(mode().color), fireInterval: 70 }); FX.kick(a, 5); FX.shake("missile", 0.8);
       playSound("shoot_railgun", { volume: 0.5, pitch: 1.0 }); S.miss -= d.cost; S.last = "cluster"; buzz(28, "cluster");
       return {};
     },
     rapid(d, a) {
-      const w = ws(), c = pc(), col = mode().color, pa = a + (Math.random() - 0.5) * d.spread * 2;
+      const w = ws(), c = pc(), col = shotCol(mode().color), pa = a + (Math.random() - 0.5) * d.spread * 2;
       const sx = c.x + Math.cos(a) * player.w * 0.5, sy = c.y + Math.sin(a) * player.w * 0.5;
       playerBullets.push({ x: sx - 2, y: sy - 2, w: 4, h: 4, vx: Math.cos(pa) * d.speed, vy: Math.sin(pa) * d.speed, damage: w.damage * d.dmg, category: d.cat,
-        weaponSize: 2, penetration: w.penetration * d.pen, color: col, maxRange: d.range, distTraveled: 0, _isPlayerBullet: true, _gn: "rapid" });
+        weaponSize: 2, penetration: w.penetration * d.pen, color: col, maxRange: d.range, distTraveled: 0, _isPlayerBullet: true, _gn: "rapid", vengeanceShot: isVeng() || undefined, _gm: S.mode, _ga: false });
       addHeat(d.heat); shotFx("laser"); S.last = "rapid";
       return {};
     },
@@ -267,7 +295,7 @@ const GN = (function () {
   function launch(d, a, tgt, dmgMul, idx) {
     const mt = MISSILE_TYPES[player.missileType || (SHIPS[currentShipName] && SHIPS[currentShipName].missileType) || 2] || MISSILE_TYPES[2];
     const c = pc(), sp = mt.speed * d.speedMul;
-    playerBullets.push({ x: c.x - 7, y: c.y - 3, w: 14, h: 6, vx: Math.cos(a) * sp * 0.5, vy: Math.sin(a) * sp * 0.5, damage: mt.damage * dmgMul, color: mt.color,
+    playerBullets.push({ x: c.x - 7, y: c.y - 3, w: 14, h: 6, vx: Math.cos(a) * sp * 0.5, vy: Math.sin(a) * sp * 0.5, damage: mt.damage * dmgMul * (typeof STY !== "undefined" ? STY.mul("dmg") : 1), color: shotCol(mt.color), vengeanceShot: isVeng() || undefined, _gm: S.mode, _ga: S.src ? S.src.alt : false,
       missile: true, category: "missile", weaponSize: 4, aoeRadius: d.aoe, _isPlayerBullet: true, _gn: "missile", _sp: sp, _turn: d.turn, _tgt: tgt, _age: -idx * 2, maxRange: 2200, distTraveled: 0 });
   }
   function homingTick() {
@@ -295,7 +323,8 @@ const GN = (function () {
   // ── Charge shot (Precision alt) ────────────────────────────
   function cancelCharge() { S.charge = 0; S.chargeReady = false; }
   function releaseCharge(d, a) {
-    const w = ws(), c = pc(), col = mode().color, range = Math.min(d.range, viewDiag());
+    const w = ws(), c = pc(), col = shotCol(mode().color), range = Math.min(d.range, viewDiag());
+    S.src = { mode: S.mode, alt: true };
     const hits = castRay(c.x, c.y, a, range);
     let x2 = c.x + Math.cos(a) * range, y2 = c.y + Math.sin(a) * range;
     for (const h of hits) strike(h.e, h.x, h.y, a, w.damage * d.dmg, w.penetration * d.pen, d.cat, (w.size || 5) + 2, col, { _gn: "ray", charged: true });
@@ -303,7 +332,7 @@ const GN = (function () {
     beamFlashes.push({ x1: c.x, y1: c.y, x2, y2, life: 14, maxLife: 14, color: col, width: 14 });
     FX.muzzle(player, a, { size: 10, playerColor: col, fireInterval: 90 }); FX.kick(a, 8); FX.shake("heavyFire", 2.6);
     playSound("shoot_railgun", { volume: 0.8 }); addHeat(d.heat); S.last = hits.length ? "charged:" + hits.length : "chargedMiss"; buzz(40, "charged");
-    S.cds[S.mode] = Math.round(40 / hero().rof);
+    S.cds[S.mode] = Math.round(40 / hero().rof); S.usedAt[S.mode] = frameCount; S.src = null;
     cancelCharge();
   }
 
@@ -347,7 +376,7 @@ const GN = (function () {
     if (got) {
       S.parryHit += got; S.parried += got;
       if (S.parryHit === got) {                          // first catch of this parry pays out
-        S.parries++; ST.addMomentum(T.parry.momentum); cool(T.parry.cool);
+        S.parries++; ST.addMomentum(T.parry.momentum); cool(T.parry.cool); if (typeof STY !== "undefined") STY.feed("parry", 80);
         FX.ring("ring", c.x, c.y, player.w * 0.6, player.w * 3.2, 16, "#ffffff", 0.95, 3); FX.ring("disc", c.x, c.y, 4, player.w * 1.4, 8, "#9fe8ff", 0.7);
         FX.label(c.x, c.y - player.h - 8, "PARRY", "#9fe8ff", 14, 45); FX.shake("dodge", 2.5); FX.hitStop(3);
         playSound("hit_distortion", { volume: 0.7, pitch: 1.5 }); buzz(40, "parry");
@@ -370,13 +399,66 @@ const GN = (function () {
     }
   }
 
+  // ── Utility overload ───────────────────────────────────────
+  // Keep the trigger down on rapid fire after it has overheated and the ship starts to flash red. Three flashes,
+  // then it goes off: a big blast around the ship, then a long lockout. A dash timed to the blast (its i-frames
+  // cover the ship) takes no damage from it and makes the blast hit the enemy much harder.
+  function overloadTick(fire) {
+    const O = T.over, m = mode();
+    if (S.overBoom > 0) {                                           // flashing and counting down to the blast
+      S.overBoom--; S.lock = true; S.heat = T.heat.max; S.heatDelay = T.heat.delay; S.lockT = Math.max(S.lockT, 2);   // the gun stays dead while it goes critical
+      if (S.overBoom === 0) explode();
+      return;
+    }
+    if (S.lock && fire && m.id === "utility") {
+      if (++S.over >= O.start) { S.overBoom = O.flash * O.flashes; S.over = 0; buzz(30, "overloadArm"); const c = pc(); FX.label(c.x, c.y - player.h - 8, "OVERLOAD", "#ff3a2a", 14, 60); }
+    } else if (S.over > 0) S.over = Math.max(0, S.over - O.decay);
+  }
+  function explode() {
+    const O = T.over, c = pc(), w = ws(), dodged = player.dodgeIFrames > 0;
+    FX.ring("ring", c.x, c.y, 10, O.radius, 18, "#ff5a3a", 0.95, 4); FX.ring("disc", c.x, c.y, 6, O.radius * 0.7, 12, "#ffd0a0", 0.8);
+    FX.shake("heavyFire", 6); FX.hitStop(4); playExplosion(3); buzz(90, "overload");
+    for (const e of enemies.slice()) {
+      if (e.dead || e.isAlly) continue;
+      const ex = e.x + e.w / 2, ey = e.y + e.h / 2, d = Math.hypot(ex - c.x, ey - c.y);
+      if (d - Math.min(e.w, e.h) * 0.45 > O.radius) continue;
+      const ang = Math.atan2(ey - c.y, ex - c.x), px = c.x + Math.cos(ang) * Math.min(d, Math.min(e.w, e.h) * 0.4 + 10), py = c.y + Math.sin(ang) * Math.min(d, Math.min(e.w, e.h) * 0.4 + 10);
+      S.src = { mode: S.mode, alt: true };
+      strike(e, px, py, ang, w.damage * (dodged ? O.dmgDodged : O.dmgHit), w.penetration * 1.5, "ballistic", 6, "#ff8a4a", { _gn: "ray", _overload: true });
+      S.src = null;
+    }
+    if (!dodged) {                                                  // the blast hurts the ship that made it
+      const pool = player.maxHp + (player.maxShields || 0) + (player.maxArmor || 0);
+      applyDamage(player, { x: c.x, y: c.y, w: 4, h: 4, vx: 0, vy: 0, damage: pool * O.selfFrac, category: "laser", weaponSize: 5, penetration: 999, color: "#ff5a3a", hitscan: true, _overload: true });
+    } else { FX.label(c.x, c.y - player.h - 8, "DODGED", "#9fe8ff", 14, 60); if (typeof STY !== "undefined") STY.feed("overload", 150); S.overDodged = true; }
+    S.overloads++; S.heat = T.heat.max; S.heatDelay = T.heat.delay; S.lock = true; S.lockT = O.lock; S.last = dodged ? "overloadDodged" : "overload";
+  }
+
+  // ── Combos ────────────────────────────────────────────────
+  // An alt that lands marks a set-up. A hit from a different mode soon after cashes it in for style.
+  // (R4b gives each set-up a real effect; R4 only pays out the style.)
+  function onLanded(b) {
+    if (!b) return;
+    const m = b._gm !== undefined ? b._gm : (S.src ? S.src.mode : undefined), alt = b._gm !== undefined ? !!b._ga : (S.src ? S.src.alt : false);
+    if (m === undefined) return;
+    if (S.altHit && S.altHit.mode !== m && frameCount - S.altHit.f <= T.combo.window) {
+      S.combos++; S.altHit = null; if (typeof STY !== "undefined") STY.feed("combo", 70);
+      const c = pc(); FX.label(c.x, c.y - player.h - 8, "COMBO", "#ffe14a", 12, 40);
+    }
+    if (alt) S.altHit = { mode: m, f: frameCount };
+  }
+
   // ── Per-frame update (called from ST.frame, after updatePlayer) ──
   function update() {
     if (!player || player.dead || (typeof ST !== "undefined" && ST.S.deadT > 0)) { S.fireHeld = false; S.altHeld = false; cancelCharge(); return; }
     tickResources(); revealTick(); parryTick(); homingTick();
+    for (let i = S.pend.length - 1; i >= 0; i--) {                    // the follow-up shells of a cannon burst
+      const p = S.pend[i]; if (--p.t <= 0) { S.pend.splice(i, 1); if (!player.gimbalLocked) cannonShot(aimAngle(), p.mult); }
+    }
     const m = mode(), fire = Input.fire(), alt = Input.altHeld(), fireEdge = fire && !S.fireHeld, altEdge = alt && !S.altHeld;
     S.fireHeld = fire; S.altHeld = alt;
     if (fireEdge && S.reloadT > 0 && m.res === "mag") reloadTap();
+    overloadTick(fire);
     if (S.parryT > 0) { cancelCharge(); return; }                   // the gun is down while parrying
     const a = aimAngle(), hrof = hero().rof, cd = S.cds[S.mode], ready = cd <= 0 && S.swapCd <= 0;
     // Precision's alt is a charge: hold to build it, release to fire
@@ -395,12 +477,16 @@ const GN = (function () {
       if (!ready) return;
       if (m.alt.off) { if (altEdge) { const r = FIRE[m.alt.kind](m.alt, a); S.cds[S.mode] = r.cd || 0; } return; }
       if (!canUse(m.alt, m) || player.gimbalLocked) return;
+      const n0 = playerBullets.length; S.src = { mode: S.mode, alt: true };
       const r = FIRE[m.alt.kind](m.alt, a) || {};
+      S.src = null; S.usedAt[S.mode] = frameCount; for (let i = n0; i < playerBullets.length; i++) { playerBullets[i]._gm = S.mode; playerBullets[i]._ga = true; }
       S.cds[S.mode] = Math.round(m.alt.interval / hrof) + (r.cd || 0); S.shots++;
       return;
     }
     if (fire && ready && !player.gimbalLocked && canUse(m.prim, m)) {
+      const n0 = playerBullets.length; S.src = { mode: S.mode, alt: false };
       const r = FIRE[m.prim.kind](m.prim, a) || {};
+      S.src = null; S.usedAt[S.mode] = frameCount; for (let i = n0; i < playerBullets.length; i++) { if (playerBullets[i]._gm === undefined) { playerBullets[i]._gm = S.mode; playerBullets[i]._ga = false; } }
       S.cds[S.mode] = Math.max(1, Math.round(m.prim.interval / hrof)) + (r.cd || 0); S.shots++;
     }
   }
@@ -411,10 +497,10 @@ const GN = (function () {
     for (const b of playerBullets) {
       const g = b._gn; if (!g || g === "ray") continue;
       const x = b.x + b.w / 2, y = b.y + b.h / 2, ang = Math.atan2(b.vy, b.vx), ca = Math.cos(ang), sa = Math.sin(ang);
-      if (g === "pellet" || g === "rapid") {
-        const L = g === "pellet" ? 11 : 8;
-        c2.strokeStyle = b.color; c2.globalAlpha = 0.35; c2.lineWidth = g === "pellet" ? 5 : 4; c2.beginPath(); c2.moveTo(x - ca * L, y - sa * L); c2.lineTo(x + ca * 2, y + sa * 2); c2.stroke();
-        c2.globalAlpha = 1; c2.strokeStyle = "#fff"; c2.lineWidth = g === "pellet" ? 2 : 1.5; c2.beginPath(); c2.moveTo(x - ca * L * 0.6, y - sa * L * 0.6); c2.lineTo(x + ca * 2, y + sa * 2); c2.stroke();
+      if (g === "rapid") {
+        const L = 8;
+        c2.strokeStyle = b.color; c2.globalAlpha = 0.35; c2.lineWidth = 4; c2.beginPath(); c2.moveTo(x - ca * L, y - sa * L); c2.lineTo(x + ca * 2, y + sa * 2); c2.stroke();
+        c2.globalAlpha = 1; c2.strokeStyle = "#fff"; c2.lineWidth = 1.5; c2.beginPath(); c2.moveTo(x - ca * L * 0.6, y - sa * L * 0.6); c2.lineTo(x + ca * 2, y + sa * 2); c2.stroke();
       } else if (g === "blast") {
         c2.fillStyle = b.color; c2.globalAlpha = 0.28; c2.beginPath(); c2.arc(x, y, 16, 0, 6.2832); c2.fill();
         c2.globalAlpha = 0.9; c2.beginPath(); c2.arc(x, y, 9, 0, 6.2832); c2.fill(); c2.fillStyle = "#fff"; c2.globalAlpha = 1; c2.beginPath(); c2.arc(x, y, 4, 0, 6.2832); c2.fill();
@@ -435,6 +521,10 @@ const GN = (function () {
         c2.globalAlpha = 0.9; c2.strokeStyle = S.chargeReady ? "#ffffff" : MODES[0].color; c2.lineWidth = S.chargeReady ? 3 : 2;
         c2.beginPath(); c2.arc(c.x, c.y, player.w * (S.chargeReady ? 1.1 : 1.6 - 0.5 * f), 0, 6.2832 * f); c2.stroke();
       }
+      if (S.overBoom > 0 && S.overBoom % T.over.flash >= T.over.flash / 2) {    // the three red flashes
+        c2.globalAlpha = 0.75; c2.fillStyle = "#ff2a1a"; c2.beginPath(); c2.arc(c.x, c.y, player.w * 0.95, 0, 6.2832); c2.fill();
+        c2.globalAlpha = 1; c2.strokeStyle = "#ffd0c0"; c2.lineWidth = 2; c2.beginPath(); c2.arc(c.x, c.y, player.w * 1.2, 0, 6.2832); c2.stroke();
+      } else if (S.over > 0) { c2.globalAlpha = 0.18 + 0.5 * S.over / T.over.start; c2.strokeStyle = "#ff5a3a"; c2.lineWidth = 2; c2.beginPath(); c2.arc(c.x, c.y, player.w * 0.9, 0, 6.2832); c2.stroke(); }
       if (S.parryT > 0) {
         const a = aimAngle(), R = player.w * T.parry.reach + T.parry.reachAdd, k = S.parryT / hero().parry;
         c2.globalAlpha = 0.18 + 0.3 * k; c2.fillStyle = "#9fe8ff"; c2.beginPath(); c2.moveTo(c.x, c.y); c2.arc(c.x, c.y, R, a - T.parry.arc, a + T.parry.arc); c2.closePath(); c2.fill();
@@ -467,7 +557,7 @@ const GN = (function () {
     let label = "", lcol = "#9fb4c8";
     if (m.res === "heat") {
       const f = S.heat / T.heat.max, col = S.lock ? ((frameCount >> 2) & 1 ? "#ff3a2a" : "#ff8a6a") : f > 0.7 ? "#ff8a3a" : m.color;
-      _fill(c2, gx, gy, gw, gh, f, col); label = S.lock ? "OVERHEAT" : "HEAT"; lcol = S.lock ? "#ff6a4a" : "#9fb4c8";
+      _fill(c2, gx, gy, gw, gh, f, col); label = S.overBoom > 0 ? "OVERLOAD" : S.lock ? (S.over > 0 ? "KEEP FIRING = BOOM" : "OVERHEAT") : "HEAT"; lcol = S.lock ? "#ff6a4a" : "#9fb4c8";
     } else if (m.res === "mag") {
       if (S.reloadT > 0) {
         const f = reloadFrac(), inZone = f >= T.reload.a && f <= T.reload.b && !S.reloadTried;
@@ -505,8 +595,8 @@ const GN = (function () {
   function info() {
     return { mode: S.mode, modeId: mode().id, heat: S.heat, lock: S.lock, charge: S.charge, chargeReady: S.chargeReady, mag: S.mag, magMax: S.magMax, reloadT: S.reloadT,
       buff: S.buff, miss: S.miss, missMax: S.missMax, missT: S.missT, parryT: S.parryT, parryRec: S.parryRec, parries: S.parries, whiffs: S.whiffs, parried: S.parried,
-      exposed: S.exposed, perfects: S.perfects, reloadMisses: S.reloadMisses, swaps: S.swaps, shots: S.shots, cd: S.cds[S.mode], swapCd: S.swapCd, last: S.last };
+      exposed: S.exposed, over: S.over, overBoom: S.overBoom, overloads: S.overloads, combos: S.combos, perfects: S.perfects, reloadMisses: S.reloadMisses, swaps: S.swaps, shots: S.shots, cd: S.cds[S.mode], swapCd: S.swapCd, last: S.last };
   }
 
-  return { MODES, HERO, T, S, reset, update, pick, swap, parry, parryReady, drawWorld, drawHUD, info, castRay, reloadFrac };
+  return { MODES, HERO, T, S, onLanded, explode, reset, update, pick, swap, parry, parryReady, drawWorld, drawHUD, info, castRay, reloadFrac };
 })();

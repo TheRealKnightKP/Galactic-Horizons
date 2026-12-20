@@ -178,7 +178,7 @@ const SH = (function () {
     if (r.kind === "gun") { const g = r.g; g.hp -= L / (GUN_F * e.maxHp); g.flash = 6; if (g.hp <= 0) killGun(e, g, true); }
     else if (r.kind === "heart") {
       m.heart.hp -= L / (HEART.f * e.maxHp); m.heart.flash = 8;
-      if (m.heart.hp <= 0 && !e.dead) { const w = toW(e, HEART.x, HEART.y); label(w.x, w.y - 12, "HEART DESTROYED", "#ff5a5a", 14); e.hp = Math.min(e.hp, 0); }
+      if (m.heart.hp <= 0 && !e.dead) { const w = toW(e, HEART.x, HEART.y); label(w.x, w.y - 12, "HEART DESTROYED", "#ff5a5a", 14); e.hp = Math.min(e.hp, 0); if (typeof STY !== "undefined") STY.feed("heart", 150); }
     } else if (r.kind === "part") {
       const f = DEF[r.id].f; if (!f) return;
       const st = m.parts[r.id]; st.hp -= L / (f * e.maxHp); st.flash = 6;
@@ -201,6 +201,7 @@ const SH = (function () {
       label(w.x, w.y - 14, DEF[id].n.toUpperCase() + " DOWN", "#ffd27a", 13);
     }
     if (typeof addShake === "function") addShake(3.5);
+    if (typeof STY !== "undefined") STY.feed("part", 70);
     if (id === "engine") e._engOut = (e._engOut || 0) + 1;
     if (id === "ribs") label(e.x + e.w / 2, e.y - 24, "HEART EXPOSED", "#ffe14a", 13);
     if (id === "bracket" && m.cur && m.cur.kind === "beam") m.cur = null;
