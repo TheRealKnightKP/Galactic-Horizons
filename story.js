@@ -247,7 +247,7 @@ const ST = (function () {
   }
   function seedPlayground() {
     const cx = window.quadW / 2, cy = window.quadH / 2;
-    const ring = [["Raptor", 520, -0.6], ["Raptor", 560, 0.4], ["Sprite", 480, 0.0], ["Rouge", 700, -0.2], ["Corsair", 900, 0.5]];
+    const ring = [["Raptor", 520, -0.6], ["Raptor", 560, 0.4], ["Sprite", 480, 0.0], ["Rouge", 700, -0.2], ["Corsair", 900, 0.5], ["Dominion", 1250, -0.9]];   // the modular Dominion is out there from the start
     for (const [t, d, a] of ring) spawnAt(t, cx + Math.cos(a) * d, cy + Math.sin(a) * d);
   }
   function death() {
