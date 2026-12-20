@@ -15,11 +15,11 @@ const ST = (function () {
 
   // ── Tunables ───────────────────────────────────────────────
   const T = {
-    viewH: 420,                  // world units visible top to bottom at base zoom, on every device
+    viewH: 480,                  // world units visible top to bottom at base zoom, on every device
     worldW: 6000, worldH: 3600,
     speedMul: 1.5,               // ships are about 1.5x bigger than before, so they move 1.5x faster in world units
     // camera
-    lead: 0.30,                  // camera moves this fraction of the crosshair's offset from screen centre
+    lead: 0.45,                  // camera moves this fraction of the crosshair's offset from screen centre
     zoomOutMax: 0.08,            // zoom out by up to 8% when the crosshair is at the screen edge
     edgeMargin: 0.25,            // the camera may show this fraction of the view past the world edge, so the hero is never pinned in a screen corner
     camSmooth: 0.14, zoomSmooth: 0.07,
@@ -27,8 +27,8 @@ const ST = (function () {
     size: {
       Comet: 32, Vengeance: 41, Retribution: 50,
       ShadowComet: 32, ShadowVengeance: 41,
-      Raptor: 52, Sprite: 52, Rouge: 84, Corsair: 150, Bulwark: 210, Healer: 210,
-      Prometheus: 400, Dominion: 540, Dreadnaught: 1100,
+      Raptor: 60, Sprite: 60, Rouge: 96, Corsair: 172, Bulwark: 240, Healer: 240,
+      Prometheus: 460, Dominion: 620, Dreadnaught: 1260,
     },
     aspect: 0.75,
     // handling: [seconds to top speed, seconds to coast to 10%] (drift), boost multipliers
@@ -194,6 +194,7 @@ const ST = (function () {
   function momTier() { let t = 0; for (const lim of T.mom.tiers) if (S.mom >= lim * 0.999) t++; return Math.min(t, T.mom.colors.length - 1); }
   function tick() {   // once per logic step, after movement
     const p = player; if (!p) return;
+    refreshSwap();
     // dash charges refill one at a time
     if (S.charges < S.maxCharges) { if (--S.refill <= 0) { S.charges++; S.refill = S.charges < S.maxCharges ? T.dash.refill : 0; buzz(6, "charge"); } }
     // momentum
@@ -258,6 +259,7 @@ const ST = (function () {
     p.hp = p.maxHp; p.shields = p.maxShields; p.armor = p.maxArmor; if (p.shieldFaces) initShieldFaces(p);
     p.x = S.spawnPoint.x; p.y = S.spawnPoint.y; p.vx = p.vy = 0; p.dodgeIFrames = 90;
     enemyBullets.length = 0; S.mom = 0; S.charges = S.maxCharges; S.fuel = S.maxFuel; S.fuelLock = false;
+    GN.reset(true);                                          // same gun mode, fresh heat, magazine and missiles
     camUpdate(true);
   }
 
@@ -284,6 +286,7 @@ const ST = (function () {
     S.mom = 0; S.tier = 0; S.deadT = 0; S.spawnIdx = 0; S.vibes = 0;
     player.x = window.quadW / 2 - player.w / 2; player.y = window.quadH / 2 - player.h / 2;
     S.spawnPoint = { x: player.x, y: player.y };
+    GN.reset();
     aimCursor.sx = GAME_W * 0.7; aimCursor.sy = GAME_H * 0.5; aimCursor.initialised = true; aimCursor.active = true;
     S.cam.zt = zBase(); S.cam.x = player.x + player.w / 2; S.cam.y = player.y + player.h / 2; camUpdate(true);
     seedPlayground();
@@ -310,7 +313,7 @@ const ST = (function () {
   }
   function frame() {   // one logic step (called from _gameFrame)
     observePlayer();
-    updatePlayer(); updateEnemies(); updateBullets(); checkCollisions();
+    updatePlayer(); GN.update(); updateEnemies(); updateBullets(); checkCollisions();
     if (player && !player.dead) spawnThrusterParticles(player, true, currentShipName);
     updateThrusterParticles(); FX.update();
     tick();
@@ -369,14 +372,15 @@ const ST = (function () {
     c2.fillStyle = col; c2.font = "bold 22px monospace"; c2.fillText(String(Math.round(S.mom)), GAME_W / 2, 30);
     c2.font = "9px monospace"; c2.fillStyle = "#8fa4b8"; c2.fillText("MOMENTUM", GAME_W / 2, 41);
     // bottom centre: dash pips and boost fuel
-    const px = GAME_W / 2, py = GAME_H - 58;   // sits above the heat bar (GAME_H - 26)
+    const px = GAME_W / 2, py = GAME_H - 62;   // sits above the gun strip (guns.js, GAME_H - 37)
     for (let i = 0; i < S.maxCharges; i++) {
       const x = px - (S.maxCharges - 1) * 11 + i * 22, full = i < S.charges;
       c2.fillStyle = full ? "#cfefff" : "rgba(120,150,180,0.25)"; c2.fillRect(x - 8, py, 16, 6);
       if (!full && i === S.charges && S.refill > 0) { c2.fillStyle = "rgba(160,210,255,0.75)"; c2.fillRect(x - 8, py, 16 * (1 - S.refill / T.dash.refill), 6); }
     }
     _bar(c2, px - 60, py + 10, 120, 5, S.fuel / S.maxFuel, S.fuelLock ? "#ff5a5a" : S.boostOn ? "#ffd24a" : "#4aa8ff");
-    c2.font = "9px monospace"; c2.fillStyle = "#8fa4b8"; c2.fillText(S.boostOn ? "BOOST ON" : S.fuelLock ? "BOOST EMPTY" : "BOOST", px, py + 25);
+    c2.font = "9px monospace"; c2.fillStyle = "#8fa4b8"; c2.textAlign = "right"; c2.fillText(S.boostOn ? "BOOST ON" : S.fuelLock ? "BOOST EMPTY" : "BOOST", px - 66, py + 16); c2.textAlign = "center";
+    GN.drawHUD(c2);
     // crosshair, in screen space so it never lags the camera
     const sx = aimCursor.sx, sy = aimCursor.sy;
     if (sx !== undefined) {
@@ -394,7 +398,14 @@ const ST = (function () {
 
   // ── Touch layout ───────────────────────────────────────────
   // Left thumb: movement stick, boost toggle. Right thumb: trackpad crosshair and dash. Right index: fire.
-  let ui = null;
+  let ui = null, swapEl = null;
+  function refreshSwap(force) {   // the left-hand button shows the gun mode it will switch to next
+    if (!swapEl) return;
+    const m = GN.S.mode; if (!force && swapEl._m === m) return; swapEl._m = m;
+    const cur = GN.MODES[m], nxt = GN.MODES[(m + 1) % GN.MODES.length];
+    swapEl.style.borderColor = cur.color; swapEl.style.color = cur.color;
+    swapEl.innerHTML = '<span style="font-size:13px">' + cur.short + '</span><span style="font-size:9px;opacity:.75">NEXT ' + nxt.short + '</span>';
+  }
   function buildTouch() {
     if (ui) return;
     ui = document.createElement("div"); ui.id = "storyUI";
@@ -410,6 +421,10 @@ const ST = (function () {
     const pad = mk("stPad", "right:112px;bottom:22px;width:200px;height:140px;border-radius:14px;background:rgba(255,180,80,0.10);border:2px dashed rgba(255,190,90,0.55);color:rgba(255,200,120,0.6)", "AIM");
     const dashB = mk("stDash", "right:22px;bottom:44px;width:78px;height:78px;border-radius:50%;background:rgba(160,220,255,0.16);border:2px solid rgba(160,220,255,0.75);color:#bfe6ff", "DASH");
     const fire = mk("stFire", "right:26px;top:78px;width:92px;height:92px;border-radius:50%;background:rgba(255,70,70,0.20);border:3px solid rgba(255,90,90,0.85);color:#ff8a8a;font-size:14px", "FIRE");
+    const altB = mk("stAlt", "right:128px;top:84px;width:62px;height:62px;border-radius:50%;background:rgba(255,190,80,0.16);border:2px solid rgba(255,190,80,0.8);color:#ffc870", "ALT");
+    const parryB = mk("stParry", "right:34px;top:176px;width:62px;height:62px;border-radius:50%;background:rgba(159,232,255,0.16);border:2px solid rgba(159,232,255,0.85);color:#9fe8ff", "PARRY");
+    swapEl = mk("stSwap", "left:126px;bottom:196px;width:78px;height:62px;border-radius:12px;background:rgba(10,18,28,0.55);border:2px solid #7fe7ff;color:#7fe7ff;flex-direction:column;line-height:1.25", "");
+    refreshSwap(true);
     const spawn = mk("stSpawn", "left:50%;margin-left:-36px;top:54px;width:72px;height:28px;border-radius:8px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.3);color:#bcd;font-size:10px", "+ENEMY");
     let joyId = null, padId = null, lastX = 0, lastY = 0;
     const joyMove = e => {
@@ -435,13 +450,20 @@ const ST = (function () {
     boost.addEventListener("pointerdown", e => { e.preventDefault(); Input.tap("boostToggle"); initAudio(); });
     dashB.addEventListener("pointerdown", e => { e.preventDefault(); Input.tap("dash"); initAudio(); });
     spawn.addEventListener("pointerdown", e => { e.preventDefault(); spawnNext(); });
+    parryB.addEventListener("pointerdown", e => { e.preventDefault(); Input.tap("parry"); initAudio(); parryB.style.background = "rgba(159,232,255,0.45)"; });
+    const parryUp = () => { parryB.style.background = "rgba(159,232,255,0.16)"; };
+    parryB.addEventListener("pointerup", parryUp); parryB.addEventListener("pointercancel", parryUp);
+    swapEl.addEventListener("pointerdown", e => { e.preventDefault(); Input.tap("swapMode"); initAudio(); });
+    const altOn = e => { e.preventDefault(); altB.setPointerCapture && altB.setPointerCapture(e.pointerId); Input.setVirtual("alt", true); initAudio(); altB.style.background = "rgba(255,190,80,0.42)"; };
+    const altOff = () => { Input.setVirtual("alt", false); altB.style.background = "rgba(255,190,80,0.16)"; };
+    altB.addEventListener("pointerdown", altOn); altB.addEventListener("pointerup", altOff); altB.addEventListener("pointercancel", altOff);
     const fireOn = e => { e.preventDefault(); fire.setPointerCapture && fire.setPointerCapture(e.pointerId); Input.setVirtual("fire", true); initAudio(); fire.style.background = "rgba(255,70,70,0.45)"; };
     const fireOff = () => { Input.setVirtual("fire", false); fire.style.background = "rgba(255,70,70,0.20)"; };
     fire.addEventListener("pointerdown", fireOn); fire.addEventListener("pointerup", fireOff); fire.addEventListener("pointercancel", fireOff);
     document.body.appendChild(ui);
     const scale = () => {
       const s = clamp(window.innerHeight / 390, 0.7, 1.15);
-      for (const el of [stick, boost, pad, dashB, fire]) { el.style.transformOrigin = el === stick || el === boost ? "0 100%" : el === fire ? "100% 0" : "100% 100%"; el.style.transform = "scale(" + s + ")"; }
+      for (const el of [stick, boost, swapEl, pad, dashB, fire, altB, parryB]) { el.style.transformOrigin = el === stick || el === boost || el === swapEl ? "0 100%" : el === fire || el === altB || el === parryB ? "100% 0" : "100% 100%"; el.style.transform = "scale(" + s + ")"; }
     };
     scale(); window.addEventListener("resize", scale);
   }

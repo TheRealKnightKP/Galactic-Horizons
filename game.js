@@ -147,7 +147,7 @@ window.addEventListener("resize", () => { setTimeout(resizeCanvas, 50); });
 window.addEventListener("orientationchange", () => { setTimeout(resizeCanvas, 350); });
 resizeCanvas();
 
-const mouse = { x: GAME_W / 2, y: GAME_H / 2, down: false };
+const mouse = { x: GAME_W / 2, y: GAME_H / 2, down: false, altDown: false };
 const keys  = {};
 // ── Aim modes (Settings) ──────────────────────────────────────
 // "stick"     : right stick sets a DIRECTION (original behaviour)
@@ -209,12 +209,20 @@ if (!IS_MOBILE) {
     ST.m.x = mouse.x; ST.m.y = mouse.y;   // raw screen position: Story Mode aims with it
     Input.noteMouse();
   });
-  canvas.addEventListener("mousedown", () => { mouse.down = true; Input.noteMouse(); initAudio(); });
-  canvas.addEventListener("mouseup",   () => mouse.down = false);
+  // Story Mode: left button fires, right button is alt fire (and gets no context menu), the wheel cycles gun modes. Elsewhere any button fires, as before.
+  canvas.addEventListener("mousedown", e => { if (window.gameMode === "story" && e.button === 2) mouse.altDown = true; else mouse.down = true; Input.noteMouse(); initAudio(); });
+  canvas.addEventListener("mouseup",   e => { if (e.button === 2) mouse.altDown = false; else mouse.down = false; });
+  canvas.addEventListener("contextmenu", e => { if (window.gameMode === "story") e.preventDefault(); });
+  let _wheelT = 0;
+  canvas.addEventListener("wheel", e => {
+    if (window.gameMode !== "story" || state !== "playing" || gamePaused) return;
+    e.preventDefault(); const now = performance.now(); if (now - _wheelT < 140 || !e.deltaY) return; _wheelT = now;
+    GN.swap(e.deltaY > 0 ? 1 : -1);
+  }, { passive: false });
   // Release anywhere (HUD, menus, outside the window) or on focus loss, otherwise fire/keys stick.
-  window.addEventListener("mouseup", () => { mouse.down = false; });
-  window.addEventListener("blur", () => { mouse.down = false; for (const k in keys) keys[k] = false; });
-  document.addEventListener("visibilitychange", () => { if (document.hidden) { mouse.down = false; for (const k in keys) keys[k] = false; } });
+  window.addEventListener("mouseup", e => { if (e.button === 2) mouse.altDown = false; else mouse.down = false; });
+  window.addEventListener("blur", () => { mouse.down = false; mouse.altDown = false; for (const k in keys) keys[k] = false; });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { mouse.down = false; mouse.altDown = false; for (const k in keys) keys[k] = false; } });
   document.addEventListener("keydown", e => {
     keys[e.code] = true;
     // Action map (input.js): reload, special, ping, formation, missile type, deploy, pause, and buffered boost.
@@ -3247,6 +3255,7 @@ function updatePlayer() {
   }
   // In universe mode, only shoot when in combat (not while exploring)
   if (window.gameMode === "universe" && typeof _uniInCombat !== "undefined" && !_uniInCombat) isShooting = false;
+  if(window.gameMode==="story") isShooting=false;   // Story Mode fires through guns.js (GN.update), not through this block
   const isRailgun=player.weaponStats&&player.weaponStats.hitscan;
   if(isRailgun){
     if(player.dominionOvercharged&&isShooting&&player.shootTimer<=0){ const oc={...player.weaponStats,damage:player.weaponStats.damage*3}; fireRailgun(player,oc,player.gimbalAngle,true); player.dominionOvercharged=false; player.railgunCharge=0;player.railgunCharging=false; player.shootTimer=player.weaponStats.fireInterval; }
@@ -3843,6 +3852,7 @@ function drawEntity(obj) {
 
 function drawBullets() {
   [...playerBullets,...enemyBullets].forEach(b=>{
+    if(b._gn) return;   // Story Mode shots are drawn by GN.drawWorld
     if(b.vengeanceShot){ ctx.save(); ctx.globalAlpha=0.85; ctx.shadowColor="#ff0000";ctx.shadowBlur=14; ctx.strokeStyle="#ff0000";ctx.lineWidth=2; ctx.beginPath();ctx.arc(b.x+b.w/2,b.y+b.h/2,Math.max(2,b.w*0.3),0,Math.PI*2);ctx.stroke(); ctx.restore(); return; }
     ctx.fillStyle=b.color||"#fff";ctx.fillRect(b.x,b.y,b.w,b.h); if(b.missile){ctx.fillStyle="#ff4400";ctx.fillRect(b.x-6,b.y+1,6,b.h-2);}
   });
@@ -3912,14 +3922,14 @@ function render() {
   drawThrusterParticles(); enemies.forEach(drawEntity); allies.forEach(drawEntity);
   if(isDeployed && capitalShipObj && !capitalDestroyed) drawEntity(capitalShipObj);
   try{ if(typeof descentDrawWorld==="function") descentDrawWorld(); }catch(e){}
-  drawAffixAuras(); drawDistortMeters(); drawEntity(player); drawRailgunCharge(); drawTelegraphs(); drawDodgeAura(); drawTargetLock(); drawAimArrow(); drawAimCursor(); drawBullets(); drawNukeRings(); drawBeamFlashes(); drawHitEffects(); drawDeathEffects(); drawBeamWarnings(); CB.drawOver(); FX.draw();
+  drawAffixAuras(); drawDistortMeters(); drawEntity(player); drawRailgunCharge(); drawTelegraphs(); drawDodgeAura(); drawTargetLock(); drawAimArrow(); drawAimCursor(); drawBullets(); if(window.gameMode==="story") GN.drawWorld(ctx); drawNukeRings(); drawBeamFlashes(); drawHitEffects(); drawDeathEffects(); drawBeamWarnings(); CB.drawOver(); FX.draw();
 
   // Restore camera offset before drawing HUD (HUD is screen-space)
   if (_isUni || _shakeOn) { ctx.restore(); }
 
   // Screen-space HUD. These MUST be outside the camera transform or they
   // render at world coordinates and scroll away with the map.
-  drawHeatBar(); drawReloadBar(); drawAmmoCounter();
+  if(window.gameMode!=="story"){ drawHeatBar(); drawReloadBar(); drawAmmoCounter(); }   // Story Mode has its own gun gauges (guns.js)
   try{ if(typeof descentDrawHUD==="function") descentDrawHUD(); }catch(e){}
 
   if (window.gameMode === "story") { ST.drawHUD(ctx); }

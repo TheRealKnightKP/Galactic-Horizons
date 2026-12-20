@@ -105,6 +105,7 @@ const Input = (function () {
     mv.x = clamp(x, -1, 1); mv.y = clamp(y, -1, 1);
     return mv;
   }
+  function altHeld() { return held("alt") || !!mouse.altDown; }      // Story Mode alt fire: right mouse button, key, pad trigger or touch button
   function setVirtual(a, on) { if (on) virt[a] = true; else delete virt[a]; }
   function noteMouse() { aimDevice = "mouse"; }
   function releaseAll() {                // pause, resume, leaving a run
@@ -141,11 +142,18 @@ const Input = (function () {
     deploy()       { if (isDeployed) recallToCapital(); else if (isCurrentShipCapital() && deployedShipAvail) deployFromCapital(); },
     dash()         { if (window.gameMode === "story") ST.dash(); },
     boostToggle()  { if (window.gameMode === "story") ST.boostToggle(); },
+    parry()        { if (window.gameMode === "story") GN.parry(); },
+    swapMode()     { if (window.gameMode === "story") GN.swap(1); },
+    mode1()        { if (window.gameMode === "story") GN.pick(0); },
+    mode2()        { if (window.gameMode === "story") GN.pick(1); },
+    mode3()        { if (window.gameMode === "story") GN.pick(2); },
+    mode4()        { if (window.gameMode === "story") GN.pick(3); },
   };
   // Is the action able to fire right now? Only needed for buffered ones.
   const READY = {
     special: () => specialReady(),
     dash: () => window.gameMode !== "story" || ST.dashReady(),
+    parry: () => window.gameMode !== "story" || GN.parryReady(),
   };
   // Story Mode drops these (ping, missile button, ship special, formation, deploy, reload): they come back as gun modes and the like in later steps.
   const STORY_OFF = { reload: 1, special: 1, ping: 1, formation: 1, cycleMissile: 1, deploy: 1 };
@@ -366,7 +374,7 @@ const Input = (function () {
   function padState() { return pad; }
   function setAimDevice(d) { aimDevice = d; }
 
-  return { init, rebuild, poll, step, press, tap, onKeyDown, held, fire, move, setVirtual, noteMouse, releaseAll,
+  return { init, rebuild, poll, step, press, tap, onKeyDown, held, fire, altHeld, move, setVirtual, noteMouse, releaseAll,
            boostWanted, boostConsumed, padAim, buffered, getBinding, setBinding, resetBindings, conflicts, label,
            info, padState, setAimDevice, applyAim };
 })();

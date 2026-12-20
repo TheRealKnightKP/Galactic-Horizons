@@ -500,13 +500,13 @@ const CB = (function () {
   function nearestFirst(a, b) { return a._zd - b._zd; }
   function drawZones(e) {
     const Z = e.zones; if (!Z || !onScreen(e, 40)) return;
-    const marked = typeof pingTarget !== "undefined" && pingTarget === e, list = Z.list;
+    const pinged = typeof pingTarget !== "undefined" && pingTarget === e, rv = e._revA || 0, marked = pinged || rv > 0.02, list = Z.list;   // rv: Story Mode fades the markers in near the crosshair (guns.js)
     let flash = false;
     if (!marked && !e._zb) { for (let i = 0; i < list.length; i++) if (list[i].flash > 0 && !list[i].dead) { flash = true; break; } if (!flash) return; }
     fresh(e);
     let dead = false, hurt = false;
     for (let i = 0; i < list.length; i++) { const z = list[i]; if (z.dead) dead = true; else if (z.k !== "weak" && z.hp < z.maxHp) hurt = true; }
-    const base = marked ? 0.95 : 0.3;
+    const base = pinged ? 0.95 : marked ? 0.95 * rv : 0.3;
     ctx.save();
     if ((marked || e._zb) && dead) {
       ctx.globalAlpha = 0.4; ctx.strokeStyle = "#777"; ctx.lineWidth = 1.2; ctx.beginPath();
@@ -519,7 +519,7 @@ const CB = (function () {
       for (let i = 0; i < list.length; i++) { const z = list[i]; if (!z.dead) _gz[(z.k === "weak" && open) ? 1 : 0].push(z); }
       for (let g = 0; g < 2; g++) {
         const gl = _gz[g]; if (!gl.length) continue;
-        ctx.globalAlpha = g ? 1 : base;
+        ctx.globalAlpha = g ? (pinged ? 1 : rv) : base;
         ctx.beginPath(); for (let i = 0; i < gl.length; i++) zonePath(gl[i], gl[i].wr + 1.5);
         ctx.strokeStyle = "rgba(0,0,0,0.8)"; ctx.lineWidth = 3.4; ctx.stroke();
         ctx.lineWidth = 1.4;
