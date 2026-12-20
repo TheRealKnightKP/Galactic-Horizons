@@ -144,6 +144,10 @@ const GN = (function () {
       let tEnter = -1;
       if (perp <= r && proj > -r) tEnter = Math.max(0, proj - Math.sqrt(r * r - perp * perp));
       let zone = null, zt = 0;
+      if (e.mod) {   // R3: a modular ship is hit on the exact outline of its parts
+        const mh = SH.ray(e, ox, oy, ang, range); if (mh && mh.t <= range) hits.push({ e, t: mh.t, x: mh.x, y: mh.y, zone: mh.zone });
+        continue;
+      }
       if (e.zones) {
         CB.zoneAt(e, { x: cx, y: cy, w: 0, h: 0 });   // refreshes the zone positions for this frame
         for (const z of e.zones.list) {
@@ -360,7 +364,7 @@ const GN = (function () {
   function revealTick() {
     const ax = aimCursor.x, ay = aimCursor.y;
     for (const e of enemies) {
-      if (!e.zones || e.dead) { if (e._revA) e._revA = 0; continue; }
+      if (!(e.zones || e.mod) || e.dead) { if (e._revA) e._revA = 0; continue; }
       const near = Math.hypot(e.x + e.w / 2 - ax, e.y + e.h / 2 - ay) < Math.max(e.w, e.h) * 0.5 + T.reveal.margin;
       e._revA = Math.max(0, Math.min(1, (e._revA || 0) + (near ? T.reveal.fadeIn : -T.reveal.fadeOut)));
     }

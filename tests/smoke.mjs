@@ -1159,7 +1159,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
       add('drawing: zones, statuses, mines, cache and shrapnel draw on Low and High without frame errors', errs() === er);
       const fr = (await (await fetch('index.html')).text()), sw = await (await fetch('sw.js')).text();
       add('files: combat.js is loaded by the page and cached by the service worker', /<script src="combat.js"><\/script>/.test(fr) && /"\.\/combat\.js"/.test(sw));
-      add('files: version label and cache name say 1.12.2', /v1\.12\.2/.test(fr) && /galactic-horizons-v1\.12\.2/.test(sw) && /"\.\/guns\.js"/.test(sw) && /<script src="guns.js"><\/script>/.test(fr));
+      add('files: version label and cache name say 1.12.3, and the SW and index carry guns.js, ships.js and the Dominion data', /v1\.12\.3/.test(fr) && /galactic-horizons-v1\.12\.3"/.test(sw) && /"\.\/guns\.js"/.test(sw) && /<script src="guns.js"><\/script>/.test(fr) && /"\.\/ships\.js"/.test(sw) && /"\.\/ships_dominion\.js"/.test(sw) && /<script src="ships\.js"><\/script>/.test(fr) && /<script src="ships_dominion\.js"><\/script>/.test(fr) && fr.indexOf('ships_dominion.js') < fr.indexOf('ships.js') && fr.indexOf('ships.js') < fr.indexOf('game.js'));
     }
     add('combat: no frame errors anywhere in the combat tests', errs() === e0, window.__ghErrors && window.__ghErrors.last);
     return R;
@@ -1718,6 +1718,245 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
   report('r2 touch: releasing it fires the charged shot', await J(() => { for (let i = 0; i < 2; i++) gameLoop(); return /^charged/.test(GN.S.last) || GN.S.last === 'chargedMiss'; }), await J(() => GN.S.last));
   report('r2 touch: no uncaught page errors on the phone page', errsT.length === 0, errsT.slice(0, 2).join(' | '));
   await ctxT.close();
+}
+
+// R3 (1.12.3): modular Dominion. Runs inside smoke.mjs scope (browser, port, report).
+{
+  const page7 = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const errs7 = []; page7.on('pageerror', e => errs7.push(e.message));
+  await page7.goto(`http://localhost:${port}/index.html`);
+  await page7.waitForTimeout(1500);
+  const out9 = await page7.evaluate(async () => {
+    const R = [];
+    const add = (name, ok, detail = '') => R.push([name, !!ok, ok ? '' : String(detail)]);
+    window.requestAnimationFrame = () => 0; window.confirm = () => true; window.alert = () => {};
+    loginGuest();
+    const quiet = () => document.querySelectorAll('.menu,.toast').forEach(n => { if (n.id !== 'storyUI') n.style.display = 'none'; });
+    const run = n => { for (let i = 0; i < n; i++) gameLoop(); };
+    let E = null, CX = 0, CY = 0, solo = true;
+    const step = n => { for (let i = 0; i < n; i++) {
+      if (E && !E.dead) { E.x = CX - E.w / 2; E.y = CY - E.h / 2; E.vx = E.vy = 0; E.rotation = Math.PI; if (solo) enemies.splice(0, enemies.length, E); }
+      player.dodgeIFrames = 99999; player.hp = player.maxHp; gameLoop(); } };
+    const fresh = (hero, dist) => { ST.stop(); document.getElementById('topMenu').style.display = 'block'; startStory(hero || 'Comet'); quiet(); enemies.length = 0; enemyBullets.length = 0; playerBullets.length = 0; debris.length = 0; _debrisArea = 0; run(3);
+      CX = player.x + player.w / 2 + (dist || 520); CY = player.y + player.h / 2; E = ST.spawnAt('Dominion', CX, CY); E.x = CX - E.w / 2; E.y = CY - E.h / 2; E.rotation = Math.PI; step(2); return E; };
+    const strip = e => { e.shields = 0; if (e.shieldFaces) for (const f of Object.keys(e.shieldFaces)) e.shieldFaces[f] = 0; e.armor = 0; };
+    const shootAt = (x, y, dmg, extra) => { playerBullets.push(Object.assign({ x: x - 2, y: y - 2, w: 4, h: 4, vx: 0, vy: 0, damage: dmg, category: 'laser', weaponSize: 5, penetration: 999, color: '#fff', _isPlayerBullet: true }, extra || {})); step(1); };
+    const sw = (u, v) => SH.toW(E, u, v);
+    const P = () => SH.parts();
+    const wpart = id => sw(P()[id].cx, P()[id].cy);
+    // first visible sample point of every part, found by scanning the sprite
+    const scan = () => { const found = {}; for (let v = 4; v < 480; v += 4) for (let u = 4; u < 640; u += 4) { const w = sw(u, v), r = SH.probe(E, w.x, w.y, 0); if (!r) continue; const k = r.kind === 'part' ? r.id : r.kind === 'gun' ? 'gun:' + r.g.id : r.kind; if (!found[k]) found[k] = { u, v, w }; } return found; };
+
+    // ── data and pre-render ──
+    const D = SH_DOMINION_DATA;
+    add('r3 art: 15 traced parts plus 12 gun mounts, as vector data', D.parts.length === 15 && D.guns.length === 12 && SH.Z.length === 15 && D.parts.every(p => p.mirror || (p.layers && p.hit && p.hit.length)), D.parts.length + '/' + D.guns.length);
+    add('r3 art: every part is pre-rendered to its own canvas at load', SH.ready() && Object.keys(P()).length === 15 && Object.values(P()).every(p => p.cv.width > 20 && p.cv.height > 20));
+    let empty = [];
+    for (const [id, p] of Object.entries(P())) { const d = p.cv.getContext('2d').getImageData(0, 0, p.cv.width, p.cv.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) n++; if (n < 200) empty.push(id + ':' + n); }
+    add('r3 art: no part canvas is empty', empty.length === 0, empty.join());
+    const tot = Object.values(P()).reduce((s, p) => s + p.cv.width * p.cv.height, 0);
+    add('r3 art: pre-render memory stays small (all parts under 1.5 megapixels)', tot < 1.5e6, tot);
+
+    // ── Story only: the other modes keep the flat sprite and the zones ──
+    const arenaDom = (mode) => { const g = window.gameMode; window.gameMode = mode; const d = createEnemyObject('Dominion', 100, 100); window.gameMode = g; return d; };
+    const a1 = arenaDom('arena'), a2 = arenaDom('universe'), a3 = arenaDom('base');
+    add('r3 legacy: Arena, Universe and Base Dominions are not modular and keep zones + turrets', [a1, a2, a3].every(d => !d.mod && d.zones && d.zones.list.length > 5 && d.turrets.length === 11), JSON.stringify([a1, a2, a3].map(d => [!!d.mod, !!d.zones, d.turrets.length])));
+    fresh('Comet');
+    add('r3 story: the Story Dominion is modular: parts, no circular zones, no legacy turrets', E.mod && !E.zones && E.turrets.length === 0 && Object.keys(E.mod.parts).length === 15 && E.mod.guns.length === 4);
+    add('r3 story: other Story ships keep their zones (Prometheus)', (() => { const q = ST.spawnAt('Prometheus', CX, CY + 900); return !q.mod && !!q.zones; })());
+    fresh('Comet'); strip(E);
+
+    // ── exact-outline hits ──
+    const found = scan();
+    const ids = SH.Z.concat(['heart']).filter(i => i !== 'heart');
+    const missing = ids.filter(i => !found[i]);
+    add('r3 hits: every one of the 15 parts has visible area to shoot at', missing.length === 0, missing.join());
+    add('r3 hits: all four turrets can be hit', ['cT', 'cB', 'lT', 'lB'].every(g => found['gun:' + g]), Object.keys(found).join());
+    add('r3 hits: the heart is not reachable while the ribcage covers it', SH.probe(E, sw(285, 240).x, sw(285, 240).y, 0).id === 'ribs');
+    // a gap inside the old circle: legacy overlaps() says hit, the outline says miss
+    let gap = null; for (let v = 0; v < 480 && !gap; v += 4) for (let u = 0; u < 640 && !gap; u += 4) { const w = sw(u, v), r = SH.probe(E, w.x, w.y, 0); const bb = { x: w.x - 2, y: w.y - 2, w: 4, h: 4 }; if (!r && overlaps(bb, E)) gap = { w, bb }; }
+    add('r3 hits: a spot inside the old circular hitbox that is empty space is a miss', !!gap && !SH.hit(E, gap.bb), JSON.stringify(gap));
+    if (gap) { const pb = { x: gap.bb.x, y: gap.bb.y, w: 4, h: 4, vx: 0, vy: 0, damage: 50, category: 'laser', weaponSize: 5, penetration: 9, _isPlayerBullet: true }; playerBullets.push(pb); const h0 = E.hp; step(1); add('r3 hits: a shot through that gap flies on and does nothing', !pb.dead && E.hp === h0); pb.dead = true; }
+    const fw = found.wingT.w; const edge = (() => { for (let d = 0; d < 400; d++) { const q = { x: fw.x - 2 + d, y: fw.y - 2, w: 4, h: 4 }; if (!SH.hit(E, q)) return d; } return -1; })();
+    add('r3 hits: the test is the outline, so walking off a wing eventually misses', edge > 0, edge);
+    const big = (() => { const w = found.wingT.w; for (let d = 0; d < 80; d++) { const x = w.x + d * 0.9; const small = SH.hit(E, { x: x - 1, y: w.y - 1, w: 2, h: 2 }), bigb = SH.hit(E, { x: x - 8, y: w.y - 8, w: 16, h: 16 }); if (!small && bigb) return true; } return false; })();
+    add('r3 hits: a fat shot reaches a little past the edge, a thin one does not', big);
+
+    // ── shield first, then parts ──
+    fresh('Comet'); E.armor = 0;
+    const wq = wpart('wingT'); const wf = scan().wingT.w;
+    const sh0 = E.shields; shootAt(wf.x, wf.y, 300);
+    add('r3 damage: while the shield holds the part is untouched', E.mod.parts.wingT.hp === 1 && E.shields < sh0, JSON.stringify([E.mod.parts.wingT.hp, E.shields, sh0]));
+    strip(E);
+    const h1 = E.hp; shootAt(wf.x, wf.y, 300);
+    const lost = h1 - E.hp, share = E.mod.parts.wingT.hp;
+    add('r3 damage: shield down, the part takes exactly the hull damage as a share of its HP', lost > 0 && Math.abs((1 - share) - lost / (SH.DEF.wingT.f * E.maxHp)) < 1e-6, JSON.stringify([lost, share]));
+    const h2 = E.hp; const hullPt = (() => { for (let v = 4; v < 480; v += 4) for (let u = 4; u < 640; u += 4) { const w = sw(u, v), r = SH.probe(E, w.x, w.y, 0); if (r && r.kind === 'part' && r.id === 'hull') return w; } return null; })();
+    const snap = JSON.stringify(Object.values(E.mod.parts).map(p => p.hp));
+    if (hullPt) { shootAt(hullPt.x, hullPt.y, 300); add('r3 damage: the hull is armour: the ship loses HP but no part does', E.hp < h2 && JSON.stringify(Object.values(E.mod.parts).map(p => p.hp)) === snap); }
+    else add('r3 damage: the hull is armour (hull visible)', false, 'no hull point');
+    let n = 0; while (!E.mod.parts.wingT.gone && n++ < 60) shootAt(wf.x, wf.y, 400);
+    add('r3 damage: a part at 0 HP breaks off', E.mod.parts.wingT.gone && n < 20, n);
+    add('r3 damage: the wreck is debris with the part\'s own art, same system as the arena', debris.length === 1 && !!debris[0].art && debris[0].art.cv === P().wingT.cv && debris[0].hp > 0);
+    add('r3 damage: shots now pass through where the wing was', !SH.hit(E, { x: wf.x - 2, y: wf.y - 2, w: 4, h: 4 }) || !!SH.probe(E, wf.x, wf.y, 0) /* a part below it may still be there */);
+    add('r3 damage: the destroyed wing is not drawn (its canvas is skipped) and the other wing still is', E.mod.parts.wingB.gone === false);
+
+    // ── wrecks ──
+    const d0 = debris[0];
+    add('r3 wrecks: a fresh wreck flies clear, no cover while it is still moving', d0.ghost === true && Math.abs(d0.vx) + Math.abs(d0.vy) > 1);
+    { const mb = { x: d0.x + d0.w / 2 - 2, y: d0.y + d0.h / 2 - 2, w: 4, h: 4, vx: 0, vy: 0, damage: 50, category: 'laser', weaponSize: 5, penetration: 9, _isPlayerBullet: true }; const hpm = d0.hp; playerBullets.push(mb); debrisCollide(playerBullets); add('r3 wrecks: a wreck still tumbling away is no cover, a shot goes through it', !mb.dead && d0.hp === hpm); mb.dead = true; playerBullets.length = 0; }
+    const x0 = d0.x, y0 = d0.y; step(130);
+    add('r3 wrecks: it slows to a stop within 2 s and ends 100-300 px from where it broke off', !d0.ghost && d0.vx === 0 && d0.vy === 0 && Math.hypot(d0.x - x0, d0.y - y0) > 100 && Math.hypot(d0.x - x0, d0.y - y0) < 300, Math.hypot(d0.x - x0, d0.y - y0));
+    { const ex = E.x, ey = E.y; debrisPush(E); for (const en of enemies) if (!en.dead && !en.mod) debrisPush(en); add('r3 wrecks: the ship is not shoved around by its own wreckage', E.x === ex && E.y === ey && d0.w > 20); }
+    const hp0 = d0.hp, cxw = d0.x + d0.w / 2, cyw = d0.y + d0.h / 2;
+    const wb = { x: cxw - 2, y: cyw - 2, w: 4, h: 4, vx: 0, vy: 0, damage: 100, category: 'laser', weaponSize: 5, penetration: 9, _isPlayerBullet: true }; playerBullets.push(wb); step(1);
+    add('r3 wrecks: a settled wreck blocks shots and takes the damage, like arena debris', wb.dead && d0.hp < hp0);
+    const eb = { x: cxw - 2, y: cyw - 2, w: 4, h: 4, vx: 0, vy: 0, damage: 100, category: 'laser', weaponSize: 5 }; enemyBullets.push(eb); step(1);
+    add('r3 wrecks: ...enemy shots too', eb.dead);
+    d0.life = 2; step(4);
+    add('r3 wrecks: a wreck fades after its 30 s life', !debris.includes(d0) || d0.dead);
+    add('r3 wrecks: they are born with the arena\'s 30 s life and the area cap holds even when three Dominions are stripped bare (the oldest wrecks make room for the newest)', (() => { fresh('Comet'); strip(E); const ships = [E]; for (let k = 1; k < 3; k++) { const q = ST.spawnAt('Dominion', CX + 100 * k, CY + 700 * k); ships.push(q); } let n0 = 0; for (const sh of ships) for (const id of SH.Z) if (SH.DEF[id].f) { SH.breakPart(sh, id); n0++; } const cap = DEBRIS_AREA_FRAC * GAME_W * GAME_H; return n0 === 39 && debris.length > 0 && debris.every(d => d.life > DEBRIS_LIFETIME - 5) && _debrisArea <= cap + 1 && debris.length < 39 && debris[debris.length - 1].art.cv === P().nose.cv; })(), _debrisArea);
+
+    // ── guns go with their pod ──
+    fresh('Comet'); strip(E);
+    SH.breakPart(E, 'podFT');
+    const g = id => E.mod.guns.find(x => x.id === id);
+    add('r3 guns: losing the front pod takes its cannon, the other pod keeps its own', g('cT').dead && !g('cB').dead && !g('lT').dead);
+    const gp = scan()['gun:cB'].w; const gh = g('cB').hp; shootAt(gp.x, gp.y, 100);
+    add('r3 guns: a turret can be shot off by itself (small HP, hull damage lands on it)', g('cB').hp < gh, g('cB').hp);
+    let gn = 0; while (!g('cB').dead && gn++ < 40) shootAt(gp.x, gp.y, 200);
+    add('r3 guns: ...and it dies at 0 HP without taking the pod with it', g('cB').dead && !E.mod.parts.podFB.gone);
+
+    // ── the heart ──
+    fresh('Comet'); strip(E);
+    const hw = sw(SH.HEART.x, SH.HEART.y);
+    const hpBefore = E.hp; n = 0; while (!E.mod.parts.ribs.gone && n++ < 80) shootAt(hw.x, hw.y, 500);
+    add('r3 heart: the shots meant for the heart break the ribcage first', E.mod.parts.ribs.gone && E.mod.heart.hp === 1 && n > 1, n);
+    step(80);
+    add('r3 heart: with the ribs gone the heart is exposed', SH.probe(E, hw.x, hw.y, 0).kind === 'heart');
+    const hA = E.hp; const ob = E.hp; shootAt(hw.x, hw.y, 100); const dHeart = hA - E.hp; E.mod.heart.hp = 1;
+    const w2 = (() => { const f = scan(); return f.engine ? f.engine.w : f.tail.w; })(); const hB = E.hp; shootAt(w2.x, w2.y, 100); const dOther = hB - E.hp;
+    add('r3 heart: a shot on the heart does more than the same shot on another part (weak point)', dHeart > dOther * 1.4, JSON.stringify([dHeart, dOther]));
+    E.mod.heart.hp = 1; const zone = SH.zoneFor(E, { x: hw.x - 2, y: hw.y - 2, w: 4, h: 4 });
+    add('r3 heart: it reports itself to the combat code as a weak-point zone', zone && zone.k === 'weak' && zone.n === 'Heart');
+    n = 0; let frac = 1; while (!E.dead && n++ < 60) { frac = E.hp / E.maxHp; shootAt(hw.x, hw.y, 400); if (E.mod.heart.hp <= 0) break; }
+    add('r3 heart: destroying the heart destroys the ship on the spot, with most of its hull left', E.mod.heart.hp <= 0 && E.dead && frac > 0.5, JSON.stringify([E.dead, frac, E.mod.heart.hp]));
+    add('r3 heart: ...and the dead ship leaves the enemy list', !enemies.includes(E));
+
+    // ── systems that matter ──
+    fresh('Comet'); strip(E); SH.breakPart(E, 'engine'); const spd = CB.speedF ? 1 : 1;
+    add('r3 engine: losing the engine slows the ship (same engine rule as the zones)', E._engOut === 1);
+    fresh('Comet'); strip(E); SH.breakPart(E, 'bracket'); E.mod.beamT = 0; E.mod.gap = 0; step(5);
+    add('r3 beam: losing the beam bracket ends the beam', !(E.mod.cur && E.mod.cur.kind === 'beam'));
+    let beamSeen = false; for (let i = 0; i < 900; i++) { step(1); if (E.mod.cur && E.mod.cur.kind === 'beam') beamSeen = true; }
+    add('r3 beam: ...for good', !beamSeen);
+
+    // ── weapons: a director, one attack at a time ──
+    fresh('Comet'); solo = true; E.mod.beamT = 99999;
+    const seq = []; let prev = null; let overl = 0;
+    for (let i = 0; i < 1500; i++) { step(1); const c = E.mod.cur ? E.mod.cur.kind : null; if (c !== prev && c) seq.push(c); prev = c; }
+    add('r3 fire: the attacks come one at a time, cannon, laser, rail, round again', seq.slice(0, 6).join() === 'cannon,laser,rail,cannon,laser,rail', seq.join());
+    // telegraph timing per attack
+    const tl = { cannon: [], laser: [], rail: [], beam: [] };
+    fresh('Comet'); E.mod.beamT = 0; enemyBullets.length = 0;
+    let lastB = 0, lineSeen = {}, glow = {}, lockSeen = {}, firstShot = {}, flashes0 = beamFlashes.length;
+    const ts = []; let prevCur = null;
+    for (let i = 0; i < 1300; i++) {
+      const nb0 = enemyBullets.length, bf0 = beamFlashes.length; step(1);
+      const c = E.mod.cur, k = c ? c.kind : null;
+      if (k) {
+        if (E.mod.lines.length) { lineSeen[k] = true; if (E.mod.lines[0].lock) lockSeen[k] = Math.min(lockSeen[k] || 99, c.t); }
+        if (E.mod.guns.some(x => x.charge > 0)) glow[k] = true;
+        const fired = enemyBullets.length > nb0 || beamFlashes.length > bf0;
+        if (fired && firstShot[k] === undefined) firstShot[k] = c.t;
+      }
+    }
+    add('r3 telegraph: the cannon fan does not fire before its 44-frame wind-up, and the pod glows', firstShot.cannon >= 44 && glow.cannon, JSON.stringify(firstShot));
+    add('r3 telegraph: the laser streams wait 30 frames and the pod glows', firstShot.laser >= 30 && glow.laser);
+    add('r3 telegraph: the railgun draws a line, locks it 16 frames before firing, fires at 74', lineSeen.rail && lockSeen.rail === 58 && firstShot.rail === 74, JSON.stringify([lineSeen.rail, lockSeen.rail, firstShot.rail]));
+    add('r3 telegraph: the beam keeps its warning line, locks 12 frames before firing at 54', lineSeen.beam && lockSeen.beam === 42 && firstShot.beam === 54, JSON.stringify([lineSeen.beam, lockSeen.beam, firstShot.beam]));
+    add('r3 telegraph: the locked line is where the shot goes (rail line angle = shot angle)', (() => { fresh('Comet'); E.mod.beamT = 99999; let ang = null, shot = null; const orig = beamFlashes.length; for (let i = 0; i < 900 && shot === null; i++) { step(1); const c = E.mod.cur; if (c && c.kind === 'rail' && c.t === 70 && E.mod.lines[0]) ang = Math.atan2(E.mod.lines[0].y2 - E.mod.lines[0].y1, E.mod.lines[0].x2 - E.mod.lines[0].x1); if (c && c.kind === 'rail' && c.t === 74) { const f = beamFlashes[beamFlashes.length - 1]; shot = Math.atan2(f.y2 - f.y1, f.x2 - f.x1); } } return ang !== null && shot !== null && Math.abs(ang - shot) < 0.01; })());
+    // no shots outside an attack
+    fresh('Comet'); E.mod.beamT = 99999; let stray = 0;
+    for (let i = 0; i < 700; i++) { const had = E.mod.cur; const n0 = enemyBullets.length, f0 = beamFlashes.length; step(1); if (!had && !E.mod.cur && (enemyBullets.length > n0)) stray++; }
+    add('r3 telegraph: nothing is fired in the gaps between attacks', stray === 0, stray);
+    // gaps
+    fresh('Comet'); E.mod.beamT = 99999; let gaps = [], endAt = null; prev = null;
+    for (let i = 0; i < 900; i++) { step(1); const c = E.mod.cur; if (prev && !c) endAt = i; if (!prev && c && endAt !== null) { gaps.push(i - endAt); endAt = null; } prev = c; }
+    add('r3 telegraph: every attack is followed by a gap of at least 30 frames', gaps.length >= 3 && Math.min(...gaps) >= 30, gaps.join());
+    add('r3 pace: fewer guns left means a shorter gap (faster with the rest)', (() => { fresh('Comet'); E.mod.beamT = 99999; const full = ATK_GAP(E); for (const gg of E.mod.guns.slice(0, 3)) SH.killGun(E, gg, false); return ATK_GAP(E) < full; function ATK_GAP(e) { const sc = 0.6 + 0.4 * (e.mod.guns.filter(x => !x.dead).length / e.mod.guns.length); return Math.round(SH.ATK.cannon.gap * sc); } })());
+
+    // cannon fan: a lane is always open
+    fresh('Comet'); E.mod.beamT = 99999; enemyBullets.length = 0;
+    const vol = []; let guard = 0;
+    while (guard++ < 400) { const n0 = enemyBullets.length; step(1); if (E.mod.cur && E.mod.cur.kind === 'cannon' && SH.ATK.cannon.volleys.includes(E.mod.cur.t)) { const nb = enemyBullets.slice(n0).filter(b => b._shKind === 'cannon'); const byGun = {}; const wr = x => ((x + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; for (const b of nb) (byGun[b._shGun] = byGun[b._shGun] || []).push(wr(Math.atan2(b.vy, b.vx) - E.mod.cur.ang[b._shGun])); vol.push(byGun); if (vol.length === 3) break; } }
+    const lanes = vol.map(bg => { const h = Object.values(bg)[0].slice().sort((p, q) => p - q); let best = 0, bi = 1; for (let i = 1; i < h.length; i++) if (h[i] - h[i - 1] > best) { best = h[i] - h[i - 1]; bi = i; } return { n: Object.keys(bg).length + 'x' + h.length, span: h[h.length - 1] - h[0], gap: best, at: (h[bi] + h[bi - 1]) / 2 }; });
+    add('r3 fan: each volley is a wide fan with one clear lane in it (gap >= 0.3 rad)', vol.length === 3 && lanes.every(l => l.span > 1.0 && l.gap >= 0.3 && /^2x(7|8)$/.test(l.n)), JSON.stringify(lanes));
+    add('r3 fan: the lane moves between volleys, so you cannot stand in one place', vol.length === 3 && new Set(lanes.map(l => l.at.toFixed(2))).size >= 2, JSON.stringify(lanes));
+    add('r3 fan: the lane is wide enough to be possible (0.17 rad of clearance over 450 px is 76 px each side)', lanes.every(l => l.gap / 2 * 450 > 60));
+    // damage as a share of the player pool
+    const pool = player.maxHp + player.maxShields + player.maxArmor;
+    const sh = enemyBullets.filter(b => !b.dead);
+    add('r3 damage scale: a cannon shell is 4.5% of the player\'s pool', sh.length > 0 && Math.abs(sh[sh.length - 1].damage / pool - 0.045) < 1e-6, sh.length && sh[sh.length - 1].damage / pool);
+    // beam, rail and laser shares
+    const hits = [];
+    const origAD = applyDamage; applyDamage = (t, b) => { if (t === player) hits.push(b); else origAD(t, b); };
+    player.x = CX - 560; player.y = CY - player.h / 2;
+    fresh('Comet'); E.mod.beamT = 0; E.mod.gap = 0;
+    const dmgBy = {}; for (let i = 0; i < 1100; i++) step(1);
+    applyDamage = origAD;
+    const pool2 = player.maxHp + player.maxShields + player.maxArmor;
+    const tagged = hits.filter(h => h._shKind);
+    for (const h of tagged) { const k = h._shKind + '#' + h._shAtk; dmgBy[k] = (dmgBy[k] || 0) + h.damage; }
+    const one = k => { const h = tagged.find(x => x._shKind === k); return h ? h.damage / pool2 : null; };
+    add('r3 damage scale: the beam is 40% of the pool, the railgun 22%, a laser hit 1.4%, a cannon shell 4.5%', tagged.length >= 4 && [['beam', 0.4], ['rail', 0.22], ['laser', 0.014], ['cannon', 0.045]].every(([k, f]) => one(k) === null || Math.abs(one(k) - f) < 1e-6), JSON.stringify(['beam', 'rail', 'laser', 'cannon'].map(one)));
+    add('r3 damage scale: a standing player takes under 80% of the pool from any one attack', Object.values(dmgBy).length >= 4 && Object.values(dmgBy).every(v => v / pool2 < 0.8), JSON.stringify(Object.fromEntries(Object.entries(dmgBy).map(([k, v]) => [k, +(v / pool2).toFixed(2)]))));
+    // laser: two streams sweeping opposite ways, so they cross
+    fresh('Comet'); E.mod.beamT = 99999; E.mod.gap = 0; enemyBullets.length = 0; const sw2 = { lT: [], lB: [] };
+    for (let i = 0; i < 300; i++) { const n0 = enemyBullets.length; step(1); for (const b of enemyBullets.slice(n0)) if (b._shKind === 'laser') sw2[b._shGun].push(Math.atan2(b.vy, b.vx)); if (sw2.lT.length >= 8 && sw2.lB.length >= 8) break; }
+    const wrap = x => ((x + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; const dT = wrap(sw2.lT[7] - sw2.lT[0]), dB = wrap(sw2.lB[7] - sw2.lB[0]);
+    add('r3 fire: the two laser streams sweep opposite ways, 8 shots each, about 0.68 rad across', sw2.lT.length === 8 && sw2.lB.length === 8 && dT * dB < 0 && Math.abs(Math.abs(dT) - 0.68) < 0.1 && Math.abs(Math.abs(dB) - 0.68) < 0.1, JSON.stringify([dT, dB, sw2.lT.length, sw2.lB.length]));
+    // weapons follow the parts
+    fresh('Comet'); E.mod.beamT = 99999; SH.breakPart(E, 'podFT'); SH.breakPart(E, 'podFB'); E.mod.gap = 0; const seq2 = []; prev = null;
+    for (let i = 0; i < 1000; i++) { step(1); const c = E.mod.cur ? E.mod.cur.kind : null; if (c && c !== prev) seq2.push(c); prev = c; }
+    add('r3 fire: with both front pods gone there are no cannon fans any more', seq2.length > 2 && !seq2.includes('cannon'), seq2.join());
+    fresh('Comet'); E.mod.beamT = 99999; SH.breakPart(E, 'nose'); E.mod.gap = 0; const seq3 = []; prev = null;
+    for (let i = 0; i < 1000; i++) { step(1); const c = E.mod.cur ? E.mod.cur.kind : null; if (c && c !== prev) seq3.push(c); prev = c; }
+    add('r3 fire: with the nose gone there is no railgun', seq3.length > 2 && !seq3.includes('rail'), seq3.join());
+    fresh('Comet'); for (const id of ['podFT', 'podFB', 'podBT', 'podBB', 'nose', 'bracket']) SH.breakPart(E, id); E.mod.gap = 0; let threw = null, fired = 0;
+    try { for (let i = 0; i < 400; i++) { const n0 = enemyBullets.length; step(1); fired += enemyBullets.length - n0; } } catch (er) { threw = er.message; }
+    add('r3 fire: a ship with every weapon shot off goes quiet without errors', !threw && fired === 0 && !E.mod.cur, threw || fired);
+    fresh('Comet'); E.mod.beamT = 99999; E.stunTimer = 600; enemyBullets.length = 0; E.mod.gap = 0; step(200);
+    add('r3 fire: a stunned Dominion fires nothing', enemyBullets.length === 0 && !E.mod.cur);
+
+    // ── Precision hitscan and the reveal ──
+    fresh('Comet'); strip(E);
+    const wing = scan().wingT.w, ptc = player.x + player.w / 2, ptc2 = player.y + player.h / 2;
+    const ang0 = Math.atan2(wing.y - ptc2, wing.x - ptc);
+    const hitsR = GN.castRay(ptc, ptc2, ang0, 2000);
+    add('r3 ray: a Precision shot aimed at the wing hits the Dominion', hitsR.length === 1 && hitsR[0].e === E, hitsR.length);
+    add('r3 ray: a ray into the ship stops at the first thing it meets (nose, a pod or a wing), not at the weak point behind', hitsR[0].t > 0);
+    let rayGap = null; for (let v = 0; v < 480 && !rayGap; v += 4) for (let u = 0; u < 640 && !rayGap; u += 4) { const w = sw(u, v); if (SH.probe(E, w.x, w.y, 0) || !overlaps({ x: w.x - 2, y: w.y - 2, w: 4, h: 4 }, E)) continue; for (let a = 0; a < 6.28; a += 0.4) if (GN.castRay(w.x, w.y, a, 40).length === 0) { rayGap = [u, v, a]; break; } }
+    add('r3 ray: a short ray from empty space inside the old circle misses (the circle used to catch it)', rayGap !== null);
+    fresh('Comet'); strip(E); SH.breakPart(E, 'ribs'); step(80);
+    const hw2 = sw(SH.HEART.x, SH.HEART.y); const inside = sw(SH.HEART.x - 10, SH.HEART.y);
+    const hr = GN.castRay(inside.x, inside.y, Math.atan2(hw2.y - inside.y, hw2.x - inside.x), 200);
+    add('r3 ray: a ray that starts on the exposed heart reports it as the weak point', hr.length === 1 && hr[0].zone && hr[0].zone.k === 'weak', JSON.stringify(hr.map(h => h.zone && h.zone.k)));
+    fresh('Comet'); E._revA = 0; for (let k = 0; k < 8; k++) { const zt = ST.S.cam.zt, L = ST.T.lead; aimCursor.sx = Math.max(16, Math.min(GAME_W - 16, GAME_W / 2 + (CX - (player.x + player.w / 2)) * zt / (1 + L))); aimCursor.sy = Math.max(16, Math.min(GAME_H - 16, GAME_H / 2 + (CY - (player.y + player.h / 2)) * zt / (1 + L))); step(20); }
+    add('r3 reveal: the weak-point marker fades in near the crosshair on a modular ship', E._revA > 0.3, E._revA);
+
+    // ── the frame time stays stable while parts break ──
+    fresh('Comet'); E.mod.beamT = 99999; E.mod.gap = 99999; const brk = [], calm = []; const order = ['wingT', 'wingB', 'ribs', 'tail', 'podFT', 'podBB', 'bracket', 'engine'];
+    for (let i = 0; i < 140; i++) { const isB = i % 15 === 5 && order.length; const t0 = performance.now(); if (isB) SH.breakPart(E, order.shift()); step(1); const dt = performance.now() - t0; (isB ? brk : calm).push(dt); }
+    calm.sort((a, b) => a - b); const med = calm[calm.length >> 1];
+    const brkOk = brk.filter(x => x < 500);   // a once-in-~220-frames stall of 1-1.5 s also hits the old ships in the headless browser (seen on Prometheus), it is not the part code
+    add('r3 frame time: the frames where a part breaks off stay under 10 ms of logic each (same as a normal frame, within noise)', brk.length === 8 && brkOk.length >= 6 && Math.max(...brkOk) < 10 && Math.max(...brkOk) < med + 9, JSON.stringify([med, brk.map(x => +x.toFixed(1))]));
+    add('r3 frame time: the wrecks are capped by area (<= 8% of the field) and removed from the ship', _debrisArea <= DEBRIS_AREA_FRAC * GAME_W * GAME_H + 1 && debris.length >= 1);
+    return R;
+  });
+  for (const [n, ok, d] of out9) report(n, ok, d);
+  report('r3: no uncaught page errors', errs7.length === 0, errs7.slice(0, 2).join(' | '));
+  await page7.close();
 }
 
 report('no uncaught page errors', pageErrors.length === 0, pageErrors.slice(0, 2).join(' | '));

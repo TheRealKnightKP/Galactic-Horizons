@@ -1,0 +1,438 @@
+// ============================================================
+// ships.js - Story Mode modular ships (rework step R3, V1.12.3)
+// ============================================================
+// The Dominion, rebuilt as parts. The art is traced from assets/EnemyDominion.png into vector data
+// (ships_dominion.js) and each part is pre-rendered once, at load, to its own small canvas.
+//   - hits test the exact outline of the part under the shot (top-down), not a circle
+//   - the shield absorbs first (game.js does that); once it is down, hull damage lands on the part under the shot
+//   - a part at 0 HP breaks off and becomes debris (the same debris as the arena: capped by area, blocks shots, shootable)
+//   - the heart sits under the ribcage; destroying it kills the ship
+//   - the guns live on the pods and the nose; a lost pod takes its guns with it
+// Story Mode only. The arena, Universe and Base keep the flat sprite and the circular zones in combat.js.
+const SH = (function () {
+  "use strict";
+  const SPR_W = 640, SPR_H = 480, RS = 1.5;                 // sprite space, and the pre-render scale of each part canvas
+  const COL = { black: "#060203", navy: "#25252a", maroon: "#1c0303", salmon: "#e7654a", orange: "#ef4a06", dkorange: "#a23a13",
+    yellow: "#fef451", tan: "#edca9b", tanshade: "#b4996f", gray: "#46464f" };
+  const ORDER = ["navy", "maroon", "salmon", "orange", "dkorange", "tan", "tanshade", "gray", "yellow", "black"];
+  const Z = ["wingT", "wingB", "hull", "core", "ribs", "tail", "engine", "bracket", "podFT", "podFB", "podAT", "podAB", "podBT", "podBB", "nose"];
+  // f = the part's share of the ship's max HP (0 = cannot break off). The hull and the core stay on the ship.
+  const DEF = {
+    hull: { n: "Hull", f: 0 }, core: { n: "Core", f: 0 },
+    wingT: { n: "Wing", f: 0.06 }, wingB: { n: "Wing", f: 0.06 }, ribs: { n: "Ribcage", f: 0.09 }, tail: { n: "Tail block", f: 0.07 },
+    engine: { n: "Engine", f: 0.05 }, bracket: { n: "Beam bracket", f: 0.07 },
+    podFT: { n: "Front pod", f: 0.045 }, podFB: { n: "Front pod", f: 0.045 }, podAT: { n: "Rear pod", f: 0.035 }, podAB: { n: "Rear pod", f: 0.035 },
+    podBT: { n: "Rear pod", f: 0.04 }, podBB: { n: "Rear pod", f: 0.04 }, nose: { n: "Nose", f: 0.05 },
+  };
+  const HEART = { x: 285, y: 240, r: 32, f: 0.10 };
+  // guns: gi = index of the traced mount in the data; they sit on a part and go with it
+  const GUNS = [
+    { id: "cT", kind: "cannon", part: "podFT", gi: 4 }, { id: "cB", kind: "cannon", part: "podFB", gi: 7 },
+    { id: "lT", kind: "laser", part: "podBT", gi: 3 }, { id: "lB", kind: "laser", part: "podBB", gi: 9 },
+  ];
+  const GUN_R = 11, GUN_F = 0.012;
+  const NOSE = { x: 10, y: 240 }, EMIT = { x: 468, y: 240 };
+  const NUB = [0, 2, 8, 11];            // small decor mounts that get a plain cap
+  const THR = [1, 5, 6, 10];            // rear pod thruster nozzles
+  // what a clean hit costs, as a share of the player's whole pool (hull + shield + armor): the numbers are placeholders to tune
+  const DMG = { cannon: 0.045, laser: 0.014, rail: 0.22, beam: 0.4 };
+  const pool = () => (player.maxHp || 0) + (player.maxShields || 0) + (player.maxArmor || 0);
+
+  let ready = false, parts = {}, gunPts = [], byId = {};
+  const fc = () => (typeof frameCount === "number" ? frameCount : 0);
+
+  // ── Build: rings -> polygons (sprite px), pre-render each part to its own canvas ─────────────
+  function polys(rings, F, flip) {
+    const out = [];
+    for (const r of rings || []) {
+      const n = r.length >> 1, a = new Float32Array(r.length);
+      for (let i = 0; i < n; i++) { a[2 * i] = r[2 * i] / F; a[2 * i + 1] = flip ? SPR_H - r[2 * i + 1] / F : r[2 * i + 1] / F; }
+      out.push(a);
+    }
+    return out;
+  }
+  function ringPath(c, r, flip, F) {
+    const n = r.length / 2; if (n < 3) return; const P = [];
+    for (let i = 0; i < n; i++) P.push([r[2 * i] / F, flip ? SPR_H - r[2 * i + 1] / F : r[2 * i + 1] / F]);
+    const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const sharp = i => {
+      const a = P[(i + n - 1) % n], b = P[i], d = P[(i + 1) % n], ux = b[0] - a[0], uy = b[1] - a[1], vx = d[0] - b[0], vy = d[1] - b[1];
+      const l1 = Math.hypot(ux, uy), l2 = Math.hypot(vx, vy); if (l1 < 1e-6 || l2 < 1e-6) return false;
+      return (ux * vx + uy * vy) / (l1 * l2) < 0.55 || Math.min(l1, l2) > 14;
+    };
+    const m0 = mid(P[n - 1], P[0]); c.moveTo(m0[0], m0[1]);
+    for (let i = 0; i < n; i++) {
+      const p = P[i], m = mid(p, P[(i + 1) % n]);
+      if (sharp(i)) { c.lineTo(p[0], p[1]); c.lineTo(m[0], m[1]); } else c.quadraticCurveTo(p[0], p[1], m[0], m[1]);
+    }
+    c.closePath();
+  }
+  function path(c, rs, flip, F) { c.beginPath(); for (const r of rs) ringPath(c, r, flip, F); }
+  function drawArt(c, p, flip, F) {
+    if (p.under && p.under.length) { path(c, p.under, flip, F); c.fillStyle = COL[p.base]; c.fill("evenodd"); }
+    if (p.sil && p.sil.length) { path(c, p.sil, flip, F); c.fillStyle = COL.black; c.fill("evenodd"); }
+    for (const k of ORDER) {
+      const rs = p.layers[k]; if (!rs) continue;
+      path(c, rs, flip, F); c.fillStyle = COL[k]; c.fill("evenodd");
+      if (k !== "yellow") { c.strokeStyle = COL[k]; c.lineWidth = 0.6; c.lineJoin = "round"; c.stroke(); }
+    }
+  }
+  function init() {
+    if (ready || typeof SH_DOMINION_DATA === "undefined" || typeof document === "undefined") return ready;
+    const D = SH_DOMINION_DATA, F = D.F; byId = {};
+    for (const p of D.parts) byId[p.id] = p;
+    for (const id of Z) {
+      const raw = byId[id], flip = !!raw.mirror, src = flip ? byId[raw.mirror] : raw;
+      let [x0, y0, x1, y1] = src.bbox; if (flip) { const t = y0; y0 = SPR_H - y1; y1 = SPR_H - t; }
+      x0 = Math.max(0, x0 - 3); y0 = Math.max(0, y0 - 3); x1 = Math.min(SPR_W, x1 + 3); y1 = Math.min(SPR_H, y1 + 3);
+      const bw = x1 - x0, bh = y1 - y0, cv = document.createElement("canvas");
+      cv.width = Math.ceil(bw * RS); cv.height = Math.ceil(bh * RS);
+      const c = cv.getContext("2d"); c.scale(RS, RS); c.translate(-x0, -y0); drawArt(c, src, flip, F);
+      parts[id] = { id, cv, x0, y0, bw, bh, hit: polys(src.hit && src.hit.length ? src.hit : src.sil, F, flip), cx: x0 + bw / 2, cy: y0 + bh / 2 };
+    }
+    gunPts = D.guns.map(g => ({ x: g.at[0], y: g.at[1], bbox: g.bbox }));
+    ready = true; return true;
+  }
+  function pointIn(rings, x, y) {          // even-odd over all rings of one part
+    let inside = false;
+    for (let k = 0; k < rings.length; k++) {
+      const r = rings[k], n = r.length >> 1;
+      for (let i = 0, j = n - 1; i < n; j = i++) {
+        const xi = r[2 * i], yi = r[2 * i + 1], xj = r[2 * j], yj = r[2 * j + 1];
+        if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+      }
+    }
+    return inside;
+  }
+
+  // ── Per-ship state ──────────────────────────────────────────
+  function wants(e) { return !!e && e.type === "Dominion" && window.gameMode === "story" && typeof SH_DOMINION_DATA !== "undefined"; }
+  function attach(e) {
+    init();
+    const pr = {};
+    for (const id of Z) pr[id] = { hp: 1, gone: false, flash: 0 };
+    const gs = GUNS.map(g => { const pt = gunPts[g.gi] || { x: 0, y: 0 }; return { id: g.id, kind: g.kind, part: g.part, x: pt.x, y: pt.y, hp: 1, dead: false, flash: 0, aim: 0, charge: 0 }; });
+    e.mod = { parts: pr, guns: gs, heart: { hp: 1, flash: 0 }, hz: { k: "weak", n: "Heart", wx: 0, wy: 0, wr: HEART.r, dead: false, flash: 0 },
+      t: 0, cur: null, gap: 100, seq: 0, beamT: (ENEMIES.Dominion.beamCooldownFrames || 480), lines: [], broke: 0,
+      ws: { cannon: getWeaponStats("ballistic_cannon", 6), laser: getWeaponStats("laser_repeater", 5), rail: getWeaponStats("ballistic_railgun", 5) } };
+    e.zones = null; e.turrets = []; e._engOut = 0;
+  }
+  function alive(e, id) { return !e.mod.parts[id].gone; }
+
+  // ── Space: sprite <-> world ──────────────────────────────────
+  function tf(e) {
+    if (e._shf === fc() && e._sht) return e._sht;
+    const th = (e.rotation || 0) + (e.spriteAngleOffset || 0), s = Math.min(e.w / SPR_W, e.h / SPR_H);
+    return (e._sht = { cx: e.x + e.w / 2, cy: e.y + e.h / 2, c: Math.cos(th), sn: Math.sin(th), s, th }, e._shf = fc(), e._sht);
+  }
+  function toW(e, u, v) {
+    const t = tf(e), a = (u - SPR_W / 2) * t.s, b = (v - SPR_H / 2) * t.s;
+    return { x: t.cx + a * t.c - b * t.sn, y: t.cy + a * t.sn + b * t.c };
+  }
+  function toS(e, x, y) {
+    const t = tf(e), dx = x - t.cx, dy = y - t.cy;
+    return { u: (dx * t.c + dy * t.sn) / t.s + SPR_W / 2, v: (-dx * t.sn + dy * t.c) / t.s + SPR_H / 2 };
+  }
+
+  // ── What is under a point? gun, then parts top-down, and the heart through the core ─────────
+  function probeS(e, u, v) {
+    const m = e.mod;
+    for (let i = m.guns.length - 1; i >= 0; i--) {
+      const g = m.guns[i]; if (g.dead) continue;
+      if (Math.hypot(u - g.x, v - g.y) <= GUN_R) return { kind: "gun", g };
+    }
+    for (let i = Z.length - 1; i >= 0; i--) {
+      const id = Z[i], st = m.parts[id]; if (st.gone) continue;
+      const P = parts[id];
+      if (u < P.x0 || u > P.x0 + P.bw || v < P.y0 || v > P.y0 + P.bh) continue;
+      if (!pointIn(P.hit, u, v)) continue;
+      if (id === "core" && Math.hypot(u - HEART.x, v - HEART.y) <= HEART.r) return { kind: "heart" };
+      return { kind: "part", id };
+    }
+    return null;
+  }
+  function probe(e, x, y, rr) {
+    const a = toS(e, x, y), t = tf(e), r = (rr || 0) / t.s;
+    let res = probeS(e, a.u, a.v);
+    if (!res && r > 1.5) {
+      const d = r * 0.7071;
+      res = probeS(e, a.u + r, a.v) || probeS(e, a.u - r, a.v) || probeS(e, a.u, a.v + r) || probeS(e, a.u, a.v - r) ||
+        probeS(e, a.u + d, a.v + d) || probeS(e, a.u - d, a.v - d);
+    }
+    return res;
+  }
+  function bulletPt(b) { return { x: b.x + (b.w || 0) / 2, y: b.y + (b.h || 0) / 2, r: Math.min(b.w || 0, b.h || 0) * 0.3 }; }
+  function hit(e, b) { if (!e.mod || !ready) return false; const p = bulletPt(b); return !!probe(e, p.x, p.y, p.r); }
+  // damage-side hooks (game.js applyDamage): zoneFor picks what was hit and hands the heart over as a weak point
+  function zoneFor(e, b) {
+    const m = e.mod; if (!m || !ready) return null;
+    const p = bulletPt(b), r = probe(e, p.x, p.y, p.r); e._pk = r;
+    if (r && r.kind === "heart") { const w = toW(e, HEART.x, HEART.y), z = m.hz; z.wx = w.x; z.wy = w.y; z.wr = HEART.r * tf(e).s; z.dead = false; return z; }
+    return null;
+  }
+  function label(x, y, txt, col, size) { if (typeof FX !== "undefined" && FX.label) FX.label(x, y, txt, col, size || 12, 56); }
+  function after(e, b, h0) {
+    const m = e.mod, r = e._pk; e._pk = null; if (!m || !r) return;
+    const L = h0 - e.hp; if (!(L > 0)) return;
+    if (r.kind === "gun") { const g = r.g; g.hp -= L / (GUN_F * e.maxHp); g.flash = 6; if (g.hp <= 0) killGun(e, g, true); }
+    else if (r.kind === "heart") {
+      m.heart.hp -= L / (HEART.f * e.maxHp); m.heart.flash = 8;
+      if (m.heart.hp <= 0 && !e.dead) { const w = toW(e, HEART.x, HEART.y); label(w.x, w.y - 12, "HEART DESTROYED", "#ff5a5a", 14); e.hp = Math.min(e.hp, 0); }
+    } else if (r.kind === "part") {
+      const f = DEF[r.id].f; if (!f) return;
+      const st = m.parts[r.id]; st.hp -= L / (f * e.maxHp); st.flash = 6;
+      if (st.hp <= 0) breakPart(e, r.id);
+    }
+  }
+  function killGun(e, g, fx) {
+    if (g.dead) return; g.dead = true; g.hp = 0;
+    const w = toW(e, g.x, g.y);
+    if (fx && typeof FX !== "undefined") { FX.burst(w.x, w.y, 10, 3.4, 18, 2.2, "#ff9a3c"); FX.ring("ring", w.x, w.y, 3, 26, 14, "#ff5a5a", 0.9, 2); label(w.x, w.y - 10, "GUN DOWN", "#ff5a5a", 11); }
+    if (e.mod.cur && e.mod.cur.kind === g.kind) { /* the attack carries on with whatever guns are left */ }
+  }
+  function breakPart(e, id) {
+    const m = e.mod, st = m.parts[id]; if (st.gone) return;
+    st.gone = true; st.hp = 0; m.broke++;
+    const P = parts[id], w = toW(e, P.cx, P.cy), t = tf(e);
+    for (const g of m.guns) if (g.part === id) killGun(e, g, false);
+    if (typeof FX !== "undefined") {
+      FX.burst(w.x, w.y, 22, 5, 26, 2.8, "#ff9a3c"); FX.ring("ring", w.x, w.y, 4, 60, 18, "#ffd27a", 0.95, 3); FX.ring("disc", w.x, w.y, 4, 26, 8, "#ffffff", 0.7);
+      label(w.x, w.y - 14, DEF[id].n.toUpperCase() + " DOWN", "#ffd27a", 13);
+    }
+    if (typeof addShake === "function") addShake(3.5);
+    if (id === "engine") e._engOut = (e._engOut || 0) + 1;
+    if (id === "ribs") label(e.x + e.w / 2, e.y - 24, "HEART EXPOSED", "#ffe14a", 13);
+    if (id === "bracket" && m.cur && m.cur.kind === "beam") m.cur = null;
+    spawnPartDebris(e, id, w, t);
+  }
+  function spawnPartDebris(e, id, w, t) {
+    if (typeof debris === "undefined") return;
+    const P = parts[id], k = t.s * 0.5, c = Math.abs(t.c), s = Math.abs(t.sn);
+    const dw = Math.max(10, (P.bw * c + P.bh * s) * k), dh = Math.max(10, (P.bw * s + P.bh * c) * k);
+    const area = dw * dh, cap = DEBRIS_AREA_FRAC * GAME_W * GAME_H;
+    while (_debrisArea + area > cap && debris.length) { const old = debris.shift(); if (old && !old.dead) _debrisArea -= old.w * old.h; }
+    if (_debrisArea + area > cap) return;
+    // flung clear of the ship, 140-220 px (decay 0.94 a frame: the travel is speed / 0.06); a part from the middle goes out the side
+    let away = Math.atan2(w.y - t.cy, w.x - t.cx) + (Math.random() - 0.5) * 0.5;
+    if (Math.hypot(w.x - t.cx, w.y - t.cy) < 90 * t.s) away = t.th + (Math.random() < 0.5 ? 1 : -1) * Math.PI / 2;
+    const sp = (140 + Math.random() * 80) * 0.06;
+    const x = Math.max(0, Math.min(worldBoundW() - dw, w.x - dw / 2)), y = Math.max(0, Math.min(worldBoundH() - dh, w.y - dh / 2));
+    const hp = Math.round(area * 0.9 * (0.75 + Math.random() * 0.5));
+    debris.push({ x, y, w: dw, h: dh, hp, maxHp: hp, life: DEBRIS_LIFETIME, dead: false, color: "#ef4a06", rot: t.th + (Math.random() - 0.5) * 0.4,
+      vx: (e.vx || 0) * 0.5 + Math.cos(away) * sp, vy: (e.vy || 0) * 0.5 + Math.sin(away) * sp, vr: (Math.random() - 0.5) * 0.08,
+      art: { cv: P.cv, w: P.bw * k, h: P.bh * k }, ghost: true });
+    _debrisArea += area;
+  }
+  function step(d) {   // drift of a fresh wreck, called from updateDebris
+    d.x += d.vx; d.y += d.vy; d.rot += d.vr; d.vx *= 0.94; d.vy *= 0.94; d.vr *= 0.94;
+    d.ghost = Math.abs(d.vx) + Math.abs(d.vy) > 0.6;
+    if (Math.abs(d.vx) + Math.abs(d.vy) < 0.05) { d.vx = d.vy = 0; d.vr = 0; d.ghost = false; }
+    const bw = worldBoundW(), bh = worldBoundH();
+    d.x = Math.max(0, Math.min(bw - d.w, d.x)); d.y = Math.max(0, Math.min(bh - d.h, d.y));
+  }
+
+  // ── A ray (Precision hitscan): first point along it that lands on a gun, part or the heart ─────
+  function ray(e, ox, oy, ang, range) {
+    if (!e.mod || !ready) return null;
+    const cos = Math.cos(ang), sin = Math.sin(ang), t = tf(e), R = Math.max(e.w, e.h) * 0.62;
+    const dx = t.cx - ox, dy = t.cy - oy, proj = dx * cos + dy * sin, perp = Math.abs(-dx * sin + dy * cos);
+    if (perp > R || proj < -R) return null;
+    const from = Math.max(0, proj - R), to = Math.min(range, proj + R);
+    for (let d = from; d <= to; d += 4) {
+      const x = ox + cos * d, y = oy + sin * d, r = probe(e, x, y, 2);
+      if (r) { let zone = null; if (r.kind === "heart") { zone = zoneFor(e, { x, y, w: 0, h: 0 }); } e._pk = null; return { t: d, x, y, zone }; }
+    }
+    return null;
+  }
+
+  // ── Drawing ─────────────────────────────────────────────────
+  // called by drawEntity with the context already at the ship's centre and rotated; this draws the parts in sprite space
+  function drawBody(e) {
+    if (!ready) return false;
+    const m = e.mod, s = tf(e).s, th = tf(e).th;
+    ctx.save(); ctx.scale(s, s); ctx.translate(-SPR_W / 2, -SPR_H / 2);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+    const pulse = 0.5 + 0.5 * Math.sin(m.t * 0.09);
+    // plain caps on the small decor mounts, then the thruster nozzles
+    ctx.fillStyle = "#33333b"; ctx.strokeStyle = "#060203"; ctx.lineWidth = 1.6;
+    for (const gi of NUB) { const b = gunPts[gi].bbox; ctx.beginPath(); ctx.rect(b[0], b[1], b[2] - b[0], b[3] - b[1]); ctx.fill(); ctx.stroke(); }
+    for (const gi of THR) { const g = gunPts[gi]; ctx.beginPath(); ctx.arc(g.x, g.y, 6.5, 0, 6.2832); ctx.fill(); ctx.stroke(); }
+    for (const id of Z) {
+      const st = m.parts[id]; if (st.gone) continue;
+      const P = parts[id]; ctx.drawImage(P.cv, P.x0, P.y0, P.bw, P.bh);
+      if (st.flash > 0) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.07 * st.flash; ctx.drawImage(P.cv, P.x0, P.y0, P.bw, P.bh); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; }
+      else if (st.hp < 0.4 && DEF[id].f) { ctx.globalCompositeOperation = "multiply"; ctx.globalAlpha = 0.28 + 0.12 * Math.sin(m.t * 0.2 + P.x0); ctx.drawImage(P.cv, P.x0, P.y0, P.bw, P.bh); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; }
+      if (id === "core") {                                 // the heart, under the ribcage
+        const hf = m.heart.flash > 0 ? 1 : 0;
+        ctx.fillStyle = "rgba(255," + (hf ? 200 : 50) + "," + (hf ? 160 : 20) + "," + (0.28 + 0.3 * pulse) + ")";
+        ctx.beginPath(); ctx.arc(HEART.x, HEART.y, 22 + 5 * pulse, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = "rgba(255,120,60," + (0.35 + 0.35 * pulse) + ")"; ctx.beginPath(); ctx.arc(HEART.x, HEART.y, 11, 0, 6.2832); ctx.fill();
+      }
+    }
+    // thruster glow, the nose gun, the beam lens and the four turrets
+    ctx.globalCompositeOperation = "lighter";
+    for (const gi of THR) { const g = gunPts[gi]; ctx.fillStyle = "rgba(255,150,60," + (0.35 + 0.25 * pulse) + ")"; ctx.beginPath(); ctx.arc(g.x, g.y, 4.5, 0, 6.2832); ctx.fill(); }
+    ctx.globalCompositeOperation = "source-over";
+    const cur = m.cur;
+    if (!m.parts.nose.gone) {
+      const ch = cur && cur.kind === "rail" ? Math.min(1, cur.t / cur.fire) : 0;
+      if (ch > 0) { ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = "rgba(120,200,255," + (0.2 + 0.7 * ch) + ")"; ctx.beginPath(); ctx.arc(NOSE.x, NOSE.y, 6 + 14 * ch, 0, 6.2832); ctx.fill(); ctx.globalCompositeOperation = "source-over"; }
+    }
+    if (!m.parts.bracket.gone) {
+      const ch = cur && cur.kind === "beam" ? Math.min(1, cur.t / cur.fire) : 0;
+      ctx.fillStyle = "#0b0b10"; ctx.strokeStyle = "#060203"; ctx.beginPath(); ctx.arc(EMIT.x, EMIT.y, 13, 0, 6.2832); ctx.fill(); ctx.stroke();
+      ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = "rgba(60,190,255," + (0.35 + 0.6 * ch) + ")"; ctx.beginPath(); ctx.arc(EMIT.x, EMIT.y, 5 + 9 * ch, 0, 6.2832); ctx.fill(); ctx.globalCompositeOperation = "source-over";
+    }
+    for (const g of m.guns) {
+      if (g.dead) { continue; }
+      const loc = g.aim - th, ch = g.charge;
+      ctx.save(); ctx.translate(g.x, g.y);
+      ctx.fillStyle = g.flash > 0 ? "#ffffff" : "#2c2c34"; ctx.strokeStyle = "#060203"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, GUN_R, 0, 6.2832); ctx.fill(); ctx.stroke();
+      ctx.rotate(loc);
+      ctx.fillStyle = g.kind === "cannon" ? "#55555f" : "#3d3d46"; ctx.beginPath(); ctx.rect(0, g.kind === "cannon" ? -4.5 : -2.5, g.kind === "cannon" ? 25 : 21, g.kind === "cannon" ? 9 : 5); ctx.fill(); ctx.stroke();
+      ctx.restore();
+      if (ch > 0) { ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = g.kind === "cannon" ? "rgba(255,170,60," + (0.25 + 0.6 * ch) + ")" : "rgba(255,70,70," + (0.25 + 0.6 * ch) + ")";
+        ctx.beginPath(); ctx.arc(g.x + Math.cos(loc) * 22, g.y + Math.sin(loc) * 22, 4 + 9 * ch, 0, 6.2832); ctx.fill(); ctx.globalCompositeOperation = "source-over"; }
+    }
+    if ((e._revA || 0) > 0.02 && !m.parts.hull.gone) {     // the weak point marker, near the crosshair
+      ctx.globalAlpha = Math.min(1, e._revA); ctx.strokeStyle = "#ffe14a"; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(HEART.x, HEART.y, HEART.r, 0, 6.2832); ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+    return true;
+  }
+  // locked aim lines and the beam warning, in world space (called with the other overlays)
+  function drawOver() {
+    if (!ready || typeof enemies === "undefined") return;
+    for (const e of enemies) {
+      const m = e.mod; if (!m || e.dead || !m.lines.length) continue;
+      for (const L of m.lines) {
+        ctx.save(); ctx.lineCap = "round";
+        const pulse = 0.5 + 0.5 * Math.abs(Math.sin(fc() * 0.4)), lk = L.lock;
+        ctx.globalAlpha = lk ? 0.95 : (0.25 + 0.35 * pulse) * L.a; ctx.strokeStyle = L.col; ctx.lineWidth = lk ? L.w : Math.max(1.5, L.w * 0.5);
+        if (!lk) ctx.setLineDash([16, 12]);
+        ctx.beginPath(); ctx.moveTo(L.x1, L.y1); ctx.lineTo(L.x2, L.y2); ctx.stroke(); ctx.restore();
+      }
+    }
+  }
+
+  // ── Weapons: a director picks one attack at a time. Wind-up (the gun glows), a clear burst, then a gap. ──────
+  const ATK = {
+    cannon: { wind: 44, freeze: 30, volleys: [44, 70, 96], len: 112, gap: 64 },   // fans with one lane left open
+    laser: { wind: 30, freeze: 20, shots: 8, every: 6, len: 96, gap: 56 },        // two sweeping streams, crossing
+    rail: { wind: 74, freeze: 58, len: 96, gap: 70 },                             // one locked line, then a piercing lance
+    beam: { wind: 54, freeze: 42, len: 74, gap: 80 },                             // the old beam: warning line, aim freeze, shot
+  };
+  function liveGuns(m, kind) { return m.guns.filter(g => !g.dead && g.kind === kind); }
+  function can(e, kind) {
+    const m = e.mod;
+    if (kind === "cannon" || kind === "laser") return liveGuns(m, kind).length > 0;
+    if (kind === "rail") return !m.parts.nose.gone;
+    return !m.parts.bracket.gone;
+  }
+  function muzzle(e, kind, g) {
+    if (kind === "rail") return toW(e, NOSE.x, NOSE.y);
+    if (kind === "beam") return toW(e, EMIT.x, EMIT.y);
+    const t = tf(e), len = (g.kind === "cannon" ? 25 : 21) * t.s;
+    const w = toW(e, g.x, g.y); return { x: w.x + Math.cos(g.aim) * len, y: w.y + Math.sin(g.aim) * len };
+  }
+  function lead(e, o, pcx, pcy, speed) {
+    const p = adaptivePredictAndRecord(e, pcx, pcy, player.vx || 0, player.vy || 0, o.x, o.y, speed || 10);
+    return Math.atan2(p.y - o.y, p.x - o.x);
+  }
+  function shoot(e, kind, o, ang, dmgMul, extra) {
+    const ws = e.mod.ws[kind === "rail" ? "rail" : kind]; if (!ws) return;
+    if (ws.hitscan) {      // the railgun: one instant line, the same rule as the old hitscan turrets
+      const cos = Math.cos(ang), sin = Math.sin(ang), ep = rayEndpoint(o.x, o.y, cos, sin), dmg = DMG.rail * pool() * (dmgMul || 1);
+      beamFlashes.push({ x1: o.x, y1: o.y, x2: ep.x, y2: ep.y, life: 14, maxLife: 14, color: "#9fe8ff", width: 6 }); e._hasFired = true;
+      if (rayHitsRect(o.x, o.y, cos, sin, player)) { spawnRailgunEffect(player.x + player.w / 2, player.y + player.h / 2, ws.size || 3); applyDamage(player, { ...ws, damage: dmg, category: "ballistic", _shKind: kind, _shAtk: e.mod.cur && e.mod.cur.id }); }
+      for (const a of allies) if (!a.dead && rayHitsRect(o.x, o.y, cos, sin, a)) applyDamage(a, { ...ws, damage: dmg, category: "ballistic" });
+      return;
+    }
+    const arr = fireBullets({ x: o.x - 1, y: o.y - 1, w: 2, h: 2 }, ws, ang, false);
+    for (const b of arr) { const sp = Math.hypot(b.vx, b.vy); b.vx = Math.cos(ang) * sp; b.vy = Math.sin(ang) * sp;   // the patterns are exact: no random inaccuracy on top of them
+      b.damage = DMG[kind] * pool() * (dmgMul || 1); b._shKind = kind; b._shAtk = e.mod.cur && e.mod.cur.id; if (extra) Object.assign(b, extra); }
+    enemyBullets.push(...arr); e._hasFired = true;
+  }
+  function pick(e) {
+    const m = e.mod, order = ["cannon", "laser", "rail"];
+    if (m.beamT <= 0 && can(e, "beam")) return "beam";
+    for (let i = 0; i < 6; i++) { const k = order[(m.seq++) % 3]; if (can(e, k)) return k; }
+    return null;
+  }
+  function tick(e, pcx, pcy) {
+    const m = e.mod; if (!m || !ready) return;
+    m.t++; m.lines.length = 0;
+    for (const id in m.parts) { const st = m.parts[id]; if (st.flash > 0) st.flash--; }
+    for (const g of m.guns) if (g.flash > 0) g.flash--;
+    if (m.heart.flash > 0) m.heart.flash--;
+    // smoke from a hurt part
+    if (m.t % 9 === 0 && typeof FX !== "undefined" && typeof onScreen === "function") {
+      for (const id of Z) { const st = m.parts[id]; if (!st.gone && DEF[id].f && st.hp < 0.4) { const w = toW(e, parts[id].cx, parts[id].cy); FX.burst(w.x, w.y, 1, 1.1, 16, 1.8, "#ff8a2a"); } }
+    }
+    // turrets follow the player, except while an attack has locked them
+    const cur = m.cur, locked = cur && cur.t >= cur.freeze;
+    for (const g of m.guns) {
+      if (g.dead) continue;
+      const w = toW(e, g.x, g.y);
+      if (!(locked && cur.kind === g.kind)) {
+        const want = Math.atan2(pcy - w.y, pcx - w.x); let d = want - g.aim; while (d > Math.PI) d -= 6.2832; while (d < -Math.PI) d += 6.2832;
+        g.aim += Math.max(-0.07, Math.min(0.07, d));
+      }
+      g.charge = cur && cur.kind === g.kind ? Math.min(1, cur.t / cur.fire) : 0;
+    }
+    if (e.stunTimer > 0 || (typeof isDistorted === "function" && isDistorted(e))) return;
+    if (m.beamT > 0 && can(e, "beam")) m.beamT--;
+    const sc = 0.6 + 0.4 * (m.guns.filter(g => !g.dead).length / m.guns.length);   // fewer guns left, faster pace
+    if (!cur) {
+      if (--m.gap > 0) return;
+      const k = pick(e); if (!k) { m.gap = 60; return; }
+      const A = ATK[k]; m.n = (m.n || 0) + 1; m.cur = { id: m.n, kind: k, t: 0, freeze: A.freeze, fire: k === "cannon" ? A.volleys[0] : k === "laser" ? A.wind : A.wind, len: A.len, done: 0, ang: {} };
+      return;
+    }
+    const A = ATK[cur.kind]; cur.t++;
+    const kind = cur.kind;
+    if (kind === "cannon" || kind === "laser") {
+      const guns = liveGuns(m, kind);
+      if (!guns.length) { m.cur = null; m.gap = 40; return; }
+      if (cur.t === cur.freeze) for (const g of guns) { const o = muzzle(e, kind, g); cur.ang[g.id] = lead(e, o, pcx, pcy, m.ws[kind] && m.ws[kind].speed); }
+      if (kind === "cannon") {
+        const vi = A.volleys.indexOf(cur.t);
+        if (vi >= 0) {
+          const laneOff = [0.28, -0.28, 0.0][vi];
+          for (const g of guns) {
+            const o = muzzle(e, kind, g), base = cur.ang[g.id] !== undefined ? cur.ang[g.id] : g.aim;
+            for (let k = -4; k <= 4; k++) { const off = k * 0.17; if (Math.abs(off - laneOff) < 0.13) continue; shoot(e, "cannon", o, base + off, 1, { _shGun: g.id }); }
+          }
+        }
+      } else {
+        const si = (cur.t - A.wind) / A.every;
+        if (si >= 0 && si < A.shots && Number.isInteger(si)) {
+          for (const g of guns) {
+            const o = muzzle(e, kind, g), base = cur.ang[g.id] !== undefined ? cur.ang[g.id] : g.aim, dir = g.id === "lT" ? 1 : -1;
+            shoot(e, "laser", o, base + dir * (-0.34 + 0.68 * si / (A.shots - 1)), 1, { _shGun: g.id });
+          }
+        }
+      }
+    } else if (kind === "rail" || kind === "beam") {
+      const o = muzzle(e, kind), spd = kind === "rail" ? (m.ws.rail && m.ws.rail.speed) : 16;
+      if (cur.t < A.freeze) cur.ang.v = lead(e, o, pcx, pcy, spd); else if (cur.ang.v === undefined) cur.ang.v = lead(e, o, pcx, pcy, spd);
+      const a = cur.ang.v, lk = cur.t >= A.freeze, col = kind === "rail" ? "#9fe8ff" : "#ff2a1a";
+      m.lines.push({ x1: o.x, y1: o.y, x2: o.x + Math.cos(a) * 1400, y2: o.y + Math.sin(a) * 1400, lock: lk, a: Math.min(1, cur.t / 20), col, w: kind === "rail" ? 4 : 8 });
+      if (cur.t === A.wind) {
+        if (kind === "rail") shoot(e, "rail", o, a, 1, { penetration: 9999 });
+        else {
+          enemyBullets.push({ x: o.x, y: o.y, vx: Math.cos(a) * 16, vy: Math.sin(a) * 16, w: 14, h: 14, damage: DMG.beam * pool(), color: "#00aaff",
+            category: "laser", weaponSize: 10, penetration: 9999, missile: true, _shKind: "beam", _shAtk: cur.id });
+          m.beamT = ENEMIES.Dominion.beamCooldownFrames || 480; e._hasFired = true;
+        }
+      }
+    }
+    if (cur.t >= A.len) { m.cur = null; m.gap = Math.round(A.gap * sc); }
+  }
+
+  if (typeof requestIdleCallback === "function") requestIdleCallback(() => init(), { timeout: 4000 });
+  return { init, wants, attach, hit, zoneFor, after, ray, drawBody, drawOver, tick, step, toW, toS, probe, breakPart, killGun, parts: () => parts, ready: () => ready,
+    Z, DEF, HEART, GUNS, ATK, tf };
+})();

@@ -1736,7 +1736,7 @@ function createEnemyObject(name, spawnX, spawnY) {
     e.animSpeed = d.animSpeed || 20;
   }
   initShieldFaces(e);
-  CB.attach(e);
+  if (typeof SH !== "undefined" && SH.wants(e)) SH.attach(e); else CB.attach(e);   // R3: modular Dominion in Story Mode
   return e;
 }
 
@@ -1875,14 +1875,14 @@ function applyDamage(target,bullet) {
   const _h0 = target.hp, _s0 = target.shields || 0;
   // Step 5: zones (weak point, subsystems), marks and the bastion aura change the damage; combat.js decides, the core stays untouched
   let _z = null, _m = 1;
-  if (target.zones || target.st || target._dr) {
-    _z = target.zones ? CB.zoneAt(target,bullet) : null; _m = CB.mult(target,bullet,_z);
+  if (target.zones || target.mod || target.st || target._dr) {
+    _z = target.mod ? SH.zoneFor(target,bullet) : target.zones ? CB.zoneAt(target,bullet) : null; _m = CB.mult(target,bullet,_z);
     if (_m !== 1) bullet = {...bullet, damage:(bullet.damage||0)*_m};
   }
   _applyDamageCore(target,bullet);
   FX.onDamage(target,bullet,_h0,_s0);
   if (window.gameMode === "story") { if (target === player) ST.onHit(target,bullet,_h0,_s0); else ST.onLanded(target,_h0,_s0); }
-  if (target !== player && !target.isAlly) CB.after(target,bullet,_z,_h0,_s0,_m);
+  if (target !== player && !target.isAlly) { CB.after(target,bullet,_z,_h0,_s0,_m); if (target.mod) SH.after(target,bullet,_h0); }
 }
 function _applyDamageCore(target,bullet) {
   if(bullet.visualOnly)return;
@@ -2175,6 +2175,7 @@ function spawnDebris(e){
 function updateDebris(){
   for(const d of debris){
     if(d.dead) continue;
+    if(d.vx||d.vy) SH.step(d);
     d.life--;
     if(d.life <= 0 || d.hp <= 0){ d.dead = true; _debrisArea -= d.w*d.h; }
   }
@@ -2193,7 +2194,7 @@ function debrisCollide(list){
   for(const b of list){
     if(b.dead || b.visualOnly || !debrisBlocks(b)) continue;
     for(const d of debris){
-      if(d.dead) continue;
+      if(d.dead || d.ghost) continue;   // a wreck still flying off a modular ship is no cover yet
       if(b.x < d.x + d.w && b.x + (b.w||2) > d.x && b.y < d.y + d.h && b.y + (b.h||2) > d.y){
         d.hp -= (b.damage || 10);
         spawnHitEffect(b.x + (b.w||2)/2, b.y + (b.h||2)/2, b);
@@ -2213,7 +2214,7 @@ function debrisCollide(list){
 function debrisPush(obj){
   if(!obj || obj.dead) return;
   for(const d of debris){
-    if(d.dead) continue;
+    if(d.dead || d.ghost) continue;
     if(obj.x < d.x + d.w && obj.x + obj.w > d.x && obj.y < d.y + d.h && obj.y + obj.h > d.y){
       const ox = (obj.x + obj.w/2) - (d.x + d.w/2);
       const oy = (obj.y + obj.h/2) - (d.y + d.h/2);
@@ -2233,6 +2234,7 @@ function drawDebris(){
     ctx.save();
     ctx.globalAlpha = 0.85 * fade;
     ctx.translate(d.x + d.w/2, d.y + d.h/2); ctx.rotate(d.rot);
+    if(d.art){ ctx.globalAlpha = fade; ctx.drawImage(d.art.cv, -d.art.w/2, -d.art.h/2, d.art.w, d.art.h); ctx.fillStyle = "rgba(0,0,0," + (0.45*(1-hpF)) + ")"; ctx.fillRect(-d.art.w/2, -d.art.h/2, d.art.w, d.art.h); ctx.restore(); continue; }
     ctx.fillStyle = "rgba(46,50,60," + (0.75 + 0.2*hpF) + ")";
     ctx.fillRect(-d.w/2, -d.h/2, d.w, d.h);
     ctx.strokeStyle = d.color; ctx.globalAlpha = (0.25 + 0.5*hpF) * fade; ctx.lineWidth = 2;
@@ -3651,6 +3653,7 @@ function updateEnemies() {
     while(rotDiff>Math.PI)rotDiff-=Math.PI*2;while(rotDiff<-Math.PI)rotDiff+=Math.PI*2;
     e.rotation=(e.rotation||0)+Math.sign(rotDiff)*Math.min(Math.abs(rotDiff),e.turnSpeed||0.04);
     if(typeof descentCulled==="function" && descentCulled(e)){ if((_hudFrame||0)%4!==0) return; }
+    if(e.mod){ SH.tick(e,pcx,pcy); return; }   // R3: a modular ship fires from its own part guns
     const frMult=e.stunTimer>0?2:1;
     // ── Arena V2 §1: telegraph / burst gate ──────────────────────
     // Telegraph lives on the ENEMY, not the turret: a 10-turret Dominion must
@@ -3727,11 +3730,11 @@ function checkCollisions() {
   debrisCollide(playerBullets); debrisCollide(enemyBullets);
   debrisPush(player);
   for(const a of allies) if(!a.dead) debrisPush(a);
-  for(const e of enemies) if(!e.dead) debrisPush(e);
+  for(const e of enemies) if(!e.dead && !e.mod) debrisPush(e);   // a modular ship is not shoved by its own wreckage
   playerBullets.forEach(b=>{
     if(b.visualOnly||b.dead)return;
     enemies.forEach(e=>{
-      if(e.dead||(!overlaps(b,e)&&!(e.zones&&CB.near(e,b))))return;
+      if(e.dead||(e.mod?!SH.hit(e,b):(!overlaps(b,e)&&!(e.zones&&CB.near(e,b)))))return;
       if(b.missile&&b.aoeRadius>0){
         b.dead=true; const bx=b.x+b.w/2,by=b.y+b.h/2; FX.missileImpact(bx,by,b);
         enemies.forEach(target=>{ if(target.dead)return; const dist=Math.hypot(target.x+target.w/2-bx,target.y+target.h/2-by); if(dist>b.aoeRadius)return; const falloff=1-(dist/b.aoeRadius)*0.5;
@@ -3819,7 +3822,8 @@ function drawEntity(obj) {
   const cx=obj.x+obj.w/2,cy=obj.y+obj.h/2;
   ctx.save();ctx.translate(cx,cy);ctx.rotate((obj.rotation||0)+(obj.spriteAngleOffset||0));
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
-  if(hasImg){
+  if(obj.mod&&SH.drawBody(obj)){}   // R3: a modular ship draws its parts
+  else if(hasImg){
     const nw=obj.img.naturalWidth, nh=obj.img.naturalHeight;
     if(nw>0&&nh>0){ const scale=Math.min(obj.w/nw, obj.h/nh); const dw=nw*scale, dh=nh*scale; ctx.drawImage(obj.img,-dw/2,-dh/2,dw,dh); }
     else ctx.drawImage(obj.img,-obj.w/2,-obj.h/2,obj.w,obj.h);
@@ -3922,7 +3926,7 @@ function render() {
   drawThrusterParticles(); enemies.forEach(drawEntity); allies.forEach(drawEntity);
   if(isDeployed && capitalShipObj && !capitalDestroyed) drawEntity(capitalShipObj);
   try{ if(typeof descentDrawWorld==="function") descentDrawWorld(); }catch(e){}
-  drawAffixAuras(); drawDistortMeters(); drawEntity(player); drawRailgunCharge(); drawTelegraphs(); drawDodgeAura(); drawTargetLock(); drawAimArrow(); drawAimCursor(); drawBullets(); if(window.gameMode==="story") GN.drawWorld(ctx); drawNukeRings(); drawBeamFlashes(); drawHitEffects(); drawDeathEffects(); drawBeamWarnings(); CB.drawOver(); FX.draw();
+  drawAffixAuras(); drawDistortMeters(); drawEntity(player); drawRailgunCharge(); drawTelegraphs(); drawDodgeAura(); drawTargetLock(); drawAimArrow(); drawAimCursor(); drawBullets(); if(window.gameMode==="story") GN.drawWorld(ctx); drawNukeRings(); drawBeamFlashes(); drawHitEffects(); drawDeathEffects(); drawBeamWarnings(); CB.drawOver(); SH.drawOver(); FX.draw();
 
   // Restore camera offset before drawing HUD (HUD is screen-space)
   if (_isUni || _shakeOn) { ctx.restore(); }
