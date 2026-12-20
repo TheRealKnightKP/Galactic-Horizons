@@ -417,11 +417,10 @@ const ST = (function () {
     };
     const stick = mk("stStick", "left:28px;bottom:24px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,0.05);border:2px solid rgba(255,255,255,0.22)");
     const knob = document.createElement("div"); knob.style.cssText = "position:absolute;width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,0.22);border:2px solid rgba(255,255,255,0.55);left:44px;top:44px;pointer-events:none"; stick.appendChild(knob);
-    const boost = mk("stBoost", "left:44px;bottom:196px;width:70px;height:70px;border-radius:50%;background:rgba(0,180,255,0.16);border:2px solid rgba(0,180,255,0.7);color:#0af", "BOOST");
     const pad = mk("stPad", "right:112px;bottom:22px;width:200px;height:140px;border-radius:14px;background:rgba(255,180,80,0.10);border:2px dashed rgba(255,190,90,0.55);color:rgba(255,200,120,0.6)", "AIM");
     const dashB = mk("stDash", "right:22px;bottom:44px;width:78px;height:78px;border-radius:50%;background:rgba(160,220,255,0.16);border:2px solid rgba(160,220,255,0.75);color:#bfe6ff", "DASH");
     const fire = mk("stFire", "right:26px;top:78px;width:92px;height:92px;border-radius:50%;background:rgba(255,70,70,0.20);border:3px solid rgba(255,90,90,0.85);color:#ff8a8a;font-size:14px", "FIRE");
-    const altB = mk("stAlt", "right:128px;top:84px;width:62px;height:62px;border-radius:50%;background:rgba(255,190,80,0.16);border:2px solid rgba(255,190,80,0.8);color:#ffc870", "ALT");
+    fire.style.flexDirection = "column"; fire.style.lineHeight = "1.3"; fire.innerHTML = "FIRE<span style=\"font-size:9px;opacity:0.7\">2x HOLD = ALT</span>";
     const parryB = mk("stParry", "right:34px;top:176px;width:62px;height:62px;border-radius:50%;background:rgba(159,232,255,0.16);border:2px solid rgba(159,232,255,0.85);color:#9fe8ff", "PARRY");
     swapEl = mk("stSwap", "left:126px;bottom:196px;width:78px;height:62px;border-radius:12px;background:rgba(10,18,28,0.55);border:2px solid #7fe7ff;color:#7fe7ff;flex-direction:column;line-height:1.25", "");
     refreshSwap(true);
@@ -447,23 +446,26 @@ const ST = (function () {
     });
     const padEnd = e => { if (e.pointerId === padId) padId = null; };
     pad.addEventListener("pointerup", padEnd); pad.addEventListener("pointercancel", padEnd);
-    boost.addEventListener("pointerdown", e => { e.preventDefault(); Input.tap("boostToggle"); initAudio(); });
-    dashB.addEventListener("pointerdown", e => { e.preventDefault(); Input.tap("dash"); initAudio(); });
+    // DASH: a tap dashes at once; keep holding it (~0.3 s) and it also toggles boost
+    let dashHold = 0;
+    dashB.addEventListener("pointerdown", e => { e.preventDefault(); Input.tap("dash"); initAudio(); clearTimeout(dashHold); dashHold = setTimeout(() => { dashHold = 0; Input.tap("boostToggle"); buzz(15); }, 300); });
+    const dashUp = () => { clearTimeout(dashHold); dashHold = 0; };
+    dashB.addEventListener("pointerup", dashUp); dashB.addEventListener("pointercancel", dashUp);
     spawn.addEventListener("pointerdown", e => { e.preventDefault(); spawnNext(); });
     parryB.addEventListener("pointerdown", e => { e.preventDefault(); Input.tap("parry"); initAudio(); parryB.style.background = "rgba(159,232,255,0.45)"; });
     const parryUp = () => { parryB.style.background = "rgba(159,232,255,0.16)"; };
     parryB.addEventListener("pointerup", parryUp); parryB.addEventListener("pointercancel", parryUp);
     swapEl.addEventListener("pointerdown", e => { e.preventDefault(); Input.tap("swapMode"); initAudio(); });
-    const altOn = e => { e.preventDefault(); altB.setPointerCapture && altB.setPointerCapture(e.pointerId); Input.setVirtual("alt", true); initAudio(); altB.style.background = "rgba(255,190,80,0.42)"; };
-    const altOff = () => { Input.setVirtual("alt", false); altB.style.background = "rgba(255,190,80,0.16)"; };
-    altB.addEventListener("pointerdown", altOn); altB.addEventListener("pointerup", altOff); altB.addEventListener("pointercancel", altOff);
-    const fireOn = e => { e.preventDefault(); fire.setPointerCapture && fire.setPointerCapture(e.pointerId); Input.setVirtual("fire", true); initAudio(); fire.style.background = "rgba(255,70,70,0.45)"; };
-    const fireOff = () => { Input.setVirtual("fire", false); fire.style.background = "rgba(255,70,70,0.20)"; };
+    // FIRE: press and hold = primary. Press twice quickly and hold the second press = alt (so a charge can be held)
+    let fireUpAt = -1e9, fireAlt = false;
+    const fireOn = e => { e.preventDefault(); fire.setPointerCapture && fire.setPointerCapture(e.pointerId); initAudio();
+      fireAlt = Date.now() - fireUpAt < 280; Input.setVirtual(fireAlt ? "alt" : "fire", true); fire.style.background = fireAlt ? "rgba(255,190,80,0.45)" : "rgba(255,70,70,0.45)"; fire.style.borderColor = fireAlt ? "rgba(255,190,80,0.9)" : "rgba(255,90,90,0.85)"; };
+    const fireOff = () => { Input.setVirtual("fire", false); Input.setVirtual("alt", false); if (!fireAlt) fireUpAt = Date.now(); else fireUpAt = -1e9; fireAlt = false; fire.style.background = "rgba(255,70,70,0.20)"; fire.style.borderColor = "rgba(255,90,90,0.85)"; };
     fire.addEventListener("pointerdown", fireOn); fire.addEventListener("pointerup", fireOff); fire.addEventListener("pointercancel", fireOff);
     document.body.appendChild(ui);
     const scale = () => {
       const s = clamp(window.innerHeight / 390, 0.7, 1.15);
-      for (const el of [stick, boost, swapEl, pad, dashB, fire, altB, parryB]) { el.style.transformOrigin = el === stick || el === boost || el === swapEl ? "0 100%" : el === fire || el === altB || el === parryB ? "100% 0" : "100% 100%"; el.style.transform = "scale(" + s + ")"; }
+      for (const el of [stick, swapEl, pad, dashB, fire, parryB]) { el.style.transformOrigin = el === stick || el === swapEl ? "0 100%" : el === fire || el === parryB ? "100% 0" : "100% 100%"; el.style.transform = "scale(" + s + ")"; }
     };
     scale(); window.addEventListener("resize", scale);
   }
