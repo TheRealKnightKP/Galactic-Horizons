@@ -647,7 +647,13 @@ const FX = (function () {
     return { particles: pn, rings: r, texts: t, hold: holdN, slow: timeScale(), special: specWas ? specShip : "", kick: kicking(), threats: Math.min(_thr.length, FX_THREAT.max) };
   }
 
-  return { update, draw, drawScreen, clear, stats, on, hold, hitStop, slowmo, tickReal, timeScale,
+  // Step 5: small public emitters so combat.js reuses the pools instead of making its own.
+  function label(x, y, txt, col, size, life) {
+    if (!on("numbers")) return; const s = textSlot(); if (!s) return;
+    s.on = true; s.x = x; s.y = y; s.vy = -0.55; s.max = life || 50; s.life = s.max; s.val = 0; s.txt = txt; s.crit = false; s.size = size || 12; s.col = col || "#ffffff";
+  }
+  function burst(x, y, n, spd, life, size, col) { sparks(x, y, n, spd, life, size, col, 1, 0, TAU); }
+  return { update, draw, drawScreen, clear, stats, on, hold, hitStop, slowmo, tickReal, timeScale, ring, label, burst,
            kick, kicking, kx: () => kx, ky: () => ky, kdecay, shake, burstScale,
            noteCrit, onDamage, onKill, muzzle, boostStart, missileImpact, overheat, gunBroken,
            dodge, miniDodge, block, trailK };

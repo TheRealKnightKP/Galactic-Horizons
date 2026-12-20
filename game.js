@@ -1325,7 +1325,7 @@ function respawnDeadAllies() {
 
 // ── SHADOW COMET WAVE ─────────────────────────────────────────
 function spawnShadowCometWave() {
-  enemies=[]; playerBullets=[]; enemyBullets=[]; beamFlashes=[]; nukeRings=[]; hitEffects=[]; deathEffects=[]; debris=[]; _debrisArea=0;
+  enemies=[]; playerBullets=[]; enemyBullets=[]; beamFlashes=[]; nukeRings=[]; hitEffects=[]; deathEffects=[]; debris=[]; _debrisArea=0; CB.reset();
   allies=[];
   const _scShip = playerLoadout.ship || currentShipName;
   if (_scShip === "Bulwark" || _scShip === "Leviathan") {
@@ -1466,7 +1466,7 @@ function checkShadowCometDefeat() {
     el.style.cssText = "position:fixed;top:28%;left:50%;transform:translateX(-50%);background:#0a0a0a;color:#ff4400;font:bold 24px monospace;padding:20px 36px;border:2px solid #ff4400;z-index:9999;border-radius:8px;pointer-events:none;text-align:center";
     document.body.appendChild(el); setTimeout(() => el.remove(), 4000);
   }
-  waveTransitionText = "Wave "+currentWave+" Cleared!  +"+reward+" credits";
+  waveTransitionText = "Wave "+currentWave+" Cleared!  +"+reward+" credits"+CB.waveText();
   try { for(const _e of enemies) if(_e && _e.affix === undefined) applyAffix(_e, currentWave); } catch(err) {}
   window.waveCreditsEarned = 0;
   try { if(typeof resetConditionProgress==="function") resetConditionProgress(); } catch(e){}
@@ -1493,7 +1493,7 @@ function fullUpgradeComet() {
 // SHADOW VENGEANCE WAVE (Wave 22)
 // ============================================================
 function spawnShadowVenganceWave() {
-  enemies=[]; playerBullets=[]; enemyBullets=[]; beamFlashes=[]; nukeRings=[]; hitEffects=[]; deathEffects=[]; debris=[]; _debrisArea=0;
+  enemies=[]; playerBullets=[]; enemyBullets=[]; beamFlashes=[]; nukeRings=[]; hitEffects=[]; deathEffects=[]; debris=[]; _debrisArea=0; CB.reset();
   allies=[]; pdcDisabledThisWave = true;
   shadowVenganceActive = true; shadowVenganceNoHitWave = true;
   shadowVenganceCutsceneState = "intercepted"; shadowVenganceCutsceneTimer = 180;
@@ -1637,7 +1637,7 @@ function checkShadowVenganceDefeat() {
     el.style.cssText = "position:fixed;top:28%;left:50%;transform:translateX(-50%);background:#0a0a0a;color:#cc0033;font:bold 24px monospace;padding:20px 36px;border:2px solid #cc0033;z-index:9999;border-radius:8px;pointer-events:none;text-align:center";
     document.body.appendChild(el); setTimeout(() => el.remove(), 4000);
   }
-  waveTransitionText = "Wave "+currentWave+" Cleared!  +"+reward+" credits";
+  waveTransitionText = "Wave "+currentWave+" Cleared!  +"+reward+" credits"+CB.waveText();
   try { for(const _e of enemies) if(_e && _e.affix === undefined) applyAffix(_e, currentWave); } catch(err) {}
   window.waveCreditsEarned = 0;
   try { if(typeof resetConditionProgress==="function") resetConditionProgress(); } catch(e){}
@@ -1722,6 +1722,7 @@ function createEnemyObject(name, spawnX, spawnY) {
     e.animSpeed = d.animSpeed || 20;
   }
   initShieldFaces(e);
+  CB.attach(e);
   return e;
 }
 
@@ -1757,7 +1758,7 @@ function spawnSingleEnemy(type, x, y){
 }
 
 function spawnWave() {
-  enemies=[]; playerBullets=[]; enemyBullets=[]; beamFlashes=[]; nukeRings=[]; hitEffects=[]; deathEffects=[]; debris=[]; _debrisArea=0;
+  enemies=[]; playerBullets=[]; enemyBullets=[]; beamFlashes=[]; nukeRings=[]; hitEffects=[]; deathEffects=[]; debris=[]; _debrisArea=0; CB.reset();
   waveReinforceTimer=0; waveReinforceDone=false;
   _enemyCapFormation="default"; _enemyCapTimer=0; _enemyCapRegen=1.0; _playerYHistory=[];
   _waveMissileFired = false; shadowCometActive = false; shadowVenganceActive = false;
@@ -1805,7 +1806,7 @@ function nextWave() {
 }
 
 function startGame(infinite) {
-  window.runCreditsEarned = 0; window.waveCreditsEarned = 0;
+  window.runCreditsEarned = 0; window.waveCreditsEarned = 0; CB.newRun();
   try { if(typeof resetRunState==="function") resetRunState(); if(typeof pickNextCondition==="function") pickNextCondition(); if(typeof resetConditionProgress==="function") resetConditionProgress(); } catch(e){}
   infiniteMode=infinite; currentWave=0;
   document.getElementById("arenaMenu").style.display="none";
@@ -1845,7 +1846,7 @@ function endGame(won) {
   let reportShown=false;
   if(!won){ try { showDeathReport({ killer: window._lastKiller || "unknown" }); reportShown=true; } catch(e){} }
   setState("gameover"); if (!won) window.recordPlayerDeath?.(); window.recordSessionEnd?.(); window.saveGame?.(); window.submitLeaderboard?.();
-  document.getElementById("gameOverText").textContent=won?"Victory!":"Game Over";
+  document.getElementById("gameOverText").textContent=(won?"Victory!":"Game Over")+CB.waveText().replace("  |  ","  -  ");
   document.getElementById("finalMoney").textContent=money;
   // The death report sits on top; the Game Over menu appears when it is dismissed so the two never overlap.
   document.getElementById("gameOverMenu").style.display=reportShown?"none":"block"; document.getElementById("hud").style.display="none"; document.getElementById("inGameBack").style.display="none";
@@ -1858,8 +1859,15 @@ function endGame(won) {
 // FX reads what a hit changed (damage numbers, shield breaks, the chromatic hit flash) and never alters it.
 function applyDamage(target,bullet) {
   const _h0 = target.hp, _s0 = target.shields || 0;
+  // Step 5: zones (weak point, subsystems), marks and the bastion aura change the damage; combat.js decides, the core stays untouched
+  let _z = null, _m = 1;
+  if (target.zones || target.st || target._dr) {
+    _z = target.zones ? CB.zoneAt(target,bullet) : null; _m = CB.mult(target,bullet,_z);
+    if (_m !== 1) bullet = {...bullet, damage:(bullet.damage||0)*_m};
+  }
   _applyDamageCore(target,bullet);
   FX.onDamage(target,bullet,_h0,_s0);
+  if (target !== player && !target.isAlly) CB.after(target,bullet,_z,_h0,_s0,_m);
 }
 function _applyDamageCore(target,bullet) {
   if(bullet.visualOnly)return;
@@ -2687,6 +2695,7 @@ function applyRunMods(){
 function modOutgoingMult(){
   let m = 1;
   m *= 1 + 0.15*ml("thermal_lance");
+  m *= CB.buffMult();
   if(ml("spite")) m *= 1 + (1 - player.hp/(player.maxHp||1))*0.5*ml("spite");
   if(ml("pyre") && player.hp < player.maxHp*0.40 && player.heat >= HEAT_REDLINE_START) m *= 2;
   return m;
@@ -3513,6 +3522,7 @@ function updateEnemies() {
   const smallList=enemies.filter(e=>isSmallEnemy(e.type)&&!e.dead);
   const totalSmall=smallList.length;
   enemies.forEach(e=>{
+    if(CB.tick(e)) return;
     if(e.isShadowComet){ updateShadowCometAI(e); regenShieldFaces(e, 0.01); return; }
     if(e.isShadowVengance){ updateShadowVenganceAI(e); regenShieldFaces(e, 0.008); return; }
     if(e.type==="Dreadnaught"){
@@ -3526,8 +3536,9 @@ function updateEnemies() {
       regenShieldFaces(e, 0.015 * (e._shieldRegenMult || 1));
       if(e.corrosionTimer>0){e.corrosionTimer--;e.hp-=(e.corrosionDPS||e.maxHp*0.0001);}
       e.turrets&&e.turrets.forEach(t=>{
+        if(t.off) return;
         t.shootTimer--;if(t.shootTimer<=0&&t.weaponStats){
-          const tx=e.x+t.rx,ty=e.y+t.ry;
+          let tx=e.x+t.rx,ty=e.y+t.ry; const _mp=CB.mountPos(e,t); if(_mp){tx=_mp.wx;ty=_mp.wy;}
           const pred=adaptivePredictAndRecord(e,pcx,pcy,player.vx||0,player.vy||0,tx,ty,t.weaponStats.speed||8);
           const dAngle=Math.atan2(pred.y-ty,pred.x-tx);
           let dSide=dAngle-(e.rotation||0);while(dSide>Math.PI)dSide-=Math.PI*2;while(dSide<-Math.PI)dSide+=Math.PI*2;
@@ -3602,6 +3613,7 @@ function updateEnemies() {
           enemies.forEach(other=>{ if(other===e||isSmallEnemy(other.type)||other.type==="Dreadnaught")return; const odx=e.x-other.x,ody=e.y-other.y,od=Math.hypot(odx,ody)||1; if(od<200){e.vx+=(odx/od)*accel;e.vy+=(ody/od)*accel;} });
         }
       }
+      CB.behave(e,pcx,pcy,ecx,ecy,dist,ndx,ndy,accel);
       e.vx*=friction;e.vy*=friction; const spd=Math.hypot(e.vx,e.vy); if(spd>e.speed){e.vx*=e.speed/spd;e.vy*=e.speed/spd;}
       if(!isSmallEnemy(e.type)){ const dToPlayer=Math.hypot(pcx-e.x-e.w/2,pcy-e.y-e.h/2); if(Math.abs(dToPlayer-430)<60){e.vx*=0.88;e.vy*=0.88;} }
       e.x+=e.vx;e.y+=e.vy; const m=25;
@@ -3611,7 +3623,7 @@ function updateEnemies() {
       e.x=Math.max(0,Math.min(_eBndW-e.w,e.x));e.y=Math.max(0,Math.min(_eBndH-e.h,e.y));
     }
     regenShieldFaces(e, 0.015 * (e._shieldRegenMult || 1));
-    if(e.type==="Healer"&&!e.stunTimer){ const ehr=ENEMIES.Healer.healRadius||280; const ehp=ENEMIES.Healer.healPerFrame||8; enemies.forEach(other=>{ if(other===e||other.dead)return; const hd=Math.hypot(other.x+other.w/2-e.x-e.w/2,other.y+other.h/2-e.y-e.h/2); if(hd<ehr){ other.hp=Math.min(other.maxHp,other.hp+ehp*0.016); regenShieldFaces(other,0.04); } }); }
+    if(e.type==="Healer"&&!e.stunTimer&&CB.sysOk(e,"emitter")){ const ehr=ENEMIES.Healer.healRadius||280; const ehp=ENEMIES.Healer.healPerFrame||8; enemies.forEach(other=>{ if(other===e||other.dead)return; const hd=Math.hypot(other.x+other.w/2-e.x-e.w/2,other.y+other.h/2-e.y-e.h/2); if(hd<ehr){ other.hp=Math.min(other.maxHp,other.hp+ehp*0.016); regenShieldFaces(other,0.04); } }); }
     const targetRot=Math.atan2(pcy-e.y-e.h/2,pcx-e.x-e.w/2); let rotDiff=targetRot-(e.rotation||0);
     while(rotDiff>Math.PI)rotDiff-=Math.PI*2;while(rotDiff<-Math.PI)rotDiff+=Math.PI*2;
     e.rotation=(e.rotation||0)+Math.sign(rotDiff)*Math.min(Math.abs(rotDiff),e.turnSpeed||0.04);
@@ -3642,9 +3654,10 @@ function updateEnemies() {
     }
     e._tgLenCache=_tgLen;
     e.turrets&&e.turrets.forEach(t=>{
+      if(t.off) return;
       if(!_mayFire){ if(t.shootTimer>0) t.shootTimer--; return; }
       t.shootTimer--;if(t.shootTimer<=0&&t.weaponStats){
-        const tx=e.x+t.rx,ty=e.y+t.ry;
+        let tx=e.x+t.rx,ty=e.y+t.ry; const _mp=CB.mountPos(e,t); if(_mp){tx=_mp.wx;ty=_mp.wy;}
         const pred=adaptivePredictAndRecord(e,pcx,pcy,player.vx||0,player.vy||0,tx,ty,t.weaponStats.speed||8);
         const aimAngle=Math.atan2(pred.y-ty,pred.x-tx);
         const shipAngle=e.rotation||0; let sideAngle=aimAngle-shipAngle; while(sideAngle>Math.PI)sideAngle-=Math.PI*2;while(sideAngle<-Math.PI)sideAngle+=Math.PI*2;
@@ -3659,8 +3672,9 @@ function updateEnemies() {
       e._burstAcc=(e._burstAcc||0)+1;
       if(e._burstAcc>=_fr0){ e._burstAcc=0; e._burstLeft--; }
     }
-    if(e.type==="Dominion"){ e.beamTimer--; if(e.beamTimer<=0){ const ecx=e.x+e.w/2,ecy=e.y+e.h/2; const pred=adaptivePredictAndRecord(e,pcx,pcy,player.vx||0,player.vy||0,ecx,ecy,16); const angle=Math.atan2(pred.y-ecy,pred.x-ecx); enemyBullets.push({x:ecx,y:ecy,vx:Math.cos(angle)*16,vy:Math.sin(angle)*16,w:14,h:14,damage:ENEMIES.Dominion.beamDamage,color:"#00aaff",category:"laser",weaponSize:10,penetration:9999,missile:true}); e.beamTimer=ENEMIES.Dominion.beamCooldownFrames||600; } }
+    if(e.type==="Dominion"){ if(CB.beamReady(e)) e.beamTimer--; CB.beamWarn(e,pcx,pcy); if(e.beamTimer<=0){ const ecx=e.x+e.w/2,ecy=e.y+e.h/2; const pred=adaptivePredictAndRecord(e,pcx,pcy,player.vx||0,player.vy||0,ecx,ecy,16); const angle=(e._bwAng!==undefined)?e._bwAng:Math.atan2(pred.y-ecy,pred.x-ecx); CB.beamClear(e); enemyBullets.push({x:ecx,y:ecy,vx:Math.cos(angle)*16,vy:Math.sin(angle)*16,w:14,h:14,damage:ENEMIES.Dominion.beamDamage,color:"#00aaff",category:"laser",weaponSize:10,penetration:9999,missile:true}); e.beamTimer=ENEMIES.Dominion.beamCooldownFrames||600; } }
   });
+  CB.postMove();
 }
 
 // ============================================================
@@ -3668,6 +3682,7 @@ function updateEnemies() {
 // ============================================================
 function updateBullets() {
   updateDebris();
+  CB.step();
   tickAffixes();
   tickDistort();
   tickFaceFlashes(player);
@@ -3693,7 +3708,7 @@ function checkCollisions() {
   playerBullets.forEach(b=>{
     if(b.visualOnly||b.dead)return;
     enemies.forEach(e=>{
-      if(e.dead||!overlaps(b,e))return;
+      if(e.dead||(!overlaps(b,e)&&!(e.zones&&CB.near(e,b))))return;
       if(b.missile&&b.aoeRadius>0){
         b.dead=true; const bx=b.x+b.w/2,by=b.y+b.h/2; FX.missileImpact(bx,by,b);
         enemies.forEach(target=>{ if(target.dead)return; const dist=Math.hypot(target.x+target.w/2-bx,target.y+target.h/2-by); if(dist>b.aoeRadius)return; const falloff=1-(dist/b.aoeRadius)*0.5;
@@ -3808,6 +3823,7 @@ function drawEntity(obj) {
   ctx.fillStyle="#222";ctx.fillRect(bx,obj.y-7,bw,4);
   ctx.fillStyle=obj.isHealer?"#44ffee":obj.corrosionTimer>0?"#ff8800":"#0f0";
   ctx.fillRect(bx,obj.y-7,bw*Math.max(0,obj.hp/obj.maxHp),4);
+  if(!isPlayer&&!isAlly&&(obj.zones||obj.st||obj._hpFlash>0||obj.stunTimer>0||obj.corrosionTimer>0||obj._dr)) CB.drawStatus(obj);
   if(obj.archetype&&typeof ARCHETYPE_LABEL!=="undefined"){ const lbl=ARCHETYPE_LABEL[obj.archetype]||""; const col=(typeof ARCHETYPE_COLOR!=="undefined"&&ARCHETYPE_COLOR[obj.archetype])||"#fff"; ctx.save();ctx.font="bold 8px monospace";ctx.fillStyle=col; ctx.fillText(lbl,bx+2,obj.y-19);ctx.restore(); }
 }
 
@@ -3877,11 +3893,11 @@ function render() {
 
   if(!_isUni && currentShipName==="Vengeance"&&player.revengeActive){ ctx.save();ctx.globalAlpha=0.07;ctx.fillStyle="#ff0000";ctx.fillRect(0,0,GAME_W,GAME_H);ctx.restore(); }
   if(!_isUni && pdcDisabledThisWave){ ctx.save();ctx.globalAlpha=0.7;ctx.fillStyle="#ff2200";ctx.font="bold 13px monospace"; ctx.fillText("TURRETS DISABLED",10,GAME_H-30);ctx.restore(); }
-  drawDebris();
+  drawDebris(); CB.draw();
   drawThrusterParticles(); enemies.forEach(drawEntity); allies.forEach(drawEntity);
   if(isDeployed && capitalShipObj && !capitalDestroyed) drawEntity(capitalShipObj);
   try{ if(typeof descentDrawWorld==="function") descentDrawWorld(); }catch(e){}
-  drawAffixAuras(); drawDistortMeters(); drawEntity(player); drawRailgunCharge(); drawTelegraphs(); drawDodgeAura(); drawTargetLock(); drawAimArrow(); drawAimCursor(); drawBullets(); drawNukeRings(); drawBeamFlashes(); drawHitEffects(); drawDeathEffects(); drawBeamWarnings(); FX.draw();
+  drawAffixAuras(); drawDistortMeters(); drawEntity(player); drawRailgunCharge(); drawTelegraphs(); drawDodgeAura(); drawTargetLock(); drawAimArrow(); drawAimCursor(); drawBullets(); drawNukeRings(); drawBeamFlashes(); drawHitEffects(); drawDeathEffects(); drawBeamWarnings(); CB.drawOver(); FX.draw();
 
   // Restore camera offset before drawing HUD (HUD is screen-space)
   if (_isUni || _shakeOn) { ctx.restore(); }
@@ -4164,7 +4180,7 @@ function _gameFrame(now) {
         money+=reward; player.shields=player.maxShields;player.armor=player.maxArmor; if(player.shieldFaces) initShieldFaces(player);
         if(isDeployed && capitalShipObj) { capitalShipObj.shields=capitalShipObj.maxShields; capitalShipObj.armor=capitalShipObj.maxArmor; if(capitalShipObj.shieldFaces) initShieldFaces(capitalShipObj); }
         allies.forEach(a=>{ a.shields=a.maxShields;a.armor=a.maxArmor; if(a.shieldFaces) initShieldFaces(a); });
-        waveTransitionText="Wave "+currentWave+" Cleared!  +"+reward+" credits";
+        waveTransitionText="Wave "+currentWave+" Cleared!  +"+reward+" credits"+CB.waveText();
         // THE live wave-clear path. Two earlier hooks (1282/1453) are dead code.
         window.waveCreditsEarned = 0;
         const _isCard = (typeof isCardWave==="function") && isCardWave(currentWave);
@@ -4215,7 +4231,7 @@ function confirmLeaveGame() {
   askConfirm("Are you sure you want to leave? All progress will be lost.", _leaveGame);
 }
 function _leaveGame() {
-    enemies=[]; playerBullets=[]; enemyBullets=[]; beamFlashes=[]; nukeRings=[]; hitEffects=[]; deathEffects=[]; debris=[]; _debrisArea=0;
+    enemies=[]; playerBullets=[]; enemyBullets=[]; beamFlashes=[]; nukeRings=[]; hitEffects=[]; deathEffects=[]; debris=[]; _debrisArea=0; CB.reset();
     shadowCometActive=false; pdcDisabledThisWave=false; setState("menu");
     if (typeof descentActive !== "undefined" && descentActive && typeof endDescent === "function") endDescent();
     document.getElementById("arenaMenu").style.display="block"; document.getElementById("hud").style.display="none"; document.getElementById("inGameBack").style.display="none";

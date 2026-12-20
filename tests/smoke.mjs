@@ -872,6 +872,300 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
   report('fx: no uncaught page errors', errs3.length === 0, errs3.slice(0, 2).join(' | '));
   await page3.close();
 }
+// ---- Step 5: combat depth (combat.js) --------------------------------------------------------------
+{
+  const page4 = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const errs4 = []; page4.on('pageerror', e => errs4.push(e.message));
+  await page4.goto(`http://localhost:${port}/index.html`);
+  await page4.waitForTimeout(1200);
+  const out6 = await page4.evaluate(async () => {
+    const R = [];
+    const add = (name, ok, detail = '') => R.push([name, ok, detail]);
+    const errs = () => (window.__ghErrors ? window.__ghErrors.count : 0);
+    window.requestAnimationFrame = () => 0; window.confirm = () => true; window.alert = () => {};
+    loginGuest(); enterArenaMenu();
+    const run = n => { for (let i = 0; i < n; i++) gameLoop(); };
+    const quiet = () => { document.querySelectorAll('.menu,[data-gp-layer],[id*=card],[id=wavesConfirm]').forEach(n => n.style.display = 'none'); if (typeof cardPending !== 'undefined') cardPending = false; };
+    // One parked enemy. wave sets currentWave after the wave is built, so wave rules see it.
+    const setup = (foe = 'Rouge', wave = 4, ship = 'Falcon') => {
+      window.gameMode = 'arena'; infiniteMode = false;
+      if (!ownedShips.includes(ship)) ownedShips.push(ship);
+      playerLoadout.ship = ship; setPlayerShip(ship); currentWave = 0; nextWave(); quiet(); setState('playing'); FX.clear(); CB.reset(); currentWave = wave;
+      enemies.length = 0; enemyBullets.length = 0; playerBullets.length = 0; allies.length = 0;
+      const e = createEnemyObject(foe, 900, 300); e.speed = 0; e.fireRate = 99999; (e.turrets || []).forEach(t => t.shootTimer = 99999); enemies.push(e);
+      player.x = 300; player.y = 330; player.vx = 0; player.vy = 0; player.hp = player.maxHp; player.dead = false; player.dodgeBase = 0; player.dodgeBoosted = 0;
+      return e;
+    };
+    const immortal = () => { player.hp = player.maxHp = 1e9; player.shields = player.maxShields = 1e9; if (player.shieldFaces) for (const k of Object.keys(player.shieldFaces)) { player.shieldFaces[k] = 2.5e8; player.maxShieldFaces[k] = 2.5e8; } };
+    const bul = (x, y, dmg, extra = {}) => Object.assign({ x, y, w: 2, h: 2, vx: 0, vy: 0, damage: dmg, category: 'laser', weaponSize: 4, penetration: 0 }, extra);
+    const nofaces = e => { e.shieldFaces = null; e.maxShieldFaces = null; e.shields = 0; };
+    const zoneOf = (e, k, i = 0) => e.zones.list.filter(z => z.k === k)[i];
+    const e0 = errs();
+    const img = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+
+    // 1. The zones sit on the real art: every zone centre is on opaque pixels of a 640x480 sprite (all Dreadnaught frames too).
+    {
+      const bad = []; const cv = document.createElement('canvas'); cv.width = 640; cv.height = 480; const c2 = cv.getContext('2d', { willReadFrequently: true });
+      for (const [type, def] of Object.entries(CB.ZONE_DEFS)) {
+        const files = ENEMIES[type].animFrames || [ENEMIES[type].image];
+        for (const f of files) {
+          const im = await img('assets/' + f); if (!im) { bad.push(f + ' missing'); continue; }
+          if (im.naturalWidth !== 640 || im.naturalHeight !== 480) bad.push(f + ' is ' + im.naturalWidth + 'x' + im.naturalHeight);
+          c2.clearRect(0, 0, 640, 480); c2.drawImage(im, 0, 0);
+          const all = [].concat(def.weak || [], def.engines || [], def.mounts || [], def.special || []);
+          for (const z of all) { const a = c2.getImageData(Math.round(z.x), Math.round(z.y), 1, 1).data[3]; if (a < 200) bad.push(type + ' ' + z.n + ' @' + z.x + ',' + z.y + ' alpha ' + a); }
+        }
+      }
+      add('zones: every zone centre is on the drawn ship (sprite size 640x480, opaque pixel)', bad.length === 0, bad.slice(0, 4).join(' | '));
+      add('zones: all 5 capital and sub-capital ships have zones', ['Prometheus', 'Bulwark', 'Healer', 'Dominion', 'Dreadnaught'].every(t => CB.ZONE_DEFS[t]));
+    }
+
+    // 2. They follow the ship: position and rotation.
+    {
+      const e = setup('Prometheus'); e.x = 500; e.y = 300; const cx = e.x + e.w / 2, cy = e.y + e.h / 2, eng = zoneOf(e, 'engine');
+      e.rotation = Math.PI; CB.refresh(e); const a = [eng.wx - cx, eng.wy - cy];
+      e.rotation = 0; CB.refresh(e); const b = [eng.wx - cx, eng.wy - cy];
+      e.rotation = Math.PI / 2; CB.refresh(e); const c = [eng.wx - cx, eng.wy - cy];
+      const s = Math.min(e.w / 640, e.h / 480), off = (eng.px - 320) * s;
+      add('zones: the engine is behind the ship (rotation pi: to the right, rotation 0: to the left)', a[0] > 0 && b[0] < 0 && Math.abs(a[0] - off) < 0.01 && Math.abs(b[0] + off) < 0.01, a + ' ' + b);
+      add('zones: they turn with the ship (a quarter turn puts the engine above it)', c[1] < 0 && Math.abs(c[1] + off) < 0.01 && Math.abs(c[0]) < 0.01, c + '');
+      add('zones: a mount sits in front of the centre when the ship faces left', (e.rotation = Math.PI, CB.refresh(e), zoneOf(e, 'mount').wx < cx));
+    }
+
+    // 3. A shot at the far end of the ship counts as a hit, even outside the old hit circle.
+    {
+      const e = setup('Prometheus'); e.x = 500; e.y = 300; e.rotation = Math.PI; CB.refresh(e); const eng = zoneOf(e, 'engine');
+      const b = bul(eng.wx - 1, eng.wy - 1, 20, { _isPlayerBullet: true }); playerBullets.push(b);
+      const outside = !overlaps(b, e); const s0 = e.shields; checkCollisions();
+      add('zones: the old hit circle misses the engine, the zone reach hits it', outside && e.shields < s0 && b.dead, outside + ' ' + (s0 - e.shields));
+      const e2 = setup('Rouge'); e2.x = 500; e2.y = 300; const s1 = e2.shields; playerBullets.push(bul(e2.x + e2.w / 2 + 200, e2.y, 20)); checkCollisions();
+      add('zones: ships without zones keep the old hit circle (a far shot still misses)', e2.shields === s1);
+    }
+
+    // 4. Weak point: x1.6 with the shield face down, nothing extra with it up, and the numbers are exact.
+    {
+      const mk = () => { const e = setup('Prometheus'); e.x = 500; e.y = 300; e.rotation = Math.PI; e.armor = 0; CB.refresh(e); return e; };
+      const e = mk(); const w = zoneOf(e, 'weak'); const pt = bul(w.wx - 1, w.wy - 1, 100);
+      const up = CB.mult(e, pt, CB.zoneAt(e, pt));
+      for (const k of Object.keys(e.shieldFaces)) e.shieldFaces[k] = 0; e.shields = 0;
+      const down = CB.mult(e, pt, CB.zoneAt(e, pt));
+      add('weak point: no bonus while the shield face is up, x1.6 once it is down', up === 1 && Math.abs(down - 1.6) < 1e-9, up + ' ' + down);
+      const A = mk(), B = mk(); for (const E of [A, B]) { for (const k of Object.keys(E.shieldFaces)) E.shieldFaces[k] = 0; E.shields = 0; }
+      const wa = zoneOf(A, 'weak'); applyDamage(A, bul(wa.wx - 1, wa.wy - 1, 100)); _applyDamageCore(B, bul(wa.wx - 1, wa.wy - 1, 160));
+      add('weak point: the extra damage is exactly the core damage at x1.6', Math.abs(A.hp - B.hp) < 1e-9 && A.hp < A.maxHp, A.hp + ' ' + B.hp);
+      const C = mk(); for (const k of Object.keys(C.shieldFaces)) C.shieldFaces[k] = 0; C.shields = 0; const wc = zoneOf(C, 'weak'); const s0 = CB.SK.run;
+      applyDamage(C, bul(wc.wx - 1, wc.wy - 1, 100)); add('weak point: an exposed hit pays skill score and a damage stack', CB.SK.run > s0 && CB.SK.stacks >= 1, CB.SK.run + ' ' + CB.SK.stacks);
+    }
+
+    // 5. Subsystems: engines slow, mounts silence their guns, special systems switch off and come back.
+    {
+      const e = setup('Prometheus'); e.x = 500; e.y = 300; e.rotation = Math.PI; CB.refresh(e); nofaces(e);
+      const en = zoneOf(e, 'engine'); const sp0 = CB.speedF(e);
+      for (let i = 0; i < 400 && !en.dead; i++) applyDamage(e, bul(en.wx - 1, en.wy - 1, en.maxHp / 10));
+      add('engine: shooting it dead takes 35% off the ship speed', en.dead && Math.abs(CB.speedF(e) - sp0 * 0.65) < 1e-9 && e._engOut === 1, en.hp + ' ' + CB.speedF(e));
+      const mt = zoneOf(e, 'mount', 0); const mine = e.turrets.filter(t => t.mount === 0), other = e.turrets.filter(t => t.mount !== 0);
+      add('mount: turrets are shared out over the real gun positions', mine.length >= 1 && other.length >= 1, e.turrets.map(t => t.mount).join(','));
+      for (let i = 0; i < 400 && !mt.dead; i++) applyDamage(e, bul(mt.wx - 1, mt.wy - 1, mt.maxHp / 10));
+      add('mount: a destroyed gun switches off its turrets and only those', mt.dead && mine.every(t => t.off) && other.every(t => !t.off));
+      e.fireRate = 20; for (const t of e.turrets) t.shootTimer = 30; immortal(); const before = mine.map(t => t.shootTimer); e._tgTimer = 0; run(90);
+      add('mount: switched-off turrets stay silent, the rest keep going', mine.every((t, i) => t.shootTimer === before[i]) && other.some(t => t.shootTimer !== 30), before + ' ' + mine.map(t => t.shootTimer));
+      const sp = e.zones.byId.siege; sp.hp = 1; applyDamage(e, bul(sp.wx - 1, sp.wy - 1, 100)); const wasDead = sp.dead;
+      frameCount += 880; run(1); const mid = sp.dead; frameCount += 40; run(1);
+      add('special: it goes down, stays down, then comes back at half strength', wasDead && mid && !sp.dead && Math.abs(sp.hp - sp.maxHp * 0.5) < 1, wasDead + ' ' + mid + ' ' + sp.dead);
+      // a destroyed subsystem is paid for
+      const m0 = money, r0 = CB.SK.run; const e2 = setup('Dominion'); e2.x = 500; e2.y = 300; e2.rotation = Math.PI; CB.refresh(e2); nofaces(e2); const en2 = zoneOf(e2, 'engine');
+      for (let i = 0; i < 400 && !en2.dead; i++) applyDamage(e2, bul(en2.wx - 1, en2.wy - 1, en2.maxHp / 10));
+      add('subsystem: a kill pays money (10% of the ship score) and skill score', money - m0 >= e2.score * 0.1 - 1 && CB.SK.run - r0 >= 40, (money - m0) + ' ' + (CB.SK.run - r0));
+      // Dominion: no beam emitter, no beam
+      const e3 = setup('Dominion'); e3.x = 500; e3.y = 300; e3.rotation = Math.PI; CB.refresh(e3); const be = e3.zones.byId.beam; be.hp = 0; CB.breakZone(e3, be); immortal();
+      e3.beamTimer = 100; run(60);
+      add('Dominion: with the beam emitter down the beam timer stops', e3.beamTimer === 100 && !e3._bw, e3.beamTimer);
+    }
+
+    // 6. Status effects.
+    {
+      const e = setup('Rouge'); nofaces(e); e.armor = 0; const hp0 = e.hp; CB.addStatus(e, 'burn', 120, { dps: 30 }); run(120);
+      add('burn: 30 per second for 2 seconds costs 60 hull (within 3)', Math.abs((hp0 - e.hp) - 60) <= 3 && !CB.has(e, 'burn'), hp0 - e.hp);
+      const k = setup('Rouge'); k.hp = 1; const m0 = money; CB.addStatus(k, 'burn', 60, { dps: 40 }); run(12);
+      add('burn: it can kill, and the kill pays', k.dead && money - m0 >= k.score, money - m0);
+      const s = setup('Rouge'); s.x = 900; CB.addStatus(s, 'slow', 100, { mul: 0.5 }); CB.tick(s); s.x += 10; CB.postMove();
+      add('slow: half speed halves the move', Math.abs(s.x - 905) < 1e-9, s.x);
+      const s2 = setup('Rouge'); CB.addStatus(s2, 'slow', 3, { mul: 0.5 }); run(5); add('slow: it wears off', !CB.has(s2, 'slow'));
+      const d = setup('Rouge'); const dx0 = d.x; d.speed = 3; CB.addStatus(d, 'disable', 90); run(60);
+      add('disable: stops the ship and sets the stun timer', CB.has(d, 'disable') === true && d.x === dx0, d.x + ' ' + d.stunTimer);
+      const A = setup('Rouge'); nofaces(A); A.armor = 0; const B = setup('Rouge'); nofaces(B); B.armor = 0; CB.addStatus(B, 'mark', 600, {});
+      applyDamage(A, bul(A.x, A.y, 100)); applyDamage(B, bul(B.x, B.y, 100));
+      add('mark: a marked ship takes 20% more', Math.abs((B.maxHp - B.hp) / (A.maxHp - A.hp) - 1.2) < 1e-9, (A.maxHp - A.hp) + ' ' + (B.maxHp - B.hp));
+      const p = setup('Rouge'); pingTarget = p; run(3); const marked = CB.has(p, 'mark'); pingTarget = null; run(60);
+      add('mark: Ping marks its target and the mark fades after the ping ends', marked && !CB.has(p, 'mark'), marked);
+      const c = setup('Rouge'); c.corrosionTimer = 100; add('statuses: corrosion and stun show up through the same query', CB.has(c, 'corrode') === true && CB.has(c, 'disable') === false);
+      const z = setup('Prometheus'); CB.addStatus(z, 'burn', 100, { dps: 5 }); CB.addStatus(z, 'slow', 100, { mul: 0.5 }); CB.addStatus(z, 'mark', 100, {}); z.stunTimer = 50; z.corrosionTimer = 50; const er0 = errs(); run(5);
+      add('statuses: all five icons draw without frame errors', errs() === er0);
+    }
+
+    // 7. Mines and shrapnel.
+    {
+      setup('Rouge', 9); immortal(); const px = player.x + player.w / 2, py = player.y + player.h / 2;
+      const m = CB.layMine(px, py, { arm: 10 }); run(8); const unarmed = m.fuse === 0; run(5); const primed = m.fuse > 0;
+      player.hp = player.maxHp = 500; player.shields = player.maxShields = 500; if (player.shieldFaces) { initShieldFaces(player); }
+      const pool0 = player.hp + player.shields; run(30);
+      add('mine: it does not trigger while arming, then primes when the player is close', unarmed && primed);
+      add('mine: it goes off after the fuse and hurts the player, then is gone', pool0 - (player.hp + player.shields) > 20 && !CB.mines.includes(m), pool0 - (player.hp + player.shields));
+      const e = setup('Rouge', 9); immortal(); e.x = 700; e.y = 300; nofaces(e); const m2 = CB.layMine(e.x + e.w / 2, e.y + e.h / 2, { arm: 0 }); const h0 = e.hp;
+      playerBullets.push(bul(m2.x, m2.y, 30, { _isPlayerBullet: true })); run(2);
+      add('mine: shooting it blows it up and burns and slows what is next to it', e.hp < h0 && CB.has(e, 'burn') && CB.has(e, 'slow'), e.hp + ' ' + h0);
+      const k = setup('Raptor', 9); immortal(); k.x = 700; k.y = 300; nofaces(k); k.hp = 5; const mk = CB.layMine(k.x + k.w / 2, k.y + k.h / 2, { arm: 0 }); const r0 = CB.SK.run, mo0 = money;
+      playerBullets.push(bul(mk.x, mk.y, 30)); run(2);
+      add('mine: a kill by a mine pays 25 skill score and 25% of the ship score on top', k.dead && CB.SK.run - r0 === 25 && money - mo0 >= k.score * 1.25 - 1, (CB.SK.run - r0) + ' ' + (money - mo0));
+      setup('Rouge', 9); immortal(); const c1 = CB.layMine(900, 600, { arm: 0 }), c2 = CB.layMine(930, 600, { arm: 0 }); c1.fuse = 1; run(1); run(8);
+      add('mine: a blast sets off the mines beside it', !CB.mines.includes(c1) && !CB.mines.includes(c2));
+      setup('Rouge', 9); for (let i = 0; i < 60; i++) CB.layMine(100 + i * 5, 100 + i * 3, { arm: 999 });
+      add('mine: the field is capped at 28', CB.mines.length === 28, CB.mines.length);
+      CB.reset(); add('mine: reset clears them', CB.mines.length === 0 && CB.caches.length === 0 && CB.shrap.length === 0);
+      setup('Rouge', 9); immortal(); CB.shrapnel(900, 600, 200, 3, 0.01); add('shrapnel: capped at 48', CB.shrap.length === 48, CB.shrap.length);
+      CB.reset(); player.hp = player.maxHp = 500; player.shields = 0; player.maxShields = 0; player.shieldFaces = null; const pp = player.hp;
+      CB.shrap.push({ x: player.x + player.w / 2, y: player.y + player.h / 2, vx: 0, vy: 0, life: 20, dmg: 20, dead: false }); run(2);
+      add('shrapnel: a piece that reaches the player hurts, once', pp - player.hp > 0 && CB.shrap.length === 0, pp - player.hp);
+    }
+
+    // 8. Caches.
+    {
+      setup('Rouge', 1); immortal(); run(700); add('cache: none on wave 1', CB.caches.length === 0);
+      setup('Rouge', 4); immortal(); CB.reset(); run(700);
+      const c = CB.caches[0];
+      add('cache: wave 2 and up gets one after about 10 seconds', CB.caches.length === 1 && Math.hypot(c.x - 300, c.y - 330) > 240, CB.caches.length);
+      add('cache: it is ringed by mines, more of them at higher risk', c && CB.mines.length === 2 + 2 * c.risk, CB.mines.length + ' risk ' + (c && c.risk));
+      const mo0 = money, b0 = CB.buffMult(); player.x = c.x - player.w / 2; player.y = c.y - player.h / 2; CB.mines.forEach(m => m.arm = 999); run(2);
+      add('cache: picking it up pays credits, score and an overcharge', CB.caches.length === 0 && money > mo0 && CB.buffMult() > b0 && CB.SK.run >= 60, (money - mo0) + ' x' + CB.buffMult());
+      run(1); frameCount += 1000; add('cache: the overcharge runs out', CB.buffMult() === 1, CB.buffMult());
+      setup('Rouge', 4); immortal(); CB.reset(); run(700); const c2 = CB.caches[0]; const life0 = c2.life; run(1500); add('cache: it expires if nobody takes it', CB.caches.length === 0 || CB.caches[0] !== c2, life0);
+    }
+
+    // 9. Skill rewards: damage, money, score.
+    {
+      setup('Prometheus'); CB.newRun(); const m = () => modOutgoingMult();
+      const base = m(); for (let i = 0; i < 8; i++) CB.skill('weak', null, 0, 0);
+      add('skill: damage stacks 4% per precision hit, capped at 5 stacks (+20%)', Math.abs(m() / base - 1.2) < 1e-9 && CB.SK.stacks === 5, m() / base);
+      frameCount += 400; add('skill: the stacks run out after 6 seconds', Math.abs(m() / base - 1) < 1e-9 && CB.SK.stacks === 0);
+      add('skill: the run score is added to the wave text and the game over text', /Skill score 40$/.test(CB.waveText()) && CB.SK.run === 40, CB.waveText());
+      CB.newRun(); add('skill: a new run starts from zero', CB.waveText() === '' && window.runSkillScore === 0);
+    }
+
+    // 10. One behaviour per enemy.
+    {
+      const seen = new Set(); let e = setup('Raptor', 2); immortal(); e.speed = 3.8; e.fireRate = 70; for (let i = 0; i < 1500; i++) { gameLoop(); if (e._b) seen.add(e._b.ph); }
+      add('Raptor: orbit, wind up, strafing run, break away - all four phases happen', seen.size === 4, [...seen].join(','));
+      e = setup('Corsair', 9); immortal(); e.speed = 1.5; let maxOwn = 0, ever = false; for (let i = 0; i < 2200; i++) { gameLoop(); const n = CB.mines.filter(m => m.owner === e).length; maxOwn = Math.max(maxOwn, n); if (n) ever = true; }
+      add('Corsair: it lays mines, never more than 3 at a time', ever && maxOwn <= 3, maxOwn);
+      e = setup('Rouge', 4); immortal(); e.speed = 2; e.shields = 0; run(4);
+      add('Rouge: with its shield down it falls back', e._b.ret > 0 || e._b.cool > 0, JSON.stringify(e._b));
+      e = setup('Bulwark', 11); immortal(); const buddy = createEnemyObject('Rouge', 880, 330); buddy.speed = 0; buddy.fireRate = 99999; enemies.push(buddy); e.x = 900; e.y = 300; e.speed = 0.35;
+      let aura = false; for (let i = 0; i < 700; i++) { gameLoop(); if (e._b && e._b.ph === 2 && buddy._dr === 0.4) aura = true; }
+      add('Bulwark: the bastion aura covers its neighbours', aura);
+      const nb = e._b; const probe = bul(buddy.x, buddy.y, 100); buddy._dr = 0.4; buddy._drT = frameCount + 5; add('Bulwark: inside the aura damage is cut by 40%', Math.abs(CB.mult(buddy, probe, null) - 0.6) < 1e-9);
+      const pj = e.zones.byId.projector; pj.hp = 0; CB.breakZone(e, pj); e._b.ph = 0; e._b.T = 5; buddy._dr = 0; run(60); add('Bulwark: with the projector down there is no aura', pj.dead && e._b.ph === 0 && !buddy._dr, pj.dead + ' ' + e._b.ph + ' ' + buddy._dr);
+      e = setup('Healer', 15); immortal(); const hurt = createEnemyObject('Bulwark', 800, 330); hurt.speed = 0; hurt.fireRate = 99999; hurt.hp = hurt.maxHp * 0.3; enemies.push(hurt); e.x = 900; e.y = 300; e.speed = 0.28;
+      let jump = 0, last = hurt.hp; for (let i = 0; i < 900; i++) { gameLoop(); const d = hurt.hp - last; if (d > hurt.maxHp * 0.05) jump = Math.max(jump, d); last = hurt.hp; }
+      add('Healer: a triage pulse heals the most hurt ship by about 8% in one go', jump > hurt.maxHp * 0.06 && jump < hurt.maxHp * 0.12, jump / hurt.maxHp);
+    }
+    {
+      // Prometheus: sight, lock, then a heavy shell
+      let e = setup('Prometheus', 16); immortal(); e.speed = 0.25; e._b = { T: 99999, ph: 0, a: 0, cool: 0, ret: 0, sT: 100 }; let warn0 = -1, shell0 = -1, lockAng = null, lockOk = true;
+      for (let i = 0; i < 400; i++) { gameLoop(); if (warn0 < 0 && e._b.sW > 0) warn0 = i; if (e._b.sW > 0 && e._b.sW <= 19) { if (lockAng === null) lockAng = e._b.sAng; else if (e._b.sAng !== lockAng) lockOk = false; } if (shell0 < 0 && enemyBullets.some(b => b._srcType === 'Prometheus siege shell')) { shell0 = i; break; } }
+      add('Prometheus: the siege shot shows a laser sight at least 70 frames before the shell', warn0 >= 0 && shell0 - warn0 >= 70, warn0 + ' ' + shell0);
+      add('Prometheus: the aim locks for the last 20 frames', lockAng !== null && lockOk);
+      const shell = enemyBullets.find(b => b._srcType === 'Prometheus siege shell');
+      add('Prometheus: the shell is heavy but not a one-shot (25% of the player pool)', shell && shell.damage >= 90 && shell.damage <= 700 && shell.damage <= (player.maxHp + player.maxShields) * 0.26 + 91, shell && shell.damage);
+      const sg = setup('Prometheus', 16); immortal(); sg._b = { T: 99999, ph: 0, a: 0, cool: 0, ret: 0, sT: 100 }; const lens = sg.zones.byId.siege; lens.hp = 0; CB.breakZone(sg, lens); run(300);
+      add('Prometheus: with the siege lens down there is no siege shot', !enemyBullets.some(b => b._srcType === 'Prometheus siege shell'));
+      // Dominion beam
+      e = setup('Dominion', 17); immortal(); e.speed = 0.15; e.beamTimer = 80; let w0 = -1, f0 = -1, ang = null, frozen = true;
+      for (let i = 0; i < 120; i++) { gameLoop(); if (w0 < 0 && e._bw > 0) w0 = i; if (e.beamTimer <= 12 && e.beamTimer > 0 && e._bwAng !== undefined) { if (ang === null) ang = e._bwAng; else if (e._bwAng !== ang) frozen = false; }
+        const bm = enemyBullets.find(b => b.damage === ENEMIES.Dominion.beamDamage); if (bm && f0 < 0) { f0 = i; add('Dominion: the beam flies down the warned line', Math.abs(Math.atan2(bm.vy, bm.vx) - ang) < 1e-6, Math.atan2(bm.vy, bm.vx) + ' ' + ang); break; } }
+      add('Dominion: the beam warns at least 40 frames ahead and the aim freezes for the last 12', w0 >= 0 && f0 - w0 >= 40 && frozen && ang !== null, w0 + ' ' + f0);
+      // Dreadnaught: ordnance only in the second half of its health, with a warning first
+      e = setup('Dreadnaught', 30); immortal(); e.beamTimer = 1e9; e.hp = e.maxHp * 0.6; run(900); const none = CB.mines.filter(m => m.owner === e).length;
+      e.hp = e.maxHp * 0.49; e._b = null; dreadnaughtReinforceTriggered = true; enemies.length = 0; enemies.push(e); let ow0 = -1, mn0 = -1; for (let i = 0; i < 500; i++) { e.hp = e.maxHp * 0.49; gameLoop(); if (ow0 < 0 && e._b && e._b.ow > 0) ow0 = i; if (mn0 < 0 && CB.mines.some(m => m.owner === e)) { mn0 = i; break; } }
+      add('Dreadnaught: no ordnance above half health', none === 0, none);
+      add('Dreadnaught: below half health a ring of 8 mines follows a warning of at least 70 frames', ow0 >= 0 && mn0 - ow0 >= 70 && CB.mines.filter(m => m.owner === e).length === 8, ow0 + ' ' + mn0 + ' ' + CB.mines.length + ' ' + JSON.stringify({ hp: e.hp / e.maxHp, b: e._b, st: state, dead: e.dead, n: enemies.length, inE: enemies.includes(e), bt: e.beamTimer, fc: frameCount }));
+    }
+
+    // 11. Telegraph audit: no volley comes without a warning in the 45 frames before it.
+    {
+      const bad = [];
+      for (const type of ['Raptor', 'Rouge', 'Corsair', 'Bulwark', 'Healer', 'Prometheus', 'Dominion', 'Dreadnaught']) {
+        const e = setup(type, 17); immortal(); e.speed = ENEMIES[type].speed; e.fireRate = ENEMIES[type].fireRate; (e.turrets || []).forEach(t => t.shootTimer = 40 + (Math.random() * 60 | 0)); e.x = 700; e.y = 300;
+        if (type === 'Dominion') e.beamTimer = 150; if (type === 'Dreadnaught') e.beamTimer = 1e9;
+        const seen = new WeakSet(), c0 = CB.stats().cues; let lastTg = -999, shots = 0, unwarned = 0;
+        for (let i = 0; i < 1100; i++) {
+          // a bullet this frame must have been warned in the 45 frames before it: wind-up flash, siege sight, beam line or a charging muzzle
+          const warnedBefore = e._tgActive > 0 || (e._b && e._b.sW > 0) || e._bw > 0 || CB.muzzleCharge(e) > 0; if (warnedBefore) lastTg = i - 1;
+          gameLoop(); if (e._tgActive > 0 || (e._b && e._b.sW > 0) || e._bw > 0) lastTg = i;
+          for (const b of enemyBullets) if (!seen.has(b)) { seen.add(b); if (b.hitscan || b._srcType) continue; shots++; if (i - lastTg > 45) unwarned++; }
+        }
+        const slow = type === 'Dreadnaught' || (e.turrets[0].fireRate >= 40); if (slow && CB.stats().cues === c0) unwarned++;   // the cue must actually be drawn
+        if (shots < 4 || unwarned) bad.push(type + ' shots ' + shots + ' unwarned ' + unwarned);
+      }
+      add('telegraphs: every shot from every enemy type is warned first (flash, sight, line or a charging muzzle)', bad.length === 0, bad.join(' | '));
+      const d = setup('Dreadnaught', 30); immortal(); d.beamTimer = 200; let warnF = 0, fired = false, side = false;
+      for (let i = 0; i < 260; i++) { gameLoop(); if (d.beamWarningAngles && !fired) { warnF++; if (warnF === 30) { player.x = 326; player.y = 210; } } if (d.beamTimer > 600) { fired = true; break; } }
+      add('telegraphs: the Dreadnaught beam warns at least 150 frames ahead', fired && warnF >= 150, fired + ' ' + warnF);
+      add('telegraphs: a player who leaves the warned rays survives the beam', fired && state === 'playing' && player.hp > 0, state + ' ' + player.hp);
+    }
+
+    // 12. Time to kill.
+    {
+      const chk = CB.ttkCheck();
+      add('ttk: every enemy is within 25% of its target (4 guns, front face)', chk.every(r => r.ok), chk.filter(r => !r.ok).map(r => r.type + ' ' + r.ttk + ' vs ' + r.target).join(' | '));
+      const t = CB.ttkTable(['Prometheus', 'Rouge'], 'front');
+      add('ttk: a gun far below the armor class reads immune, not a number', t.Prometheus['laser_repeater 3'] === null && t.Rouge['laser_repeater 3'] > 0);
+      const a = CB.ttk('Rouge', 'laser_cannon', 4, 'front').seconds, b = CB.ttk('Rouge', 'laser_cannon', 4, 'pool').seconds;
+      add('ttk: the whole shield pool takes at least as long as one face', b >= a, a + ' ' + b);
+      const rt = CB.ttkTable(['Raptor', 'Rouge', 'Corsair', 'Bulwark', 'Prometheus', 'Dominion', 'Dreadnaught'], 'front'), col = 'laser_cannon 7';
+      add('ttk: harder ships take longer with the same gun', ['Raptor', 'Rouge', 'Corsair', 'Bulwark', 'Prometheus', 'Dominion', 'Dreadnaught'].every((k, i, A) => i === 0 || rt[k][col] > rt[A[i - 1]][col]));
+    }
+
+    // 13. Waves 1-5 and the two enemies in them are exactly as before.
+    {
+      const sig = w => { const c = {}; w.enemies.forEach(n => c[n] = (c[n] || 0) + 1); return JSON.stringify(Object.keys(c).sort().map(k => [k, c[k]])) + w.reward; };
+      const want = ['[["Raptor",3]]1000', '[["Raptor",4]]1500', '[["Raptor",3],["Rouge",1]]2500', '[["Raptor",2],["Rouge",2]]3500', '[["Raptor",1],["Rouge",3]]5000'];
+      add('waves 1-5: same enemies, same counts, same rewards', WAVES.slice(0, 5).every((w, i) => sig(w) === want[i]), WAVES.slice(0, 5).map(sig).join(' '));
+      const st = k => ['hp', 'shields', 'armor', 'speed', 'score', 'fireRate', 'armorType', 'size'].map(f => ENEMIES[k][f]).join('/');
+      add('waves 1-5: Raptor and Rouge stats are unchanged', st('Raptor') === '120/130/200/3.8/100/70/light/2' && st('Rouge') === '500/520/200/2/350/55/medium/4', st('Raptor') + ' ' + st('Rouge'));
+    }
+
+    // 14. Debug scenarios spawn each mechanic on its own.
+    {
+      setup('Rouge', 9); immortal();
+      const z = CB.debug('zones'); add('scenario zones: Prometheus and Dominion with zones', z.length === 2 && z.every(e => e.zones && e.zones.list.length > 8));
+      const s = CB.debug('status'); add('scenario status: a burning, a slowed, a disabled and a marked ship', CB.has(s[0], 'burn') && CB.has(s[1], 'slow') && CB.has(s[2], 'disable') && CB.has(s[3], 'mark'));
+      CB.debug('mines'); add('scenario mines: six mines near the player', CB.mines.length === 6);
+      CB.debug('cache'); add('scenario cache: one cache with its ring', CB.caches.length === 1 && CB.mines.length === 6);
+      CB.debug('shrapnel'); add('scenario shrapnel: a burst of pieces', CB.shrap.length === 24);
+      const bh = CB.debug('behaviors'); add('scenario behaviors: eight ship types', bh.length === 8 && new Set(bh.map(e => e.type)).size === 8);
+      const dr = CB.debug('dreadnaught'); add('scenario dreadnaught: below half health', dr[0].hp < dr[0].maxHp * 0.5);
+      const tg = CB.debug('telegraph'); run(30); add('scenario telegraph: the Dominion beam warning is up', tg[0]._bw > 0);
+      add('scenario ttk: returns the table', Object.keys(CB.debug('ttk')).length >= 9);
+      add('scenario: unknown names do nothing', CB.debug('nope') === null);
+    }
+
+    // 15. Drawing and quality.
+    {
+      const er = errs();
+      for (const q of ['low', 'high']) { gameSettings.quality = q; applyQuality(); setup('Rouge', 9); immortal(); CB.debug('zones'); CB.debug('mines'); CB.layMine(500, 200, { arm: 0 }).fuse = 10; CB.debug('cache'); CB.shrapnel(400, 300, 10, 2, 0.01); const ee = createEnemyObject('Prometheus', 700, 300); enemies.push(ee); CB.addStatus(ee, 'burn', 50, { dps: 3 }); CB.addStatus(ee, 'mark', 50, {}); run(60); }
+      gameSettings.quality = 'high'; applyQuality();
+      add('drawing: zones, statuses, mines, cache and shrapnel draw on Low and High without frame errors', errs() === er);
+      const fr = (await (await fetch('index.html')).text()), sw = await (await fetch('sw.js')).text();
+      add('files: combat.js is loaded by the page and cached by the service worker', /<script src="combat.js"><\/script>/.test(fr) && /"\.\/combat\.js"/.test(sw));
+      add('files: version label and cache name say 1.11.5', /v1\.11\.5/.test(fr) && /galactic-horizons-v1\.11\.5/.test(sw));
+    }
+    add('combat: no frame errors anywhere in the combat tests', errs() === e0, window.__ghErrors && window.__ghErrors.last);
+    return R;
+  });
+  for (const [name, ok, detail] of out6) report(name, ok, detail);
+  report('combat: no uncaught page errors', errs4.length === 0, errs4.slice(0, 2).join(' | '));
+  await page4.close();
+}
 report('no uncaught page errors', pageErrors.length === 0, pageErrors.slice(0, 2).join(' | '));
 await browser.close(); server.close();
 const failed = results.filter(x => !x).length;

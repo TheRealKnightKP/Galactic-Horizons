@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.11.4.4";
+const CACHE = "galactic-horizons-v1.11.5";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -6,6 +6,7 @@ const ASSETS = [
   "./shop.js",
   "./input.js",
   "./fx.js",
+  "./combat.js",
   "./game.js",
   "./cards.js",
   "./manifest.json",
@@ -292,4 +293,5 @@ Versions:
 -V1.11.4.2 - Trackpad is back to its ORIGINAL size (I made it huge, my bad), it just sits in the middle of its side now. And updates reach the app way more reliably: the cache no longer hands back old files, the app checks for a new version every time you open it and every 15 min, and reloads itself on the menu (or shows a banner mid-run).
 -V1.11.4.3 - Trackpad is wider (fills the space between the edge and the middle buttons with an even gap each side), a bit taller and sits higher, right under BOOST, which didnt move.
 -V1.11.4.4 - Mobile buttons: PING and SPECIAL swapped places, MISSILE and its swap button moved out to the left edge, BOOST moved out to the right edge.
+-V1.11.5 - Combat depth, step 5. New file combat.js. You can SEE what your shots do now: grey flecks while armor soaks the hit, ARMOR STRIPPED when it pops, and the hull bar flashes white when you get through. Enemies get status effects (burn, slow, disable, mark, corrosion, bastion) with little icons over them, and PING now marks its target: +20% damage and its hit zones light up. Big ships have parts, drawn on the real sprites: Prometheus, Bulwark, Healer, Dominion and Dreadnaught have a weak point (x1.6 damage once the shield face over it is down), engines (kill one and the ship slows down), gun mounts (kill one and its guns go quiet) and special systems (siege lens, bastion projector, healer emitter, beam arrays: kill it and the ability stops, it comes back at half health after 15 to 20 seconds). Telegraphs: the Dominion beam draws a line and locks its aim just before firing, Prometheus has a siege shell with a laser sight, the Dreadnaught drops a ring of mines under half health with a warning, and EVERY gun on slow firers and the Dreadnaught shows a little square closing in before it shoots (before only the first gun warned). Mines and shrapnel are a thing: Corsairs lay them, you can shoot them to lure enemies into them. From wave 2 a risk/reward cache shows up ringed by mines: grab it for credits, score and a damage overcharge. Every enemy got ONE behaviour: Raptors do strafing runs, Sprites lunge as a pack, Rouges back off when their shield is down, Corsairs lay mines, Bulwarks raise a damage-cutting bastion, Healers pulse the most hurt ally, Prometheus fires a siege shell. Skill pays: precision hits and subsystem kills stack up to +20% damage for 6 seconds, mine kills and subsystem kills give bonus credits, and the wave summary shows a Skill score. Time-to-kill table for every enemy and weapon is in the code for balancing. Next up: V1.11.6 Wave Director.
 */
