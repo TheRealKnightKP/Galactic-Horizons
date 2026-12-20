@@ -30,6 +30,7 @@ const SH = (function () {
     { id: "cT", kind: "cannon", part: "podFT", gi: 4 }, { id: "cB", kind: "cannon", part: "podFB", gi: 7 },
     { id: "lT", kind: "laser", part: "podBT", gi: 3 }, { id: "lB", kind: "laser", part: "podBB", gi: 9 },
   ];
+  const TURN_MUL = 0.35;   // fraction of the class turn rate (180 degrees in about 10 s instead of 3.6)
   const GUN_R = 11, GUN_F = 0.012;
   const NOSE = { x: 10, y: 240 }, EMIT = { x: 468, y: 240 };
   const NUB = [0, 2, 8, 11];            // small decor mounts that get a plain cap
@@ -260,7 +261,7 @@ const SH = (function () {
     for (const id of Z) {
       const st = m.parts[id]; if (st.gone) continue;
       const P = parts[id]; ctx.drawImage(P.cv, P.x0, P.y0, P.bw, P.bh);
-      if (st.flash > 0) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.07 * st.flash; ctx.drawImage(P.cv, P.x0, P.y0, P.bw, P.bh); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; }
+      if (st.flash > 0) { ctx.globalAlpha = Math.min(0.6, 0.1 * st.flash); ctx.drawImage(redOf(P), P.x0, P.y0, P.bw, P.bh); ctx.globalAlpha = 1; }
       else if (st.hp < 0.4 && DEF[id].f) { ctx.globalCompositeOperation = "multiply"; ctx.globalAlpha = 0.28 + 0.12 * Math.sin(m.t * 0.2 + P.x0); ctx.drawImage(P.cv, P.x0, P.y0, P.bw, P.bh); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; }
       if (id === "core") {                                 // the heart, under the ribcage
         const hf = m.heart.flash > 0 ? 1 : 0;
@@ -287,7 +288,7 @@ const SH = (function () {
       if (g.dead) { continue; }
       const loc = g.aim - th, ch = g.charge;
       ctx.save(); ctx.translate(g.x, g.y);
-      ctx.fillStyle = g.flash > 0 ? "#ffffff" : "#2c2c34"; ctx.strokeStyle = "#060203"; ctx.lineWidth = 2;
+      ctx.fillStyle = g.flash > 0 ? "#ff3322" : "#2c2c34"; ctx.strokeStyle = "#060203"; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(0, 0, GUN_R, 0, 6.2832); ctx.fill(); ctx.stroke();
       ctx.rotate(loc);
       ctx.fillStyle = g.kind === "cannon" ? "#55555f" : "#3d3d46"; ctx.beginPath(); ctx.rect(0, g.kind === "cannon" ? -4.5 : -2.5, g.kind === "cannon" ? 25 : 21, g.kind === "cannon" ? 9 : 5); ctx.fill(); ctx.stroke();
@@ -361,6 +362,18 @@ const SH = (function () {
     for (let i = 0; i < 6; i++) { const k = order[(m.seq++) % 3]; if (can(e, k)) return k; }
     return null;
   }
+  // a red copy of a part, made the first time it is hit (same shape, only its own pixels tinted)
+  function redOf(P) {
+    if (P.red) return P.red;
+    const c = document.createElement("canvas"); c.width = P.cv.width; c.height = P.cv.height;
+    const x = c.getContext("2d"); x.drawImage(P.cv, 0, 0); x.globalCompositeOperation = "source-atop"; x.fillStyle = "#ff1a0a"; x.fillRect(0, 0, c.width, c.height);
+    return (P.red = c);
+  }
+  // how fast the ship may swing round: slow always, slower while an attack winds up, not at all once its aim is locked
+  function turnMul(e) {
+    const m = e.mod; if (!m || !m.cur) return TURN_MUL;
+    return m.cur.t >= m.cur.freeze ? 0 : TURN_MUL * 0.5;
+  }
   function tick(e, pcx, pcy) {
     const m = e.mod; if (!m || !ready) return;
     m.t++; m.lines.length = 0;
@@ -433,6 +446,6 @@ const SH = (function () {
   }
 
   if (typeof requestIdleCallback === "function") requestIdleCallback(() => init(), { timeout: 4000 });
-  return { init, wants, attach, hit, zoneFor, after, ray, drawBody, drawOver, tick, step, toW, toS, probe, breakPart, killGun, parts: () => parts, ready: () => ready,
+  return { init, wants, turnMul, redOf, attach, hit, zoneFor, after, ray, drawBody, drawOver, tick, step, toW, toS, probe, breakPart, killGun, parts: () => parts, ready: () => ready,
     Z, DEF, HEART, GUNS, ATK, tf };
 })();

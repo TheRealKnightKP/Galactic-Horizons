@@ -3651,7 +3651,7 @@ function updateEnemies() {
     if(e.type==="Healer"&&!e.stunTimer&&CB.sysOk(e,"emitter")){ const ehr=ENEMIES.Healer.healRadius||280; const ehp=ENEMIES.Healer.healPerFrame||8; enemies.forEach(other=>{ if(other===e||other.dead)return; const hd=Math.hypot(other.x+other.w/2-e.x-e.w/2,other.y+other.h/2-e.y-e.h/2); if(hd<ehr){ other.hp=Math.min(other.maxHp,other.hp+ehp*0.016); regenShieldFaces(other,0.04); } }); }
     const targetRot=Math.atan2(pcy-e.y-e.h/2,pcx-e.x-e.w/2); let rotDiff=targetRot-(e.rotation||0);
     while(rotDiff>Math.PI)rotDiff-=Math.PI*2;while(rotDiff<-Math.PI)rotDiff+=Math.PI*2;
-    e.rotation=(e.rotation||0)+Math.sign(rotDiff)*Math.min(Math.abs(rotDiff),e.turnSpeed||0.04);
+    e.rotation=(e.rotation||0)+Math.sign(rotDiff)*Math.min(Math.abs(rotDiff),(e.turnSpeed||0.04)*(e.mod?SH.turnMul(e):1));
     if(typeof descentCulled==="function" && descentCulled(e)){ if((_hudFrame||0)%4!==0) return; }
     if(e.mod){ SH.tick(e,pcx,pcy); return; }   // R3: a modular ship fires from its own part guns
     const frMult=e.stunTimer>0?2:1;

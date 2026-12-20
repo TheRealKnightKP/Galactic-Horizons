@@ -1916,6 +1916,24 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     for (let i = 0; i < 300; i++) { const n0 = enemyBullets.length; step(1); for (const b of enemyBullets.slice(n0)) if (b._shKind === 'laser') sw2[b._shGun].push(Math.atan2(b.vy, b.vx)); if (sw2.lT.length >= 8 && sw2.lB.length >= 8) break; }
     const wrap = x => ((x + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; const dT = wrap(sw2.lT[7] - sw2.lT[0]), dB = wrap(sw2.lB[7] - sw2.lB[0]);
     add('r3 fire: the two laser streams sweep opposite ways, 8 shots each, about 0.68 rad across', sw2.lT.length === 8 && sw2.lB.length === 8 && dT * dB < 0 && Math.abs(Math.abs(dT) - 0.68) < 0.1 && Math.abs(Math.abs(dB) - 0.68) < 0.1, JSON.stringify([dT, dB, sw2.lT.length, sw2.lB.length]));
+    // red hit flash and slow turning
+    fresh('Comet'); strip(E);
+    { const pid = 'wingT', rc = SH.redOf(P()[pid]); const d = rc.getContext('2d').getImageData(0, 0, rc.width, rc.height).data; let n = 0, red = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) { n++; if (d[i - 3] > 200 && d[i - 2] < 60 && d[i - 1] < 60) red++; }
+      add('r3 flash: the red copy of a part is red where the part is, nothing else', n > 200 && red / n > 0.98, [n, red]);
+      const w = scan()[pid].w; let drawn = 0; const od = CanvasRenderingContext2D.prototype.drawImage; CanvasRenderingContext2D.prototype.drawImage = function (im) { if (im === rc) drawn++; return od.apply(this, arguments); };
+      step(2); render(); const d0 = drawn; shootAt(w.x, w.y, 30); const fl0 = E.mod.parts[pid].flash; step(1); render(); const d1 = drawn; step(40); render(); const d2 = drawn;
+      CanvasRenderingContext2D.prototype.drawImage = od;
+      add('r3 flash: a hit part is drawn red for a few frames, then back to normal', d1 > d0 && d2 - d1 < 8 && E.mod.parts[pid].flash === 0, [d0, d1, d2, E.mod.parts[pid].flash, fl0]); }
+    fresh('Comet', 700); strip(E);
+    { const ts = E.turnSpeed; E.mod.cur = null; E.mod.gap = 99999; let r0 = 0;
+      const turn = () => { const a = E.rotation; E.x = CX - E.w / 2; E.y = CY - E.h / 2; E.vx = E.vy = 0; E.rotation = Math.PI * 0.2; r0 = E.rotation; player.dodgeIFrames = 99999; gameLoop(); return Math.abs(E.rotation - r0); };
+      const t1 = turn();
+      add('r3 turn: the Dominion swings round at about a third of the class turn rate', t1 > ts * 0.2 && t1 < ts * 0.5, [t1, ts]);
+      E.mod.cur = { id: 1, kind: 'laser', t: 5, freeze: 30, fire: 99999, len: 99999, done: 0, ang: {} }; const t2 = turn();
+      add('r3 turn: it turns even slower while an attack winds up', t2 > 0 && t2 < t1 * 0.7, [t1, t2]);
+      E.mod.cur = { id: 1, kind: 'laser', t: 60, freeze: 30, fire: 99999, len: 99999, done: 0, ang: {} }; const t3 = turn();
+      add('r3 turn: once the aim is locked the ship holds its heading', t3 < 1e-9, t3); }
+
     // weapons follow the parts
     fresh('Comet'); E.mod.beamT = 99999; SH.breakPart(E, 'podFT'); SH.breakPart(E, 'podFB'); E.mod.gap = 0; const seq2 = []; prev = null;
     for (let i = 0; i < 1000; i++) { step(1); const c = E.mod.cur ? E.mod.cur.kind : null; if (c && c !== prev) seq2.push(c); prev = c; }
