@@ -100,7 +100,7 @@ const Input = (function () {
   function move() {
     let x = (held("moveRight") ? 1 : 0) - (held("moveLeft") ? 1 : 0);
     let y = (held("moveDown") ? 1 : 0) - (held("moveUp") ? 1 : 0);
-    if (_mob() && mobileJoy.active) { x += mobileJoy.dx; y += mobileJoy.dy; }
+    if ((_mob() || window.gameMode === "story") && mobileJoy.active) { x += mobileJoy.dx; y += mobileJoy.dy; }
     if (!pad.menu) { x += pad.mx; y += pad.my; }
     mv.x = clamp(x, -1, 1); mv.y = clamp(y, -1, 1);
     return mv;
@@ -139,12 +139,17 @@ const Input = (function () {
     formation()    { cycleFormation(); },
     cycleMissile() { cycleMissileKind(); },
     deploy()       { if (isDeployed) recallToCapital(); else if (isCurrentShipCapital() && deployedShipAvail) deployFromCapital(); },
+    dash()         { if (window.gameMode === "story") ST.dash(); },
+    boostToggle()  { if (window.gameMode === "story") ST.boostToggle(); },
   };
   // Is the action able to fire right now? Only needed for buffered ones.
   const READY = {
     special: () => specialReady(),
+    dash: () => window.gameMode !== "story" || ST.dashReady(),
   };
-  function _run(a) { if (_gameplay() && HANDLERS[a]) HANDLERS[a](); }
+  // Story Mode drops these (ping, missile button, ship special, formation, deploy, reload): they come back as gun modes and the like in later steps.
+  const STORY_OFF = { reload: 1, special: 1, ping: 1, formation: 1, cycleMissile: 1, deploy: 1 };
+  function _run(a) { if (window.gameMode === "story" && STORY_OFF[a]) return; if (_gameplay() && HANDLERS[a]) HANDLERS[a](); }
   // Called once per logic step at the start of updatePlayer.
   function step() {
     const f = frameCount;
@@ -356,11 +361,12 @@ const Input = (function () {
     window.addEventListener("gamepadconnected", () => { pad.lastUse = now(); });
   }
   // For the debug overlay, Settings and tests.
+  function padAim() { return { x: pad.ax, y: pad.ay }; }   // right stick after the deadzone, -1..1 (Story Mode moves the crosshair with it)
   function info() { return { on: pad.on, id: pad.id, mapping: pad.mapping, aim: aimDevice, menu: !!pad.menu, move: [mv.x, mv.y] }; }
   function padState() { return pad; }
   function setAimDevice(d) { aimDevice = d; }
 
   return { init, rebuild, poll, step, press, tap, onKeyDown, held, fire, move, setVirtual, noteMouse, releaseAll,
-           boostWanted, boostConsumed, buffered, getBinding, setBinding, resetBindings, conflicts, label,
+           boostWanted, boostConsumed, padAim, buffered, getBinding, setBinding, resetBindings, conflicts, label,
            info, padState, setAimDevice, applyAim };
 })();

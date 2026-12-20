@@ -19,3 +19,5 @@ Any key that was ever committed to git history (the old admin password) must be 
 ## Controls
 
 WASD/Arrows move, mouse aims, click/Space shoots, Shift boosts, F fires a missile, V reloads, T cycles missiles, Q special, E formation, R ping.
+
+Story Mode (the main menu entry since 1.12): WASD move, the mouse is the crosshair and the only aim, click/Space fires, Shift dashes, C toggles boost. On a pad the right stick moves the crosshair, RT fires, B dashes, LB toggles boost. On a phone: stick and BOOST on the left, aim pad, DASH and FIRE on the right. Arena, Universe and Base are hidden; open the page with `?legacy=1` to show their buttons.

@@ -495,7 +495,7 @@ const CB = (function () {
   }
   // Canvas cost is per stroke call, not per shape, so: a quiet ship gets ONE faint stroke for all its zones; the full coloured
   // outlines with halos are for the pinged ship and for zones that were just hit. Ships off screen or far from the player skip it.
-  function onScreen(e, pad) { return e.x + e.w > camOx() - pad && e.x < camOx() + GAME_W + pad && e.y + e.h > camOy() - pad && e.y < camOy() + GAME_H + pad; }
+  function onScreen(e, pad) { return e.x + e.w > camOx() - pad && e.x < camOx() + (window.viewW || GAME_W) + pad && e.y + e.h > camOy() - pad && e.y < camOy() + (window.viewH || GAME_H) + pad; }
   const ZB_MAX = 3, _zn = [];   // quiet ships: only the nearest few show their faint outlines
   function nearestFirst(a, b) { return a._zd - b._zd; }
   function drawZones(e) {

@@ -521,15 +521,15 @@ const out3 = await page.evaluate(async () => {
     hideLayers(); setState('menu'); document.getElementById('topMenu').style.display = 'block'; poll();
     const focus = () => { const f = document.querySelector('.gpfocus'); return f ? f.textContent.trim() : null; };
     add('menu: a menu focuses its first button', focus() === 'Account', focus());
-    tap('DDown'); add('menu: d-pad down moves focus', focus() === 'Arena', focus());
-    tap('DDown'); tap('DUp'); add('menu: d-pad up moves back', focus() === 'Arena', focus());
+    tap('DDown'); add('menu: d-pad down moves focus', focus() === 'Story Mode', focus());
+    tap('DDown'); tap('DUp'); add('menu: d-pad up moves back', focus() === 'Story Mode', focus());
     stick(0, 1, 0, 0); poll(); stick(0, 0, 0, 0); poll();
-    add('menu: the left stick walks menus too', focus() === 'Universe', focus());
+    add('menu: the left stick walks menus too (Arena and Universe are hidden now)', focus() === 'Settings', focus());
     tap('DUp'); tap('A');
-    add('menu: A presses the focused button', document.getElementById('arenaMenu').style.display === 'block' && document.getElementById('topMenu').style.display === 'none');
+    add('menu: A presses the focused button', document.getElementById('storyMenu').style.display === 'block' && document.getElementById('topMenu').style.display === 'none');
     tap('B');
-    add('menu: B goes back', document.getElementById('topMenu').style.display === 'block' && document.getElementById('arenaMenu').style.display === 'none');
-    for (let i = 0; i < 4; i++) tap('DDown'); const onSettings = focus(); tap('A');
+    add('menu: B goes back', document.getElementById('topMenu').style.display === 'block' && document.getElementById('storyMenu').style.display === 'none');
+    for (let i = 0; i < 2; i++) tap('DDown'); const onSettings = focus(); tap('A');
     add('menu: reaches Settings and opens it', onSettings === 'Settings' && document.getElementById('settingsMenu').style.display === 'block', onSettings);
     const v0 = gameSettings.volume; tap('DLeft');
     add('menu: left and right move a slider', gameSettings.volume < v0 && gameSettings.volume > v0 - 0.1, v0 + ' -> ' + gameSettings.volume);
@@ -584,6 +584,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     add('flow: the login screen starts on "play as guest"', focus() && /guest/i.test(focus().textContent), label());
     tap('A');
     add('flow: A logs in as guest', document.getElementById('loginOverlay') === null || document.getElementById('loginOverlay').style.display === 'none' || document.getElementById('topMenu').style.display === 'block');
+    document.querySelectorAll('.legacyBtn').forEach(b => { b.style.display = ''; });   // Arena is hidden in 1.12, ?legacy=1 shows it
     add('flow: the main menu opens', walkTo(f => /^Arena/.test(f.textContent.trim())), label());
     tap('A');
     add('flow: Arena menu opens', document.getElementById('arenaMenu').style.display === 'block');
@@ -1157,7 +1158,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
       add('drawing: zones, statuses, mines, cache and shrapnel draw on Low and High without frame errors', errs() === er);
       const fr = (await (await fetch('index.html')).text()), sw = await (await fetch('sw.js')).text();
       add('files: combat.js is loaded by the page and cached by the service worker', /<script src="combat.js"><\/script>/.test(fr) && /"\.\/combat\.js"/.test(sw));
-      add('files: version label and cache name say 1.11.5', /v1\.11\.5/.test(fr) && /galactic-horizons-v1\.11\.5/.test(sw));
+      add('files: version label and cache name say 1.12.1', /v1\.12\.1/.test(fr) && /galactic-horizons-v1\.12\.1/.test(sw));
     }
     add('combat: no frame errors anywhere in the combat tests', errs() === e0, window.__ghErrors && window.__ghErrors.last);
     return R;
@@ -1165,6 +1166,213 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
   for (const [name, ok, detail] of out6) report(name, ok, detail);
   report('combat: no uncaught page errors', errs4.length === 0, errs4.slice(0, 2).join(' | '));
   await page4.close();
+}
+
+// ───────────── R1 (1.12.1): Story Mode scale, camera, movement ─────────────
+{
+  const page5 = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const errs5 = []; page5.on('pageerror', e => errs5.push(e.message));
+  await page5.goto(`http://localhost:${port}/index.html`);
+  await page5.waitForTimeout(1200);
+  const out7 = await page5.evaluate(async () => {
+    const R = [];
+    const add = (name, ok, detail = '') => R.push([name, ok, detail]);
+    const errs = () => (window.__ghErrors ? window.__ghErrors.count : 0);
+    window.requestAnimationFrame = () => 0; window.confirm = () => true; window.alert = () => {};
+    const e0 = errs();
+    let vibrations = 0; navigator.vibrate = () => { vibrations++; return true; };
+    loginGuest();
+    const run = n => { for (let i = 0; i < n; i++) gameLoop(); };
+    const vis = id => [...document.querySelectorAll('#topMenu button')].filter(b => b.style.display !== 'none').map(b => b.textContent.trim());
+    document.getElementById('topMenu').style.display = 'block';
+    add('r1 menu: the top menu shows Account, Story Mode, Settings', JSON.stringify(vis()) === JSON.stringify(['Account', 'Story Mode', 'Settings']), vis().join(','));
+    add('r1 menu: Arena, Universe and Base are hidden but still in the page', document.querySelectorAll('#topMenu .legacyBtn').length === 3);
+    enterStoryMenu();
+    add('r1 menu: Story Mode opens its own menu', document.getElementById('storyMenu').style.display === 'block' && document.getElementById('topMenu').style.display === 'none');
+    backToTopMenu();
+    add('r1 menu: Back returns to the top menu', document.getElementById('topMenu').style.display === 'block' && document.getElementById('storyMenu').style.display === 'none');
+
+    // Start as Comet
+    const am0 = aimMode; const stored0 = localStorage.getItem('gh_aimMode');
+    enterStoryMenu(); startStory('Comet');
+    const quiet = () => { document.querySelectorAll('.menu,[id*=card],[id=wavesConfirm]').forEach(n => { if (n.id !== 'storyUI') n.style.display = 'none'; }); };
+    quiet(); enemies.length = 0; run(3);
+    add('r1 start: Story Mode is on and the game is playing', window.gameMode === 'story' && state === 'playing' && usesOpenMap());
+    add('r1 aim: the crosshair is the only aim mode, and it is not saved', aimMode === 'crosshair' && localStorage.getItem('gh_aimMode') === stored0);
+    add('r1 scale: Comet is 32 long, 24 tall', player.w === 32 && player.h === 24, player.w + 'x' + player.h);
+    add('r1 scale: view is 420 world units tall at base zoom (up to 8% more when zoomed out)', Math.abs(GAME_H / ST.zBase() - 420) < 0.01 && viewH >= 419.9 && viewH <= 420 / 0.92 + 0.5, viewH + '');
+    add('r1 ammo: no magazine in Story Mode', player.magMax === 0 && !usesReload(player));
+    // size ladder
+    const sz = {}; for (const t of ST.T.spawnList) { const e = ST.spawnAt(t, 100, 100); sz[t] = e; }
+    add('r1 scale: ladder is strictly growing', ST.T.spawnList.every((t, i) => i === 0 || sz[t].w >= sz[ST.T.spawnList[i - 1]].w), ST.T.spawnList.map(t => sz[t].w).join(','));
+    add('r1 scale: a capital ship barely fits (Dominion 90-100% of the view height)', sz.Dominion.h <= viewH && sz.Dominion.h >= viewH * 0.9, sz.Dominion.h + ' of ' + viewH);
+    add('r1 scale: Dreadnaught is bigger than the screen both ways', sz.Dreadnaught.w > viewW && sz.Dreadnaught.h > viewH, sz.Dreadnaught.w + 'x' + sz.Dreadnaught.h + ' vs ' + Math.round(viewW) + 'x' + Math.round(viewH));
+    add('r1 scale: height is 0.75 of the length', Object.values(sz).every(e => Math.abs(e.h - e.w * 0.75) < 1));
+    add('r1 scale: turret offsets grew by exactly the hull factor', sz.Dominion._stScale > 2 && sz.Dominion.turrets.every((t, i) => Math.abs(t.rx - ENEMIES.Dominion.turrets[i].rx * sz.Dominion._stScale) < 0.5 && Math.abs(t.ry - ENEMIES.Dominion.turrets[i].ry * sz.Dominion._stScale) < 0.5), 'k=' + sz.Dominion._stScale);
+    enemies.length = 0;
+
+    // movement + boost
+    mobileJoy.active = true; mobileJoy.dx = 1; mobileJoy.dy = 0; run(90);
+    const cruise = Math.hypot(player.vx, player.vy);
+    add('r1 move: cruise reaches max speed', Math.abs(cruise - player.maxSpeed) < 0.2, cruise + ' / ' + player.maxSpeed);
+    Input.tap('boostToggle'); run(3);
+    add('r1 boost: toggle turns it on', ST.S.boostOn && player.boosting);
+    run(60); const bs = Math.hypot(player.vx, player.vy);
+    add('r1 boost: weak, 1.35x top speed', Math.abs(bs / cruise - 1.35) < 0.03, (bs / cruise).toFixed(3));
+    add('r1 boost: it burns fuel (1 per frame)', ST.S.fuel < ST.S.maxFuel - 55 && ST.S.fuel > ST.S.maxFuel - 75, ST.S.fuel + '');
+    Input.tap('boostToggle'); run(3);
+    add('r1 boost: toggle turns it off', !ST.S.boostOn && !player.boosting);
+    Input.tap('boostToggle'); run(320);
+    add('r1 boost: an empty tank ends it and locks it', !ST.S.boostOn && ST.S.fuelLock && ST.S.fuel < ST.S.maxFuel * 0.25, ST.S.fuel + '');
+    Input.tap('boostToggle'); run(2);
+    add('r1 boost: cannot start while locked', !ST.S.boostOn);
+
+    // dash
+    mobileJoy.dx = 0; mobileJoy.dy = 0; run(150); player.vx = player.vy = 0;
+    ST.S.charges = ST.S.maxCharges; ST.S.refill = 0;
+    const v1 = vibrations; const x0 = player.x;
+    mobileJoy.dx = 0; mobileJoy.dy = -1; Input.tap('dash'); run(1);
+    add('r1 dash: spends one charge', ST.S.charges === ST.S.maxCharges - 1, ST.S.charges + '');
+    add('r1 dash: gives i-frames', player.dodgeIFrames > 8, player.dodgeIFrames + '');
+    const hp0 = player.hp, sh0 = player.shields; applyDamage(player, { damage: 50, x: player.x, y: player.y, vx: 1, vy: 0, w: 4, h: 4, owner: 'enemy' });
+    add('r1 dash: damage is ignored during the dash', player.hp === hp0 && player.shields === sh0);
+    const y0 = player.y; run(9);
+    add('r1 dash: goes the way you steer (up)', player.y < y0 - 100 && Math.abs(player.x - x0) < 20, 'dy=' + (player.y - y0));
+    add('r1 dash: vibrates', vibrations > v1);
+    mobileJoy.dx = 0; mobileJoy.dy = 0;
+    for (let i = 0; i < ST.S.maxCharges + 3; i++) { Input.tap('dash'); run(12); }
+    add('r1 dash: no charges, no dash', ST.S.charges === 0 && ST.S.dashT === 0);
+    run(ST.T.dash.refill + 5);
+    add('r1 dash: one charge comes back after the refill time', ST.S.charges === 1, ST.S.charges + '');
+    add('r1 dash: Comet has 4 charges', ST.S.maxCharges === 4);
+
+    // momentum
+    mobileJoy.dx = 1; mobileJoy.dy = 0; ST.S.mom = 0; run(400);
+    add('r1 momentum: it builds while you stay fast', ST.S.mom > 40, ST.S.mom.toFixed(1));
+    ST.S.mom = 60; run(1);
+    add('r1 momentum: the engine flame takes the tier colour', player._flameColor === ST.T.mom.colors[ST.S.tier] && ST.S.tier >= 2, player._flameColor + ' tier ' + ST.S.tier);
+    _thrusterParticles.length = 0; run(4);
+    add('r1 momentum: thruster particles use that colour', _thrusterParticles.some(p => p.color === ST.T.mom.colors[ST.S.tier]));
+    ST.S.mom = 80; ST.S.fuelLock = false; player.dodgeIFrames = 0; player.vx = player.vy = 0;
+    applyDamage(player, { damage: 30, x: player.x, y: player.y, vx: 1, vy: 0, w: 4, h: 4, owner: 'enemy' });
+    add('r1 momentum: a hit costs 40%', Math.abs(ST.S.mom - 48) < 0.5, ST.S.mom + '');
+    mobileJoy.dx = 0; mobileJoy.dy = 0; ST.S.mom = 50; run(240);
+    add('r1 momentum: stopping bleeds it away', ST.S.mom < 25, ST.S.mom.toFixed(1));
+
+    // camera
+    mobileJoy.dx = 0; mobileJoy.dy = 0; player.x = 3000; player.y = 1800; player.vx = player.vy = 0;
+    aimCursor.sx = GAME_W / 2; aimCursor.sy = GAME_H / 2; run(120);
+    const zc = ST.S.cam.zoomOut;
+    aimCursor.sx = GAME_W - 16; aimCursor.sy = GAME_H / 2; run(120);
+    const hx = (player.x + player.w / 2 - ST.S.cam.x) * ST.S.cam.zt + GAME_W / 2;
+    add('r1 camera: the crosshair at the edge zooms out a little (under 8%)', zc < 0.005 && ST.S.cam.zoomOut > 0.04 && ST.S.cam.zoomOut <= 0.081, zc.toFixed(3) + ' -> ' + ST.S.cam.zoomOut.toFixed(3));
+    add('r1 camera: the screen leans toward the crosshair, the ship stays in view', hx < GAME_W * 0.42 && hx > GAME_W * 0.2, Math.round(hx) + ' of ' + GAME_W);
+    add('r1 camera: aim point sits where the crosshair is drawn', Math.abs(((aimCursor.x - ST.S.cam.x) * ST.S.cam.zt + GAME_W / 2) - aimCursor.sx) < 1.5);
+    let worst = 1;
+    for (const [px, py, cx, cy] of [[10, 10, 16, 16], [5990, 3590, GAME_W - 16, GAME_H - 16], [10, 3590, 16, GAME_H - 16], [5990, 10, GAME_W - 16, 16], [10, 10, GAME_W - 16, GAME_H - 16]]) {
+      player.x = px; player.y = py; aimCursor.sx = cx; aimCursor.sy = cy; run(150);
+      const sx = (player.x + player.w / 2 - ST.S.cam.x) * ST.S.cam.zt + GAME_W / 2, sy = (player.y + player.h / 2 - ST.S.cam.y) * ST.S.cam.zt + GAME_H / 2;
+      worst = Math.min(worst, sx / GAME_W, 1 - sx / GAME_W, sy / GAME_H, 1 - sy / GAME_H);
+    }
+    add('r1 camera: at every world corner the ship stays at least 22% in from the screen edge', worst > 0.22, 'worst ' + worst.toFixed(3));
+    add('r1 camera: culling uses the visible area', Math.abs(viewW - GAME_W / ST.S.cam.zt) < 0.01);
+
+    // PC aim: the raw mouse position moves the crosshair
+    ST.S.m.x = 300; ST.S.m.y = 200; run(2);
+    add('r1 aim: the mouse moves the crosshair in screen space', Math.abs(aimCursor.sx - 300) < 1 && Math.abs(aimCursor.sy - 200) < 1, aimCursor.sx + ',' + aimCursor.sy);
+
+    // fire: the fire input shoots toward the crosshair
+    enemies.length = 0; playerBullets.length = 0; player.x = 3000; player.y = 1800; aimCursor.sx = GAME_W * 0.8; aimCursor.sy = GAME_H / 2; ST.S.m.x = 0; ST.S.m.y = 0; run(30);
+    Input.setVirtual('fire', true); run(20); Input.setVirtual('fire', false);
+    add('r1 fire: the fire input shoots', playerBullets.length > 0, playerBullets.length + '');
+    add('r1 fire: shots go toward the crosshair (right)', playerBullets.length > 0 && playerBullets.every(b => b.vx > 0), '');
+
+    // the old buttons are dead in Story Mode
+    {
+      let called = 0; const o1 = window.activateSpecial, o2 = window.activatePing, o3 = window.cycleFormation, o4 = window.cycleMissileKind;
+      window.activateSpecial = window.activatePing = window.cycleFormation = window.cycleMissileKind = () => { called++; };
+      Input.tap('special'); Input.tap('ping'); Input.tap('formation'); Input.tap('cycleMissile'); Input.tap('reload'); Input.tap('deploy'); run(4);
+      window.activateSpecial = o1; window.activatePing = o2; window.cycleFormation = o3; window.cycleMissileKind = o4;
+      add('r1 legacy: special, ping, formation, missile type, reload and deploy do nothing in Story Mode', called === 0, called + ' calls');
+      keys.ShiftLeft = true; run(5); keys.ShiftLeft = false; run(2);
+      add('r1 legacy: holding Shift does not start the old boost (it dashes)', !player.boosting || ST.S.boostOn);
+    }
+
+    // death and respawn
+    player.dodgeIFrames = 0; player.hp = 0; run(2);
+    add('r1 death: the ship is destroyed and a timer runs', ST.S.deadT > 0);
+    run(100);
+    add('r1 death: it comes back at the start with full health', player.hp === player.maxHp && ST.S.deadT === 0 && state === 'playing', player.hp + '');
+
+    // other heroes
+    for (const [h, w, ch] of [['Vengeance', 41, 3], ['Retribution', 50, 3]]) {
+      ST.stop(); document.getElementById('topMenu').style.display = 'block'; startStory(h); quiet(); enemies.length = 0; run(3);
+      add('r1 ' + h + ': length ' + w + ', ' + ch + ' dashes', player.w === w && ST.S.maxCharges === ch, player.w + ' ' + ST.S.maxCharges);
+    }
+    startStory('Comet'); quiet();
+
+    // leave: back to a clean menu, aim mode restored
+    ST.leave();
+    add('r1 leave: the mode and aim mode are restored', window.gameMode === 'arena' && aimMode === am0 && document.getElementById('topMenu').style.display === 'block' && state === 'menu', window.gameMode + ' ' + aimMode);
+    // Arena still works after Story Mode
+    enterArenaMenu(); infiniteMode = false; setPlayerShip('Starlight'); currentWave = 0; nextWave(); run(10);
+    add('r1 arena: Arena still starts and runs after Story Mode', state === 'playing' && enemies.length > 0 && player.w < 30 && window.gameMode === 'arena', player.w + ' ' + enemies.length);
+    // vibration setting
+    const vb = vibrations; gameSettings.vibration = false; ST.buzz(20, 'x'); const off = vibrations === vb; gameSettings.vibration = true; ST.buzz(20, 'x');
+    add('r1 haptics: the Vibration setting switches them off', off && vibrations === vb + 1);
+    add('r1: no frame errors in the whole Story block', errs() === e0, window.__ghErrors && window.__ghErrors.last);
+    return R;
+  });
+  for (const [name, ok, detail] of out7) report(name, ok, detail);
+  report('r1: no uncaught page errors', errs5.length === 0, errs5.slice(0, 2).join(' | '));
+  await page5.close();
+
+  // Real touch: a phone-sized page, taps and drags on the Story Mode controls.
+  const ctxM = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1,
+    userAgent: 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Mobile Safari/537.36' });
+  const pm = await ctxM.newPage(); const errsM = []; pm.on('pageerror', e => errsM.push(e.message));
+  await pm.goto(`http://localhost:${port}/index.html`); await pm.waitForTimeout(1200);
+  await pm.evaluate(() => { window.requestAnimationFrame = () => 0; window.confirm = () => true; window.alert = () => {}; loginGuest(); enterStoryMenu(); startStory('Comet');
+    document.querySelectorAll('.menu,[id*=card],[id=wavesConfirm]').forEach(n => { if (n.id !== 'storyUI') n.style.display = 'none'; }); enemies.length = 0; for (let i = 0; i < 5; i++) gameLoop(); });
+  const J = (fn) => pm.evaluate(fn);
+  const rect = async id => pm.evaluate(i => { const r = document.getElementById(i).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, vis: r.width > 0 && getComputedStyle(document.getElementById(i).parentElement).display !== 'none' }; }, id);
+  const mr = {}; for (const id of ['stStick', 'stBoost', 'stPad', 'stDash', 'stFire']) mr[id] = await rect(id);
+  report('r1 touch: GAME_H is 420 on a phone and the view is 420 tall (up to 8% more zoomed out)', (await J(() => GAME_H === 420 && viewH >= 419.9 && viewH <= 457)));
+  report('r1 touch: the Story controls are on screen (stick, boost, aim pad, dash, fire)', Object.values(mr).every(r => r.vis && r.x > 0 && r.x < 844 && r.y > 0 && r.y < 390), JSON.stringify(Object.fromEntries(Object.entries(mr).map(([k, v]) => [k, [Math.round(v.x), Math.round(v.y)]]))));
+  report('r1 touch: fire, aim and dash are on the right, boost and stick on the left', mr.stFire.x > 422 && mr.stPad.x > 422 && mr.stDash.x > 422 && mr.stBoost.x < 422 && mr.stStick.x < 422);
+  report('r1 touch: the old Arena mobile controls are hidden', await J(() => { const u = document.getElementById('mobileUI'); return !u || getComputedStyle(u).display === 'none'; }));
+  // Real held touch through CDP
+  const cdp = await ctxM.newCDPSession(pm);
+  const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
+  await touch('touchStart', [{ x: mr.stFire.x, y: mr.stFire.y, id: 1 }]); await pm.waitForTimeout(80);
+  report('r1 touch: holding FIRE fires', await J(() => Input.fire() === true));
+  await touch('touchEnd', []); await pm.waitForTimeout(80);
+  report('r1 touch: letting go stops it', await J(() => Input.fire() === false));
+  // dash button
+  await J(() => { ST.S.charges = ST.S.maxCharges; });
+  await pm.touchscreen.tap(mr.stDash.x, mr.stDash.y); await pm.waitForTimeout(50);
+  report('r1 touch: the DASH button dashes', await J(() => { for (let i = 0; i < 2; i++) gameLoop(); return ST.S.charges === ST.S.maxCharges - 1; }));
+  // boost button
+  await pm.touchscreen.tap(mr.stBoost.x, mr.stBoost.y); await pm.waitForTimeout(50);
+  report('r1 touch: the BOOST button toggles boost', await J(() => { for (let i = 0; i < 3; i++) gameLoop(); return ST.S.boostOn; }));
+  await pm.touchscreen.tap(mr.stBoost.x, mr.stBoost.y); await pm.waitForTimeout(50);
+  report('r1 touch: the BOOST button toggles it off', await J(() => { for (let i = 0; i < 3; i++) gameLoop(); return !ST.S.boostOn; }));
+  // stick drag -> moves
+  await J(() => { player.x = 3000; player.y = 1800; player.vx = player.vy = 0; });
+  await touch('touchStart', [{ x: mr.stStick.x, y: mr.stStick.y, id: 2 }]);
+  await touch('touchMove', [{ x: mr.stStick.x + 50, y: mr.stStick.y, id: 2 }]); await pm.waitForTimeout(60);
+  await J(() => { for (let i = 0; i < 40; i++) gameLoop(); });
+  report('r1 touch: dragging the left stick moves the ship', await J(() => player.x > 3010 && mobileJoy.dx > 0.5), await J(() => player.x + ' dx ' + mobileJoy.dx));
+  await touch('touchEnd', []);
+  // trackpad drag -> moves the crosshair
+  const before = await J(() => ({ x: aimCursor.sx, y: aimCursor.sy }));
+  await touch('touchStart', [{ x: mr.stPad.x, y: mr.stPad.y, id: 3 }]);
+  await touch('touchMove', [{ x: mr.stPad.x + 20, y: mr.stPad.y - 10, id: 3 }]); await pm.waitForTimeout(60);
+  await touch('touchEnd', []);
+  const after = await J(() => ({ x: aimCursor.sx, y: aimCursor.sy }));
+  report('r1 touch: dragging the aim pad moves the crosshair the same way', after.x > before.x + 20 && after.y < before.y - 10, JSON.stringify(before) + ' -> ' + JSON.stringify(after));
+  report('r1 touch: no uncaught page errors on the phone page', errsM.length === 0, errsM.slice(0, 2).join(' | '));
+  await ctxM.close();
 }
 report('no uncaught page errors', pageErrors.length === 0, pageErrors.slice(0, 2).join(' | '));
 await browser.close(); server.close();

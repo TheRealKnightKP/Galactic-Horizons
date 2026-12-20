@@ -70,12 +70,24 @@
 <!-- ═══ TOP-LEVEL MENU (shown after login) ═══ -->
 <div id="topMenu" class="menu" style="display:none">
   <h1>Galactic Horizons</h1>
-  <p style="color:#555;font-size:11px;margin-top:-10px">v1.11.5</p>
+  <p style="color:#555;font-size:11px;margin-top:-10px">v1.12.1</p>
   <button onclick="openAccountPanel()">Account</button>
-  <button onclick="enterArenaMenu()">Arena</button>
-  <button onclick="enterUniverseMenu()">Universe</button>
-  <button onclick="openBasePanel()">Base</button>
+  <button onclick="enterStoryMenu()">Story Mode</button>
+  <button class="legacyBtn" style="display:none" onclick="enterArenaMenu()">Arena</button>
+  <button class="legacyBtn" style="display:none" onclick="enterUniverseMenu()">Universe</button>
+  <button class="legacyBtn" style="display:none" onclick="openBasePanel()">Base</button>
   <button onclick="openSettings('top')">Settings</button>
+</div>
+
+<!-- ═══ STORY MENU (sub-menu of top level) ═══ -->
+<div id="storyMenu" class="menu" style="display:none">
+  <h2>Story Mode</h2>
+  <p style="color:#789;font-size:12px">R1 test flight. Pick a hero and fly the playground.</p>
+  <button onclick="startStory('Comet')">Comet</button>
+  <button onclick="startStory('Vengeance')">Vengeance</button>
+  <button onclick="startStory('Retribution')">Retribution</button>
+  <br>
+  <button onclick="backToTopMenu()" style="margin-top:8px">← Back</button>
 </div>
 
 <!-- ═══ ACCOUNT PANEL (top-level, shared across modes) ═══ -->
@@ -153,6 +165,7 @@
 <script src="input.js"></script>
 <script src="fx.js"></script>
 <script src="combat.js"></script>
+<script src="story.js"></script>
 <script src="game.js"></script>
 <script src="cards.js"></script>
 <script src="descent.js"></script>

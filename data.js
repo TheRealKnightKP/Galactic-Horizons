@@ -980,6 +980,8 @@ const INPUT_ACTIONS = {
   cycleMissile: { label: "Cycle missile",     kind: "press" },
   deploy:       { label: "Deploy / recall",   kind: "press" },
   pause:        { label: "Pause",             kind: "press" },
+  dash:         { label: "Dash (Story)",      kind: "press", buffer: 6 },
+  boostToggle:  { label: "Boost toggle (Story)", kind: "press" },
 };
 // Keyboard uses KeyboardEvent.code, gamepad uses the names in GAMEPAD_BUTTONS (standard mapping:
 // Xbox, PlayStation and Switch pads all report the same layout). Players' changes are stored in
@@ -989,13 +991,13 @@ const DEFAULT_BINDINGS = {
     moveUp: ["KeyW", "ArrowUp"], moveDown: ["KeyS", "ArrowDown"], moveLeft: ["KeyA", "ArrowLeft"], moveRight: ["KeyD", "ArrowRight"],
     fire: ["Space"], missile: ["KeyF"], boost: ["ShiftLeft", "ShiftRight"],
     reload: ["KeyV"], special: ["KeyQ"], ping: ["KeyR"], formation: ["KeyE"], cycleMissile: ["KeyT"], deploy: ["KeyG"],
-    pause: ["Escape", "KeyP"],
+    pause: ["Escape", "KeyP"], dash: ["ShiftLeft", "ShiftRight"], boostToggle: ["KeyC"],
   },
   gamepad: {
     moveUp: ["DUp"], moveDown: ["DDown"], moveLeft: ["DLeft"], moveRight: ["DRight"],
     fire: ["RT"], missile: ["LT"], boost: ["A"],
     reload: ["B"], special: ["X"], ping: ["Y"], formation: ["RB"], cycleMissile: ["LB"], deploy: ["Back"],
-    pause: ["Start"],
+    pause: ["Start"], dash: ["B"], boostToggle: ["LB"],
   },
 };
 // Index = Gamepad API standard-mapping button index. The sticks move (axes 0,1) and aim (axes 2,3).
