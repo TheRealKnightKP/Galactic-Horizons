@@ -158,12 +158,12 @@ const ST = (function () {
     p.boosting = S.boostOn;
   }
   function boostToggle() {
-    if (!active() || !player) return;
+    if (!active() || !player || GN.S.mend) return;
     if (S.boostOn) { S.boostOn = false; buzz(8, "boostOff"); return; }
     if (S.fuelLock || S.fuel < 20) { buzz(15, "boostDenied"); return; }
     S.boostOn = true; buzz(10, "boostOn"); if (typeof FX !== "undefined" && FX.boostStart) FX.boostStart();
   }
-  function dashReady() { return S.charges >= 1 && S.dashT <= 0 && player && !player.dead; }
+  function dashReady() { return S.charges >= 1 && S.dashT <= 0 && player && !player.dead && !GN.S.mend; }
   function dash() {
     if (!active() || !dashReady()) return false;
     const p = player, mv = Input.move();

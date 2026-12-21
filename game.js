@@ -2199,7 +2199,7 @@ function debrisBlocks(b){
 
 function debrisCollide(list){
   for(const b of list){
-    if(b.dead || b.visualOnly || !debrisBlocks(b)) continue;
+    if(b.dead || b.visualOnly || b._noHit || !debrisBlocks(b)) continue;
     for(const d of debris){
       if(d.dead || d.ghost) continue;   // a wreck still flying off a modular ship is no cover yet
       if(b.x < d.x + d.w && b.x + (b.w||2) > d.x && b.y < d.y + d.h && b.y + (b.h||2) > d.y){
@@ -3740,7 +3740,7 @@ function checkCollisions() {
   for(const a of allies) if(!a.dead) debrisPush(a);
   for(const e of enemies) if(!e.dead && !e.mod) debrisPush(e);   // a modular ship is not shoved by its own wreckage
   playerBullets.forEach(b=>{
-    if(b.visualOnly||b.dead)return;
+    if(b.visualOnly||b.dead||b._noHit)return;
     enemies.forEach(e=>{
       if(e.dead||(e.mod?!SH.hit(e,b):(!overlaps(b,e)&&!(e.zones&&CB.near(e,b)))))return;
       if(b.missile&&b.aoeRadius>0){

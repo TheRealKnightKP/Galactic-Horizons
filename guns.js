@@ -44,13 +44,13 @@ const GN = (function () {
   };
   const cb = () => COMBO[currentShipName] || COMBO.Comet;
   const T = {
-    ball: { max: 3, r: 24, grab: 110, orbitMax: 4, orbitR: 36, orbitW: 0.11, chain: 520, reach: 1000 },   // r = how close a ray must pass to count, grab = where missiles get caught
+    ball: { max: 3, r: 24, grab: 110, orbitMax: 4, orbitR: 36, orbitW: 0.11, chain: 520, reach: 1000, cd: 12, bullets: 10, bulletR: 28, bulletW: 0.24, bulletGrab: 46 },   // cd = frames between balls (0.2 s, not changed by hero or style)   // r = how close a ray must pass to count, grab = where missiles get caught
     strip: 5,                                         // the Charge shot strips armor this many times faster
     holdCharge: 12,                                   // Precision: hold fire this many frames and the shot becomes the charge
     elecTap: 0.3,                                     // an uncharged hitscan shocks for this share of the hero's electric time (the charge shot: all of it)
     mark: { life: 600, ballSpeed: 7, pad: 26 },       // the mark: how long it lasts, how fast balls fly to it, how forgiving a tap is
     hook: { heavyRatio: 4, speed: 40, swingDrag: 0.998, range: 900, minL: 70, maxL: 760, life: 1500, boostHeavy: 1.9, boostMissile: 2.6, gain: 1.035, crashMin: 3.5, crashDmg: 0.35, crashGap: 25, pad: 30,
-            wHeavy: [1, 0], wMissile: [1, 0.12], wLight: [0.06, 1] },   // [you, it]: how much of the rope's work each side does
+            wHeavy: [1, 0], wMissile: [1, 0.12], wLight: [0.06, 1], wBall: [0, 1] },   // [you, it]: how much of the rope's work each side does
     heat: { max: 100, cool: 0.85, delay: 18, lockMin: 70, resume: 60 },
     swapDelay: 8,                                    // frames before the gun fires after a swap
     reload: { a: 0.42, b: 0.64, missPenalty: 15 },   // the green zone, as a fraction of the reload
@@ -59,7 +59,12 @@ const GN = (function () {
              momentum: 25, cool: 30, recoverHit: 4, recoverWhiff: 24, exposeMul: 1.5,
              perfect: 5, perfSpeed: 1.5, perfDmg: 2, perfMom: 25 },     // perfect = the first 5 frames of the window: faster, 2x harder, more momentum
     heal: { crash: 0.10, parry: 0.03, perfect: 0.07 },          // share of max hull: a ship killed by a hook crash, a clean parry, a perfect parry
-    mend: { drain: 0.8, rate: 0.004 },                          // hold: burns this much momentum a frame, each point heals this share of max hull
+    mend: { drain: 0.8, rate: 0.004, slow: 0.3 },               // hold: burns this much momentum a frame, each point heals this share of max hull; you crawl at 30% speed and can do nothing else
+    msl: { seek: 700, loiterGap: 55, loiterW: 0.06, loiterMax: 8, loiterLife: 900, ocDmg: 0.6, ocAoe: 0.25, ocMax: 3, ocGrab: 16, chainR: 110, chainMul: 0.6, shot: 14, crashBonus: 0.25, crashCap: 3 },
+                                                                // a missile not fired at a lock circles the nearest enemy (8 per enemy); utility bullets overcharge it (up to 3x), a hitscan or a burst shell sets it off and its neighbours too, a hook crash sets the whole swarm off as one
+    wreck: { min: 3, minSpeed: 3, dmg: 0.35, gap: 18 },         // a moving ball with this many utility bullets round it hurts what it touches
+    steer: { speed: 9, ease: 0.22, turn: 0.12 },                // a hooked missile or ball follows the crosshair
+    launch: { speed: 12, fly: 70, dmg: 0.5, aoe: 0.4 },         // a parried ball: how fast, how long, how much stronger
     surge: { cost: 40, cd: 90 },                                // tap: reload, vent all heat and get a dash charge back
     fling: { stun: 50, drag: 0.992, minSpeed: 3.5 },            // what you let go of keeps flying and stays a weapon for this long
     reveal: { margin: 70, fadeIn: 0.12, fadeOut: 0.08 },
@@ -71,7 +76,7 @@ const GN = (function () {
   const S = {
     mode: 0, swaps: 0, cds: [0, 0, 0, 0], swapCd: 0, fireHeld: false, altHeld: false,
     heat: 0, heatDelay: 0, lock: false, lockT: 0, shots: 0,
-    charge: 0, chargeReady: false, fireHold: 0, ballReq: false, mend: false, surgeCd: 0, surges: 0, heals: 0, healed: 0, perfects: 0, flung: [], parryW: 0, mark: null, markNode: null, hook: null, crashes: 0, marks: 0, detonations: 0, hooks: 0,
+    charge: 0, chargeReady: false, fireHold: 0, ballReq: false, mend: false, surgeCd: 0, surges: 0, heals: 0, healed: 0, perfects: 0, flung: [], parryW: 0, mark: null, markNode: null, hook: null, pops: 0, swarms: 0, launches: 0, wrecks: 0, ocs: 0, crashes: 0, marks: 0, detonations: 0, hooks: 0, pops: 0, swarms: 0, launches: 0, wrecks: 0, ocs: 0,
     mag: 6, magMax: 6, reloadT: 0, reloadLen: 78, reloadTried: false, buff: 0, perfects: 0, reloadMisses: 0,
     miss: 8, missMax: 8, missT: 0,
     parryT: 0, parryRec: 0, parryRecMax: 0, parryHit: 0, parried: 0, parries: 0, whiffs: 0, exposed: 0,
@@ -107,7 +112,7 @@ const GN = (function () {
     S.hero = currentShipName;
     if (!keepMode) { S.mode = 0; S.swaps = 0; S.perfects = 0; S.reloadMisses = 0; S.parries = 0; S.whiffs = 0; S.parried = 0; S.exposed = 0; S.shots = 0; }
     W.open = false; W.sel = -1; W.ptr = null;
-    S.mend = false; S.surgeCd = 0; S.crashKills = 0; S.surges = 0; S.heals = 0; S.healed = 0; S.perfects = 0; S.flung = []; S.cds = [0, 0, 0, 0]; S.swapCd = 0; S.ballCd = 0; S.ballReq = false; S.mark = null; S.hook = null; S.fireHold = 0; S.fireHeld = false; S.altHeld = false;
+    S.mend = false; S.pops = 0; S.swarms = 0; S.launches = 0; S.wrecks = 0; S.ocs = 0; S.surgeCd = 0; S.crashKills = 0; S.surges = 0; S.heals = 0; S.healed = 0; S.perfects = 0; S.flung = []; S.cds = [0, 0, 0, 0]; S.swapCd = 0; S.ballCd = 0; S.ballReq = false; S.mark = null; S.hook = null; S.fireHold = 0; S.fireHeld = false; S.altHeld = false;
     S.heat = 0; S.heatDelay = 0; S.lock = false; S.lockT = 0;
     S.charge = 0; S.chargeReady = false;
     S.magMax = S.mag = h.mag; S.reloadT = 0; S.reloadLen = h.reload; S.reloadTried = false; S.buff = 0;
@@ -130,7 +135,7 @@ const GN = (function () {
     buzz(8, "swap");
     return true;
   }
-  function swap(dir) { return pick((S.mode + (dir || 1) + MODES.length) % MODES.length); }
+  function swap(dir) { if (S.mend) return false; return pick((S.mode + (dir || 1) + MODES.length) % MODES.length); }
 
   // ── Weapon wheel ───────────────────────────────────────────
   // Hold the swap control (Q, pad Y, or the touch button) and a wheel opens where the pointer is. Drag toward a slice
@@ -140,7 +145,7 @@ const GN = (function () {
   function wheelPtr(x, y) { W.ptr = x == null ? null : { x, y }; }              // touch feeds its finger position here
   function wheelPos() { return W.ptr || (typeof ST !== "undefined" && !(typeof IS_MOBILE !== "undefined" && IS_MOBILE) ? { x: ST.m.x, y: ST.m.y } : null); }
   function wheelTick() {
-    const down = window.gameMode === "story" && Input.held("swapMode"), p = wheelPos();
+    const down = window.gameMode === "story" && !S.mend && Input.held("swapMode"), p = wheelPos();
     if (down && !W.open) { W.open = true; W.seen = true; W.t = 0; W.sel = -1; W.ax = p ? p.x : GAME_W / 2; W.ay = p ? p.y : GAME_H / 2;  }
     if (W.open && down) {
       W.t++;
@@ -340,7 +345,9 @@ const GN = (function () {
         const dx = bcx(b) - x, dy = bcy(b) - y, proj = dx * cos + dy * sin, perp = Math.abs(-dx * sin + dy * cos);
         if (proj > 6 && proj < range && perp <= (b.r || T.ball.r) && proj < bt) { bt = proj; ball = b; }
       }
-      const first = hits[0], take = ball && (pierce || !first || bt < first.t || (ball._isMark && first.e === ball.e)), tgt = take ? nextTarget(ball) : null;
+      const first = hits[0], take = ball && (pierce || !first || bt < first.t || (ball._isMark && first.e === ball.e));
+      let tgt = take ? nextTarget(ball) : null;
+      if (take && !tgt && n > 0) tgt = { x: bcx(ball) + cos * 100, y: bcy(ball) + sin * 100 };      // the last ball of a chain is used up too and the shot carries straight on (it used to stay behind as a ghost)
       const seg = { x1: x, y1: y, a, mult: 1 + cb().bonus * n, hits: [] };
       if (take && tgt) {
         seg.x2 = bcx(ball); seg.y2 = bcy(ball); seg.hits = pierce ? hits.filter(h => h.t < bt || (ball._isMark && h.e === ball.e)) : (ball._isMark && first && first.e === ball.e ? [first] : []);
@@ -357,10 +364,11 @@ const GN = (function () {
   function spend(tr, finalE) {
     for (const ball of tr.used) {
       if (ball._isMark) { const me = ball.e; FX.ring("ring", bcx(ball), bcy(ball), 6, 50, 12, "#ff7a5a", 0.95, 2); clearMark(); continue; }
-      ball.dead = true; const x = bcx(ball), y = bcy(ball);
+      ball.dead = true; ball._spent = true; const x = bcx(ball), y = bcy(ball);
       FX.ring("ring", x, y, 6, 46, 12, "#7fe7ff", 0.95, 2); FX.ring("disc", x, y, 3, 18, 8, "#ffffff", 0.8);
       for (const b of playerBullets) {
         if (b._orbit !== ball || b.dead) continue;
+        if (b._gn === "rapid") { radial(b, 1 + cb().bonus * tr.n); continue; }
         b._orbit = null; b._tgt = finalE || null; b._age = 10; b.damage *= 1 + cb().bonus * tr.n; b._popped = true;
         const want = finalE ? Math.atan2(finalE.y + finalE.h / 2 - bcy(b), finalE.x + finalE.w / 2 - bcx(b)) : Math.atan2(b.vy, b.vx);
         b.vx = Math.cos(want) * b._sp; b.vy = Math.sin(want) * b._sp; b.maxRange = 2200; b.distTraveled = 0;
@@ -376,10 +384,160 @@ const GN = (function () {
   function ballTick() {
     for (const b of playerBullets) {
       if (!b._ball || b.dead) continue;
-      if (!b._stuck) { if (--b._fly <= 0) { b._stuck = true; b.vx = 0; b.vy = 0; } }
-      else if (--b._life <= 0) { b.dead = true; FX.ring("ring", bcx(b), bcy(b), 6, 30, 10, b.color, 0.6, 2); }   // fizzles
+      if (b._hooked) b._fly = 9999;
+      else if (!b._stuck) { if (--b._fly <= 0) { b._stuck = true; b._launched = false; b.vx = 0; b.vy = 0; } }
+      else if (--b._life <= 0) { b.dead = true; b._fizz = true; FX.ring("ring", bcx(b), bcy(b), 6, 30, 10, b.color, 0.6, 2); }   // fizzles
+      b._noHit = !!b._stuck || (!!b._hooked && orbCount(b, "rapid") >= T.wreck.min);   // a stuck ball hurts nothing by itself; a wrecking ball hurts through wreckTick
     }
     for (const e of enemies) if (e._elec > 0) e._elec--;
+  }
+
+
+  // ── Swarms, overcharge and wrecking balls (V1.12.7) ────────
+  // A missile that was not fired at a lock circles the nearest enemy. Utility bullets overcharge it, a hitscan or a burst shell sets it off
+  // (and the ones next to it), a hook crash sets the whole swarm off as one. Utility bullets that pass a ball circle it tight; a ball that
+  // carries them and is moving (hooked, steered by the crosshair) is a wrecking ball, a hitscan through it sends them out in every direction.
+  const isMsl = (b) => b._gn === "missile" && !b.dead;
+  function orbCount(ball, kind) { let k = 0; for (const q of playerBullets) if (q._orbit === ball && !q.dead && (!kind || q._gn === kind)) k++; return k; }
+  function applyOC(b, n) {
+    let did = 0;
+    for (let k = 0; k < n && (b._oc || 0) < T.msl.ocMax; k++) { b._oc = (b._oc || 0) + 1; b.damage = (b.damage || 0) * (1 + T.msl.ocDmg); b.aoeRadius = (b.aoeRadius || 60) * (1 + T.msl.ocAoe); did++; }
+    if (did) { b.color = "#ffd24a"; S.ocs += did; FX.ring("ring", bcx(b), bcy(b), 4, 26, 10, "#ffd24a", 0.9, 2); }
+    return did;
+  }
+  function boomMissile(b, depth, mul) {
+    if (b.dead) return;
+    if (mul && mul !== 1) b.damage = (b.damage || 0) * mul;
+    S.pops++; boom(b);
+    if ((depth || 0) >= 3) return;
+    const x = bcx(b), y = bcy(b);
+    for (const o of playerBullets) if (isMsl(o) && !o._hooked && Math.hypot(bcx(o) - x, bcy(o) - y) <= T.msl.chainR) boomMissile(o, (depth || 0) + 1, T.msl.chainMul);
+  }
+  function segDist(px, py, x1, y1, x2, y2) { const dx = x2 - x1, dy = y2 - y1, l2 = dx * dx + dy * dy || 1; const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / l2)); return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy)); }
+  function popAlong(segs) {                                   // a hitscan that passes a missile sets it off
+    for (const sg of segs) for (const m of playerBullets.slice()) {
+      if (!isMsl(m) || m._hooked) continue;
+      if (segDist(bcx(m), bcy(m), sg.x1, sg.y1, sg.x2, sg.y2) <= T.msl.shot) boomMissile(m, 0, 1);
+    }
+  }
+  function shellTick() {                                      // a burst shell that passes a missile or a ball sets it off
+    for (const sh of playerBullets) {
+      if (!sh._gc || sh.dead) continue;
+      const sx = bcx(sh), sy = bcy(sh), px = sx - (sh.vx || 0), py = sy - (sh.vy || 0), rr = Math.max(sh.w, sh.h) * 0.5;
+      for (const o of playerBullets.slice()) {
+        if (o === sh || o.dead || o._hooked) continue;
+        if (isMsl(o)) { if (segDist(bcx(o), bcy(o), px, py, sx, sy) <= rr + T.msl.shot) boomMissile(o, 0, 1); }
+        else if (o._ball && segDist(bcx(o), bcy(o), px, py, sx, sy) <= rr + 14) boom(o);
+      }
+    }
+  }
+  function ocTick() {                                         // utility bullets that touch a missile overcharge it and are used up
+    for (const b of playerBullets) {
+      if (b._gn !== "rapid" || b.dead || b._orbit) continue;
+      const x = bcx(b), y = bcy(b);
+      for (const m of playerBullets) {
+        if (!isMsl(m) || (m._oc || 0) >= T.msl.ocMax || Math.hypot(bcx(m) - x, bcy(m) - y) > T.msl.ocGrab) continue;
+        applyOC(m, 1); b.dead = true; break;
+      }
+    }
+  }
+  function radial(b, mult) {                                  // an orbiting bullet leaves the ball along the line from the ball's centre
+    const ang = b._oa || 0; b._orbit = null; b._noHit = false; b.vx = Math.cos(ang) * 14; b.vy = Math.sin(ang) * 14;
+    b.maxRange = 520; b.distTraveled = 0; b.damage = (b.damage || 0) * (mult || 1);
+  }
+  function orbitGone(b, ball) {                               // the ball it circled is gone: a fizzle lets go, anything else (a hit, a detonation) sets it off
+    b._orbit = null; b._noHit = false;
+    const pop = !(ball._fizz || ball._spent);
+    if (b._gn === "missile") { if (pop) boomMissile(b, 1, 1); }
+    else if (b._gn === "rapid") radial(b, pop ? 1.5 : 1);
+  }
+  function orbTick() {                                        // utility bullets that fly close to a ball circle it
+    for (const b of playerBullets) {
+      if (b._gn !== "rapid" || b.dead) continue;
+      const bx = bcx(b), by = bcy(b);
+      if (b._orbit) {
+        const ball = b._orbit;
+        if (!ball.dead) { b._oa = frameCount * T.ball.bulletW + (b._ok || 0) * 6.2832 / T.ball.bullets; b.vx = bcx(ball) + Math.cos(b._oa) * T.ball.bulletR - bx; b.vy = bcy(ball) + Math.sin(b._oa) * T.ball.bulletR - by; b.distTraveled = 0; b._noHit = true; }
+        else orbitGone(b, ball);
+        continue;
+      }
+      for (const o of playerBullets) {
+        if (!o._ball || o.dead || Math.hypot(bcx(o) - bx, bcy(o) - by) > T.ball.bulletGrab || orbCount(o, "rapid") >= T.ball.bullets) continue;
+        const used = new Set(); for (const q of playerBullets) if (q._orbit === o && q._gn === "rapid" && !q.dead) used.add(q._ok || 0);
+        let slot = 0; while (used.has(slot)) slot++;
+        b._orbit = o; b._ok = slot; b._oa = Math.atan2(by - bcy(o), bx - bcx(o)); b._noHit = true; break;      // each bullet has its own place round the ball
+      }
+    }
+  }
+  function wreckTick() {                                      // a moving ball with bullets round it is a weapon
+    for (const ball of playerBullets) {
+      if (!ball._ball || ball.dead || ball._stuck) continue;
+      if (orbCount(ball, "rapid") < T.wreck.min) continue;
+      const spd = Math.hypot(ball.vx || 0, ball.vy || 0); if (spd < T.wreck.minSpeed) continue;
+      let sum = 0; for (const q of playerBullets) if (q._orbit === ball && !q.dead && q._gn === "rapid") sum += q.damage || 0;
+      const x = bcx(ball), y = bcy(ball), R = T.ball.bulletR + 14;
+      for (const e of enemies) {
+        if (e.dead || e.isAlly || (e._wreckT || 0) > frameCount) continue;
+        const ex = e.x + e.w / 2, ey = e.y + e.h / 2;
+        if (Math.hypot(ex - x, ey - y) - Math.min(e.w, e.h) * 0.4 > R) continue;
+        e._wreckT = frameCount + T.wreck.gap; S.wrecks++;
+        S.src = { mode: S.mode, alt: true };
+        strike(e, (ex + x) / 2, (ey + y) / 2, Math.atan2(ey - y, ex - x), ((ball.damage || 0) * T.wreck.dmg + sum) * Math.min(1.5, 0.6 + spd / 12), ws().penetration * 2, "ballistic", 6, ball.color || "#ffb84a", { _gn: "ray", _wreck: true });
+        S.src = null;
+        FX.ring("ring", x, y, 6, 40, 10, "#ffb84a", 0.8, 2); FX.shake("heavyFire", 1.2); buzz(20, "wreck");
+      }
+    }
+  }
+  function launchBall(b, a, perfect) {                        // a parry sends a ball (and what circles it) flying; it comes out overcharged
+    b._stuck = false; b._launched = true; b._fly = T.launch.fly; b._noHit = false; b.vx = Math.cos(a) * T.launch.speed; b.vy = Math.sin(a) * T.launch.speed;
+    if (!b._oc) { b._oc = 1; b.damage = (b.damage || 0) * (1 + T.launch.dmg) * (perfect ? 1.5 : 1); b.aoeRadius = (b.aoeRadius || 100) * (1 + T.launch.aoe); }
+    b.color = "#ffe14a"; S.launches++;
+    FX.ring("ring", bcx(b), bcy(b), 6, 44, 10, "#ffe14a", 0.9, 3); FX.label(bcx(b), bcy(b) - 20, "LAUNCH", "#ffe14a", 12, 36);
+  }
+  // missiles that circle an enemy
+  function pickLoiter(b, bx, by) {
+    let best = null, bd = T.msl.seek;
+    for (const e of enemies) {
+      if (e.dead || e.isAlly) continue;
+      const d = Math.hypot(e.x + e.w / 2 - bx, e.y + e.h / 2 - by); if (d >= bd) continue;
+      let k = 0; for (const q of playerBullets) if (q._loiter === e && !q.dead) k++;
+      if (k >= T.msl.loiterMax) continue;
+      bd = d; best = e;
+    }
+    if (best) {
+      const used = new Set(); for (const q of playerBullets) if (q._loiter === best && !q.dead) used.add(q._lk || 0);
+      let slot = 0; while (used.has(slot) && slot < T.msl.loiterMax) slot++;
+      b._lk = slot; b._ll = T.msl.loiterLife;               // each missile has its own place on the ring
+    }
+    return best;
+  }
+  function loiterStep(b, bx, by) {
+    const e = b._loiter, R = Math.max(e.w, e.h) * 0.5 + T.msl.loiterGap;
+    b._la = frameCount * T.msl.loiterW + (b._lk || 0) * 6.2832 / T.msl.loiterMax; b.distTraveled = 0; b._noHit = true;
+    const dx = e.x + e.w / 2 + Math.cos(b._la) * R - bx, dy = e.y + e.h / 2 + Math.sin(b._la) * R - by, d = Math.hypot(dx, dy), cap = b._sp * 1.4, k = d > cap ? cap / d : 1;
+    b.vx = dx * k; b.vy = dy * k;
+    if (--b._ll <= 0) boomMissile(b, 0, 1);
+  }
+  function swarmBlast(list, x, y) {                           // every missile circling the crashed ship goes off as one, bigger than the sum
+    const n = list.length, mul = Math.min(T.msl.crashCap, 1 + T.msl.crashBonus * n); let dmg = 0, aoe = 0;
+    for (const m of list) { dmg += m.damage || 0; aoe = Math.max(aoe, m.aoeRadius || 60); m.dead = true; }
+    S.swarms++; S.pops += n;
+    boom({ x: x - 2, y: y - 2, w: 4, h: 4, damage: dmg * mul, aoeRadius: aoe * (1 + 0.1 * Math.min(n, 8)), penetration: 2, category: "missile", color: "#ffd24a", dead: false });
+    FX.label(x, y - 30, "SWARM x" + n, "#ffd24a", 14, 50); FX.shake("heavyFire", 3); FX.hitStop(3);
+    if (typeof STY !== "undefined") STY.feed("swarm", 90 * n);
+  }
+  // a hooked missile or ball follows the crosshair
+  function steer(h, r) {
+    const rx = r.x + r.w / 2, ry = r.y + r.h / 2, ax = aimCursor.x, ay = aimCursor.y;
+    if (h.kind === "missile") {
+      const cur = Math.atan2(r.vy || 0, r.vx || 1), want = Math.atan2(ay - ry, ax - rx), sp = Math.max(6, Math.hypot(r.vx || 0, r.vy || 0));
+      const ang = cur + Math.max(-T.steer.turn, Math.min(T.steer.turn, angleDelta(cur, want))); r.vx = Math.cos(ang) * sp; r.vy = Math.sin(ang) * sp;
+    } else {                                                  // a ball glides to the crosshair, never farther from you than the rope
+      const c = pc(), a = Math.atan2(ay - c.y, ax - c.x), want = Math.min(h.L, Math.hypot(ax - c.x, ay - c.y)), tx = c.x + Math.cos(a) * want, ty = c.y + Math.sin(a) * want;
+      let vx = (tx - rx) * T.steer.ease, vy = (ty - ry) * T.steer.ease; const m = Math.hypot(vx, vy);
+      if (m > T.steer.speed) { vx *= T.steer.speed / m; vy *= T.steer.speed / m; }
+      r.vx = vx; r.vy = vy;
+    }
   }
 
 
@@ -407,7 +565,7 @@ const GN = (function () {
   }
   function clearMark() {
     if (S.mark) S.mark._mark = 0; S.mark = null;
-    for (const b of playerBullets) if (b._ball && !b.dead && b._stuck === false && b._fly > 900) { b._stuck = true; b._fly = 0; b.vx = 0; b.vy = 0; }   // balls that were sent stay where they are
+    for (const b of playerBullets) if (b._ball && !b.dead && !b._hooked && b._stuck === false && b._fly > 900) { b._stuck = true; b._fly = 0; b.vx = 0; b.vy = 0; }   // balls that were sent stay where they are
   }
   function tapMark(x, y) {
     const e = pickAt(x, y, T.mark.pad);
@@ -421,8 +579,8 @@ const GN = (function () {
     const mx = m.x + m.w / 2, my = m.y + m.h / 2;
     for (const b of playerBullets) {
       if (b.dead) continue;
-      if (b._gn === "missile") { b._orbit = null; b._tgt = m; }
-      else if (b._ball) {                                     // balls come off the wall and go for the mark
+      if (b._gn === "missile") { if (!b._hooked) { b._orbit = null; b._loiter = null; b._noHit = false; b._tgt = m; } }
+      else if (b._ball && !b._hooked) {                                     // balls come off the wall and go for the mark
         b._stuck = false; b._fly = 9999; b._life--;
         const an = Math.atan2(my - bcy(b), mx - bcx(b)); b.vx = Math.cos(an) * T.mark.ballSpeed; b.vy = Math.sin(an) * T.mark.ballSpeed;
         if (b._life <= 0) b.dead = true;
@@ -460,6 +618,7 @@ const GN = (function () {
     for (const e of enemies) { if (e.dead || e.isAlly) continue; if (Math.hypot(e.x + e.w / 2 - x, e.y + e.h / 2 - y) <= Math.min(e.w, e.h) * 0.5 + 6) return { kind: "enemy", ref: e }; }
     if (typeof debris !== "undefined") for (const d of debris) { if (!d.dead && x > d.x - 8 && x < d.x + d.w + 8 && y > d.y - 8 && y < d.y + d.h + 8) return { kind: "debris", ref: d }; }
     for (const b of playerBullets) if (!b.dead && b._gn === "missile" && Math.hypot(bcx(b) - x, bcy(b) - y) <= 20) return { kind: "missile", ref: b };
+    for (const b of playerBullets) if (!b.dead && b._ball && Math.hypot(bcx(b) - x, bcy(b) - y) <= 26) return { kind: "ball", ref: b };
     for (const b of enemyBullets) if (!b.dead && b.missile && Math.hypot(bcx(b) - x, bcy(b) - y) <= 20) return { kind: "missile", ref: b };
     return null;
   }
@@ -467,6 +626,7 @@ const GN = (function () {
     let best = null, bd = 1e9;
     const consider = (kind, ref, d) => { if (d < bd) { bd = d; best = { kind, ref }; } };
     for (const b of playerBullets) if (!b.dead && b._gn === "missile") { const d = Math.hypot(bcx(b) - x, bcy(b) - y); if (d <= 46) consider("missile", b, d - 30); }
+    for (const b of playerBullets) if (!b.dead && b._ball) { const d = Math.hypot(bcx(b) - x, bcy(b) - y); if (d <= 46) consider("ball", b, d - 30); }
     for (const b of enemyBullets) if (!b.dead && b.missile) { const d = Math.hypot(bcx(b) - x, bcy(b) - y); if (d <= 46) consider("missile", b, d - 30); }
     for (const e of enemies) { if (e.dead || e.isAlly) continue; const d = Math.hypot(e.x + e.w / 2 - x, e.y + e.h / 2 - y) - Math.min(e.w, e.h) * 0.5; if (d <= T.hook.pad) consider("enemy", e, d); }
     if (typeof debris !== "undefined") for (const d of debris) { if (d.dead) continue; const dd = Math.hypot(d.x + d.w / 2 - x, d.y + d.h / 2 - y) - Math.min(d.w, d.h) * 0.5; if (dd <= T.hook.pad) consider("debris", d, dd); }
@@ -482,6 +642,7 @@ const GN = (function () {
   function releaseHook() {
     const h = S.hook; S.hook = null; player._hookBoost = 0; if (!h) return;
     if (h.st === "on" && h.kind === "missile") h.ref._hooked = false;
+    if (h.st === "on" && h.kind === "ball") { const r = h.ref; r._hooked = false; if (Math.hypot(r.vx || 0, r.vy || 0) >= 3) { r._launched = true; r._fly = 45; } else { r._stuck = true; r._fly = 0; r.vx = 0; r.vy = 0; } }
     if (h.st === "on") {
       const r = h.ref; FX.label(r.x + r.w / 2, r.y - 10, "RELEASED", "#9cff8a", 10, 30);
       if (!h.heavy && (h.kind === "enemy" || h.kind === "debris") && !r.dead && Math.hypot(r.vx || 0, r.vy || 0) >= T.fling.minSpeed) {   // let go while it swings and it is thrown
@@ -506,11 +667,12 @@ const GN = (function () {
       for (let k = 0; k < 2 && h.st === "fly"; k++) {
         if (h.lock && !h.lock.dead) { const a = Math.atan2(h.lock.y + h.lock.h / 2 - h.y, h.lock.x + h.lock.w / 2 - h.x); h.vx = Math.cos(a) * T.hook.speed; h.vy = Math.sin(a) * T.hook.speed; }   // the claw runs down what you tapped
         h.x += h.vx / 2; h.y += h.vy / 2; h.trav += T.hook.speed / 2;
-        const g = grabAt(h.x, h.y);
+        const lk = h.lock, g = lk && !lk.dead && (lk._ball || lk._gn === "missile") && Math.hypot(bcx(lk) - h.x, bcy(lk) - h.y) <= 26 ? { kind: lk._ball ? "ball" : "missile", ref: lk } : grabAt(h.x, h.y);   // what you tapped is what you get, even with a ship round it
         if (g) {
           const r = g.ref, tx = r.x + r.w / 2, ty = r.y + r.h / 2, heavy = g.kind === "enemy" && r.w * r.h > player.w * player.h * T.hook.heavyRatio;
-          Object.assign(h, { st: "on", kind: g.kind, ref: r, heavy, L: Math.max(T.hook.minL, Math.min(T.hook.maxL, Math.hypot(tx - c.x, ty - c.y))), t: T.hook.life, lx: r.x, ly: r.y, w: heavy ? T.hook.wHeavy : g.kind === "missile" ? T.hook.wMissile : T.hook.wLight, cd: 0 });
-          if (g.kind === "missile") { r._hooked = true; r._tgt = null; r._orbit = null; }
+          Object.assign(h, { st: "on", kind: g.kind, ref: r, heavy, L: Math.max(T.hook.minL, Math.min(T.hook.maxL, Math.hypot(tx - c.x, ty - c.y))), t: T.hook.life, lx: r.x, ly: r.y, w: heavy ? T.hook.wHeavy : g.kind === "missile" ? T.hook.wMissile : g.kind === "ball" ? T.hook.wBall : T.hook.wLight, cd: 0 });
+          if (g.kind === "missile") { r._hooked = true; r._tgt = null; r._orbit = null; r._loiter = null; r._noHit = false; }
+          if (g.kind === "ball") { r._hooked = true; r._stuck = false; r._fly = 9999; r._launched = false; r.vx = 0; r.vy = 0; }
           FX.label(tx, r.y - 14, heavy ? "HOOKED: HEAVY" : "HOOKED", "#9cff8a", 11, 44); FX.ring("ring", tx, ty, 8, 40, 12, "#9cff8a", 0.9, 2); buzz(25, "hookGrab");
           if (typeof STY !== "undefined") STY.feed("hook", 40);
         }
@@ -520,6 +682,7 @@ const GN = (function () {
     }
     const r = h.ref;
     if (r.dead || --h.t <= 0) { releaseHook(); return; }
+    if (h.kind === "missile" || h.kind === "ball") steer(h, r);
     const swing = h.kind === "enemy" && !h.heavy, sx0 = r.x, sy0 = r.y;
     if (swing) { r.stunTimer = Math.max(r.stunTimer || 0, 3); r.vx = (r.vx || 0) * T.hook.swingDrag; r.vy = (r.vy || 0) * T.hook.swingDrag; r.x += r.vx; r.y += r.vy; }   // a stunned ship does not fly by itself, so the rope carries its momentum: it swings
     const tx = r.x + r.w / 2, ty = r.y + r.h / 2; let dx = tx - c.x, dy = ty - c.y; const d = Math.hypot(dx, dy) || 1, nx = dx / d, ny = dy / d, wP = h.w[0], wT = h.w[1], sum = (wP + wT) || 1;
@@ -540,7 +703,7 @@ const GN = (function () {
       if (Math.abs(vt) > 0.4) { player.vx += tx2 * vt * (T.hook.gain - 1); player.vy += ty2 * vt * (T.hook.gain - 1); }
       player._hookBoost = h.heavy ? T.hook.boostHeavy : T.hook.boostMissile;
     } else player._hookBoost = h.heavy || h.kind === "missile" ? player._hookBoost || 1 : 0;
-    if (!h.heavy && h.kind !== "missile" && spd >= T.hook.crashMin) crashCheck(h, r, spd);   // a swung thing is a weapon
+    if (!h.heavy && h.kind !== "missile" && h.kind !== "ball" && spd >= T.hook.crashMin) crashCheck(h, r, spd);   // a swung thing is a weapon
     if (h.cd > 0) h.cd--;
   }
   function crashCheck(h, r, spd) {                           // h is the hook (null for something already thrown), r the swung or thrown thing
@@ -556,6 +719,8 @@ const GN = (function () {
       if (selfEnemy && !r.dead) strike(r, rc.x, rc.y, Math.atan2(rc.y - ey, rc.x - ex), w.damage * spd * T.hook.crashDmg * 0.5, w.penetration * 2, "ballistic", 6, "#9cff8a", { _gn: "ray", _crash: true });
       S.src = null;
       FX.label(rc.x, rc.y - 16, "CRASH", "#ffe14a", 13, 40); FX.shake("heavyFire", 2); buzz(40, "crash"); if (typeof STY !== "undefined") STY.feed("crash", 80);
+      const swarm = playerBullets.filter(b => isMsl(b) && (b._loiter === e || b._loiter === r));
+      if (swarm.length) swarmBlast(swarm, (ex + rc.x) / 2, (ey + rc.y) / 2);
       if (e.dead || (selfEnemy && r.dead)) { S.crashKills = (S.crashKills || 0) + 1; healHull(T.heal.crash, "crash kill"); }
       r.vx = (r.vx || 0) * -0.35; r.vy = (r.vy || 0) * -0.35; break;
     }
@@ -572,13 +737,15 @@ const GN = (function () {
   function mendTick() {                                         // hold: burn momentum into hull
     const want = window.gameMode === "story" && Input.held("mend") && player.hp < player.maxHp && ST.S.mom > 0;
     S.mend = !!want; if (!want) return;
+    const cap = player.maxSpeed * T.mend.slow, sp = Math.hypot(player.vx, player.vy); if (sp > cap) { player.vx *= cap / sp; player.vy *= cap / sp; }   // you crawl, and nothing else works: no gun, parry, dash, boost, hook or surge
+    if (ST.S.boostOn) ST.S.boostOn = false;
     const use = Math.min(ST.S.mom, T.mend.drain); ST.S.mom -= use;
     player.hp = Math.min(player.maxHp, player.hp + use * T.mend.rate * player.maxHp); S.healed += use * T.mend.rate * player.maxHp;
     if (frameCount % 14 === 0) { const c = pc(); FX.ring("ring", c.x, c.y, player.w * 0.5, player.w * 1.5, 14, "#7dff8a", 0.6, 2); }
     if (frameCount % 8 === 0) buzz(5, "mend");
   }
   function surge() {                                            // tap: spend momentum to reload, vent all heat and get a dash charge back
-    if (!player || player.dead || window.gameMode !== "story" || S.surgeCd > 0) return false;
+    if (!player || player.dead || window.gameMode !== "story" || S.surgeCd > 0 || S.mend) return false;
     const c = pc();
     if (ST.S.mom < T.surge.cost) { S.surgeCd = 20; FX.label(c.x, c.y - player.h - 8, "NEED " + T.surge.cost + " MOMENTUM", "#ff8a6a", 11, 40); buzz(8, "surgeNo"); return false; }
     ST.S.mom -= T.surge.cost; S.surgeCd = T.surge.cd; S.surges++;
@@ -600,7 +767,7 @@ const GN = (function () {
         if (h) { if (!hit) hit = h; fin = h.e; strike(h.e, h.x, h.y, sg.a, w.damage * d.dmg * sg.mult, w.penetration * d.pen, d.cat, w.size || 5, col, { _gn: "ray", _chain: tr.n || undefined, _elecPost: true, _elecF: T.elecTap }); }
         beamFlashes.push({ x1: sg.x1, y1: sg.y1, x2: h ? h.x : sg.x2, y2: h ? h.y : sg.y2, life: 9, maxLife: 9, color: tr.n ? "#bff4ff" : col, width: 3 });
       }
-      spend(tr, fin);
+      popAlong(tr.segs); spend(tr, fin);
       FX.muzzle(player, a, { size: w.size || 5, playerColor: col, fireInterval: d.interval });
       shotFx(d.cat); addHeat(d.heat); S.last = hit ? (hit.zone ? "hit:" + hit.zone.k : "hit") : "miss"; buzz(10, "shot");
       return { cd: hit ? 0 : d.miss };
@@ -618,7 +785,7 @@ const GN = (function () {
       playerBullets.push({ x: sx - 8, y: sy - 8, w: 16, h: 16, vx: Math.cos(a) * d.speed, vy: Math.sin(a) * d.speed, damage: dmg, category: d.cat,
         weaponSize: w.size || 5, penetration: w.penetration * d.pen, color: col, aoeRadius: d.aoe * cb().aoe, distTraveled: 0, _isPlayerBullet: true, _gn: "blast", vengeanceShot: isVeng() || undefined, _gm: S.mode, _ga: true,
         _ball: true, _fly: Math.ceil(d.range / d.speed), _life: cb().ball });
-      const balls = liveBalls(); if (balls.length > T.ball.max) balls[0].dead = true;               // the oldest one goes
+      const balls = liveBalls(); if (balls.length > T.ball.max) { balls[0].dead = true; balls[0]._fizz = true; }               // the oldest one goes
       if (S.buff > 0) S.buff = Math.max(0, S.buff - d.cost);
       S.mag -= d.cost;
       FX.muzzle(player, a, { size: 9, playerColor: col, fireInterval: 80 }); FX.kick(a, 7); FX.shake("heavyFire", 2);
@@ -682,7 +849,8 @@ const GN = (function () {
           b._oa += T.ball.orbitW; b.vx = ball.x + ball.w / 2 + Math.cos(b._oa) * T.ball.orbitR - bx; b.vy = ball.y + ball.h / 2 + Math.sin(b._oa) * T.ball.orbitR - by; b.distTraveled = 0;
           continue;
         }
-        b._orbit = null; b._tgt = null; b.vx = Math.cos(cur) * b._sp * 0.5; b.vy = Math.sin(cur) * b._sp * 0.5;   // the ball is gone: back to hunting
+        orbitGone(b, ball); if (b.dead) continue;
+        b._tgt = null; b.vx = Math.cos(cur) * b._sp * 0.5; b.vy = Math.sin(cur) * b._sp * 0.5;   // the ball is gone: back to hunting
       } else if (b._age >= 3 && !b._popped && !S.mark) {
         for (const o of playerBullets) {                 // caught by a ball?
           if (!o._ball || o.dead || Math.hypot(bcx(o) - bx, bcy(o) - by) > T.ball.grab) continue;
@@ -692,7 +860,14 @@ const GN = (function () {
         }
         if (b._orbit) continue;
       }
-      if (!b._tgt || b._tgt.dead) {                     // lost it: take the nearest enemy ahead of the nose
+      if (b._tgt && !b._tgt.dead) b._loiter = null;
+      else {
+        if (b._loiter && b._loiter.dead) b._loiter = null;
+        if (!b._loiter) b._loiter = pickLoiter(b, bx, by);
+        if (b._loiter) { loiterStep(b, bx, by); continue; }
+        b._noHit = false;
+      }
+      if (!b._tgt || b._tgt.dead) {                     // nothing to circle: take the nearest enemy ahead of the nose
         let best = null, bd = 380;
         for (const e of enemies) {
           if (e.dead) continue;
@@ -719,7 +894,7 @@ const GN = (function () {
       beamFlashes.push({ x1: sg.x1, y1: sg.y1, x2: sg.x2, y2: sg.y2, life: 18, maxLife: 18, color: "#d8f8ff", width: 8 });
       beamFlashes.push({ x1: sg.x1, y1: sg.y1, x2: sg.x2, y2: sg.y2, life: 14, maxLife: 14, color: col, width: 14 });
     }
-    spend(tr, fin);
+    popAlong(tr.segs); spend(tr, fin);
     FX.muzzle(player, a, { size: 10, playerColor: col, fireInterval: 90 }); FX.kick(a, 8); FX.shake("heavyFire", 2.6);
     playSound("shoot_railgun", { volume: 0.8 }); addHeat(d.heat); S.last = hits.length ? "charged:" + hits.length : "chargedMiss"; buzz(40, "charged");
     S.cds[S.mode] = Math.round(40 / hero().rof); S.usedAt[S.mode] = frameCount; S.src = null;
@@ -727,7 +902,7 @@ const GN = (function () {
   }
 
   // ── Parry ──────────────────────────────────────────────────
-  function parryReady() { return !!player && !player.dead && S.parryT <= 0 && S.parryRec <= 0; }
+  function parryReady() { return !!player && !player.dead && !S.mend && S.parryT <= 0 && S.parryRec <= 0; }
   function parry() {
     if (!parryReady()) return false;
     S.parryT = S.parryW = hero().parry; S.parryHit = 0; S.parryPerfect = false; S.last = "parry"; cancelCharge();
@@ -747,6 +922,7 @@ const GN = (function () {
     const nb = Object.assign({}, b, { vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, damage: (b.damage || 0) * T.parry.dmgMul * (perfect ? T.parry.perfDmg : 1), color: perfect ? "#ffe14a" : "#9fe8ff",
       _isPlayerBullet: true, _gn: "reflect", reflected: true, maxRange: 1800, distTraveled: 0, dead: false });
     delete nb._srcType; delete nb.hitSet;
+    if (perfect && b.missile) { Object.assign(nb, { _gn: "missile", missile: true, _sp: sp, _turn: 0.07, _tgt: tgt, _age: 3, aoeRadius: b.aoeRadius || 60, maxRange: 2200, reflected: false, color: "#ffd24a" }); applyOC(nb, 2); }
     b.dead = true; playerBullets.push(nb);
     return nb;
   }
@@ -762,6 +938,13 @@ const GN = (function () {
       const inArc = Math.abs(angleDelta(a, Math.atan2(by - c.y, bx - c.x))) <= T.parry.arc;
       if (inArc) { const pf = S.parryW - S.parryT < T.parry.perfect; reflect(b, bx, by, pf); got++; if (pf) S.parryPerfect = true; }
       else if (!b._pxd) { b._pxd = true; b.damage = (b.damage || 0) * T.parry.exposeMul; S.exposed++; }   // caught from the side: it hurts more
+    }
+    const pfb = S.parryW - S.parryT < T.parry.perfect;
+    for (const o of playerBullets) {                    // a ball close in front of you is knocked away
+      if (!o._ball || o.dead || o._hooked || o._launched) continue;
+      const bx = bcx(o), by = bcy(o);
+      if (Math.hypot(bx - c.x, by - c.y) > R || Math.abs(angleDelta(a, Math.atan2(by - c.y, bx - c.x))) > T.parry.arc) continue;
+      launchBall(o, a, pfb); got++; if (pfb) S.parryPerfect = true;
     }
     if (got) {
       S.parryHit += got; S.parried += got;
@@ -851,11 +1034,11 @@ const GN = (function () {
   // ── Per-frame update (called from ST.frame, after updatePlayer) ──
   function update() {
     if (!player || player.dead || (typeof ST !== "undefined" && ST.S.deadT > 0)) { S.fireHeld = false; S.altHeld = false; cancelCharge(); return; }
-    wheelTick(); tickResources(); if (S.surgeCd > 0) S.surgeCd--; mendTick(); revealTick(); parryTick(); ballTick(); markTick(); hookTick(); flungTick(); homingTick();
+    wheelTick(); tickResources(); if (S.surgeCd > 0) S.surgeCd--; mendTick(); revealTick(); parryTick(); ballTick(); markTick(); hookTick(); flungTick(); orbTick(); ocTick(); shellTick(); homingTick(); wreckTick();
     for (let i = S.pend.length - 1; i >= 0; i--) {                    // the follow-up shells of a cannon burst
       const p = S.pend[i]; if (--p.t <= 0) { S.pend.splice(i, 1); if (!player.gimbalLocked) cannonShot(aimAngle(), p.mult); }
     }
-    const m = mode(), fire = Input.fire(), alt = Input.altHeld(), fireEdge = fire && !S.fireHeld, altEdge = alt && !S.altHeld;
+    const m = mode(), fire = !S.mend && Input.fire(), alt = !S.mend && Input.altHeld(), fireEdge = fire && !S.fireHeld, altEdge = alt && !S.altHeld;
     S.fireHeld = fire; S.altHeld = alt; S.fireHold = fire ? S.fireHold + 1 : 0; if (S.ballCd > 0) S.ballCd--;
     if (fireEdge && S.reloadT > 0 && m.res === "mag") reloadTap();
     overloadTick(fire);
@@ -878,7 +1061,7 @@ const GN = (function () {
       const go = altEdge || S.ballReq;
       if (go && S.ballCd <= 0 && S.swapCd <= 0 && !player.gimbalLocked) {
         const n0 = playerBullets.length; S.src = { mode: S.mode, alt: true };
-        FIRE.blast(m.alt, a); S.src = null; S.usedAt[S.mode] = frameCount; S.shots++; S.ballCd = Math.max(1, Math.round(m.alt.interval / hrof));
+        FIRE.blast(m.alt, a); S.src = null; S.usedAt[S.mode] = frameCount; S.shots++; S.ballCd = T.ball.cd;
         for (let i = n0; i < playerBullets.length; i++) { playerBullets[i]._gm = S.mode; playerBullets[i]._ga = true; }
       }
     }
@@ -903,19 +1086,21 @@ const GN = (function () {
       const g = b._gn; if (!g || g === "ray") continue;
       const x = b.x + b.w / 2, y = b.y + b.h / 2, ang = Math.atan2(b.vy, b.vx), ca = Math.cos(ang), sa = Math.sin(ang);
       if (g === "rapid") {
-        const L = 8;
+        const L = b._orbit ? 5 : 8;
         c2.strokeStyle = b.color; c2.globalAlpha = 0.35; c2.lineWidth = 4; c2.beginPath(); c2.moveTo(x - ca * L, y - sa * L); c2.lineTo(x + ca * 2, y + sa * 2); c2.stroke();
         c2.globalAlpha = 1; c2.strokeStyle = "#fff"; c2.lineWidth = 1.5; c2.beginPath(); c2.moveTo(x - ca * L * 0.6, y - sa * L * 0.6); c2.lineTo(x + ca * 2, y + sa * 2); c2.stroke();
       } else if (g === "blast") {
         const pu = b._stuck ? 0.5 + 0.5 * Math.sin(frameCount * 0.18) : 0;
         c2.fillStyle = b.color; c2.globalAlpha = 0.28; c2.beginPath(); c2.arc(x, y, 16 + 3 * pu, 0, 6.2832); c2.fill();
         c2.globalAlpha = 0.9; c2.beginPath(); c2.arc(x, y, 9, 0, 6.2832); c2.fill(); c2.fillStyle = "#fff"; c2.globalAlpha = 1; c2.beginPath(); c2.arc(x, y, 4, 0, 6.2832); c2.fill();
+        if (b._hooked || b._launched) { c2.strokeStyle = "#ffe14a"; c2.globalAlpha = 0.7; c2.lineWidth = 2; c2.beginPath(); c2.arc(x, y, 13, 0, 6.2832); c2.stroke(); c2.globalAlpha = 1; }
         if (b._stuck) {                                                       // a stuck ball: the ring runs down with its life, a thin ring shows what a shot must pass through
           const f = Math.max(0, b._life / cb().ball);
           c2.strokeStyle = "#ffffff"; c2.lineWidth = 2; c2.globalAlpha = 0.85; c2.beginPath(); c2.arc(x, y, 21, -1.5708, -1.5708 + 6.2832 * f); c2.stroke();
           if (S.mode === 2) { c2.strokeStyle = b.color; c2.globalAlpha = 0.25; c2.lineWidth = 1; c2.setLineDash([4, 5]); c2.beginPath(); c2.arc(x, y, T.ball.grab, 0, 6.2832); c2.stroke(); c2.setLineDash([]); }
         }
       } else if (g === "missile") {                                            // a proper missile: flame, fins, body with a colour band, red nose
+        if (b._oc) { c2.fillStyle = "#ffd24a"; c2.globalAlpha = 0.22 + 0.06 * b._oc; c2.beginPath(); c2.arc(x, y, 12 + 3 * b._oc, 0, 6.2832); c2.fill(); c2.globalAlpha = 1; }
         c2.save(); c2.translate(x, y); c2.rotate(ang);
         const fl = 7 + (frameCount % 3) * 3;
         c2.globalAlpha = 0.85; c2.fillStyle = "#ff6a3a"; c2.beginPath(); c2.moveTo(-13, 0); c2.lineTo(-13 - fl, -3); c2.lineTo(-13 - fl * 1.5, 0); c2.lineTo(-13 - fl, 3); c2.closePath(); c2.fill();
@@ -1040,5 +1225,5 @@ const GN = (function () {
       exposed: S.exposed, over: S.over, overBoom: S.overBoom, overloads: S.overloads, combos: S.combos, chains: S.chains, shocks: S.shocks, balls: liveBalls().length, overHuge: !!S.overHuge, perfects: S.perfects, reloadMisses: S.reloadMisses, swaps: S.swaps, shots: S.shots, cd: S.cds[S.mode], swapCd: S.swapCd, last: S.last };
   }
 
-  return { MODES, HERO, COMBO, T, S, shock, trace, liveBalls, onLanded, explode, reset, update, pick, swap, tapAt, detonate, surge, healHull, mendTick, ball: () => { S.ballReq = true; }, releaseHook, wheelPtr, drawWheel, wheel: W, parry, parryReady, drawWorld, drawHUD, info, castRay, reloadFrac };
+  return { MODES, HERO, COMBO, T, S, shock, trace, liveBalls, onLanded, explode, reset, update, pick, swap, tapAt, detonate, surge, healHull, mendTick, boomMissile, applyOC, launchBall, orbCount, ball: () => { S.ballReq = true; }, releaseHook, wheelPtr, drawWheel, wheel: W, parry, parryReady, drawWorld, drawHUD, info, castRay, reloadFrac };
 })();
