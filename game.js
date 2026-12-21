@@ -1950,6 +1950,7 @@ function _applyDamageCore(target,bullet) {
   }
   const _afx = (typeof affixDamageMult === "function") ? affixDamageMult(target, bullet) : 1;
   if (_afx !== 1) { shieldDmg *= _afx; hullDmg *= _afx; }
+  if (bullet._shieldMul) shieldDmg *= bullet._shieldMul;   // V1.12.8: an overcharged Beacon bolt hits shields hard
   const faceWasDown = isFaceDown(target, bullet);
   // R4b: rapid fire only hurts a hull whose armor is open (its shield damage is untouched); the Charge shot strips armor faster
   const _blk = !!bullet._open && target !== player && window.gameMode === "story" && (target.mod ? SH.plated(target) : (target.armor || 0) > 0);

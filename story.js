@@ -418,7 +418,7 @@ const ST = (function () {
     if (!swapEl) return;
     if (lay) { const showBall = S.editing || GN.S.mode === 1; if (lay.els.stBall.style.display !== (showBall ? "flex" : "none")) lay.els.stBall.style.display = showBall ? "flex" : "none"; }
     const m = GN.S.mode; if (!force && swapEl._m === m) return; swapEl._m = m;
-    if (lay) lay.els.stFire.innerHTML = m === 0 ? 'FIRE<span style="font-size:9px;opacity:0.75">HOLD = CHARGE</span>' : m === 1 ? 'FIRE<span style="font-size:9px;opacity:0.75">BALL = BUTTON</span>' : m >= 2 ? 'FIRE<span style="font-size:9px;opacity:0.75">TAP A TARGET</span>' : "FIRE";
+    if (lay) lay.els.stFire.innerHTML = m === 0 ? 'FIRE<span style="font-size:9px;opacity:0.75">HOLD = CHARGE</span>' : m === 1 ? 'FIRE<span style="font-size:9px;opacity:0.75">BALL = BUTTON</span>' : m === 4 ? 'FIRE<span style="font-size:9px;opacity:0.75">2ND TAP = DEVICE</span>' : m === 5 ? 'FIRE<span style="font-size:9px;opacity:0.75">2ND TAP = BOOM</span>' : m >= 2 ? 'FIRE<span style="font-size:9px;opacity:0.75">TAP A TARGET</span>' : "FIRE";
     const cur = GN.MODES[m], nxt = GN.MODES[(m + 1) % GN.MODES.length];
     swapEl.style.borderColor = cur.color; swapEl.style.color = cur.color;
     swapEl.innerHTML = '<span style="font-size:13px">' + cur.short + '</span><span style="font-size:9px;opacity:.75">HOLD + DRAG</span>';

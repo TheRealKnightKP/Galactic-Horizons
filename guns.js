@@ -1,7 +1,7 @@
 // guns.js - Story Mode gun system (rework step R2, V1.12.2). Module GN.
 //
-// One rotary gun with four modes. Every mode has a primary (fire) and an alt (right click / ALT button).
-// The four modes below are PLACEHOLDERS: each one is a row of data in MODES, and its `kind` names a
+// One rotary gun with six modes (V1.12.8 added Beacon and Drill). Every mode has a primary (fire) and an alt (right click / ALT button).
+// The modes below are PLACEHOLDERS: each one is a row of data in MODES, and its `kind` names a
 // behaviour in FIRE / the charge code. To swap a gun, edit its row (or point it at another kind).
 //   - heat modes (Precision, Utility) share one heat bar and lock out at 100
 //   - Burst has a magazine that reloads on its own; tap fire in the green zone for a perfect reload
@@ -28,7 +28,14 @@ const GN = (function () {
     { id: "utility", name: "UTILITY", short: "UTL", color: "#9cff8a", res: "heat",
       prim: { kind: "rapid", dmg: 0.147, pen: 0.2, cat: "laser", interval: 5, heat: 4.0, spread: 0.03, speed: 14, range: 520 },
       alt:  { kind: "hook", tap: true, interval: 10 } },                                      // tap an enemy, part, debris or missile to hook it, tap again to let go
+    { id: "beacon", name: "BEACON", short: "BCN", color: "#c46bff", res: "heat",
+      prim: { kind: "beacon", dmg: 0.5, pen: 0.6, cat: "distortion", interval: 22, heat: 6, speed: 14, range: 760 },       // a thick purple bolt: next to nothing on shields until it has passed through a beam
+      alt:  { kind: "device", interval: 14 } },                                                // fires a device a ship's length out: two loose ones join with a beam, one in an enemy shoots its own
+    { id: "drill", name: "DRILL", short: "DRL", color: "#e0905a", res: "drill",
+      prim: { kind: "drill", interval: 40 },                                                   // one slow, short drill that sticks to a ship and mines it
+      alt:  { kind: "drillboom", interval: 20 } },                                             // blow the drill up and fill a ball nearby with bullets
   ];
+  const IX = { beacon: MODES.findIndex(m => m.id === "beacon"), drill: MODES.findIndex(m => m.id === "drill") };
   // Per hero: fire-rate multiplier, magazine, missile count, parry window (frames), reload length
   const HERO = {
     Comet:       { rof: 1.15, mag: 6, miss: 8,  parry: 14, reload: 78 },
@@ -44,7 +51,7 @@ const GN = (function () {
   };
   const cb = () => COMBO[currentShipName] || COMBO.Comet;
   const T = {
-    ball: { max: 3, r: 24, grab: 110, orbitMax: 4, orbitR: 36, orbitW: 0.11, chain: 520, reach: 1000, cd: 12, bullets: 10, bulletR: 28, bulletW: 0.24, bulletGrab: 46 },   // cd = frames between balls (0.2 s, not changed by hero or style)   // r = how close a ray must pass to count, grab = where missiles get caught
+    ball: { max: 3, r: 24, grab: 110, orbitMax: 4, orbitR: 36, orbitW: 0.11, chain: 520, reach: 1000, cd: 12, bullets: 10, bulletR: 28, bulletW: 0.24, bulletGrab: 46, seekHooked: 560, seekCone: 0.7 },   // cd = frames between balls (0.2 s, not changed by hero or style)   // r = how close a ray must pass to count, grab = where missiles get caught
     strip: 5,                                         // the Charge shot strips armor this many times faster
     holdCharge: 12,                                   // Precision: hold fire this many frames and the shot becomes the charge
     elecTap: 0.3,                                     // an uncharged hitscan shocks for this share of the hero's electric time (the charge shot: all of it)
@@ -63,9 +70,13 @@ const GN = (function () {
     msl: { seek: 700, loiterGap: 55, loiterW: 0.06, loiterMax: 8, loiterLife: 900, ocDmg: 0.6, ocAoe: 0.25, ocMax: 3, ocGrab: 16, chainR: 110, chainMul: 0.6, shot: 14, crashBonus: 0.25, crashCap: 3 },
                                                                 // a missile not fired at a lock circles the nearest enemy (8 per enemy); utility bullets overcharge it (up to 3x), a hitscan or a burst shell sets it off and its neighbours too, a hook crash sets the whole swarm off as one
     wreck: { min: 3, minSpeed: 3, dmg: 0.35, gap: 18 },         // a moving ball with this many utility bullets round it hurts what it touches
-    steer: { speed: 9, ease: 0.22, turn: 0.12 },                // a hooked missile or ball follows the crosshair
+    steer: { speed: 9, ease: 0.22, turn: 0.12, mslMin: 8, mslMatch: 1.15, mslPlus: 1.5 },                // a hooked missile or ball follows the crosshair
     launch: { speed: 12, fly: 70, dmg: 0.5, aoe: 0.4 },         // a parried ball: how fast, how long, how much stronger
     surge: { cost: 40, cd: 90 },                                // tap: reload, vent all heat and get a dash charge back
+    bcn: { max: 6, life: 600, stuckLife: 1200, range: 1.0, speed: 11, cd: 14, maxLen: 700, stuckLen: 340, tick: 12, dmg: 0.45, pen: 1.2, ocLife: 480, ocWide: 2.2, slow: 0.86, ocShield: 12, boltDmg: 1.3, boostMul: 1.8,
+           hit: 20, bocR: 1.5, bocAoe: 1.35, bocDmg: 1.2, bocPull: 0.3, bocPullR: 190, bocBullets: 4, bocGrab: 1.4, nukeAt: 3, nukeDmg: 8, nukeAoe: 300, nukeSp: 4.5, nukeTurn: 0.05 },
+    drill: { speed: 6, range: 300, size: 16, dmg: 0.16, pen: 0.45, gap: 12, depthMax: 4, dDmg: 0.35, dPen: 0.6, dGap: 1.5, spew: 30, dSpew: 5, spewDmg: 0.8, heal: 0.0015, healAt: 0.01, hotLife: 600, hotDmg: 1.6, hotPen: 3, hotRing: 38,
+             hotGap: 15, freeLife: 600, hostLife: 600, pick: 28, tearCd: 90, tearArmor: 0.25, shellR: 22, devR: 22, fill: 6, fillR: 280, detDmg: 2.5, detAoe: 110, back: 8 },
     fling: { stun: 50, drag: 0.992, minSpeed: 3.5 },            // what you let go of keeps flying and stays a weapon for this long
     reveal: { margin: 70, fadeIn: 0.12, fadeOut: 0.08 },
     // Utility overload: keep the trigger down after an overheat and the ship flashes red three times, then goes off.
@@ -74,14 +85,14 @@ const GN = (function () {
     fresh: 240,                                        // frames a mode must sit unused for a swap to it to count as fresh
   };
   const S = {
-    mode: 0, swaps: 0, cds: [0, 0, 0, 0], swapCd: 0, fireHeld: false, altHeld: false,
+    mode: 0, swaps: 0, cds: [0, 0, 0, 0, 0, 0], dev: [], beams: [], devId: 0, devCd: 0, devs: 0, drill: null, drillHeal: 0, drills: 0, nukes: 0, ocBolts: 0, drillBooms: 0, drillFilled: 0, retrieved: 0, deeper: 0, hots: 0, drillTicks: 0, spewed: 0, tears: 0, ocDev: 0, devStuck: 0, beamTicks: 0, bocs: 0, boosted: 0, swapCd: 0, fireHeld: false, altHeld: false,
     heat: 0, heatDelay: 0, lock: false, lockT: 0, shots: 0,
     charge: 0, chargeReady: false, fireHold: 0, ballReq: false, mend: false, surgeCd: 0, surges: 0, heals: 0, healed: 0, perfects: 0, flung: [], parryW: 0, mark: null, markNode: null, hook: null, pops: 0, swarms: 0, launches: 0, wrecks: 0, ocs: 0, crashes: 0, marks: 0, detonations: 0, hooks: 0, pops: 0, swarms: 0, launches: 0, wrecks: 0, ocs: 0,
     mag: 6, magMax: 6, reloadT: 0, reloadLen: 78, reloadTried: false, buff: 0, perfects: 0, reloadMisses: 0,
     miss: 8, missMax: 8, missT: 0,
     parryT: 0, parryRec: 0, parryRecMax: 0, parryHit: 0, parried: 0, parries: 0, whiffs: 0, exposed: 0,
     flash: 0, hero: "Comet", last: "",
-    pend: [], over: 0, overBoom: 0, overDodged: false, usedAt: [-9999, -9999, -9999, -9999], src: null, altHit: null, combos: 0, overloads: 0, chains: 0, shocks: 0,
+    pend: [], over: 0, overBoom: 0, overDodged: false, usedAt: [-9999, -9999, -9999, -9999, -9999, -9999], src: null, altHit: null, combos: 0, overloads: 0, chains: 0, shocks: 0,
   };
 
   // ── Small helpers ──────────────────────────────────────────
@@ -112,7 +123,7 @@ const GN = (function () {
     S.hero = currentShipName;
     if (!keepMode) { S.mode = 0; S.swaps = 0; S.perfects = 0; S.reloadMisses = 0; S.parries = 0; S.whiffs = 0; S.parried = 0; S.exposed = 0; S.shots = 0; }
     W.open = false; W.sel = -1; W.ptr = null;
-    S.mend = false; S.pops = 0; S.swarms = 0; S.launches = 0; S.wrecks = 0; S.ocs = 0; S.surgeCd = 0; S.crashKills = 0; S.surges = 0; S.heals = 0; S.healed = 0; S.perfects = 0; S.flung = []; S.cds = [0, 0, 0, 0]; S.swapCd = 0; S.ballCd = 0; S.ballReq = false; S.mark = null; S.hook = null; S.fireHold = 0; S.fireHeld = false; S.altHeld = false;
+    S.mend = false; S.pops = 0; S.swarms = 0; S.launches = 0; S.wrecks = 0; S.ocs = 0; S.surgeCd = 0; S.crashKills = 0; S.surges = 0; S.heals = 0; S.healed = 0; S.perfects = 0; S.flung = []; S.cds = [0, 0, 0, 0, 0, 0]; S.dev = []; S.beams = []; S.devId = 0; S.devCd = 0; S.drill = null; S.drillHeal = 0; S.swapCd = 0; S.ballCd = 0; S.ballReq = false; S.mark = null; S.hook = null; S.fireHold = 0; S.fireHeld = false; S.altHeld = false;
     S.heat = 0; S.heatDelay = 0; S.lock = false; S.lockT = 0;
     S.charge = 0; S.chargeReady = false;
     S.magMax = S.mag = h.mag; S.reloadT = 0; S.reloadLen = h.reload; S.reloadTried = false; S.buff = 0;
@@ -138,10 +149,12 @@ const GN = (function () {
   function swap(dir) { if (S.mend) return false; return pick((S.mode + (dir || 1) + MODES.length) % MODES.length); }
 
   // ── Weapon wheel ───────────────────────────────────────────
-  // Hold the swap control (Q, pad Y, or the touch button) and a wheel opens where the pointer is. Drag toward a slice
-  // (up, right, down, left = modes 1..4) and let go to switch. A quick tap with no drag still cycles to the next mode.
+  // Hold the swap control (Q, pad Y, or the touch button) and a wheel opens where the pointer is. Drag toward a slice and let go to switch.
+  // Six slices of 60 degrees, clockwise from the top right: modes 1..6 = top right, right, bottom right, bottom left, left, top left.
+  // A quick tap with no drag still cycles to the next mode.
   const W = { open: false, ax: 0, ay: 0, sel: -1, t: 0, ptr: null, seen: false };
-  const WHEEL = { rOut: 76, rIn: 24, dead: 22, tap: 14 };
+  const WHEEL = { rOut: 122, rIn: 38, dead: 32, tap: 14 };
+  const WMID = [-60, 0, 60, 120, 180, -120].map(d => d * Math.PI / 180);
   function wheelPtr(x, y) { W.ptr = x == null ? null : { x, y }; }              // touch feeds its finger position here
   function wheelPos() { return W.ptr || (typeof ST !== "undefined" && !(typeof IS_MOBILE !== "undefined" && IS_MOBILE) ? { x: ST.m.x, y: ST.m.y } : null); }
   function wheelTick() {
@@ -149,7 +162,7 @@ const GN = (function () {
     if (down && !W.open) { W.open = true; W.seen = true; W.t = 0; W.sel = -1; W.ax = p ? p.x : GAME_W / 2; W.ay = p ? p.y : GAME_H / 2;  }
     if (W.open && down) {
       W.t++;
-      if (p) { const dx = p.x - W.ax, dy = p.y - W.ay; W.sel = Math.hypot(dx, dy) < WHEEL.dead ? -1 : Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy < 0 ? 0 : 2); }
+      if (p) { const dx = p.x - W.ax, dy = p.y - W.ay; W.sel = Math.hypot(dx, dy) < WHEEL.dead ? -1 : (((Math.round((Math.atan2(dy, dx) + Math.PI / 3) / (Math.PI / 3)) % 6) + 6) % 6) % MODES.length; }
     } else if (W.open) {
       W.open = false;
       if (W.sel >= 0) pick(W.sel); else if (W.t <= WHEEL.tap) swap(1);
@@ -169,6 +182,13 @@ const GN = (function () {
       c.beginPath(); c.moveTo(0, -r); c.lineTo(r * 0.3, -r * 0.45); c.lineTo(r * 0.3, r * 0.4); c.lineTo(-r * 0.3, r * 0.4); c.lineTo(-r * 0.3, -r * 0.45); c.closePath(); c.fill();
       c.beginPath(); c.moveTo(r * 0.3, r * 0.1); c.lineTo(r * 0.65, r * 0.6); c.lineTo(r * 0.3, r * 0.4); c.moveTo(-r * 0.3, r * 0.1); c.lineTo(-r * 0.65, r * 0.6); c.lineTo(-r * 0.3, r * 0.4); c.stroke();
       c.globalAlpha = 0.7; c.beginPath(); c.moveTo(0, r * 0.55); c.lineTo(0, r * 1.0); c.stroke();
+    } else if (id === "beacon") {                                               // two devices joined by a beam
+      c.beginPath(); c.arc(-r * 0.7, r * 0.45, r * 0.26, 0, 6.2832); c.fill(); c.beginPath(); c.arc(r * 0.7, -r * 0.45, r * 0.26, 0, 6.2832); c.fill();
+      c.lineWidth = 3; c.beginPath(); c.moveTo(-r * 0.7, r * 0.45); c.lineTo(r * 0.7, -r * 0.45); c.stroke();
+      c.lineWidth = 1.5; c.globalAlpha = 0.6; c.beginPath(); c.moveTo(-r * 0.2, -r * 0.8); c.lineTo(r * 0.2, -r * 0.2); c.moveTo(r * 0.2, r * 0.8); c.lineTo(-r * 0.2, r * 0.2); c.stroke();
+    } else if (id === "drill") {                                                // a drill bit: cone with a thread
+      c.beginPath(); c.moveTo(0, -r); c.lineTo(r * 0.5, r * 0.55); c.lineTo(-r * 0.5, r * 0.55); c.closePath(); c.fill();
+      c.strokeStyle = "rgba(6,18,28,0.75)"; c.lineWidth = 1.6; c.beginPath(); for (let k = 0; k < 3; k++) { const y = -r * 0.45 + k * r * 0.42, w = r * (0.12 + 0.18 * (k + 1)); c.moveTo(-w, y + 3); c.lineTo(w, y - 3); } c.stroke();
     } else {                                                                    // utility: rapid fire, three stacked chevrons
       for (let i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(-r * 0.6, r * 0.2 + i * r * 0.55); c.lineTo(0, -r * 0.3 + i * r * 0.55); c.lineTo(r * 0.6, r * 0.2 + i * r * 0.55); c.stroke(); }
     }
@@ -176,22 +196,22 @@ const GN = (function () {
   }
   function drawWheel(c2) {
     if (!W.open) return;
-    const R = WHEEL.rOut, cx = Math.max(R + 14, Math.min(GAME_W - R - 14, W.ax)), cy = Math.max(R + 14, Math.min(GAME_H - R - 14, W.ay));
+    const R = WHEEL.rOut, cx = Math.max(R + 14, Math.min(GAME_W - R - 14, W.ax)), cy = Math.max(R + 14, Math.min(GAME_H - R - 34, W.ay));
     const fade = Math.min(1, W.t / 5), h = W.sel >= 0 ? W.sel : S.mode;
     c2.save(); c2.globalAlpha = fade; c2.textAlign = "center";
     c2.fillStyle = "rgba(4,10,18,0.55)"; c2.beginPath(); c2.arc(cx, cy, R + 6, 0, 6.2832); c2.fill();
-    const mid = [-Math.PI / 2, 0, Math.PI / 2, Math.PI], gap = 0.07;
+    const mid = WMID, gap = 0.05, hw = Math.PI / 6;
     for (let i = 0; i < MODES.length; i++) {
-      const m = MODES[i], on = i === W.sel, cur = i === S.mode, ro = R + (on ? 7 : 0), a0 = mid[i] - Math.PI / 4 + gap, a1 = mid[i] + Math.PI / 4 - gap;
+      const m = MODES[i], on = i === W.sel, cur = i === S.mode, ro = R + (on ? 7 : 0), a0 = mid[i] - hw + gap, a1 = mid[i] + hw - gap;
       c2.beginPath(); c2.arc(cx, cy, ro, a0, a1); c2.arc(cx, cy, WHEEL.rIn, a1, a0, true); c2.closePath();
       c2.fillStyle = m.color; c2.globalAlpha = fade * (on ? 0.8 : 0.2); c2.fill();
       c2.globalAlpha = fade; c2.strokeStyle = cur ? "#ffffff" : m.color; c2.lineWidth = cur ? 2.5 : 1.2; c2.stroke();
-      const ir = (ro + WHEEL.rIn) / 2 + 2; _icon(c2, m.id, cx + Math.cos(mid[i]) * ir, cy + Math.sin(mid[i]) * ir, on ? 15 : 12, on ? "#06121c" : m.color);
-      c2.fillStyle = on ? "#06121c" : "#cfe0ee"; c2.font = "bold 8px monospace"; c2.fillText((i + 1) + "", cx + Math.cos(mid[i]) * (ro - 8), cy + Math.sin(mid[i]) * (ro - 8) + 3);
+      const ir = (ro + WHEEL.rIn) / 2 + 2; _icon(c2, m.id, cx + Math.cos(mid[i]) * ir, cy + Math.sin(mid[i]) * ir, on ? 22 : 18, on ? "#06121c" : m.color);
+      c2.fillStyle = on ? "#06121c" : "#cfe0ee"; c2.font = "bold 10px monospace"; c2.fillText((i + 1) + "", cx + Math.cos(mid[i]) * (ro - 11), cy + Math.sin(mid[i]) * (ro - 11) + 3);
     }
     const hm = MODES[h];
-    c2.fillStyle = hm.color; c2.font = "bold 10px monospace"; c2.fillText(hm.short, cx, cy + 1);
-    c2.fillStyle = "#cfe0ee"; c2.font = "bold 11px monospace"; c2.fillText(hm.name, cx, cy + R + 22);
+    c2.fillStyle = hm.color; c2.font = "bold 12px monospace"; c2.fillText(hm.short, cx, cy + 4);
+    c2.fillStyle = "#cfe0ee"; c2.font = "bold 12px monospace"; c2.fillText(hm.name, cx, cy + R + 24);
     c2.restore();
   }
 
@@ -336,7 +356,7 @@ const GN = (function () {
   // The path of a hitscan: segments that bend at every ball they cross. A shot that stops at its first hit is taken by a ball
   // only if the ball is nearer than that hit; a piercing shot is taken by any ball on its way.
   function trace(ox, oy, ang, range, pierce) {
-    const segs = [], used = []; let x = ox, y = oy, a = ang, n = 0, skipE = null; if (S.markNode) S.markNode._used = false;
+    const segs = [], used = []; let x = ox, y = oy, a = ang, n = 0, bn = 0, skipE = null; if (S.markNode) S.markNode._used = false;
     for (let g = 0; g < 7; g++) {
       const cos = Math.cos(a), sin = Math.sin(a), hits = castRay(x, y, a, range).filter(h => h.e !== skipE); skipE = null;
       let bt = Infinity, ball = null;
@@ -348,10 +368,10 @@ const GN = (function () {
       const first = hits[0], take = ball && (pierce || !first || bt < first.t || (ball._isMark && first.e === ball.e));
       let tgt = take ? nextTarget(ball) : null;
       if (take && !tgt && n > 0) tgt = { x: bcx(ball) + cos * 100, y: bcy(ball) + sin * 100 };      // the last ball of a chain is used up too and the shot carries straight on (it used to stay behind as a ghost)
-      const seg = { x1: x, y1: y, a, mult: 1 + cb().bonus * n, hits: [] };
+      const seg = { x1: x, y1: y, a, mult: 1 + cb().bonus * bn, hits: [] };
       if (take && tgt) {
         seg.x2 = bcx(ball); seg.y2 = bcy(ball); seg.hits = pierce ? hits.filter(h => h.t < bt || (ball._isMark && h.e === ball.e)) : (ball._isMark && first && first.e === ball.e ? [first] : []);
-        segs.push(seg); ball._used = true; used.push(ball); n++; if (ball._isMark) skipE = ball.e;
+        segs.push(seg); ball._used = true; used.push(ball); n++; bn += ball._boc ? 1.8 : 1; if (ball._isMark) skipE = ball.e;
         x = bcx(ball); y = bcy(ball); a = Math.atan2(tgt.y - y, tgt.x - x); continue;
       }
       seg.hits = pierce ? hits : (first ? [first] : []);
@@ -415,6 +435,7 @@ const GN = (function () {
   }
   function segDist(px, py, x1, y1, x2, y2) { const dx = x2 - x1, dy = y2 - y1, l2 = dx * dx + dy * dy || 1; const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / l2)); return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy)); }
   function popAlong(segs) {                                   // a hitscan that passes a missile sets it off
+    devAlong(segs);
     for (const sg of segs) for (const m of playerBullets.slice()) {
       if (!isMsl(m) || m._hooked) continue;
       if (segDist(bcx(m), bcy(m), sg.x1, sg.y1, sg.x2, sg.y2) <= T.msl.shot) boomMissile(m, 0, 1);
@@ -462,7 +483,7 @@ const GN = (function () {
         continue;
       }
       for (const o of playerBullets) {
-        if (!o._ball || o.dead || Math.hypot(bcx(o) - bx, bcy(o) - by) > T.ball.bulletGrab || orbCount(o, "rapid") >= T.ball.bullets) continue;
+        if (!o._ball || o.dead || Math.hypot(bcx(o) - bx, bcy(o) - by) > T.ball.bulletGrab * (o._boc ? T.bcn.bocGrab : 1) || orbCount(o, "rapid") >= T.ball.bullets + (o._boc ? T.bcn.bocBullets : 0)) continue;
         const used = new Set(); for (const q of playerBullets) if (q._orbit === o && q._gn === "rapid" && !q.dead) used.add(q._ok || 0);
         let slot = 0; while (used.has(slot)) slot++;
         b._orbit = o; b._ok = slot; b._oa = Math.atan2(by - bcy(o), bx - bcx(o)); b._noHit = true; break;      // each bullet has its own place round the ball
@@ -530,8 +551,10 @@ const GN = (function () {
   function steer(h, r) {
     const rx = r.x + r.w / 2, ry = r.y + r.h / 2, ax = aimCursor.x, ay = aimCursor.y;
     if (h.kind === "missile") {
-      const cur = Math.atan2(r.vy || 0, r.vx || 1), want = Math.atan2(ay - ry, ax - rx), sp = Math.max(6, Math.hypot(r.vx || 0, r.vy || 0));
-      const ang = cur + Math.max(-T.steer.turn, Math.min(T.steer.turn, angleDelta(cur, want))); r.vx = Math.cos(ang) * sp; r.vy = Math.sin(ang) * sp;
+      // a hooked missile is never slower than you: it matches your speed (plus a margin), so speeding up speeds it up and you can't outrun it
+      const cur = Math.atan2(r.vy || 0, r.vx || 1), want = Math.atan2(ay - ry, ax - rx), ps = Math.hypot(player.vx || 0, player.vy || 0);
+      const sp = Math.max(T.steer.mslMin, Math.hypot(r.vx || 0, r.vy || 0), ps * T.steer.mslMatch + T.steer.mslPlus), tn = T.steer.turn + Math.min(0.12, sp * 0.004);
+      const ang = cur + Math.max(-tn, Math.min(tn, angleDelta(cur, want))); r.vx = Math.cos(ang) * sp; r.vy = Math.sin(ang) * sp;
     } else {                                                  // a ball glides to the crosshair, never farther from you than the rope
       const c = pc(), a = Math.atan2(ay - c.y, ax - c.x), want = Math.min(h.L, Math.hypot(ax - c.x, ay - c.y)), tx = c.x + Math.cos(a) * want, ty = c.y + Math.sin(a) * want;
       let vx = (tx - rx) * T.steer.ease, vy = (ty - ry) * T.steer.ease; const m = Math.hypot(vx, vy);
@@ -617,6 +640,8 @@ const GN = (function () {
   function grabAt(x, y) {
     for (const e of enemies) { if (e.dead || e.isAlly) continue; if (Math.hypot(e.x + e.w / 2 - x, e.y + e.h / 2 - y) <= Math.min(e.w, e.h) * 0.5 + 6) return { kind: "enemy", ref: e }; }
     if (typeof debris !== "undefined") for (const d of debris) { if (!d.dead && x > d.x - 8 && x < d.x + d.w + 8 && y > d.y - 8 && y < d.y + d.h + 8) return { kind: "debris", ref: d }; }
+    for (const v of S.dev) if (!v.dead && v.st === "free" && Math.hypot(bcx(v) - x, bcy(v) - y) <= 22) return { kind: "device", ref: v };
+    if (S.drill && !S.drill.dead && S.drill.st === "free" && Math.hypot(bcx(S.drill) - x, bcy(S.drill) - y) <= 26) return { kind: "drill", ref: S.drill };
     for (const b of playerBullets) if (!b.dead && b._gn === "missile" && Math.hypot(bcx(b) - x, bcy(b) - y) <= 20) return { kind: "missile", ref: b };
     for (const b of playerBullets) if (!b.dead && b._ball && Math.hypot(bcx(b) - x, bcy(b) - y) <= 26) return { kind: "ball", ref: b };
     for (const b of enemyBullets) if (!b.dead && b.missile && Math.hypot(bcx(b) - x, bcy(b) - y) <= 20) return { kind: "missile", ref: b };
@@ -627,6 +652,8 @@ const GN = (function () {
     const consider = (kind, ref, d) => { if (d < bd) { bd = d; best = { kind, ref }; } };
     for (const b of playerBullets) if (!b.dead && b._gn === "missile") { const d = Math.hypot(bcx(b) - x, bcy(b) - y); if (d <= 46) consider("missile", b, d - 30); }
     for (const b of playerBullets) if (!b.dead && b._ball) { const d = Math.hypot(bcx(b) - x, bcy(b) - y); if (d <= 46) consider("ball", b, d - 30); }
+    for (const v of S.dev) if (!v.dead && v.st === "free") { const d = Math.hypot(bcx(v) - x, bcy(v) - y); if (d <= 46) consider("device", v, d - 30); }
+    if (S.drill && !S.drill.dead && S.drill.st !== "fly") { const d = Math.hypot(bcx(S.drill) - x, bcy(S.drill) - y); if (d <= 46) consider(S.drill.st === "stuck" && S.drill.host ? "enemy" : "drill", S.drill.st === "stuck" && S.drill.host ? S.drill.host : S.drill, d - 34); }
     for (const b of enemyBullets) if (!b.dead && b.missile) { const d = Math.hypot(bcx(b) - x, bcy(b) - y); if (d <= 46) consider("missile", b, d - 30); }
     for (const e of enemies) { if (e.dead || e.isAlly) continue; const d = Math.hypot(e.x + e.w / 2 - x, e.y + e.h / 2 - y) - Math.min(e.w, e.h) * 0.5; if (d <= T.hook.pad) consider("enemy", e, d); }
     if (typeof debris !== "undefined") for (const d of debris) { if (d.dead) continue; const dd = Math.hypot(d.x + d.w / 2 - x, d.y + d.h / 2 - y) - Math.min(d.w, d.h) * 0.5; if (dd <= T.hook.pad) consider("debris", d, dd); }
@@ -642,6 +669,7 @@ const GN = (function () {
   function releaseHook() {
     const h = S.hook; S.hook = null; player._hookBoost = 0; if (!h) return;
     if (h.st === "on" && h.kind === "missile") h.ref._hooked = false;
+    if (h.st === "on" && (h.kind === "device" || h.kind === "drill")) { h.ref._hooked = false; if (h.kind === "device") { h.ref.vx = 0; h.ref.vy = 0; } }
     if (h.st === "on" && h.kind === "ball") { const r = h.ref; r._hooked = false; if (Math.hypot(r.vx || 0, r.vy || 0) >= 3) { r._launched = true; r._fly = 45; } else { r._stuck = true; r._fly = 0; r.vx = 0; r.vy = 0; } }
     if (h.st === "on") {
       const r = h.ref; FX.label(r.x + r.w / 2, r.y - 10, "RELEASED", "#9cff8a", 10, 30);
@@ -667,11 +695,12 @@ const GN = (function () {
       for (let k = 0; k < 2 && h.st === "fly"; k++) {
         if (h.lock && !h.lock.dead) { const a = Math.atan2(h.lock.y + h.lock.h / 2 - h.y, h.lock.x + h.lock.w / 2 - h.x); h.vx = Math.cos(a) * T.hook.speed; h.vy = Math.sin(a) * T.hook.speed; }   // the claw runs down what you tapped
         h.x += h.vx / 2; h.y += h.vy / 2; h.trav += T.hook.speed / 2;
-        const lk = h.lock, g = lk && !lk.dead && (lk._ball || lk._gn === "missile") && Math.hypot(bcx(lk) - h.x, bcy(lk) - h.y) <= 26 ? { kind: lk._ball ? "ball" : "missile", ref: lk } : grabAt(h.x, h.y);   // what you tapped is what you get, even with a ship round it
+        const lk = h.lock, g = lk && !lk.dead && (lk._ball || lk._gn === "missile" || lk._dev || lk._drill) && Math.hypot(bcx(lk) - h.x, bcy(lk) - h.y) <= 26 ? { kind: lk._ball ? "ball" : lk._dev ? "device" : lk._drill ? (lk.st === "stuck" && lk.host && !lk.host.dead ? "enemy" : "drill") : "missile", ref: lk._drill && lk.st === "stuck" && lk.host ? lk.host : lk } : grabAt(h.x, h.y);   // what you tapped is what you get, even with a ship round it
         if (g) {
           const r = g.ref, tx = r.x + r.w / 2, ty = r.y + r.h / 2, heavy = g.kind === "enemy" && r.w * r.h > player.w * player.h * T.hook.heavyRatio;
-          Object.assign(h, { st: "on", kind: g.kind, ref: r, heavy, L: Math.max(T.hook.minL, Math.min(T.hook.maxL, Math.hypot(tx - c.x, ty - c.y))), t: T.hook.life, lx: r.x, ly: r.y, w: heavy ? T.hook.wHeavy : g.kind === "missile" ? T.hook.wMissile : g.kind === "ball" ? T.hook.wBall : T.hook.wLight, cd: 0 });
+          Object.assign(h, { st: "on", kind: g.kind, ref: r, heavy, L: Math.max(T.hook.minL, Math.min(T.hook.maxL, Math.hypot(tx - c.x, ty - c.y))), t: T.hook.life, lx: r.x, ly: r.y, w: heavy ? T.hook.wHeavy : g.kind === "missile" ? T.hook.wMissile : g.kind === "ball" || g.kind === "device" || g.kind === "drill" ? T.hook.wBall : T.hook.wLight, cd: 0, tearCd: 20 });
           if (g.kind === "missile") { r._hooked = true; r._tgt = null; r._orbit = null; r._loiter = null; r._noHit = false; }
+          if (g.kind === "device" || g.kind === "drill") { r._hooked = true; r.vx = 0; r.vy = 0; }
           if (g.kind === "ball") { r._hooked = true; r._stuck = false; r._fly = 9999; r._launched = false; r.vx = 0; r.vy = 0; }
           FX.label(tx, r.y - 14, heavy ? "HOOKED: HEAVY" : "HOOKED", "#9cff8a", 11, 44); FX.ring("ring", tx, ty, 8, 40, 12, "#9cff8a", 0.9, 2); buzz(25, "hookGrab");
           if (typeof STY !== "undefined") STY.feed("hook", 40);
@@ -682,7 +711,7 @@ const GN = (function () {
     }
     const r = h.ref;
     if (r.dead || --h.t <= 0) { releaseHook(); return; }
-    if (h.kind === "missile" || h.kind === "ball") steer(h, r);
+    if (h.kind === "missile" || h.kind === "ball" || h.kind === "device" || h.kind === "drill") steer(h, r);
     const swing = h.kind === "enemy" && !h.heavy, sx0 = r.x, sy0 = r.y;
     if (swing) { r.stunTimer = Math.max(r.stunTimer || 0, 3); r.vx = (r.vx || 0) * T.hook.swingDrag; r.vy = (r.vy || 0) * T.hook.swingDrag; r.x += r.vx; r.y += r.vy; }   // a stunned ship does not fly by itself, so the rope carries its momentum: it swings
     const tx = r.x + r.w / 2, ty = r.y + r.h / 2; let dx = tx - c.x, dy = ty - c.y; const d = Math.hypot(dx, dy) || 1, nx = dx / d, ny = dy / d, wP = h.w[0], wT = h.w[1], sum = (wP + wT) || 1;
@@ -703,7 +732,8 @@ const GN = (function () {
       if (Math.abs(vt) > 0.4) { player.vx += tx2 * vt * (T.hook.gain - 1); player.vy += ty2 * vt * (T.hook.gain - 1); }
       player._hookBoost = h.heavy ? T.hook.boostHeavy : T.hook.boostMissile;
     } else player._hookBoost = h.heavy || h.kind === "missile" ? player._hookBoost || 1 : 0;
-    if (!h.heavy && h.kind !== "missile" && h.kind !== "ball" && spd >= T.hook.crashMin) crashCheck(h, r, spd);   // a swung thing is a weapon
+    if (!h.heavy && h.kind !== "missile" && h.kind !== "ball" && h.kind !== "device" && h.kind !== "drill" && spd >= T.hook.crashMin) crashCheck(h, r, spd);   // a swung thing is a weapon
+    if (h.kind === "enemy" && S.drill && S.drill.st === "stuck" && S.drill.host === r && d >= h.L - 6 && (player.boosting || ST.S.boostOn) && --h.tearCd <= 0) tearPart(h, r, S.drill);   // boost against a drilled ship's rope and parts come away
     if (h.cd > 0) h.cd--;
   }
   function crashCheck(h, r, spd) {                           // h is the hook (null for something already thrown), r the swung or thrown thing
@@ -715,6 +745,7 @@ const GN = (function () {
       e._crashT = frameCount + T.hook.crashGap; S.crashes++;
       S.src = { mode: S.mode, alt: true };
       strike(e, (ex + rc.x) / 2, (ey + rc.y) / 2, Math.atan2(ey - rc.y, ex - rc.x), w.damage * spd * T.hook.crashDmg, w.penetration * 2, "ballistic", 6, "#9cff8a", { _gn: "ray", _crash: true });
+      if (S.drill && S.drill.st === "stuck" && S.drill.host === r && !e.dead) drillMove(e, rc.x, rc.y);
       const selfEnemy = enemies.indexOf(r) >= 0;
       if (selfEnemy && !r.dead) strike(r, rc.x, rc.y, Math.atan2(rc.y - ey, rc.x - ex), w.damage * spd * T.hook.crashDmg * 0.5, w.penetration * 2, "ballistic", 6, "#9cff8a", { _gn: "ray", _crash: true });
       S.src = null;
@@ -815,6 +846,7 @@ const GN = (function () {
     if (m.res === "heat") return !S.lock;
     if (m.res === "mag") return S.reloadT <= 0 && S.mag >= d.cost;
     if (m.res === "missiles") return S.miss >= d.cost;
+    if (m.res === "drill") return !S.drill;
     return true;
   }
 
@@ -842,6 +874,7 @@ const GN = (function () {
       b._age++;
       if (b._age < 0) { continue; }
       if (b._hooked) continue;                                  // on a rope: it keeps its heading
+      if (b._nuke) { nukeStep(b); continue; }                   // slow, and it only wants the biggest thing in the sky
       const cur = Math.atan2(b.vy, b.vx), bx = b.x + b.w / 2, by = b.y + b.h / 2;
       if (b._orbit) {                                    // circling a stuck ball: it stays until a chain pops it or the ball goes
         const ball = b._orbit;
@@ -853,12 +886,21 @@ const GN = (function () {
         b._tgt = null; b.vx = Math.cos(cur) * b._sp * 0.5; b.vy = Math.sin(cur) * b._sp * 0.5;   // the ball is gone: back to hunting
       } else if (b._age >= 3 && !b._popped && !S.mark) {
         for (const o of playerBullets) {                 // caught by a ball?
-          if (!o._ball || o.dead || Math.hypot(bcx(o) - bx, bcy(o) - by) > T.ball.grab) continue;
+          if (!o._ball || o.dead || Math.hypot(bcx(o) - bx, bcy(o) - by) > T.ball.grab * (o._boc ? T.bcn.bocGrab : 1)) continue;
           let k = 0; for (const q of playerBullets) if (q._orbit === o) k++;
-          if (k >= T.ball.orbitMax) continue;
+          if (k >= T.ball.orbitMax + (o._boc ? 2 : 0)) continue;
           b._orbit = o; b._oa = Math.atan2(by - bcy(o), bx - bcx(o)); break;
         }
         if (b._orbit) continue;
+      }
+      if (!b._orbit && !S.mark && !(b._tgt && b._tgt._ball)) {   // a ball you hold on a rope, ahead of the nose: fly to it and circle it
+        let hb = null, hd = T.ball.seekHooked;
+        for (const o of playerBullets) {
+          if (!o._ball || o.dead || !o._hooked) continue;
+          const dd = Math.hypot(bcx(o) - bx, bcy(o) - by);
+          if (dd < hd && Math.abs(angleDelta(cur, Math.atan2(bcy(o) - by, bcx(o) - bx))) < T.ball.seekCone) { hd = dd; hb = o; }
+        }
+        if (hb) { b._tgt = hb; b._loiter = null; b._turn = Math.max(b._turn, 0.2); }
       }
       if (b._tgt && !b._tgt.dead) b._loiter = null;
       else {
@@ -1034,7 +1076,7 @@ const GN = (function () {
   // ── Per-frame update (called from ST.frame, after updatePlayer) ──
   function update() {
     if (!player || player.dead || (typeof ST !== "undefined" && ST.S.deadT > 0)) { S.fireHeld = false; S.altHeld = false; cancelCharge(); return; }
-    wheelTick(); tickResources(); if (S.surgeCd > 0) S.surgeCd--; mendTick(); revealTick(); parryTick(); ballTick(); markTick(); hookTick(); flungTick(); orbTick(); ocTick(); shellTick(); homingTick(); wreckTick();
+    wheelTick(); tickResources(); if (S.surgeCd > 0) S.surgeCd--; mendTick(); revealTick(); parryTick(); ballTick(); markTick(); hookTick(); flungTick(); orbTick(); ocTick(); shellTick(); homingTick(); wreckTick(); beaconTick(); drillTick();
     for (let i = S.pend.length - 1; i >= 0; i--) {                    // the follow-up shells of a cannon burst
       const p = S.pend[i]; if (--p.t <= 0) { S.pend.splice(i, 1); if (!player.gimbalLocked) cannonShot(aimAngle(), p.mult); }
     }
@@ -1065,13 +1107,334 @@ const GN = (function () {
         for (let i = n0; i < playerBullets.length; i++) { playerBullets[i]._gm = S.mode; playerBullets[i]._ga = true; }
       }
     }
+    else if (m.alt && m.alt.kind === "device") { if (altEdge && S.swapCd <= 0 && !player.gimbalLocked) placeDevice(); }                // Beacon: a device
+    else if (m.alt && m.alt.kind === "drillboom") { if (altEdge && S.swapCd <= 0) drillBoom(); }                                      // Drill: set it off
     S.ballReq = false;
+    if (fireEdge && m.res === "drill" && S.drill && ready) { const c = pc(); FX.label(c.x, c.y - player.h - 8, "DRILL OUT", "#e0905a", 10, 30); }
     if (fire && ready && !player.gimbalLocked && canUse(m.prim, m) && !(m.alt && m.alt.kind === "charge" && S.fireHold >= T.holdCharge)) {
       const n0 = playerBullets.length; S.src = { mode: S.mode, alt: false };
       const r = FIRE[m.prim.kind](m.prim, a) || {};
       S.src = null; S.usedAt[S.mode] = frameCount; for (let i = n0; i < playerBullets.length; i++) { if (playerBullets[i]._gm === undefined) { playerBullets[i]._gm = S.mode; playerBullets[i]._ga = false; } }
       S.cds[S.mode] = Math.max(1, Math.round(m.prim.interval / hrof)) + (r.cd || 0); S.shots++;
     }
+  }
+
+  // ── Beacon and Drill (V1.12.8) ─────────────────────────────
+  // BEACON: the bolt does next to nothing to shields until it has passed through a beam. The alt fires a device a ship's length out; two loose
+  // devices join with a beam (pairs, in the order you placed them) that ticks whatever crosses it. A device shot into an enemy sticks, uses two
+  // slots, lasts twice as long and fires its own laser straight out from the ship's centre through the device. A hitscan through a device
+  // overcharges its pair (wider, blue, slows). Shots through a beam come out stronger; a missile through three beams becomes a nuke.
+  // DRILL: one drill at a time. It sticks, mines through armor, spews bullets out of its back and heals you a little. Hook the ship it is in
+  // and boost away to tear parts off; a drilled ship crashed into another takes the drill with it.
+  function segX(ax, ay, bx, by, cx, cy, dx, dy) {
+    const d = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx); if (Math.abs(d) < 1e-9) return false;
+    const t = ((cx - ax) * (dy - cy) - (cy - ay) * (dx - cx)) / d, u = ((cx - ax) * (by - ay) - (cy - ay) * (bx - ax)) / d;
+    return t >= 0 && t <= 1 && u >= 0 && u <= 1;
+  }
+  function enemyAt(x, y, r) {
+    for (const e of enemies) {
+      if (e.dead || e.isAlly) continue;
+      if (e.mod && typeof SH !== "undefined" && SH.ready()) { if (SH.probe(e, x, y, 3)) return e; continue; }
+      if (Math.hypot(e.x + e.w / 2 - x, e.y + e.h / 2 - y) <= Math.min(e.w, e.h) * 0.45 + (r == null ? 3 : r)) return e;
+    }
+    return null;
+  }
+  function killDev(d) {
+    if (d.dead) return; d.dead = true;
+    if (d.pair) { d.pair.pair = null; d.pair = null; }
+    FX.ring("ring", bcx(d), bcy(d), 3, 18, 8, "#c46bff", 0.7, 2);
+    if (S.hook && S.hook.ref === d) releaseHook();
+  }
+  const devsLive = () => S.dev.filter(d => !d.dead);
+  function devSlots() { let n = 0; for (const d of S.dev) if (!d.dead) n += d.st === "stuck" ? 2 : 1; return n; }
+  function freeSlot(keep) {                                     // make room: the oldest loose device goes first
+    while (devSlots() > T.bcn.max) {
+      const v = S.dev.find(d => !d.dead && d !== keep && d.st !== "stuck") || S.dev.find(d => !d.dead && d !== keep);
+      if (!v) break; killDev(v);
+    }
+  }
+  function placeDevice() {
+    if (!player || player.dead || S.devCd > 0) return null;
+    const c = pc(), a = aimAngle();
+    if (devSlots() >= T.bcn.max) {
+      const v = S.dev.find(d => !d.dead && d.st !== "stuck");
+      if (!v) { FX.label(c.x, c.y - player.h - 8, "NO SLOTS", "#c46bff", 11, 30); return null; }
+      killDev(v);
+    }
+    const d = { _dev: true, id: ++S.devId, x: c.x + Math.cos(a) * player.w * 0.4 - 6, y: c.y + Math.sin(a) * player.w * 0.4 - 6, w: 12, h: 12, vx: Math.cos(a) * T.bcn.speed, vy: Math.sin(a) * T.bcn.speed,
+      st: "fly", trav: 0, L: player.w * T.bcn.range + 8, life: T.bcn.life, oc: 0, pair: null, dead: false, host: null };
+    S.dev.push(d); S.devs++; S.devCd = T.bcn.cd; S.usedAt[S.mode] = frameCount; S.last = "device";
+    playSound("shoot_railgun", { volume: 0.3, pitch: 1.9 }); buzz(10, "device");
+    return d;
+  }
+  function landDev(d) {
+    d.st = "free"; d.vx = d.vy = 0; d.life = T.bcn.life;
+    const o = S.dev.find(q => q !== d && !q.dead && q.st === "free" && !q.pair);
+    if (o) { d.pair = o; o.pair = d; FX.label((bcx(d) + bcx(o)) / 2, (bcy(d) + bcy(o)) / 2 - 12, "LINKED", "#c46bff", 10, 30); }
+  }
+  function stickDev(d, e) {
+    const ex = e.x + e.w / 2, ey = e.y + e.h / 2, dx = bcx(d) - ex, dy = bcy(d) - ey;
+    d.st = "stuck"; d.host = e; d.ox = dx; d.oy = dy; d.dir = Math.hypot(dx, dy) > 2 ? Math.atan2(dy, dx) : aimAngle(); d.vx = d.vy = 0; d.life = T.bcn.stuckLife; d.oc = 0;
+    if (d.pair) { d.pair.pair = null; d.pair = null; }
+    freeSlot(d); S.devStuck = (S.devStuck || 0) + 1;
+    FX.label(bcx(d), bcy(d) - 14, "BEACON STUCK", "#c46bff", 10, 34); FX.ring("ring", bcx(d), bcy(d), 4, 28, 10, "#c46bff", 0.9, 2);
+  }
+  function devAlong(segs) {                                     // a hitscan through a device overcharges its pair
+    for (const sg of segs) for (const d of S.dev) {
+      if (d.dead || d.st !== "free" || !d.pair || d.oc > 0 && d.pair.oc > 0) continue;
+      if (segDist(bcx(d), bcy(d), sg.x1, sg.y1, sg.x2, sg.y2) <= T.bcn.hit) {
+        d.oc = d.pair.oc = T.bcn.ocLife; S.ocDev = (S.ocDev || 0) + 1;
+        FX.label((bcx(d) + bcx(d.pair)) / 2, (bcy(d) + bcy(d.pair)) / 2 - 12, "OVERCHARGED", "#6fb4ff", 11, 40); FX.ring("ring", bcx(d), bcy(d), 4, 30, 10, "#6fb4ff", 0.9, 2);
+      }
+    }
+  }
+  function nukeStep(b) {
+    if (!b._nt || b._nt.dead || (b._age & 31) === 0) { let best = null, ba = -1; for (const e of enemies) { if (e.dead || e.isAlly) continue; const ar = e.w * e.h; if (ar > ba) { ba = ar; best = e; } } b._nt = best; }
+    const cur = Math.atan2(b.vy, b.vx), bx = bcx(b), by = bcy(b); let ang = cur;
+    if (b._nt) ang = cur + Math.max(-T.bcn.nukeTurn, Math.min(T.bcn.nukeTurn, angleDelta(cur, Math.atan2(bcy(b._nt) - by, bcx(b._nt) - bx))));
+    b.vx = Math.cos(ang) * T.bcn.nukeSp; b.vy = Math.sin(ang) * T.bcn.nukeSp; b.distTraveled = 0;
+  }
+  function toNuke(b) {
+    if (playerBullets.some(o => o._nuke && !o.dead)) return false;         // one at a time
+    b._nuke = 1; b._orbit = null; b._loiter = null; b._tgt = null; b._noHit = false; b._sp = T.bcn.nukeSp; b.damage = (b.damage || 0) * T.bcn.nukeDmg; b.aoeRadius = T.bcn.nukeAoe;
+    b.missileKind = "nuke"; b.color = "#ff3a1a"; b.maxRange = 5000; b.distTraveled = 0; S.nukes++;
+    const sp = Math.hypot(b.vx, b.vy) || 1; b.vx *= T.bcn.nukeSp / sp; b.vy *= T.bcn.nukeSp / sp;
+    FX.label(bcx(b), bcy(b) - 18, "NUKE", "#ff3a1a", 14, 50); FX.ring("ring", bcx(b), bcy(b), 6, 60, 14, "#ff3a1a", 0.9, 3); FX.shake("heavyFire", 1.5); buzz(40, "nuke");
+    return true;
+  }
+  function crossed(b, bm) {
+    if (b._gn === "beam") { if (!b._oc) { b._oc = 1; b._shieldMul = T.bcn.ocShield; b.damage = (b.damage || 0) * T.bcn.boltDmg; b.color = "#f0d8ff"; b.w = b.h = 10; S.ocBolts++; FX.ring("ring", bcx(b), bcy(b), 3, 22, 8, "#f0d8ff", 0.9, 2); } }
+    else if (b._gn === "rapid") { if (!b._orbit && !b._bst) { b._bst = 1; b.damage = (b.damage || 0) * T.bcn.boostMul; b.penetration = (b.penetration || 0) * T.bcn.boostMul; S.boosted = (S.boosted || 0) + 1; } }
+    else if (b._ball) { if (!b._boc) { b._boc = 1; b.r = T.ball.r * T.bcn.bocR; b.damage = (b.damage || 0) * T.bcn.bocDmg; b.aoeRadius = (b.aoeRadius || 100) * T.bcn.bocAoe; S.bocs = (S.bocs || 0) + 1; FX.ring("ring", bcx(b), bcy(b), 6, 50, 12, "#c46bff", 0.9, 3); FX.label(bcx(b), bcy(b) - 22, "OVERCHARGED", "#c46bff", 11, 40); } }
+    else if (b._gn === "missile" && !b._hooked && !b._nuke) {
+      if (!b._xs) b._xs = new Set(); b._xs.add(bm.k);
+      FX.ring("ring", bcx(b), bcy(b), 3, 20, 8, "#ff8a5a", 0.9, 2);
+      if (b._xs.size >= T.bcn.nukeAt) toNuke(b);
+    }
+  }
+  function beaconTick() {
+    if (S.devCd > 0) S.devCd--;
+    S.beams.length = 0;
+    const hk = S.hook && S.hook.st === "on" ? S.hook.ref : null;
+    for (const d of S.dev) {
+      if (d.dead) continue;
+      if (--d.life <= 0) { killDev(d); continue; }
+      if (d.oc > 0) d.oc--;
+      if (d.st === "fly") {
+        for (let k = 0; k < 2 && d.st === "fly"; k++) {
+          d.x += d.vx / 2; d.y += d.vy / 2; d.trav += T.bcn.speed / 2;
+          const e = enemyAt(bcx(d), bcy(d)); if (e) { stickDev(d, e); break; }
+          if (d.trav >= d.L) landDev(d);
+        }
+      } else if (d.st === "stuck") {
+        const e = d.host; if (!e || e.dead) { killDev(d); continue; }
+        d.x = e.x + e.w / 2 + d.ox - d.w / 2; d.y = e.y + e.h / 2 + d.oy - d.h / 2;
+        S.beams.push({ k: "s" + d.id, x1: bcx(d), y1: bcy(d), x2: bcx(d) + Math.cos(d.dir) * T.bcn.stuckLen, y2: bcy(d) + Math.sin(d.dir) * T.bcn.stuckLen, a: d.dir, len: T.bcn.stuckLen, oc: d.oc > 0, host: e, d });
+      } else if (hk === d) {                                    // a hooked device drags its partner with it
+        const sx = d.x - (d._lx === undefined ? d.x : d._lx), sy = d.y - (d._ly === undefined ? d.y : d._ly);
+        d.x += d.vx; d.y += d.vy;
+        if (d.pair && !d.pair.dead) { d.pair.x += sx + d.vx; d.pair.y += sy + d.vy; }
+      }
+      d._lx = d.x; d._ly = d.y;
+    }
+    for (let i = S.dev.length - 1; i >= 0; i--) if (S.dev[i].dead) S.dev.splice(i, 1);
+    for (const d of S.dev) {
+      const p = d.pair; if (d.st !== "free" || !p || p.dead || d.id > p.id) continue;
+      const x1 = bcx(d), y1 = bcy(d), x2 = bcx(p), y2 = bcy(p), len = Math.hypot(x2 - x1, y2 - y1);
+      if (len > T.bcn.maxLen || len < 8) continue;
+      S.beams.push({ k: d.id + "-" + p.id, x1, y1, x2, y2, a: Math.atan2(y2 - y1, x2 - x1), len, oc: d.oc > 0 || p.oc > 0, host: null, d });
+    }
+    const w = ws();
+    for (const bm of S.beams) {                                  // what crosses a beam is ticked, an overcharged beam also slows it
+      for (const h of castRay(bm.x1, bm.y1, bm.a, bm.len)) {
+        const e = h.e; if (e === bm.host || e.isAlly) continue;
+        if (bm.oc) { e.vx = (e.vx || 0) * T.bcn.slow; e.vy = (e.vy || 0) * T.bcn.slow; }
+        if ((e._bcnT || 0) > frameCount) continue; e._bcnT = frameCount + T.bcn.tick; S.beamTicks = (S.beamTicks || 0) + 1;
+        S.src = { mode: IX.beacon, alt: true };
+        strike(e, h.x, h.y, bm.a, w.damage * T.bcn.dmg * (bm.oc ? 1.4 : 1), w.penetration * T.bcn.pen, "ballistic", 3, bm.oc ? "#6fb4ff" : "#c46bff", { _gn: "ray", _beam: true });
+        S.src = null;
+      }
+    }
+    for (const b of playerBullets) {                             // what flies through a beam
+      if (b.dead) continue;
+      const g = b._gn;
+      if (!(g === "beam" || g === "rapid" || g === "missile" || b._ball)) continue;
+      const cx = bcx(b), cy = bcy(b);
+      if (b._px !== undefined && (b._px !== cx || b._py !== cy)) for (const bm of S.beams) if (segX(b._px, b._py, cx, cy, bm.x1, bm.y1, bm.x2, bm.y2)) crossed(b, bm);
+      b._px = cx; b._py = cy;
+      if (b._ball && b._boc && !b.dead) for (const e of enemies) {   // an overcharged ball pulls what is near it a little
+        if (e.dead || e.isAlly) continue;
+        const dx = cx - (e.x + e.w / 2), dy = cy - (e.y + e.h / 2), dd = Math.hypot(dx, dy);
+        if (dd > T.bcn.bocPullR || dd < 24) continue;
+        e.vx = (e.vx || 0) + dx / dd * T.bcn.bocPull; e.vy = (e.vy || 0) + dy / dd * T.bcn.bocPull;
+      }
+    }
+  }
+  const FIREB = {
+    beacon(d, a) {
+      const w = ws(), c = pc(), col = shotCol(mode().color), sx = c.x + Math.cos(a) * player.w * 0.5, sy = c.y + Math.sin(a) * player.w * 0.5;
+      playerBullets.push({ x: sx - 4, y: sy - 4, w: 8, h: 8, vx: Math.cos(a) * d.speed, vy: Math.sin(a) * d.speed, damage: w.damage * d.dmg, category: d.cat, weaponSize: 3, penetration: w.penetration * d.pen,
+        color: col, maxRange: d.range, distTraveled: 0, _isPlayerBullet: true, _gn: "beam", vengeanceShot: isVeng() || undefined, _gm: S.mode, _ga: false, _px: sx, _py: sy });
+      addHeat(d.heat); shotFx("laser"); S.last = "beam"; FX.muzzle(player, a, { size: 6, playerColor: col, fireInterval: d.interval });
+      return {};
+    },
+    drill(d, a) {
+      const c = pc(), sz = T.drill.size, sx = c.x + Math.cos(a) * player.w * 0.5, sy = c.y + Math.sin(a) * player.w * 0.5;
+      S.drill = { _drill: true, x: sx - sz / 2, y: sy - sz / 2, w: sz, h: sz, vx: Math.cos(a) * T.drill.speed, vy: Math.sin(a) * T.drill.speed, st: "fly", trav: 0, depth: 0, hot: 0, life: 0, tm: 0, ts: 0, host: null, dead: false };
+      S.drills++; S.usedAt[S.mode] = frameCount; playSound("shoot_railgun", { volume: 0.4, pitch: 0.6 }); FX.muzzle(player, a, { size: 7, playerColor: mode().color, fireInterval: d.interval }); FX.kick(a, 4); buzz(20, "drill");
+      return {};
+    },
+  };
+  function drillStick(d, e, fromX, fromY) {
+    const ex = e.x + e.w / 2, ey = e.y + e.h / 2, px = fromX === undefined ? bcx(d) : fromX, py = fromY === undefined ? bcy(d) : fromY;
+    let dx = px - ex, dy = py - ey; const dl = Math.hypot(dx, dy) || 1, R = Math.min(e.w, e.h) * 0.4;
+    if (dl > R) { dx *= R / dl; dy *= R / dl; }                                       // the bit sits on the hull, not floating beside it
+    d.st = "stuck"; d.host = e; d.ox = dx; d.oy = dy; d.dir = Math.atan2(dy, dx); d.vx = d.vy = 0; d.tm = 0; d.ts = 0; d.tearCd = 30;
+    d.x = ex + dx - d.w / 2; d.y = ey + dy - d.h / 2;
+    if (S.hook && S.hook.ref === d) releaseHook();
+    FX.label(ex + dx, ey + dy - 16, "DRILLING", "#e0905a", 10, 34); FX.ring("ring", ex + dx, ey + dy, 4, 30, 10, "#e0905a", 0.9, 2); buzz(20, "drillStick");
+  }
+  function tearPart(h, e, d) {
+    const w = ws(), c = pc(); h.tearCd = T.drill.tearCd;
+    if (e.mod && typeof SH !== "undefined" && SH.ready()) {
+      let best = null, bd = 1e9; const P = SH.parts();
+      for (const id in P) { if (e.mod.parts[id].gone || id === "core") continue; const wp = SH.toW(e, P[id].cx, P[id].cy), dd = Math.hypot(wp.x - bcx(d), wp.y - bcy(d)); if (dd < bd) { bd = dd; best = id; } }
+      if (best) {
+        const n0 = debris.length; SH.breakPart(e, best);
+        if (debris.length > n0) {
+          const deb = debris[debris.length - 1], tx = deb.x + deb.w / 2, ty = deb.y + deb.h / 2;
+          Object.assign(h, { kind: "debris", ref: deb, heavy: false, L: Math.max(T.hook.minL, Math.min(T.hook.maxL, Math.hypot(tx - c.x, ty - c.y))), w: T.hook.wLight, lx: deb.x, ly: deb.y, t: T.hook.life });
+          FX.label(tx, ty - 16, "TORN OFF", "#e0905a", 12, 44); S.tears = (S.tears || 0) + 1; buzz(40, "tear"); FX.shake("heavyFire", 2.4); return true;
+        }
+        S.tears = (S.tears || 0) + 1; return true;
+      }
+    }
+    if ((e.armor || 0) > 0) { e.armor = Math.max(0, e.armor - (e.maxArmor || 100) * T.drill.tearArmor); FX.label(e.x + e.w / 2, e.y - 14, "ARMOR TORN", "#e0905a", 11, 36); S.tears = (S.tears || 0) + 1; return true; }
+    return false;
+  }
+  function drillMove(e, fromX, fromY) {                          // a crash drives the drill into what it hit
+    const d = S.drill; if (!d || d.st !== "stuck" || d.host === e) return;
+    drillStick(d, e, fromX, fromY); FX.label(bcx(d), bcy(d) - 28, "DRILL DRIVEN IN", "#e0905a", 11, 40);
+  }
+  function drillBoom() {
+    const d = S.drill; if (!d || d.dead) return false;
+    const w = ws(), x = bcx(d), y = bcy(d), depth = d.depth || 0;
+    boom({ x: x - 1, y: y - 1, w: 2, h: 2, aoeRadius: T.drill.detAoe * (1 + 0.15 * depth), damage: w.damage * T.drill.detDmg * (1 + 0.3 * depth), penetration: w.penetration * 2, category: "ballistic", color: "#e0905a" });
+    let best = null, bd = T.drill.fillR;
+    for (const o of playerBullets) { if (!o._ball || o.dead) continue; const dd = Math.hypot(bcx(o) - x, bcy(o) - y); if (dd < bd) { bd = dd; best = o; } }
+    let n = 0;
+    if (best) {
+      const cap = T.ball.bullets + (best._boc ? T.bcn.bocBullets : 0), want = Math.min(T.drill.fill + depth, cap - orbCount(best, "rapid"));
+      const used = new Set(); for (const q of playerBullets) if (q._orbit === best && q._gn === "rapid" && !q.dead) used.add(q._ok || 0);
+      for (let i = 0; i < want; i++) {
+        let slot = 0; while (used.has(slot)) slot++; used.add(slot);
+        const bx = bcx(best), by = bcy(best);
+        playerBullets.push({ x: bx - 2, y: by - 2, w: 4, h: 4, vx: 0, vy: 0, damage: w.damage * 0.147 * 1.2, category: "laser", weaponSize: 2, penetration: w.penetration * 0.2, color: "#9cff8a", maxRange: 520, distTraveled: 0,
+          _isPlayerBullet: true, _gn: "rapid", _open: true, _gm: S.mode, _ga: true, _orbit: best, _ok: slot, _oa: slot, _noHit: true }); n++;
+      }
+      if (n) { FX.ring("ring", bcx(best), bcy(best), 6, 44, 12, "#9cff8a", 0.9, 2); FX.label(bcx(best), bcy(best) - 24, "LOADED x" + n, "#9cff8a", 11, 40); }
+    }
+    S.drill = null; S.drillBooms++; S.drillFilled += n; buzz(35, "drillBoom"); FX.shake("heavyFire", 1.8);
+    return true;
+  }
+  function drillTick() {
+    const d = S.drill; if (!d) return;
+    if (d.dead) { S.drill = null; return; }
+    const w = ws(), c = pc(), D = T.drill, hk = S.hook && S.hook.st === "on" ? S.hook.ref : null;
+    for (const v of S.dev) {                                      // a device in the drill makes it red hot
+      if (v.dead) continue;
+      if (Math.hypot(bcx(v) - bcx(d), bcy(v) - bcy(d)) <= D.devR) { killDev(v); d.hot = D.hotLife; S.hots++; FX.label(bcx(d), bcy(d) - 22, "RED HOT", "#ff4a2a", 12, 50); FX.ring("ring", bcx(d), bcy(d), 6, 46, 12, "#ff4a2a", 0.9, 3); }
+    }
+    if (d.hot > 0) d.hot--;
+    if (d.st === "fly") {
+      for (let k = 0; k < 2 && d.st === "fly"; k++) {
+        d.x += d.vx / 2; d.y += d.vy / 2; d.trav += D.speed / 2;
+        const e = enemyAt(bcx(d), bcy(d), 4); if (e) { drillStick(d, e); break; }
+        if (d.trav >= D.range) { d.st = "free"; d.vx = d.vy = 0; d.life = D.freeLife; }
+      }
+      return;
+    }
+    if (d.st === "free") {
+      if (hk === d) {
+        d.x += d.vx; d.y += d.vy;
+        const e = enemyAt(bcx(d), bcy(d), 4); if (e) { drillStick(d, e); return; }
+      } else if (Math.hypot(d.vx, d.vy) > 0.05) { d.x += d.vx; d.y += d.vy; d.vx *= 0.9; d.vy *= 0.9; }
+      if (hk !== d && Math.hypot(bcx(d) - c.x, bcy(d) - c.y) <= player.w * 0.5 + 12) { S.drill = null; S.retrieved++; FX.label(c.x, c.y - player.h - 8, "DRILL BACK", "#e0905a", 12, 40); FX.ring("ring", c.x, c.y, player.w * 0.4, player.w * 1.4, 12, "#e0905a", 0.9, 2); return; }
+      if (hk !== d && --d.life <= 0) { S.drill = null; FX.ring("ring", bcx(d), bcy(d), 4, 26, 10, "#e0905a", 0.5, 2); }
+      return;
+    }
+    const e = d.host;                                             // stuck
+    if (!e || e.dead) { d.st = "free"; d.host = null; d.vx = d.vy = 0; d.life = D.hostLife; FX.label(bcx(d), bcy(d) - 16, "DRILL LEFT", "#e0905a", 10, 34); return; }
+    d.x = e.x + e.w / 2 + d.ox - d.w / 2; d.y = e.y + e.h / 2 + d.oy - d.h / 2;
+    const x = bcx(d), y = bcy(d), depth = d.depth;
+    for (const sh of playerBullets) {                             // a burst shell that lands on it pushes it deeper
+      if (!sh._gc || sh.dead || Math.hypot(bcx(sh) - x, bcy(sh) - y) > D.shellR || d.depth >= D.depthMax) continue;
+      sh.dead = true; if (d.depth < D.depthMax) { d.depth++; S.deeper++; FX.label(x, y - 18, "DEEPER x" + d.depth, "#ffb84a", 11, 36); FX.ring("ring", x, y, 4, 34, 10, "#ffb84a", 0.9, 2); FX.shake("heavyFire", 1.2); buzz(25, "drillDeep"); }
+    }
+    const dp = d.depth, mul = 1 + D.dDmg * dp, pen = 1 + D.dPen * dp, hot = d.hot > 0;
+    if (++d.tm >= Math.max(3, Math.round(D.gap - D.dGap * dp))) {
+      d.tm = 0; S.src = { mode: IX.drill, alt: false };
+      strike(e, x, y, d.dir + Math.PI, w.damage * D.dmg * mul * (hot ? 1.5 : 1), w.penetration * D.pen * pen * (hot ? 2.5 : 1), "ballistic", 4, hot ? "#ff6a3a" : "#e0905a", { _gn: "ray", _drill: true });
+      S.src = null; S.drillTicks++; S.drillHeal += D.heal; if (S.drillHeal >= D.healAt) { healHull(S.drillHeal, "drill"); S.drillHeal = 0; }
+      if (e.dead) return;
+    }
+    if (hot && frameCount % D.hotGap === 0) {                     // red hot: it melts the parts round it as well
+      S.src = { mode: IX.drill, alt: false };
+      for (let k = 0; k < 4; k++) {
+        const a = k * 1.5708 + frameCount * 0.05, px = x + Math.cos(a) * D.hotRing, py = y + Math.sin(a) * D.hotRing;
+        if (e.mod ? !(typeof SH !== "undefined" && SH.probe(e, px, py, 2)) : Math.hypot(px - (e.x + e.w / 2), py - (e.y + e.h / 2)) > Math.min(e.w, e.h) * 0.5) continue;
+        strike(e, px, py, d.dir + Math.PI, w.damage * D.dmg * D.hotDmg, w.penetration * D.hotPen, "ballistic", 3, "#ff6a3a", { _gn: "ray", _melt: true });
+      }
+      S.src = null; if (e.dead) return;
+    }
+    if (++d.ts >= Math.max(6, D.spew - D.dSpew * dp)) {           // bullets out of its back
+      d.ts = 0; const R = Math.min(e.w, e.h) * 0.5 + D.back, ex = e.x + e.w / 2, ey = e.y + e.h / 2, a = d.dir + (Math.random() - 0.5) * 0.7;
+      const sx = ex + Math.cos(d.dir) * R, sy = ey + Math.sin(d.dir) * R;
+      playerBullets.push({ x: sx - 2, y: sy - 2, w: 4, h: 4, vx: Math.cos(a) * 9, vy: Math.sin(a) * 9, damage: w.damage * 0.147 * D.spewDmg, category: "laser", weaponSize: 2, penetration: w.penetration * 0.2, color: "#9cff8a", maxRange: 420, distTraveled: 0,
+        _isPlayerBullet: true, _gn: "rapid", _open: true, _gm: S.mode, _ga: false, vengeanceShot: isVeng() || undefined }); S.spewed++;
+    }
+  }
+  Object.assign(FIRE, FIREB);
+
+  function drawBeacon(c2) {
+    if (!S.dev.length) return;
+    c2.save(); c2.lineCap = "round";
+    const t = frameCount;
+    for (const bm of S.beams) {
+      const oc = bm.oc, col = oc ? "#6fb4ff" : "#c46bff", wd = (bm.host ? 5 : 7) * (oc ? T.bcn.ocWide : 1), fl = 0.75 + 0.25 * Math.sin(t * 0.4 + bm.x1 * 0.01);
+      c2.strokeStyle = col; c2.globalAlpha = 0.22 * fl; c2.lineWidth = wd * 2.2; c2.beginPath(); c2.moveTo(bm.x1, bm.y1); c2.lineTo(bm.x2, bm.y2); c2.stroke();
+      c2.globalAlpha = 0.75 * fl; c2.lineWidth = wd; c2.beginPath(); c2.moveTo(bm.x1, bm.y1); c2.lineTo(bm.x2, bm.y2); c2.stroke();
+      c2.globalAlpha = 1; c2.strokeStyle = "#fff"; c2.lineWidth = Math.max(1.5, wd * 0.3); c2.beginPath(); c2.moveTo(bm.x1, bm.y1); c2.lineTo(bm.x2, bm.y2); c2.stroke();
+    }
+    for (const d of S.dev) {
+      if (d.dead) continue;
+      const x = bcx(d), y = bcy(d), oc = d.oc > 0, col = oc ? "#6fb4ff" : "#c46bff", st = d.st === "stuck";
+      if (d.st === "free" && !d.pair) { c2.strokeStyle = col; c2.globalAlpha = 0.35; c2.lineWidth = 1; c2.setLineDash([3, 4]); c2.beginPath(); c2.arc(x, y, 18 + 2 * Math.sin(t * 0.15), 0, 6.2832); c2.stroke(); c2.setLineDash([]); }
+      c2.globalAlpha = 0.3; c2.fillStyle = col; c2.beginPath(); c2.arc(x, y, st ? 13 : 10, 0, 6.2832); c2.fill();
+      c2.globalAlpha = 1; c2.fillStyle = "#1a0a26"; c2.strokeStyle = col; c2.lineWidth = 2; c2.beginPath(); c2.moveTo(x, y - 7); c2.lineTo(x + 7, y); c2.lineTo(x, y + 7); c2.lineTo(x - 7, y); c2.closePath(); c2.fill(); c2.stroke();
+      c2.fillStyle = "#fff"; c2.beginPath(); c2.arc(x, y, 2, 0, 6.2832); c2.fill();
+      const f = Math.max(0, d.life / (st ? T.bcn.stuckLife : T.bcn.life));
+      c2.strokeStyle = "#fff"; c2.globalAlpha = 0.5; c2.lineWidth = 1.5; c2.beginPath(); c2.arc(x, y, 13, -1.5708, -1.5708 + 6.2832 * f); c2.stroke();
+      if (S.hook && S.hook.st === "on" && S.hook.ref === d) { c2.strokeStyle = "#ffe14a"; c2.globalAlpha = 0.8; c2.lineWidth = 2; c2.beginPath(); c2.arc(x, y, 17, 0, 6.2832); c2.stroke(); }
+    }
+    c2.restore();
+  }
+  function drawDrill(c2) {
+    const d = S.drill; if (!d || d.dead) return;
+    const x = bcx(d), y = bcy(d), t = frameCount, hot = d.hot > 0, st = d.st === "stuck";
+    const ang = st ? d.dir + Math.PI : Math.atan2(d.vy || 0, d.vx || 1) || 0;
+    c2.save(); c2.translate(x, y); c2.rotate(st || d.st === "fly" ? ang : t * 0.02);
+    if (hot) { c2.fillStyle = "#ff3a1a"; c2.globalAlpha = 0.3 + 0.12 * Math.sin(t * 0.4); c2.beginPath(); c2.arc(0, 0, 22, 0, 6.2832); c2.fill(); c2.globalAlpha = 1; }
+    c2.fillStyle = hot ? "#ff7a3a" : "#e0905a"; c2.strokeStyle = "#2a1408"; c2.lineWidth = 1.2;
+    c2.beginPath(); c2.moveTo(15, 0); c2.lineTo(-5, -8); c2.lineTo(-11, -8); c2.lineTo(-11, 8); c2.lineTo(-5, 8); c2.closePath(); c2.fill(); c2.stroke();
+    c2.strokeStyle = hot ? "#ffd24a" : "#fff0d8"; c2.lineWidth = 1.6; c2.beginPath();
+    const ph = (st || d.st === "fly" ? t * 0.9 : 0) % 6; for (let k = 0; k < 3; k++) { const px = -3 + k * 5 - ph * 0.0; c2.moveTo(px + 3, -7 + k * 0.5); c2.lineTo(px - 3, 7 - k * 0.5); }
+    c2.stroke();
+    c2.fillStyle = "#6a7a8a"; c2.fillRect(-15, -4, 5, 8);
+    for (let k = 0; k < d.depth; k++) { c2.fillStyle = "#ffb84a"; c2.fillRect(-9 + k * 4, -11, 3, 3); }
+    c2.restore();
+    if (!st && d.st === "free") { const f = Math.max(0, d.life / T.drill.freeLife); c2.save(); c2.strokeStyle = "#fff"; c2.globalAlpha = 0.5; c2.lineWidth = 1.5; c2.beginPath(); c2.arc(x, y, 17, -1.5708, -1.5708 + 6.2832 * f); c2.stroke(); c2.restore(); }
+    if (S.hook && S.hook.st === "on" && S.hook.ref === d) { c2.save(); c2.strokeStyle = "#ffe14a"; c2.globalAlpha = 0.8; c2.lineWidth = 2; c2.beginPath(); c2.arc(x, y, 21, 0, 6.2832); c2.stroke(); c2.restore(); }
   }
 
   // ── Drawing ────────────────────────────────────────────────
@@ -1089,10 +1452,12 @@ const GN = (function () {
         const L = b._orbit ? 5 : 8;
         c2.strokeStyle = b.color; c2.globalAlpha = 0.35; c2.lineWidth = 4; c2.beginPath(); c2.moveTo(x - ca * L, y - sa * L); c2.lineTo(x + ca * 2, y + sa * 2); c2.stroke();
         c2.globalAlpha = 1; c2.strokeStyle = "#fff"; c2.lineWidth = 1.5; c2.beginPath(); c2.moveTo(x - ca * L * 0.6, y - sa * L * 0.6); c2.lineTo(x + ca * 2, y + sa * 2); c2.stroke();
+        if (b._bst) { c2.strokeStyle = "#e8c8ff"; c2.globalAlpha = 0.5; c2.lineWidth = 7; c2.beginPath(); c2.moveTo(x - ca * (L + 4), y - sa * (L + 4)); c2.lineTo(x + ca * 3, y + sa * 3); c2.stroke(); c2.globalAlpha = 1; }
       } else if (g === "blast") {
         const pu = b._stuck ? 0.5 + 0.5 * Math.sin(frameCount * 0.18) : 0;
         c2.fillStyle = b.color; c2.globalAlpha = 0.28; c2.beginPath(); c2.arc(x, y, 16 + 3 * pu, 0, 6.2832); c2.fill();
         c2.globalAlpha = 0.9; c2.beginPath(); c2.arc(x, y, 9, 0, 6.2832); c2.fill(); c2.fillStyle = "#fff"; c2.globalAlpha = 1; c2.beginPath(); c2.arc(x, y, 4, 0, 6.2832); c2.fill();
+        if (b._boc) { c2.strokeStyle = "#c46bff"; c2.globalAlpha = 0.8; c2.lineWidth = 3; c2.beginPath(); c2.arc(x, y, 20 + 2 * Math.sin(frameCount * 0.2), 0, 6.2832); c2.stroke(); c2.fillStyle = "#c46bff"; c2.globalAlpha = 0.18; c2.beginPath(); c2.arc(x, y, T.bcn.bocPullR * 0.35, 0, 6.2832); c2.fill(); c2.globalAlpha = 1; }
         if (b._hooked || b._launched) { c2.strokeStyle = "#ffe14a"; c2.globalAlpha = 0.7; c2.lineWidth = 2; c2.beginPath(); c2.arc(x, y, 13, 0, 6.2832); c2.stroke(); c2.globalAlpha = 1; }
         if (b._stuck) {                                                       // a stuck ball: the ring runs down with its life, a thin ring shows what a shot must pass through
           const f = Math.max(0, b._life / cb().ball);
@@ -1101,7 +1466,8 @@ const GN = (function () {
         }
       } else if (g === "missile") {                                            // a proper missile: flame, fins, body with a colour band, red nose
         if (b._oc) { c2.fillStyle = "#ffd24a"; c2.globalAlpha = 0.22 + 0.06 * b._oc; c2.beginPath(); c2.arc(x, y, 12 + 3 * b._oc, 0, 6.2832); c2.fill(); c2.globalAlpha = 1; }
-        c2.save(); c2.translate(x, y); c2.rotate(ang);
+        if (b._nuke) { c2.fillStyle = "#ff3a1a"; c2.globalAlpha = 0.22 + 0.08 * Math.sin(frameCount * 0.3); c2.beginPath(); c2.arc(x, y, 34, 0, 6.2832); c2.fill(); c2.globalAlpha = 1; }
+        c2.save(); c2.translate(x, y); c2.rotate(ang); if (b._nuke) c2.scale(1.9, 1.9);
         const fl = 7 + (frameCount % 3) * 3;
         c2.globalAlpha = 0.85; c2.fillStyle = "#ff6a3a"; c2.beginPath(); c2.moveTo(-13, 0); c2.lineTo(-13 - fl, -3); c2.lineTo(-13 - fl * 1.5, 0); c2.lineTo(-13 - fl, 3); c2.closePath(); c2.fill();
         c2.fillStyle = "#ffe08a"; c2.beginPath(); c2.moveTo(-13, 0); c2.lineTo(-13 - fl * 0.6, -1.5); c2.lineTo(-13 - fl * 0.9, 0); c2.lineTo(-13 - fl * 0.6, 1.5); c2.closePath(); c2.fill();
@@ -1112,11 +1478,17 @@ const GN = (function () {
         c2.fillStyle = "#ff4a3a"; c2.beginPath(); c2.moveTo(5, -4); c2.quadraticCurveTo(12, -3, 16, 0); c2.quadraticCurveTo(12, 3, 5, 4); c2.closePath(); c2.fill();
         c2.strokeStyle = "rgba(0,0,0,0.45)"; c2.lineWidth = 0.8; c2.strokeRect(-13, -4, 18, 8);
         c2.restore();
+      } else if (g === "beam") {                                               // a thick purple bolt; through a beam it goes white-hot
+        const L = b._oc ? 58 : 46, wd = b._oc ? 15 : 11;
+        c2.strokeStyle = b._oc ? "#c8a0ff" : b.color; c2.globalAlpha = 0.35; c2.lineWidth = wd; c2.beginPath(); c2.moveTo(x - ca * L, y - sa * L); c2.lineTo(x + ca * 3, y + sa * 3); c2.stroke();
+        c2.globalAlpha = 0.9; c2.lineWidth = wd * 0.55; c2.beginPath(); c2.moveTo(x - ca * L * 0.8, y - sa * L * 0.8); c2.lineTo(x + ca * 3, y + sa * 3); c2.stroke();
+        c2.globalAlpha = 1; c2.strokeStyle = "#fff"; c2.lineWidth = wd * 0.2; c2.beginPath(); c2.moveTo(x - ca * L * 0.6, y - sa * L * 0.6); c2.lineTo(x + ca * 3, y + sa * 3); c2.stroke();
       } else if (g === "reflect") {
         c2.strokeStyle = "#9fe8ff"; c2.globalAlpha = 0.4; c2.lineWidth = 7; c2.beginPath(); c2.moveTo(x - ca * 20, y - sa * 20); c2.lineTo(x, y); c2.stroke();
         c2.globalAlpha = 1; c2.strokeStyle = "#fff"; c2.lineWidth = 3; c2.beginPath(); c2.moveTo(x - ca * 12, y - sa * 12); c2.lineTo(x + ca * 3, y + sa * 3); c2.stroke();
       }
     }
+    drawBeacon(c2); drawDrill(c2);
     for (const e of enemies) {                                                 // electric: the shield is down, lightning crawls over where it was
       if (!(e._elec > 0) || e.dead) continue;
       const cx = e.x + e.w / 2, cy = e.y + e.h / 2, r = Math.max(e.w, e.h) * 0.55 + 4, fa = Math.min(1, e._elec / 30), t = frameCount;
@@ -1169,7 +1541,7 @@ const GN = (function () {
     if (!player) return;
     c2.save(); c2.textAlign = "center";
     // bottom centre, under the dash pips and boost bar: the mode strip, then the active mode's gauge
-    const cx = GAME_W / 2, cw = 46, gap = 3, tw = MODES.length * cw + (MODES.length - 1) * gap, x0 = cx - tw / 2, y0 = GAME_H - 37;
+    const cx = GAME_W / 2, cw = 40, gap = 3, tw = MODES.length * cw + (MODES.length - 1) * gap, x0 = cx - tw / 2, y0 = GAME_H - 37;
     c2.font = "bold 9px monospace";
     for (let i = 0; i < MODES.length; i++) {
       const m = MODES[i], x = x0 + i * (cw + gap), on = i === S.mode;
@@ -1177,7 +1549,7 @@ const GN = (function () {
       c2.globalAlpha = 1; c2.strokeStyle = on ? "#ffffff" : m.color; c2.lineWidth = on ? 1.5 : 1; c2.strokeRect(x + 0.5, y0 + 0.5, cw - 1, 13);
       c2.fillStyle = on ? "#06121c" : m.color; c2.fillText((i + 1) + " " + m.short, x + cw / 2, y0 + 10);
       // a thin bar under each mode shows what that mode has left, so a swap is an informed one
-      const f = m.res === "heat" ? 1 - S.heat / T.heat.max : m.res === "mag" ? (S.reloadT > 0 ? reloadFrac() : S.mag / S.magMax) : S.miss / S.missMax;
+      const f = m.res === "drill" ? (S.drill ? 0 : 1) : m.res === "heat" ? 1 - S.heat / T.heat.max : m.res === "mag" ? (S.reloadT > 0 ? reloadFrac() : S.mag / S.magMax) : S.miss / S.missMax;
       _fill(c2, x, y0 + 15, cw, 2, f, m.res === "heat" && S.lock ? "#ff5a3a" : m.color);
     }
     const m = mode(), gy = GAME_H - 15, gh = 8, gx = x0, gw = tw;
@@ -1208,6 +1580,15 @@ const GN = (function () {
       }
       label = "MISSILES";
     }
+    if (m.id === "beacon") {                                    // device slots: a stuck device takes two
+      const used = devSlots(), pw = 14, tot = T.bcn.max * pw + (T.bcn.max - 1) * 3, px0 = cx - tot / 2;
+      for (let i = 0; i < T.bcn.max; i++) { c2.fillStyle = i < used ? m.color : "rgba(255,255,255,0.12)"; c2.fillRect(px0 + i * (pw + 3), gy - 11, pw, 5); }
+      c2.textAlign = "right"; c2.font = "bold 8px monospace"; c2.fillStyle = "#9fb4c8"; c2.fillText("DEVICES", px0 - 6, gy - 6); c2.textAlign = "center";
+    } else if (m.res === "drill") {
+      const f = S.drill ? (S.drill.st === "stuck" ? 1 : 0.5) : 0; c2.fillStyle = "rgba(0,0,0,0.5)"; c2.fillRect(gx, gy, gw, gh);
+      c2.fillStyle = S.drill ? (S.drill.hot > 0 ? "#ff5a3a" : m.color) : "rgba(255,255,255,0.18)"; c2.fillRect(gx, gy, S.drill ? gw * (S.drill.st === "stuck" ? (S.drill.depth + 1) / (T.drill.depthMax + 1) : f * 0.3) : gw, gh);
+      label = S.drill ? (S.drill.st === "stuck" ? "DRILLING" : S.drill.st === "fly" ? "DRILL OUT" : "DRILL FREE") : "DRILL READY"; lcol = S.drill ? m.color : "#9fb4c8";
+    }
     if (label) { c2.textAlign = "right"; c2.font = "bold 8px monospace"; c2.fillStyle = lcol; c2.fillText(label, gx - 6, gy + 7); c2.textAlign = "center"; }
     // parry chip, left of the strip
     const px = x0 - 14, py = y0 + 7;
@@ -1222,8 +1603,8 @@ const GN = (function () {
   function info() {
     return { mode: S.mode, modeId: mode().id, heat: S.heat, lock: S.lock, charge: S.charge, chargeReady: S.chargeReady, mag: S.mag, magMax: S.magMax, reloadT: S.reloadT,
       buff: S.buff, miss: S.miss, missMax: S.missMax, missT: S.missT, parryT: S.parryT, parryRec: S.parryRec, parries: S.parries, whiffs: S.whiffs, parried: S.parried,
-      exposed: S.exposed, over: S.over, overBoom: S.overBoom, overloads: S.overloads, combos: S.combos, chains: S.chains, shocks: S.shocks, balls: liveBalls().length, overHuge: !!S.overHuge, perfects: S.perfects, reloadMisses: S.reloadMisses, swaps: S.swaps, shots: S.shots, cd: S.cds[S.mode], swapCd: S.swapCd, last: S.last };
+      exposed: S.exposed, devs: S.dev.filter(d => !d.dead).length, drill: S.drill ? S.drill.st : null, over: S.over, overBoom: S.overBoom, overloads: S.overloads, combos: S.combos, chains: S.chains, shocks: S.shocks, balls: liveBalls().length, overHuge: !!S.overHuge, perfects: S.perfects, reloadMisses: S.reloadMisses, swaps: S.swaps, shots: S.shots, cd: S.cds[S.mode], swapCd: S.swapCd, last: S.last };
   }
 
-  return { MODES, HERO, COMBO, T, S, shock, trace, liveBalls, onLanded, explode, reset, update, pick, swap, tapAt, detonate, surge, healHull, mendTick, boomMissile, applyOC, launchBall, orbCount, ball: () => { S.ballReq = true; }, releaseHook, wheelPtr, drawWheel, wheel: W, parry, parryReady, drawWorld, drawHUD, info, castRay, reloadFrac };
+  return { MODES, HERO, COMBO, T, S, shock, trace, liveBalls, onLanded, explode, reset, update, pick, swap, tapAt, detonate, surge, healHull, mendTick, boomMissile, applyOC, launchBall, orbCount, placeDevice, devSlots, drillBoom, drillMove, tearPart, toNuke, enemyAt, ball: () => { S.ballReq = true; }, releaseHook, wheelPtr, drawWheel, wheel: W, parry, parryReady, drawWorld, drawHUD, info, castRay, reloadFrac };
 })();

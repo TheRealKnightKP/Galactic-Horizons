@@ -992,6 +992,8 @@ const INPUT_ACTIONS = {
   mode2:        { label: "Gun mode 2 (Story)", kind: "press" },
   mode3:        { label: "Gun mode 3 (Story)", kind: "press" },
   mode4:        { label: "Gun mode 4 (Story)", kind: "press" },
+  mode5:        { label: "Gun mode 5 (Story)", kind: "press" },
+  mode6:        { label: "Gun mode 6 (Story)", kind: "press" },
 };
 // Keyboard uses KeyboardEvent.code, gamepad uses the names in GAMEPAD_BUTTONS (standard mapping:
 // Xbox, PlayStation and Switch pads all report the same layout). Players' changes are stored in
@@ -1002,14 +1004,14 @@ const DEFAULT_BINDINGS = {
     fire: ["Space"], missile: ["KeyF"], boost: ["ShiftLeft", "ShiftRight"],
     reload: ["KeyV"], special: ["KeyQ"], ping: ["KeyR"], formation: ["KeyE"], cycleMissile: ["KeyT"], deploy: ["KeyG"],
     pause: ["Escape", "KeyP"], dash: ["ShiftLeft", "ShiftRight"], boostToggle: ["KeyC"],
-    alt: ["KeyX"], parry: ["KeyE"], swapMode: ["KeyQ"], ball: ["KeyB"], mend: ["KeyH"], surge: ["KeyZ"], mode1: ["Digit1"], mode2: ["Digit2"], mode3: ["Digit3"], mode4: ["Digit4"],
+    alt: ["KeyX"], parry: ["KeyE"], swapMode: ["KeyQ"], ball: ["KeyB"], mend: ["KeyH"], surge: ["KeyZ"], mode1: ["Digit1"], mode2: ["Digit2"], mode3: ["Digit3"], mode4: ["Digit4"], mode5: ["Digit5"], mode6: ["Digit6"],
   },
   gamepad: {
     moveUp: ["DUp"], moveDown: ["DDown"], moveLeft: ["DLeft"], moveRight: ["DRight"],
     fire: ["RT"], missile: ["LT"], boost: ["A"],
     reload: ["B"], special: ["X"], ping: ["Y"], formation: ["RB"], cycleMissile: ["LB"], deploy: ["Back"],
     pause: ["Start"], dash: ["B"], boostToggle: ["LB"],
-    alt: ["LT"], parry: ["RB"], swapMode: ["Y"], ball: [], mend: ["X"], surge: ["R3"], mode1: [], mode2: [], mode3: [], mode4: [],
+    alt: ["LT"], parry: ["RB"], swapMode: ["Y"], ball: [], mend: ["X"], surge: ["R3"], mode1: [], mode2: [], mode3: [], mode4: [], mode5: [], mode6: [],
   },
 };
 // Index = Gamepad API standard-mapping button index. The sticks move (axes 0,1) and aim (axes 2,3).

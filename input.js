@@ -150,6 +150,8 @@ const Input = (function () {
     mode2()        { if (window.gameMode === "story") GN.pick(1); },
     mode3()        { if (window.gameMode === "story") GN.pick(2); },
     mode4()        { if (window.gameMode === "story") GN.pick(3); },
+    mode5()        { if (window.gameMode === "story") GN.pick(4); },
+    mode6()        { if (window.gameMode === "story") GN.pick(5); },
   };
   // Is the action able to fire right now? Only needed for buffered ones.
   const READY = {
