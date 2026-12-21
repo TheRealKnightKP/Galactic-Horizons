@@ -145,6 +145,7 @@ const Input = (function () {
     parry()        { if (window.gameMode === "story") GN.parry(); },
     swapMode()     { if (window.gameMode === "story") GN.swap(1); },
     ball()         { if (window.gameMode === "story") GN.ball(); },
+    surge()        { if (window.gameMode === "story") GN.surge(); },
     mode1()        { if (window.gameMode === "story") GN.pick(0); },
     mode2()        { if (window.gameMode === "story") GN.pick(1); },
     mode3()        { if (window.gameMode === "story") GN.pick(2); },

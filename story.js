@@ -412,8 +412,8 @@ const ST = (function () {
   // ── Touch layout ───────────────────────────────────────────
   // Left thumb: movement stick, boost toggle. Right thumb: trackpad crosshair and dash. Right index: fire.
   let ui = null, swapEl = null, lay = null;
-  const LAY_IDS = ["stStick", "stPad", "stDash", "stFire", "stParry", "stSwap", "stBall"];
-  const LAY_NAME = { stStick: "Move stick", stPad: "Aim pad", stDash: "Dash", stFire: "Fire", stParry: "Parry", stSwap: "Weapon wheel", stBall: "Ball" };
+  const LAY_IDS = ["stStick", "stPad", "stDash", "stFire", "stParry", "stSwap", "stBall", "stMend", "stSurge"];
+  const LAY_NAME = { stStick: "Move stick", stPad: "Aim pad", stDash: "Dash", stFire: "Fire", stParry: "Parry", stSwap: "Weapon wheel", stBall: "Ball", stMend: "Mend", stSurge: "Surge" };
   function refreshSwap(force) {   // the left-hand button shows the current gun; the BALL button only exists while Burst is out
     if (!swapEl) return;
     if (lay) { const showBall = S.editing || GN.S.mode === 1; if (lay.els.stBall.style.display !== (showBall ? "flex" : "none")) lay.els.stBall.style.display = showBall ? "flex" : "none"; }
@@ -475,6 +475,16 @@ const ST = (function () {
     ballB.addEventListener("pointerdown", e => { e.preventDefault(); Input.tap("ball"); initAudio(); ballB.style.background = "rgba(255,184,74,0.45)"; });
     const ballUp = () => { ballB.style.background = "rgba(255,184,74,0.16)"; };
     ballB.addEventListener("pointerup", ballUp); ballB.addEventListener("pointercancel", ballUp);
+    const mendB = mk("stMend", "left:20px;bottom:196px;width:70px;height:62px;border-radius:12px;background:rgba(125,255,138,0.14);border:2px solid #7dff8a;color:#7dff8a;flex-direction:column;line-height:1.25", "");
+    mendB.innerHTML = 'MEND<span style="font-size:9px;opacity:.75">HOLD</span>';
+    mendB.addEventListener("pointerdown", e => { e.preventDefault(); Input.setVirtual("mend", true); initAudio(); mendB.style.background = "rgba(125,255,138,0.4)"; });
+    const mendUp = () => { Input.setVirtual("mend", false); mendB.style.background = "rgba(125,255,138,0.14)"; };
+    mendB.addEventListener("pointerup", mendUp); mendB.addEventListener("pointercancel", mendUp);
+    const surgeB = mk("stSurge", "left:222px;bottom:196px;width:70px;height:62px;border-radius:12px;background:rgba(255,225,74,0.14);border:2px solid #ffe14a;color:#ffe14a;flex-direction:column;line-height:1.25", "");
+    surgeB.innerHTML = 'SURGE<span style="font-size:9px;opacity:.75">TAP</span>';
+    surgeB.addEventListener("pointerdown", e => { e.preventDefault(); Input.tap("surge"); initAudio(); surgeB.style.background = "rgba(255,225,74,0.4)"; });
+    const surgeUp = () => { surgeB.style.background = "rgba(255,225,74,0.14)"; };
+    surgeB.addEventListener("pointerup", surgeUp); surgeB.addEventListener("pointercancel", surgeUp);
     const spawn = mk("stSpawn", "left:50%;margin-left:-36px;top:54px;width:72px;height:28px;border-radius:8px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.3);color:#bcd;font-size:10px", "+ENEMY");
     let joyId = null, padId = null, lastX = 0, lastY = 0;
     const joyMove = e => {
@@ -520,8 +530,8 @@ const ST = (function () {
     fire.addEventListener("pointerdown", fireOn); fire.addEventListener("pointerup", fireOff); fire.addEventListener("pointercancel", fireOff);
     document.body.appendChild(ui);
     // ── Layout: every button can be moved and resized, the whole set mirrored, and its opacity changed (controls.js is the editor) ──
-    const els = { stStick: stick, stPad: pad, stDash: dashB, stFire: fire, stParry: parryB, stSwap: swapEl, stBall: ballB };
-    const ORG = { stStick: ["0", "100%"], stSwap: ["0", "100%"], stBall: ["0", "100%"], stFire: ["100%", "0"], stParry: ["100%", "0"], stDash: ["100%", "100%"], stPad: ["100%", "100%"] };
+    const els = { stStick: stick, stPad: pad, stDash: dashB, stFire: fire, stParry: parryB, stSwap: swapEl, stBall: ballB, stMend: mendB, stSurge: surgeB };
+    const ORG = { stStick: ["0", "100%"], stSwap: ["0", "100%"], stBall: ["0", "100%"], stMend: ["0", "100%"], stSurge: ["0", "100%"], stFire: ["100%", "0"], stParry: ["100%", "0"], stDash: ["100%", "100%"], stPad: ["100%", "100%"] };
     for (const id of LAY_IDS) els[id]._def = { left: els[id].style.left, right: els[id].style.right };
     lay = { els, ORG, sel: null };
     refreshSwap(true);

@@ -49,14 +49,19 @@ const GN = (function () {
     holdCharge: 12,                                   // Precision: hold fire this many frames and the shot becomes the charge
     elecTap: 0.3,                                     // an uncharged hitscan shocks for this share of the hero's electric time (the charge shot: all of it)
     mark: { life: 600, ballSpeed: 7, pad: 26 },       // the mark: how long it lasts, how fast balls fly to it, how forgiving a tap is
-    hook: { heavyRatio: 4, speed: 40, range: 900, minL: 70, maxL: 760, life: 1500, boostHeavy: 1.9, boostMissile: 2.6, gain: 1.035, crashMin: 5, crashDmg: 0.35, crashGap: 25, pad: 30,
+    hook: { heavyRatio: 4, speed: 40, swingDrag: 0.998, range: 900, minL: 70, maxL: 760, life: 1500, boostHeavy: 1.9, boostMissile: 2.6, gain: 1.035, crashMin: 3.5, crashDmg: 0.35, crashGap: 25, pad: 30,
             wHeavy: [1, 0], wMissile: [1, 0.12], wLight: [0.06, 1] },   // [you, it]: how much of the rope's work each side does
     heat: { max: 100, cool: 0.85, delay: 18, lockMin: 70, resume: 60 },
     swapDelay: 8,                                    // frames before the gun fires after a swap
     reload: { a: 0.42, b: 0.64, missPenalty: 15 },   // the green zone, as a fraction of the reload
     missRegen: 150,                                  // frames per missile
     parry: { arc: 65 * Math.PI / 180, reach: 1.6, reachAdd: 22, dmgMul: 2, speedMul: 1.5, minSpeed: 9,
-             momentum: 25, cool: 30, recoverHit: 4, recoverWhiff: 24, exposeMul: 1.5 },
+             momentum: 25, cool: 30, recoverHit: 4, recoverWhiff: 24, exposeMul: 1.5,
+             perfect: 5, perfSpeed: 1.5, perfDmg: 2, perfMom: 25 },     // perfect = the first 5 frames of the window: faster, 2x harder, more momentum
+    heal: { crash: 0.10, parry: 0.03, perfect: 0.07 },          // share of max hull: a ship killed by a hook crash, a clean parry, a perfect parry
+    mend: { drain: 0.8, rate: 0.004 },                          // hold: burns this much momentum a frame, each point heals this share of max hull
+    surge: { cost: 40, cd: 90 },                                // tap: reload, vent all heat and get a dash charge back
+    fling: { stun: 50, drag: 0.992, minSpeed: 3.5 },            // what you let go of keeps flying and stays a weapon for this long
     reveal: { margin: 70, fadeIn: 0.12, fadeOut: 0.08 },
     // Utility overload: keep the trigger down after an overheat and the ship flashes red three times, then goes off.
     over: { start: 24, flash: 16, flashes: 3, radius: 230, dmgDodged: 7, dmgHit: 3, selfFrac: 0.30, lock: 240, decay: 2, hugeR: 1.6, hugeDmg: 2.0 },
@@ -66,7 +71,7 @@ const GN = (function () {
   const S = {
     mode: 0, swaps: 0, cds: [0, 0, 0, 0], swapCd: 0, fireHeld: false, altHeld: false,
     heat: 0, heatDelay: 0, lock: false, lockT: 0, shots: 0,
-    charge: 0, chargeReady: false, fireHold: 0, ballReq: false, mark: null, markNode: null, hook: null, crashes: 0, marks: 0, detonations: 0, hooks: 0,
+    charge: 0, chargeReady: false, fireHold: 0, ballReq: false, mend: false, surgeCd: 0, surges: 0, heals: 0, healed: 0, perfects: 0, flung: [], parryW: 0, mark: null, markNode: null, hook: null, crashes: 0, marks: 0, detonations: 0, hooks: 0,
     mag: 6, magMax: 6, reloadT: 0, reloadLen: 78, reloadTried: false, buff: 0, perfects: 0, reloadMisses: 0,
     miss: 8, missMax: 8, missT: 0,
     parryT: 0, parryRec: 0, parryRecMax: 0, parryHit: 0, parried: 0, parries: 0, whiffs: 0, exposed: 0,
@@ -102,7 +107,7 @@ const GN = (function () {
     S.hero = currentShipName;
     if (!keepMode) { S.mode = 0; S.swaps = 0; S.perfects = 0; S.reloadMisses = 0; S.parries = 0; S.whiffs = 0; S.parried = 0; S.exposed = 0; S.shots = 0; }
     W.open = false; W.sel = -1; W.ptr = null;
-    S.cds = [0, 0, 0, 0]; S.swapCd = 0; S.ballCd = 0; S.ballReq = false; S.mark = null; S.hook = null; S.fireHold = 0; S.fireHeld = false; S.altHeld = false;
+    S.mend = false; S.surgeCd = 0; S.crashKills = 0; S.surges = 0; S.heals = 0; S.healed = 0; S.perfects = 0; S.flung = []; S.cds = [0, 0, 0, 0]; S.swapCd = 0; S.ballCd = 0; S.ballReq = false; S.mark = null; S.hook = null; S.fireHold = 0; S.fireHeld = false; S.altHeld = false;
     S.heat = 0; S.heatDelay = 0; S.lock = false; S.lockT = 0;
     S.charge = 0; S.chargeReady = false;
     S.magMax = S.mag = h.mag; S.reloadT = 0; S.reloadLen = h.reload; S.reloadTried = false; S.buff = 0;
@@ -477,11 +482,25 @@ const GN = (function () {
   function releaseHook() {
     const h = S.hook; S.hook = null; player._hookBoost = 0; if (!h) return;
     if (h.st === "on" && h.kind === "missile") h.ref._hooked = false;
-    if (h.st === "on") { const r = h.ref; FX.label(r.x + r.w / 2, r.y - 10, "RELEASED", "#9cff8a", 10, 30); }
+    if (h.st === "on") {
+      const r = h.ref; FX.label(r.x + r.w / 2, r.y - 10, "RELEASED", "#9cff8a", 10, 30);
+      if (!h.heavy && (h.kind === "enemy" || h.kind === "debris") && !r.dead && Math.hypot(r.vx || 0, r.vy || 0) >= T.fling.minSpeed) {   // let go while it swings and it is thrown
+        if (h.kind === "enemy") r.stunTimer = Math.max(r.stunTimer || 0, T.fling.stun);
+        S.flung.push({ ref: r, kind: h.kind, t: T.fling.stun }); FX.label(r.x + r.w / 2, r.y - 26, "THROWN", "#ffe14a", 11, 36); buzz(15, "throw");
+      }
+    }
+  }
+  function flungTick() {
+    for (let i = S.flung.length - 1; i >= 0; i--) {
+      const f = S.flung[i], r = f.ref;
+      if (r.dead || --f.t <= 0 || S.hook && S.hook.ref === r) { S.flung.splice(i, 1); continue; }
+      if (f.kind === "enemy") { r.x += r.vx || 0; r.y += r.vy || 0; r.vx *= T.fling.drag; r.vy *= T.fling.drag; r.x = Math.max(0, Math.min(window.quadW - r.w, r.x)); r.y = Math.max(0, Math.min(window.quadH - r.h, r.y)); r.stunTimer = Math.max(r.stunTimer || 0, 2); }
+      const spd = Math.hypot(r.vx || 0, r.vy || 0); if (spd >= T.hook.crashMin) crashCheck(null, r, spd); else S.flung.splice(i, 1);
+    }
   }
   function hookTick() {
     const h = S.hook; if (!h) { if (player) player._hookBoost = 0; return; }
-    if (!player || player.dead || ST.S.dashT > 0) { releaseHook(); return; }
+    if (!player || player.dead) { releaseHook(); return; }          // a dash does NOT let go: the rope just keeps its length while you shoot off
     const c = pc();
     if (h.st === "fly") {
       for (let k = 0; k < 2 && h.st === "fly"; k++) {
@@ -501,15 +520,21 @@ const GN = (function () {
     }
     const r = h.ref;
     if (r.dead || --h.t <= 0) { releaseHook(); return; }
-    const spd = Math.hypot(r.x - h.lx, r.y - h.ly); h.lx = r.x; h.ly = r.y; h.spd = spd;
-    if (h.kind === "enemy" && !h.heavy) r.stunTimer = Math.max(r.stunTimer || 0, 3);        // subdued
+    const swing = h.kind === "enemy" && !h.heavy, sx0 = r.x, sy0 = r.y;
+    if (swing) { r.stunTimer = Math.max(r.stunTimer || 0, 3); r.vx = (r.vx || 0) * T.hook.swingDrag; r.vy = (r.vy || 0) * T.hook.swingDrag; r.x += r.vx; r.y += r.vy; }   // a stunned ship does not fly by itself, so the rope carries its momentum: it swings
     const tx = r.x + r.w / 2, ty = r.y + r.h / 2; let dx = tx - c.x, dy = ty - c.y; const d = Math.hypot(dx, dy) || 1, nx = dx / d, ny = dy / d, wP = h.w[0], wT = h.w[1], sum = (wP + wT) || 1;
     if (d > h.L) {
       const over = d - h.L;
       player.x += nx * over * wP / sum; player.y += ny * over * wP / sum; r.x -= nx * over * wT / sum; r.y -= ny * over * wT / sum;
-      const rv = ((r.vx || 0) - player.vx) * nx + ((r.vy || 0) - player.vy) * ny;
-      if (rv > 0) { const j = rv / sum; player.vx += nx * j * wP; player.vy += ny * j * wP; r.vx = (r.vx || 0) - nx * j * wT; r.vy = (r.vy || 0) - ny * j * wT; }
+      if (!swing) {
+        const rv = ((r.vx || 0) - player.vx) * nx + ((r.vy || 0) - player.vy) * ny;
+        if (rv > 0) { const j = rv / sum; player.vx += nx * j * wP; player.vy += ny * j * wP; r.vx = (r.vx || 0) - nx * j * wT; r.vy = (r.vy || 0) - ny * j * wT; }
+      } else {
+        const rv = ((r.vx || 0) - player.vx) * nx + ((r.vy || 0) - player.vy) * ny;          // its outward speed is cancelled, the sideways part is the swing
+        if (rv > 0) { r.vx -= nx * rv * wT / sum; r.vy -= ny * rv * wT / sum; player.vx += nx * rv * wP / sum; player.vy += ny * rv * wP / sum; }
+      }
     }
+    const spd = swing ? Math.hypot(r.vx || 0, r.vy || 0) : Math.hypot(r.x - sx0, r.y - sy0); h.lx = r.x; h.ly = r.y; h.spd = spd;
     if ((h.heavy || h.kind === "missile") && d >= h.L - 4) {                                // the rope draws power from what it holds: you speed up round it
       const tx2 = -ny, ty2 = nx, vt = player.vx * tx2 + player.vy * ty2;
       if (Math.abs(vt) > 0.4) { player.vx += tx2 * vt * (T.hook.gain - 1); player.vy += ty2 * vt * (T.hook.gain - 1); }
@@ -518,20 +543,50 @@ const GN = (function () {
     if (!h.heavy && h.kind !== "missile" && spd >= T.hook.crashMin) crashCheck(h, r, spd);   // a swung thing is a weapon
     if (h.cd > 0) h.cd--;
   }
-  function crashCheck(h, r, spd) {
+  function crashCheck(h, r, spd) {                           // h is the hook (null for something already thrown), r the swung or thrown thing
     const w = ws(), rc = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
     for (const e of enemies) {
       if (e === r || e.dead || e.isAlly || (e._crashT || 0) > frameCount) continue;
       const ex = e.x + e.w / 2, ey = e.y + e.h / 2;
-      if (Math.hypot(ex - rc.x, ey - rc.y) > (Math.min(r.w, r.h) + Math.min(e.w, e.h)) * 0.45) continue;
+      if (Math.hypot(ex - rc.x, ey - rc.y) > (Math.min(r.w, r.h) + Math.min(e.w, e.h)) * 0.5) continue;
       e._crashT = frameCount + T.hook.crashGap; S.crashes++;
       S.src = { mode: S.mode, alt: true };
       strike(e, (ex + rc.x) / 2, (ey + rc.y) / 2, Math.atan2(ey - rc.y, ex - rc.x), w.damage * spd * T.hook.crashDmg, w.penetration * 2, "ballistic", 6, "#9cff8a", { _gn: "ray", _crash: true });
-      if (h.kind === "enemy" && !r.dead) strike(r, rc.x, rc.y, Math.atan2(rc.y - ey, rc.x - ex), w.damage * spd * T.hook.crashDmg * 0.5, w.penetration * 2, "ballistic", 6, "#9cff8a", { _gn: "ray", _crash: true });
+      const selfEnemy = enemies.indexOf(r) >= 0;
+      if (selfEnemy && !r.dead) strike(r, rc.x, rc.y, Math.atan2(rc.y - ey, rc.x - ex), w.damage * spd * T.hook.crashDmg * 0.5, w.penetration * 2, "ballistic", 6, "#9cff8a", { _gn: "ray", _crash: true });
       S.src = null;
       FX.label(rc.x, rc.y - 16, "CRASH", "#ffe14a", 13, 40); FX.shake("heavyFire", 2); buzz(40, "crash"); if (typeof STY !== "undefined") STY.feed("crash", 80);
+      if (e.dead || (selfEnemy && r.dead)) { S.crashKills = (S.crashKills || 0) + 1; healHull(T.heal.crash, "crash kill"); }
       r.vx = (r.vx || 0) * -0.35; r.vy = (r.vy || 0) * -0.35; break;
     }
+  }
+
+  // ── Healing: momentum, clean parries and hook-crash kills ──
+  function healHull(frac, why) {
+    if (!player || player.dead || !(frac > 0)) return 0;
+    const g = Math.min(player.maxHp - player.hp, frac * player.maxHp); if (g <= 0) return 0;
+    player.hp += g; S.healed += g; S.heals++; const c = pc();
+    FX.label(c.x + 14, c.y - player.h - 4, "+" + Math.round(g), "#7dff8a", 12, 38); FX.ring("ring", c.x, c.y, player.w * 0.4, player.w * 1.6, 12, "#7dff8a", 0.7, 2);
+    return g;
+  }
+  function mendTick() {                                         // hold: burn momentum into hull
+    const want = window.gameMode === "story" && Input.held("mend") && player.hp < player.maxHp && ST.S.mom > 0;
+    S.mend = !!want; if (!want) return;
+    const use = Math.min(ST.S.mom, T.mend.drain); ST.S.mom -= use;
+    player.hp = Math.min(player.maxHp, player.hp + use * T.mend.rate * player.maxHp); S.healed += use * T.mend.rate * player.maxHp;
+    if (frameCount % 14 === 0) { const c = pc(); FX.ring("ring", c.x, c.y, player.w * 0.5, player.w * 1.5, 14, "#7dff8a", 0.6, 2); }
+    if (frameCount % 8 === 0) buzz(5, "mend");
+  }
+  function surge() {                                            // tap: spend momentum to reload, vent all heat and get a dash charge back
+    if (!player || player.dead || window.gameMode !== "story" || S.surgeCd > 0) return false;
+    const c = pc();
+    if (ST.S.mom < T.surge.cost) { S.surgeCd = 20; FX.label(c.x, c.y - player.h - 8, "NEED " + T.surge.cost + " MOMENTUM", "#ff8a6a", 11, 40); buzz(8, "surgeNo"); return false; }
+    ST.S.mom -= T.surge.cost; S.surgeCd = T.surge.cd; S.surges++;
+    S.mag = S.magMax; S.reloadT = 0; S.reloadTried = false; S.heat = 0; S.heatDelay = 0; S.lock = false; S.lockT = 0;
+    if (ST.S.charges < ST.S.maxCharges) ST.S.charges++;
+    FX.ring("ring", c.x, c.y, player.w * 0.6, player.w * 3, 18, "#ffe14a", 0.9, 3); FX.label(c.x, c.y - player.h - 8, "SURGE", "#ffe14a", 14, 50); FX.shake("dodge", 2); buzz(35, "surge");
+    playSound("hit_distortion", { volume: 0.6, pitch: 1.2 });
+    return true;
   }
 
   // ── Fire behaviours ────────────────────────────────────────
@@ -675,12 +730,12 @@ const GN = (function () {
   function parryReady() { return !!player && !player.dead && S.parryT <= 0 && S.parryRec <= 0; }
   function parry() {
     if (!parryReady()) return false;
-    S.parryT = hero().parry; S.parryHit = 0; S.last = "parry"; cancelCharge();
+    S.parryT = S.parryW = hero().parry; S.parryHit = 0; S.parryPerfect = false; S.last = "parry"; cancelCharge();
     const c = pc();
     FX.ring("ring", c.x, c.y, player.w * 0.6, player.w * 1.9, 10, "#9fe8ff", 0.8, 2);
     return true;
   }
-  function reflect(b, bx, by) {
+  function reflect(b, bx, by, perfect) {
     const sp0 = Math.hypot(b.vx || 0, b.vy || 0) || 6, back = Math.atan2(-(b.vy || 0), -(b.vx || 0));
     let tgt = null, best = 0.9;                          // turn it on the enemy nearest the way it came, else send it straight back
     for (const e of enemies) {
@@ -688,8 +743,8 @@ const GN = (function () {
       const da = Math.abs(angleDelta(back, Math.atan2(e.y + e.h / 2 - by, e.x + e.w / 2 - bx)));
       if (da < best) { best = da; tgt = e; }
     }
-    const ang = tgt ? Math.atan2(tgt.y + tgt.h / 2 - by, tgt.x + tgt.w / 2 - bx) : back, sp = Math.max(T.parry.minSpeed, sp0 * T.parry.speedMul);
-    const nb = Object.assign({}, b, { vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, damage: (b.damage || 0) * T.parry.dmgMul, color: "#9fe8ff",
+    const ang = tgt ? Math.atan2(tgt.y + tgt.h / 2 - by, tgt.x + tgt.w / 2 - bx) : back, sp = Math.max(T.parry.minSpeed, sp0 * T.parry.speedMul * (perfect ? T.parry.perfSpeed : 1));
+    const nb = Object.assign({}, b, { vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, damage: (b.damage || 0) * T.parry.dmgMul * (perfect ? T.parry.perfDmg : 1), color: perfect ? "#ffe14a" : "#9fe8ff",
       _isPlayerBullet: true, _gn: "reflect", reflected: true, maxRange: 1800, distTraveled: 0, dead: false });
     delete nb._srcType; delete nb.hitSet;
     b.dead = true; playerBullets.push(nb);
@@ -705,13 +760,15 @@ const GN = (function () {
       const bx = b.x + (b.w || 0) / 2, by = b.y + (b.h || 0) / 2, d = Math.hypot(bx - c.x, by - c.y);
       if (d > R) continue;
       const inArc = Math.abs(angleDelta(a, Math.atan2(by - c.y, bx - c.x))) <= T.parry.arc;
-      if (inArc) { reflect(b, bx, by); got++; }
+      if (inArc) { const pf = S.parryW - S.parryT < T.parry.perfect; reflect(b, bx, by, pf); got++; if (pf) S.parryPerfect = true; }
       else if (!b._pxd) { b._pxd = true; b.damage = (b.damage || 0) * T.parry.exposeMul; S.exposed++; }   // caught from the side: it hurts more
     }
     if (got) {
       S.parryHit += got; S.parried += got;
       if (S.parryHit === got) {                          // first catch of this parry pays out
-        S.parries++; ST.addMomentum(T.parry.momentum); cool(T.parry.cool); if (typeof STY !== "undefined") STY.feed("parry", 80);
+        S.parries++; ST.addMomentum(T.parry.momentum + (S.parryPerfect ? T.parry.perfMom : 0)); cool(T.parry.cool); if (typeof STY !== "undefined") STY.feed("parry", S.parryPerfect ? 140 : 80);
+        if (S.parryPerfect) { S.perfects++; FX.ring("ring", c.x, c.y, player.w * 0.6, player.w * 4.2, 18, "#ffe14a", 1, 4); FX.label(c.x, c.y - player.h - 24, "PERFECT", "#ffe14a", 16, 55); FX.hitStop(2); }
+        healHull(S.parryPerfect ? T.heal.perfect : T.heal.parry, "parry");
         FX.ring("ring", c.x, c.y, player.w * 0.6, player.w * 3.2, 16, "#ffffff", 0.95, 3); FX.ring("disc", c.x, c.y, 4, player.w * 1.4, 8, "#9fe8ff", 0.7);
         FX.label(c.x, c.y - player.h - 8, "PARRY", "#9fe8ff", 14, 45); FX.shake("dodge", 2.5); FX.hitStop(3);
         playSound("hit_distortion", { volume: 0.7, pitch: 1.5 }); buzz(40, "parry");
@@ -794,7 +851,7 @@ const GN = (function () {
   // ── Per-frame update (called from ST.frame, after updatePlayer) ──
   function update() {
     if (!player || player.dead || (typeof ST !== "undefined" && ST.S.deadT > 0)) { S.fireHeld = false; S.altHeld = false; cancelCharge(); return; }
-    wheelTick(); tickResources(); revealTick(); parryTick(); ballTick(); markTick(); hookTick(); homingTick();
+    wheelTick(); tickResources(); if (S.surgeCd > 0) S.surgeCd--; mendTick(); revealTick(); parryTick(); ballTick(); markTick(); hookTick(); flungTick(); homingTick();
     for (let i = S.pend.length - 1; i >= 0; i--) {                    // the follow-up shells of a cannon burst
       const p = S.pend[i]; if (--p.t <= 0) { S.pend.splice(i, 1); if (!player.gimbalLocked) cannonShot(aimAngle(), p.mult); }
     }
@@ -837,6 +894,11 @@ const GN = (function () {
   // ── Drawing ────────────────────────────────────────────────
   function drawWorld(c2) {
     c2.save(); c2.lineCap = "round";
+    if (S.mend && player && !player.dead) {                       // mending: a green pulse on the ship
+      const c = pc(), k = 0.5 + 0.5 * Math.sin(frameCount * 0.35);
+      c2.strokeStyle = "rgba(125,255,138," + (0.35 + k * 0.4) + ")"; c2.lineWidth = 3; c2.beginPath(); c2.arc(c.x, c.y, player.w * (0.75 + k * 0.1), 0, 6.2832); c2.stroke();
+      c2.fillStyle = "rgba(125,255,138,0.10)"; c2.fill();
+    }
     for (const b of playerBullets) {
       const g = b._gn; if (!g || g === "ray") continue;
       const x = b.x + b.w / 2, y = b.y + b.h / 2, ang = Math.atan2(b.vy, b.vx), ca = Math.cos(ang), sa = Math.sin(ang);
@@ -978,5 +1040,5 @@ const GN = (function () {
       exposed: S.exposed, over: S.over, overBoom: S.overBoom, overloads: S.overloads, combos: S.combos, chains: S.chains, shocks: S.shocks, balls: liveBalls().length, overHuge: !!S.overHuge, perfects: S.perfects, reloadMisses: S.reloadMisses, swaps: S.swaps, shots: S.shots, cd: S.cds[S.mode], swapCd: S.swapCd, last: S.last };
   }
 
-  return { MODES, HERO, COMBO, T, S, shock, trace, liveBalls, onLanded, explode, reset, update, pick, swap, tapAt, detonate, ball: () => { S.ballReq = true; }, releaseHook, wheelPtr, drawWheel, wheel: W, parry, parryReady, drawWorld, drawHUD, info, castRay, reloadFrac };
+  return { MODES, HERO, COMBO, T, S, shock, trace, liveBalls, onLanded, explode, reset, update, pick, swap, tapAt, detonate, surge, healHull, mendTick, ball: () => { S.ballReq = true; }, releaseHook, wheelPtr, drawWheel, wheel: W, parry, parryReady, drawWorld, drawHUD, info, castRay, reloadFrac };
 })();

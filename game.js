@@ -617,7 +617,7 @@ const audioBuffers = {};
 let audioReady = false;
 
 const SOUND_FILES = {
-  shoot_laser:     "assets/sounds/shoot_laser.wav",
+  shoot_pulse:     "assets/sounds/shoot_pulse.wav",
   shoot_balistic: "assets/sounds/shoot_balistic.wav",
   shoot_railgun:   "assets/sounds/shoot_railgun.wav",
   hit_balistic:   "assets/sounds/hit_balistic.wav",
@@ -663,7 +663,7 @@ function playShootSound(category, isPlayer) {
   if (!isPlayer) return;
   const p = 0.9 + Math.random()*0.2;
   if (category==="ballistic") playSound("shoot_balistic", { volume:0.35, pitch:p });
-  else if (category==="laser"||category==="distortion") playSound("shoot_laser", { volume:0.28, pitch:p });
+  else if (category==="laser"||category==="distortion") playSound("shoot_pulse", { volume:0.5, pitch:p });
 }
 function playHitSound(category) {
   const p = 0.85 + Math.random()*0.3;
