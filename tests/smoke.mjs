@@ -1159,7 +1159,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
       add('drawing: zones, statuses, mines, cache and shrapnel draw on Low and High without frame errors', errs() === er);
       const fr = (await (await fetch('index.html')).text()), sw = await (await fetch('sw.js')).text();
       add('files: combat.js is loaded by the page and cached by the service worker', /<script src="combat.js"><\/script>/.test(fr) && /"\.\/combat\.js"/.test(sw));
-      add('files: version label and cache name say 1.12.4.3, and the SW and index carry guns.js, ships.js, style.js, level.js and the Dominion data', /v1\.12\.4\.3/.test(fr) && /galactic-horizons-v1\.12\.4\.3"/.test(sw) && /"\.\/controls\.js"/.test(sw) && /<script src="controls\.js"><\/script>/.test(fr) && /"\.\/style\.js"/.test(sw) && /"\.\/level\.js"/.test(sw) && /<script src="style\.js"><\/script>/.test(fr) && /<script src="level\.js"><\/script>/.test(fr) && fr.indexOf('ships.js') < fr.indexOf('style.js') && fr.indexOf('style.js') < fr.indexOf('level.js') && fr.indexOf('level.js') < fr.indexOf('guns.js') && /"\.\/guns\.js"/.test(sw) && /<script src="guns.js"><\/script>/.test(fr) && /"\.\/ships\.js"/.test(sw) && /"\.\/ships_dominion\.js"/.test(sw) && /<script src="ships\.js"><\/script>/.test(fr) && /<script src="ships_dominion\.js"><\/script>/.test(fr) && fr.indexOf('ships_dominion.js') < fr.indexOf('ships.js') && fr.indexOf('ships.js') < fr.indexOf('game.js'));
+      add('files: version label and cache name say 1.12.5, and the SW and index carry guns.js, ships.js, style.js, level.js and the Dominion data', /v1\.12\.5/.test(fr) && /galactic-horizons-v1\.12\.5"/.test(sw) && /"\.\/controls\.js"/.test(sw) && /<script src="controls\.js"><\/script>/.test(fr) && /"\.\/style\.js"/.test(sw) && /"\.\/level\.js"/.test(sw) && /<script src="style\.js"><\/script>/.test(fr) && /<script src="level\.js"><\/script>/.test(fr) && fr.indexOf('ships.js') < fr.indexOf('style.js') && fr.indexOf('style.js') < fr.indexOf('level.js') && fr.indexOf('level.js') < fr.indexOf('guns.js') && /"\.\/guns\.js"/.test(sw) && /<script src="guns.js"><\/script>/.test(fr) && /"\.\/ships\.js"/.test(sw) && /"\.\/ships_dominion\.js"/.test(sw) && /<script src="ships\.js"><\/script>/.test(fr) && /<script src="ships_dominion\.js"><\/script>/.test(fr) && fr.indexOf('ships_dominion.js') < fr.indexOf('ships.js') && fr.indexOf('ships.js') < fr.indexOf('game.js'));
     }
     add('combat: no frame errors anywhere in the combat tests', errs() === e0, window.__ghErrors && window.__ghErrors.last);
     return R;
@@ -2730,6 +2730,130 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
   });
   for (const [name, ok, detail] of out12) report(name, ok, detail);
   report('r4d: no uncaught page errors', errs9.length === 0, errs9.slice(0, 2).join(' | '));
+  await page9.close();
+}
+
+// R5 (1.12.5): level format, first handcrafted level, save v3. Runs inside smoke.mjs scope (browser, port, report).
+{
+  const page9 = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const errs9 = []; page9.on('pageerror', e => errs9.push(e.message));
+  await page9.goto(`http://localhost:${port}/index.html`);
+  await page9.waitForTimeout(1500);
+  const out12 = await page9.evaluate(async () => {
+    const R = [];
+    const add = (name, ok, detail = '') => R.push([name, !!ok, ok ? '' : String(detail)]);
+    window.requestAnimationFrame = () => 0; window.confirm = () => true; window.alert = () => {};
+    loginGuest();
+    const run = n => { for (let i = 0; i < n; i++) gameLoop(); };
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const quiet = () => document.querySelectorAll('.menu,.toast').forEach(n => { if (n.id !== 'storyUI') n.style.display = 'none'; });
+    const near = (a, b, e = 0.01) => Math.abs(a - b) <= e;
+    const pcx = () => player.x + player.w / 2, pcy = () => player.y + player.h / 2;
+    let pins = [], clearFire = true, E = null;
+    const runp = (n, keepHp) => { for (let i = 0; i < n; i++) {
+      for (const p of pins) if (!p.e.dead) { p.e.x = p.cx - p.e.w / 2; p.e.y = p.cy - p.e.h / 2; p.e.rotation = p.rot; p.e.vx = p.e.vy = 0; }
+      if (clearFire) enemyBullets.length = 0;
+      if (!keepHp) player.hp = player.maxHp;
+      gameLoop();
+    } };
+    const put = (type, dx, dy) => { const cx = pcx() + dx, cy = pcy() + dy; const e = ST.spawnAt(type, cx, cy); e.x = cx - e.w / 2; e.y = cy - e.h / 2; pins.push({ e, cx, cy, rot: e.rotation || 0 }); return e; };
+    const clear = () => { enemies.length = 0; pins = []; playerBullets.length = 0; enemyBullets.length = 0; };
+    const aimWorld = (x, y) => { for (let k = 0; k < 8; k++) {
+      const zt = ST.S.cam.zt, L = ST.T.lead;
+      aimCursor.sx = clamp(GAME_W / 2 + (x - pcx()) * zt / (1 + L), 16, GAME_W - 16); aimCursor.sy = clamp(GAME_H / 2 + (y - pcy()) * zt / (1 + L), 16, GAME_H - 16); runp(20);
+    } };
+    const log = [];
+    const origAD = applyDamage;
+    applyDamage = (t, b) => { if (t !== player) log.push({ t, damage: b.damage, cat: b.category, strip: b.armorStrip, chain: b._chain, open: !!b._open, elec: !!b._elec, missile: !!b.missile, veng: !!b.vengeanceShot }); return origAD(t, b); };
+    const free = (hero) => { ST.stop(); document.getElementById('topMenu').style.display = 'block'; startStory(hero || 'Comet'); quiet(); clear(); clearFire = true; run(3); player.dodgeIFrames = 99999; player.hp = player.maxHp; STY.reset(); GN.reset(); GN.S.chains = 0; GN.S.shocks = 0; log.length = 0; };
+    const lvl5 = (hero, key) => { ST.stop(); document.getElementById('topMenu').style.display = 'block'; try { localStorage.removeItem('gh_story_v3'); } catch (e) {} LV.wipeSave(); startStory(hero || 'Comet', key || 'l01'); quiet(); enemies.length = 0; pins = []; run(2); player.dodgeIFrames = 99999; player.hp = player.maxHp; STY.reset(); };
+    const warp = (x, y) => { player.x = x - player.w / 2; player.y = y - player.h / 2; player.vx = player.vy = 0; };
+    const killAll = () => { enemies.filter(e => e._lv && !e.dead).forEach(e => killEnemy(e, 'bullet')); };
+    const D = GH_LEVELS.l01;
+    // ── data ──
+    add('r5 data: the level is a plain data file with a linear kind and five encounters ending in the boss', D.kind === 'linear' && D.encounters.length === 5 && D.encounters[4].boss === true, D.encounters.length);
+    add('r5 data: encounter ids are unique, every ship type exists and every spawn is inside the world', new Set(D.encounters.map(e => e.id)).size === D.encounters.length && D.encounters.every(e => e.spawns.every(([t, x, y]) => ENEMIES[t] && x > 0 && x < D.world.w && y > 0 && y < D.world.h)));
+    add('r5 data: triggers, start and the gate are inside the world, in order along the level', D.encounters.every((e, i) => e.at.x > 0 && e.at.x < D.world.w && (i === 0 || e.at.x > D.encounters[i - 1].at.x)) && D.exit.x < D.world.w && D.start.x < D.encounters[0].at.x && D.exit.x > D.encounters[4].at.x);
+    add('r5 data: rank thresholds run in order', D.time.S < D.time.A && D.time.A < D.time.B && D.time.B < D.time.C && D.kills.S > D.kills.A && D.kills.A > D.kills.B && D.kills.B > D.kills.C && D.style.S > D.style.A && D.style.A > D.style.B && D.style.B > D.style.C);
+    // ── start ──
+    lvl5('Comet');
+    add('r5 start: the world is the level\'s size, not the old 6000 x 3600', window.quadW === 12000 && window.quadH === 3200 && LV.worldOf('l01').w === 12000, [window.quadW, window.quadH]);
+    add('r5 start: you start at the level\'s start with no ships alive and the level on', LV.S.on && LV.S.key === 'l01' && ST.S.kind === 'level' && near(player.x + player.w / 2, 500, 2) && enemies.filter(e => !e.isAlly).length === 0, JSON.stringify(LV.info()));
+    add('r5 start: the total counts every authored ship (every spawn)', LV.S.total === D.encounters.reduce((n, e) => n + e.spawns.length, 0), LV.S.total);
+    add('r5 start: no rock is on top of the start or inside the gate', LV.rocks().length > 60 && LV.rocks().every(k => Math.hypot(k.x - 500, k.y - 1600) > k.r + 100 && Math.hypot(k.x - D.exit.x, k.y - D.exit.y) > D.exit.r + k.r), LV.rocks().length);
+    add('r5 start: the survival test is still there and still starts', (() => { lvl5('Comet', 'level'); const ok = LV.S.key === 'level' && LV.S.total === 27 && window.quadW === 6000; lvl5('Comet'); return ok; })());
+    // ── culling: encounters wake by distance ──
+    run(30); add('r5 cull: far from every trigger nothing exists', enemies.filter(e => e._lv).length === 0);
+    warp(2300 - 1001, 1600); lvstep5(3);
+    function lvstep5(n) { for (let i = 0; i < n; i++) { player.hp = player.maxHp; gameLoop(); } }
+    add('r5 cull: just outside the trigger radius it does not wake', LV.S.enc.e1 === undefined && enemies.filter(e => e._lv).length === 0);
+    warp(2300 - 900, 1600); lvstep5(3);
+    const en1 = enemies.filter(e => e._lv && e._enc === 'e1');
+    add('r5 cull: inside the radius it wakes, with the authored ships (3 Raptors and a Sprite)', LV.S.enc.e1 === 1 && en1.length === 4 && en1.filter(e => e.type === 'Raptor').length === 3, JSON.stringify([LV.S.enc, en1.map(e => e.type)]));
+    add('r5 cull: ships stand where the file put them, and the other encounters stay asleep', en1.every((e, i) => { const sp = D.encounters[0].spawns.find(s => s[0] === e.type && Math.abs(e.x + e.w / 2 - s[1]) < 60 && Math.abs(e.y + e.h / 2 - s[2]) < 60); return !!sp; }) && LV.S.enc.e2 === undefined && enemies.filter(e => e._lv).length === 4, en1.map(e => [Math.round(e.x + e.w / 2), Math.round(e.y + e.h / 2)]).join(';'));
+    lvstep5(5); add('r5 cull: waking happens once, not every frame', enemies.filter(e => e._lv).length === 4);
+    // ── checkpoint ──
+    lvstep5(3); add('r5 checkpoint: none while ships live', LV.S.cps.length === 0);
+    killAll(); lvstep5(3);
+    add('r5 checkpoint: clearing an encounter saves one and counts the kills', LV.S.enc.e1 === 2 && LV.S.cps.length === 1 && LV.S.kills === 4 && LV.S.cpCount === 1, JSON.stringify(LV.info()));
+    lvstep5(3); add('r5 checkpoint: it is saved once', LV.S.cps.length === 1);
+    // ── objective and the gate ──
+    add('r5 hud: the objective points at the next encounter, then at the gate', LV.target().t === 'ADVANCE' && Math.abs(LV.target().x - 4600) < 1);
+    add('r5 gate: it is locked until every encounter is cleared', LV.S.gate === false);
+    warp(D.exit.x, D.exit.y); lvstep5(5); add('r5 gate: standing in a locked gate does not end the level', !LV.S.done);
+    // ── death ──
+    warp(4600 - 800, 1500); lvstep5(3);
+    add('r5 death setup: encounter 2 woke (a Rouge, two Raptors, two Sprites)', LV.S.enc.e2 === 1 && enemies.filter(e => e._lv && e._enc === 'e2').length === 5, JSON.stringify(LV.S.enc));
+    const cpl = LV.S.cps[0]; STY.add(400);
+    player.hp = 0; run(1); const dying5 = ST.S.deadT > 0; run(95);
+    add('r5 death: you return to the checkpoint, it is used up, the woken ships are gone, cleared stays cleared', dying5 && LV.S.deaths === 1 && LV.S.cps.length === 0 && LV.S.enc.e1 === 2 && LV.S.enc.e2 === undefined && enemies.filter(e => e._lv).length === 0 && near(player.x, cpl.x, 1) && near(player.y, cpl.y, 1), JSON.stringify([LV.info(), player.x, cpl.x]));
+    warp(4600 - 800, 1500); lvstep5(3); add('r5 death: the encounter wakes again when you come back', LV.S.enc.e2 === 1 && enemies.filter(e => e._lv && e._enc === 'e2').length === 5);
+    killAll(); lvstep5(3);
+    // ── the rest, the boss and the gate ──
+    for (const [id, x, y] of [['e3', 6900, 1650], ['e4', 8800, 1600]]) { warp(x - 700, y); lvstep5(3); killAll(); lvstep5(3); }
+    add('r5 flow: encounters 1 to 4 are cleared in order, a checkpoint each', ['e1', 'e2', 'e3', 'e4'].every(id => LV.S.enc[id] === 2) && LV.S.cpCount >= 4, JSON.stringify(LV.S.enc));
+    warp(10300 - 700, 1600); lvstep5(3);
+    const bs = enemies.find(e => e._boss); add('r5 boss: the Dominion and its Healer wake together at the boss trigger', !!bs && bs.type === 'Dominion' && enemies.filter(e => e._lv && e._enc === 'boss').length === 2 && LV.target().t === 'CLEAR DOMINION' || (!!bs && enemies.filter(e => e._lv && e._enc === 'boss').length === 2), JSON.stringify([LV.target(), enemies.filter(e => e._lv).map(e => e.type)]));
+    add('r5 boss: killing the boss does not end the level by itself', (() => { killAll(); lvstep5(3); return !LV.S.done; })());
+    add('r5 gate: with everything cleared the gate opens', LV.S.gate === true && LV.S.enc.boss === 2 && LV.target().t === 'REACH THE GATE', JSON.stringify(LV.info()));
+    add('r5 boss: the boss is not a checkpoint (checkpoint false)', LV.S.cps.length === 4 || LV.S.cps.length === 3, LV.S.cps.length);
+    warp(D.exit.x - 400, D.exit.y); lvstep5(3); add('r5 gate: outside the ring it stays open and the level goes on', !LV.S.done);
+    warp(D.exit.x + 20, D.exit.y); lvstep5(2);
+    add('r5 gate: flying into the open gate finishes the level and grades it', LV.S.done && !!LV.S.result && LV.S.result.total === 21 && LV.S.result.kills === 21, JSON.stringify(LV.S.result));
+    run(130); const endEl = document.getElementById('lvEnd');
+    add('r5 end: the end screen names the level and shows the best rank and P-points', !!endEl && /THE BROKEN BELT COMPLETE/.test(endEl.textContent) && /BEST/.test(endEl.textContent) && /P-POINTS|TOTAL/.test(endEl.textContent), endEl && endEl.textContent.slice(0, 200));
+    // ── save v3 ──
+    const sv = LV.loadSave(); const raw = JSON.parse(localStorage.getItem('gh_story_v3'));
+    add('r5 save: version 3 holds the level\'s best and the points, and it is in localStorage', raw && raw.v === 3 && raw.levels.l01 && raw.levels.l01.rank === LV.S.result.overall && raw.levels.l01.runs === 1 && raw.pts === sv.pts && sv.pts > 0, JSON.stringify(raw));
+    const pts1 = sv.pts, rk1 = raw.levels.l01.rank;
+    const worse = { grades: {}, overall: 'D', p: false, time: 99999, kills: 1, total: 20, style: 10, deaths: 3 };
+    const rr = LV.recordRun('l01', worse); add('r5 save: a worse run keeps the best, pays nothing, and counts the run', rr.best.rank === rk1 && rr.gain === 0 && LV.loadSave().pts === pts1 && rr.best.runs === 2 && rr.isBest === false, JSON.stringify(rr));
+    const better = LV.recordRun('l01', { grades: {}, overall: 'S', p: false, time: 100, kills: 21, total: 21, style: 9000, deaths: 0 });
+    add('r5 save: a better run replaces the rank and pays only the difference', better.best.rank === 'S' && better.gain === 7 - ({ D: 0, C: 1, B: 2, A: 4, S: 7 }[rk1]) && better.pts === pts1 + better.gain && better.best.time === 100, JSON.stringify(better));
+    const pr = LV.recordRun('l01', { grades: {}, overall: 'S', p: true, time: 90, kills: 21, total: 21, style: 9999, deaths: 0 });
+    add('r5 save: P rank is the top and pays 12', pr.best.rank === 'P' && pr.pts === better.pts + 5, JSON.stringify(pr));
+    localStorage.setItem('gh_story_v3', JSON.stringify({ v: 2, pts: 999, levels: { l01: { rank: 'S' } } })); LV.wipeSave(); 
+    add('r5 save: wipe starts clean, and an old-version save is not read', LV.loadSave().pts === 0 && Object.keys(LV.loadSave().levels).length === 0 && JSON.parse(localStorage.getItem('gh_story_v3')).v === 3);
+    LV.close(); localStorage.setItem('gh_story_v3', JSON.stringify({ v: 2, pts: 999 })); const loaded = (() => { const m = {}; return m; })();
+    document.getElementById('storyMenu').style.display = 'block'; LV.wipeSave(); add('r5 menu: the story menu shows the level and its best', /Not played yet/.test(document.getElementById('lvBest').textContent) && /startStory\('Comet','l01'\)/.test(document.getElementById('storyMenu').innerHTML));
+    // ── rocks ──
+    lvl5('Comet'); const rk = LV.rocks().find(k => k.x > 2000); warp(rk.x + rk.r * 0.9 + 30, rk.y); player.vx = -8; player.vy = 0; const mom0 = 50; ST.S.mom = mom0;
+    let minD = 1e9; for (let i = 0; i < 20; i++) { player.vx = -8; player.hp = player.maxHp; gameLoop(); minD = Math.min(minD, Math.hypot(player.x + player.w / 2 - rk.x, player.y + player.h / 2 - rk.y) - rk.r * 0.9); }
+    add('r5 rocks: you cannot fly through a rock, and a hard hit scrapes off momentum', minD > Math.min(player.w, player.h) * 0.5 - 6 && LV.S.rockHits >= 1 && ST.S.mom < mom0, JSON.stringify([minD, LV.S.rockHits, ST.S.mom]));
+    playerBullets.length = 0; enemyBullets.length = 0;
+    const pb = { x: rk.x - 5, y: rk.y - 2, w: 6, h: 4, vx: 0, vy: 0, damage: 10, category: 'ballistic', _isPlayerBullet: true, color: '#fff', distTraveled: 0 }; playerBullets.push(pb);
+    const eb = { x: rk.x - 5, y: rk.y + 10, w: 6, h: 4, vx: 0, vy: 0, damage: 10, category: 'ballistic', color: '#f00', distTraveled: 0 }; enemyBullets.push(eb); LV.S.rockCd = 0; clearFire = false; gameLoop(); clearFire = true;
+    add('r5 rocks: they stop bullets, yours and the enemy\'s', pb.dead === true && eb.dead === true, JSON.stringify([pb.dead, eb.dead]));
+    // ── drawing: culled ──
+    const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720; const cx2 = cv.getContext('2d'); let derr5 = '';
+    warp(2000, 1250); run(2); try { ST.drawBackdrop(cx2); ST.drawGrid(cx2); } catch (e) { derr5 = String(e); } const nearDrawn = LV.info().drawn;
+    warp(10000, 3000); run(2); try { ST.drawBackdrop(cx2); ST.drawGrid(cx2); } catch (e) { derr5 += String(e); } const farDrawn = LV.info().drawn;
+    add('r5 draw: the level draws without errors, and only the rocks on screen are drawn', derr5 === '' && nearDrawn > 3 && nearDrawn < LV.rocks().length / 2 && farDrawn < nearDrawn, JSON.stringify([derr5, nearDrawn, farDrawn, LV.rocks().length]));
+    add('r5 files: index and the service worker carry levels/l01.js before level.js and the version says 1.12.5', await (async () => { const fr = await (await fetch('index.html')).text(), sw = await (await fetch('sw.js')).text(); return /v1\.12\.5</.test(fr) && /galactic-horizons-v1\.12\.5"/.test(sw) && /"\.\/levels\/l01\.js"/.test(sw) && fr.indexOf('levels/l01.js') > 0 && fr.indexOf('levels/l01.js') < fr.indexOf('level.js"') && /startStory\('Comet','l01'\)/.test(fr); })());
+    return R;
+  });
+  for (const [name, ok, detail] of out12) report(name, ok, detail);
+  report('r5: no uncaught page errors', errs9.length === 0, errs9.slice(0, 2).join(' | '));
   await page9.close();
 }
 

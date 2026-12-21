@@ -272,9 +272,11 @@ const ST = (function () {
   function start(hero, kind) {
     hero = T.size[hero] ? hero : "Comet";
     const wasOn = S.on;
-    S.on = true; S.hero = hero; S.kind = kind === "level" ? "level" : "free";
+    const lvKey = kind === "level" ? "level" : (LV.has(kind) ? kind : null);      // "level" = survival test, "l01" etc = handcrafted levels (levels/*.js)
+    S.on = true; S.hero = hero; S.kind = lvKey ? "level" : "free"; S.lvKey = lvKey;
     window.gameMode = "story";
-    window.quadW = T.worldW; window.quadH = T.worldH;
+    const wd = lvKey && lvKey !== "level" ? LV.worldOf(lvKey) : null;
+    window.quadW = wd ? wd.w : T.worldW; window.quadH = wd ? wd.h : T.worldH;
     if (!wasOn || !S.prevAimMode) S.prevAimMode = aimMode;   // starting twice in a row must not lose the player's own choice
     aimMode = "crosshair";                                  // not saved: Settings keeps the choice for Arena
     try { window.runCreditsEarned = 0; CB.newRun(); if (typeof resetRunState === "function") resetRunState(); } catch (e) {}
@@ -295,7 +297,7 @@ const ST = (function () {
     aimCursor.sx = GAME_W * 0.7; aimCursor.sy = GAME_H * 0.5; aimCursor.initialised = true; aimCursor.active = true;
     S.cam.zt = zBase(); S.cam.x = player.x + player.w / 2; S.cam.y = player.y + player.h / 2; camUpdate(true);
     STY.reset(); LV.close();
-    if (S.kind === "level") LV.begin(hero); else seedPlayground();
+    if (S.kind === "level") { LV.begin(hero, lvKey); if (lvKey !== "level") { player.vx = player.vy = 0; S.spawnPoint = { x: player.x, y: player.y }; S.cam.x = player.x + player.w / 2; S.cam.y = player.y + player.h / 2; camUpdate(true); } } else seedPlayground();
     setState("playing");
     const hud = document.getElementById("hud"); if (hud) hud.style.display = "none";
     document.getElementById("inGameBack").style.display = "block";
@@ -352,6 +354,7 @@ const ST = (function () {
       }
       c2.fill();
     }
+    LV.drawBackdrop(c2);                                    // nebulae and planets of a handcrafted level
   }
   // Faint grid and the world edge, drawn inside the camera transform so movement reads in empty space.
   function drawGrid(c2) {
@@ -363,6 +366,7 @@ const ST = (function () {
     c2.stroke();
     c2.strokeStyle = "rgba(255,90,90,0.35)"; c2.lineWidth = 3 / c.zt; c2.strokeRect(0, 0, window.quadW, window.quadH);
     c2.restore();
+    LV.drawWorld(c2);                                       // rocks and the exit gate
   }
   function _bar(c2, x, y, w, h, f, col) { c2.fillStyle = "rgba(0,0,0,0.55)"; c2.fillRect(x, y, w, h); c2.fillStyle = col; c2.fillRect(x, y, Math.max(0, Math.min(1, f)) * w, h); }
   function drawHUD(c2) {

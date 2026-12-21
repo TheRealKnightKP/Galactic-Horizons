@@ -70,7 +70,7 @@
 <!-- ═══ TOP-LEVEL MENU (shown after login) ═══ -->
 <div id="topMenu" class="menu" style="display:none">
   <h1>Galactic Horizons</h1>
-  <p style="color:#555;font-size:11px;margin-top:-10px">v1.12.4.3</p>
+  <p style="color:#555;font-size:11px;margin-top:-10px">v1.12.5</p>
   <button onclick="openAccountPanel()">Account</button>
   <button onclick="enterStoryMenu()">Story Mode</button>
   <button class="legacyBtn" style="display:none" onclick="enterArenaMenu()">Arena</button>
@@ -82,7 +82,13 @@
 <!-- ═══ STORY MENU (sub-menu of top level) ═══ -->
 <div id="storyMenu" class="menu" style="display:none">
   <h2>Story Mode</h2>
-  <p style="color:#789;font-size:12px">Survival test: three minutes of ships, then the Dominion. Graded on time, kills and style.</p>
+  <p style="color:#789;font-size:12px;margin-bottom:2px">Level 1: The Broken Belt. Fly the length of the belt, clear every patrol, kill the Dominion, reach the gate.</p>
+  <p id="lvBest" style="color:#ffe14a;font-size:11px;margin:0 0 4px">Not played yet</p>
+  <button onclick="startStory('Comet','l01')">Comet</button>
+  <button onclick="startStory('Vengeance','l01')">Vengeance</button>
+  <button onclick="startStory('Retribution','l01')">Retribution</button>
+  <br>
+  <p style="color:#789;font-size:11px;margin:10px 0 2px">Survival test: three minutes of ships, then the Dominion.</p>
   <button onclick="startStory('Comet','level')">Comet</button>
   <button onclick="startStory('Vengeance','level')">Vengeance</button>
   <button onclick="startStory('Retribution','level')">Retribution</button>
@@ -174,6 +180,7 @@
 <script src="ships_dominion.js"></script>
 <script src="ships.js"></script>
 <script src="style.js"></script>
+<script src="levels/l01.js"></script>
 <script src="level.js"></script>
 <script src="controls.js"></script>
 <script src="guns.js"></script>
