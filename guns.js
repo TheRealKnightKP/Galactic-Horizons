@@ -73,7 +73,7 @@ const GN = (function () {
     steer: { speed: 9, ease: 0.22, turn: 0.12, mslMin: 8, mslMatch: 1.15, mslPlus: 1.5 },                // a hooked missile or ball follows the crosshair
     launch: { speed: 12, fly: 70, dmg: 0.5, aoe: 0.4 },         // a parried ball: how fast, how long, how much stronger
     surge: { cost: 40, cd: 90 },                                // tap: reload, vent all heat and get a dash charge back
-    bcn: { max: 6, life: 600, stuckLife: 1200, range: 1.0, speed: 11, cd: 14, maxLen: 700, stuckLen: 340, tick: 12, dmg: 0.45, pen: 1.2, ocLife: 480, ocWide: 2.2, slow: 0.86, ocShield: 12, boltDmg: 1.3, boostMul: 1.8,
+    bcn: { bocWreck: 2.2, max: 6, life: 1200, stuckLife: 1200, range: 1.0, speed: 11, cd: 14, maxLen: 700, stuckLen: 340, tick: 12, dmg: 0.45, pen: 1.2, ocLife: 480, ocWide: 2.2, slow: 0.86, ocShield: 12, boltDmg: 1.3, boostMul: 1.8,
            hit: 20, bocR: 1.5, bocAoe: 1.35, bocDmg: 1.2, bocPull: 0.3, bocPullR: 190, bocBullets: 4, bocGrab: 1.4, nukeAt: 3, nukeDmg: 8, nukeAoe: 300, nukeSp: 4.5, nukeTurn: 0.05 },
     drill: { speed: 6, range: 300, size: 16, dmg: 0.16, pen: 0.45, gap: 12, depthMax: 4, dDmg: 0.35, dPen: 0.6, dGap: 1.5, spew: 30, dSpew: 5, spewDmg: 0.8, heal: 0.0015, healAt: 0.01, hotLife: 600, hotDmg: 1.6, hotPen: 3, hotRing: 38,
              hotGap: 15, freeLife: 600, hostLife: 600, pick: 28, tearCd: 90, tearArmor: 0.25, shellR: 22, devR: 22, fill: 6, fillR: 280, detDmg: 2.5, detAoe: 110, back: 8 },
@@ -406,7 +406,7 @@ const GN = (function () {
       if (!b._ball || b.dead) continue;
       if (b._hooked) b._fly = 9999;
       else if (!b._stuck) { if (--b._fly <= 0) { b._stuck = true; b._launched = false; b.vx = 0; b.vy = 0; } }
-      else if (--b._life <= 0) { b.dead = true; b._fizz = true; FX.ring("ring", bcx(b), bcy(b), 6, 30, 10, b.color, 0.6, 2); }   // fizzles
+      // a stuck ball is permanent: it stays until a shot, a detonation, a parry or a newer ball (the fourth) uses it up
       b._noHit = !!b._stuck || (!!b._hooked && orbCount(b, "rapid") >= T.wreck.min);   // a stuck ball hurts nothing by itself; a wrecking ball hurts through wreckTick
     }
     for (const e of enemies) if (e._elec > 0) e._elec--;
@@ -503,7 +503,7 @@ const GN = (function () {
         if (Math.hypot(ex - x, ey - y) - Math.min(e.w, e.h) * 0.4 > R) continue;
         e._wreckT = frameCount + T.wreck.gap; S.wrecks++;
         S.src = { mode: S.mode, alt: true };
-        strike(e, (ex + x) / 2, (ey + y) / 2, Math.atan2(ey - y, ex - x), ((ball.damage || 0) * T.wreck.dmg + sum) * Math.min(1.5, 0.6 + spd / 12), ws().penetration * 2, "ballistic", 6, ball.color || "#ffb84a", { _gn: "ray", _wreck: true });
+        strike(e, (ex + x) / 2, (ey + y) / 2, Math.atan2(ey - y, ex - x), ((ball.damage || 0) * T.wreck.dmg + sum) * Math.min(1.5, 0.6 + spd / 12) * (ball._boc ? T.bcn.bocWreck : 1), ws().penetration * 2, "ballistic", 6, ball.color || "#ffb84a", { _gn: "ray", _wreck: true });
         S.src = null;
         FX.ring("ring", x, y, 6, 40, 10, "#ffb84a", 0.8, 2); FX.shake("heavyFire", 1.2); buzz(20, "wreck");
       }
@@ -604,9 +604,8 @@ const GN = (function () {
       if (b.dead) continue;
       if (b._gn === "missile") { if (!b._hooked) { b._orbit = null; b._loiter = null; b._noHit = false; b._tgt = m; } }
       else if (b._ball && !b._hooked) {                                     // balls come off the wall and go for the mark
-        b._stuck = false; b._fly = 9999; b._life--;
+        b._stuck = false; b._fly = 9999;
         const an = Math.atan2(my - bcy(b), mx - bcx(b)); b.vx = Math.cos(an) * T.mark.ballSpeed; b.vy = Math.sin(an) * T.mark.ballSpeed;
-        if (b._life <= 0) b.dead = true;
       }
     }
   }
@@ -873,7 +872,7 @@ const GN = (function () {
       if (b._gn !== "missile" || b.dead) continue;
       b._age++;
       if (b._age < 0) { continue; }
-      if (b._hooked) continue;                                  // on a rope: it keeps its heading
+      if (b._hooked) { b.distTraveled = 0; continue; }          // on a rope it keeps its heading, and it never runs out of range: you can ride it as long as the rope holds
       if (b._nuke) { nukeStep(b); continue; }                   // slow, and it only wants the biggest thing in the sky
       const cur = Math.atan2(b.vy, b.vx), bx = b.x + b.w / 2, by = b.y + b.h / 2;
       if (b._orbit) {                                    // circling a stuck ball: it stays until a chain pops it or the ball goes
@@ -1460,8 +1459,8 @@ const GN = (function () {
         if (b._boc) { c2.strokeStyle = "#c46bff"; c2.globalAlpha = 0.8; c2.lineWidth = 3; c2.beginPath(); c2.arc(x, y, 20 + 2 * Math.sin(frameCount * 0.2), 0, 6.2832); c2.stroke(); c2.fillStyle = "#c46bff"; c2.globalAlpha = 0.18; c2.beginPath(); c2.arc(x, y, T.bcn.bocPullR * 0.35, 0, 6.2832); c2.fill(); c2.globalAlpha = 1; }
         if (b._hooked || b._launched) { c2.strokeStyle = "#ffe14a"; c2.globalAlpha = 0.7; c2.lineWidth = 2; c2.beginPath(); c2.arc(x, y, 13, 0, 6.2832); c2.stroke(); c2.globalAlpha = 1; }
         if (b._stuck) {                                                       // a stuck ball: the ring runs down with its life, a thin ring shows what a shot must pass through
-          const f = Math.max(0, b._life / cb().ball);
-          c2.strokeStyle = "#ffffff"; c2.lineWidth = 2; c2.globalAlpha = 0.85; c2.beginPath(); c2.arc(x, y, 21, -1.5708, -1.5708 + 6.2832 * f); c2.stroke();
+          const f = 1;
+          c2.strokeStyle = "#ffffff"; c2.lineWidth = 2; c2.globalAlpha = 0.6; c2.beginPath(); c2.arc(x, y, 21, -1.5708, -1.5708 + 6.2832 * f); c2.stroke();
           if (S.mode === 2) { c2.strokeStyle = b.color; c2.globalAlpha = 0.25; c2.lineWidth = 1; c2.setLineDash([4, 5]); c2.beginPath(); c2.arc(x, y, T.ball.grab, 0, 6.2832); c2.stroke(); c2.setLineDash([]); }
         }
       } else if (g === "missile") {                                            // a proper missile: flame, fins, body with a colour band, red nose
