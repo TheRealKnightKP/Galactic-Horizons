@@ -21,10 +21,10 @@ const GN = (function () {
       alt:  { kind: "charge", frames: 40, dmg: 6.0, pen: 3.0, cat: "ballistic", heat: 40, range: 1400 } },
     { id: "burst", name: "BURST", short: "BST", color: "#ffb84a", res: "mag",
       prim: { kind: "cannon", interval: 30, cost: 1 },
-      alt:  { kind: "blast", dmg: 3.5, pen: 1.0, cat: "laser", interval: 50, aoe: 130, speed: 8, cost: 2, range: 520 } },
+      alt:  { kind: "blast", dmg: 3.5, pen: 1.0, cat: "laser", interval: 50, aoe: 130, speed: 8, cost: 2, range: 200 } },
     { id: "missile", name: "MISSILE", short: "MSL", color: "#ff7a5a", res: "missiles",
       prim: { kind: "missile", dmgMul: 0.5, aoe: 60, interval: 40, speedMul: 1.0, turn: 0.06, cost: 1, lockR: 220 },
-      alt:  { kind: "cluster", count: 5, dmgMul: 0.2, aoe: 36, interval: 70, speedMul: 1.1, turn: 0.07, cost: 3, lockR: 420 } },
+      alt:  { kind: "cluster", count: 5, dmgMul: 0.2, aoe: 36, interval: 70, speedMul: 1.1, turn: 0.07, cost: 3, lockR: 420, elec: true } },
     { id: "utility", name: "UTILITY", short: "UTL", color: "#9cff8a", res: "heat",
       prim: { kind: "rapid", dmg: 0.147, pen: 0.2, cat: "laser", interval: 5, heat: 4.0, spread: 0.03, speed: 14, range: 520 },
       alt:  { kind: "hook", off: true, note: "HOOK COMES IN R6" } },
@@ -35,7 +35,17 @@ const GN = (function () {
     Vengeance:   { rof: 1.00, mag: 6, miss: 8,  parry: 14, reload: 78 },
     Retribution: { rof: 0.88, mag: 8, miss: 12, parry: 20, reload: 84 },
   };
+  // R4b combo rules. ball = how long a stuck Blast ball lasts (frames), elec = how long electric keeps a shield down,
+  // bonus = extra damage per ball a hitscan passes through, aoe = blast size multiplier, heal = share of max hull per ball in a landed chain
+  const COMBO = {
+    Comet:       { ball: 480, elec: 300, bonus: 0.50, aoe: 1.0, heal: 0 },
+    Vengeance:   { ball: 360, elec: 210, bonus: 0.50, aoe: 1.0, heal: 0.02 },
+    Retribution: { ball: 300, elec: 210, bonus: 0.75, aoe: 1.3, heal: 0 },
+  };
+  const cb = () => COMBO[currentShipName] || COMBO.Comet;
   const T = {
+    ball: { max: 3, r: 24, grab: 110, orbitMax: 4, orbitR: 36, orbitW: 0.11, chain: 520, reach: 1000 },   // r = how close a ray must pass to count, grab = where missiles get caught
+    strip: 5,                                         // the Charge shot strips armor this many times faster
     heat: { max: 100, cool: 0.85, delay: 18, lockMin: 70, resume: 60 },
     swapDelay: 8,                                    // frames before the gun fires after a swap
     reload: { a: 0.42, b: 0.64, missPenalty: 15 },   // the green zone, as a fraction of the reload
@@ -44,7 +54,7 @@ const GN = (function () {
              momentum: 25, cool: 30, recoverHit: 4, recoverWhiff: 24, exposeMul: 1.5 },
     reveal: { margin: 70, fadeIn: 0.12, fadeOut: 0.08 },
     // Utility overload: keep the trigger down after an overheat and the ship flashes red three times, then goes off.
-    over: { start: 24, flash: 16, flashes: 3, radius: 230, dmgDodged: 7, dmgHit: 3, selfFrac: 0.30, lock: 240, decay: 2 },
+    over: { start: 24, flash: 16, flashes: 3, radius: 230, dmgDodged: 7, dmgHit: 3, selfFrac: 0.30, lock: 240, decay: 2, hugeR: 1.6, hugeDmg: 2.0 },
     combo: { window: 180 },                            // frames after an alt lands in which a different mode can cash it in
     fresh: 240,                                        // frames a mode must sit unused for a swap to it to count as fresh
   };
@@ -56,7 +66,7 @@ const GN = (function () {
     miss: 8, missMax: 8, missT: 0,
     parryT: 0, parryRec: 0, parryRecMax: 0, parryHit: 0, parried: 0, parries: 0, whiffs: 0, exposed: 0,
     flash: 0, hero: "Comet", last: "",
-    pend: [], over: 0, overBoom: 0, overDodged: false, usedAt: [-9999, -9999, -9999, -9999], src: null, altHit: null, combos: 0, overloads: 0,
+    pend: [], over: 0, overBoom: 0, overDodged: false, usedAt: [-9999, -9999, -9999, -9999], src: null, altHit: null, combos: 0, overloads: 0, chains: 0, shocks: 0,
   };
 
   // ── Small helpers ──────────────────────────────────────────
@@ -210,15 +220,102 @@ const GN = (function () {
     FX.kick(a, 5 + mult); FX.shake("heavyFire", 1.2 + 0.4 * mult); buzz(25, "cannon");
   }
 
+  // ── Combos (R4b) ───────────────────────────────────────────
+  // A stuck Blast ball is a coin: a hitscan that passes through it bends to the next ball or the nearest enemy and hits
+  // harder for every ball it used. Electric (Cluster missiles) takes a shield down for a while, the Charge shot strips armor,
+  // and missiles that come near a ball circle it until a chain pops them onto its target.
+  const bcx = (b) => b.x + b.w / 2, bcy = (b) => b.y + b.h / 2;
+  const liveBalls = () => playerBullets.filter(b => b._ball && !b.dead);
+  function shock(e) {                                       // electric: the shield is dark for a while, then it comes back as it was
+    if (!e || e.dead || e.isAlly) return;
+    const was = e._elec > 0, up = (e.shields || 0) > 0;
+    e._elec = Math.max(e._elec || 0, cb().elec);
+    if (!was && up) {
+      S.shocks++; const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
+      FX.label(cx, e.y - 10, "SHIELD DOWN", "#7fe7ff", 10, 42); FX.ring("ring", cx, cy, 8, Math.max(e.w, e.h) * 0.6, 14, "#7fe7ff", 0.8, 2);
+      if (typeof STY !== "undefined") STY.feed("shock", 40);
+    }
+  }
+  function nextTarget(ball) {                               // where a coin throws the shot: another ball if one is near, else the nearest enemy
+    const x = bcx(ball), y = bcy(ball); let best = null, bd = T.ball.chain;
+    for (const o of playerBullets) {
+      if (!o._ball || o.dead || o === ball || o._used) continue;
+      const d = Math.hypot(bcx(o) - x, bcy(o) - y); if (d <= bd) { bd = d; best = { x: bcx(o), y: bcy(o), ball: o }; }
+    }
+    if (best) return best;
+    bd = T.ball.reach;
+    for (const e of enemies) {
+      if (e.dead || e.isAlly) continue;
+      const ex = e.x + e.w / 2, ey = e.y + e.h / 2, d = Math.hypot(ex - x, ey - y) - Math.min(e.w, e.h) * 0.45;
+      if (d < bd) { bd = d; best = { x: ex, y: ey, e }; }
+    }
+    return best;
+  }
+  // The path of a hitscan: segments that bend at every ball they cross. A shot that stops at its first hit is taken by a ball
+  // only if the ball is nearer than that hit; a piercing shot is taken by any ball on its way.
+  function trace(ox, oy, ang, range, pierce) {
+    const segs = [], used = []; let x = ox, y = oy, a = ang, n = 0;
+    for (let g = 0; g < 7; g++) {
+      const cos = Math.cos(a), sin = Math.sin(a), hits = castRay(x, y, a, range);
+      let bt = Infinity, ball = null;
+      for (const b of playerBullets) {
+        if (!b._ball || b.dead || b._used) continue;
+        const dx = bcx(b) - x, dy = bcy(b) - y, proj = dx * cos + dy * sin, perp = Math.abs(-dx * sin + dy * cos);
+        if (proj > 6 && proj < range && perp <= T.ball.r && proj < bt) { bt = proj; ball = b; }
+      }
+      const first = hits[0], take = ball && (pierce || !first || bt < first.t), tgt = take ? nextTarget(ball) : null;
+      const seg = { x1: x, y1: y, a, mult: 1 + cb().bonus * n, hits: [] };
+      if (take && tgt) {
+        seg.x2 = bcx(ball); seg.y2 = bcy(ball); seg.hits = pierce ? hits.filter(h => h.t < bt) : [];
+        segs.push(seg); ball._used = true; used.push(ball); n++;
+        x = bcx(ball); y = bcy(ball); a = Math.atan2(tgt.y - y, tgt.x - x); continue;
+      }
+      seg.hits = pierce ? hits : (first ? [first] : []);
+      const end = !pierce && first ? first.t : range;
+      seg.x2 = x + cos * end; seg.y2 = y + sin * end; segs.push(seg); break;
+    }
+    return { segs, used, n };
+  }
+  // the balls a shot used are spent; missiles circling them go for the shot's last target at the chain's strength
+  function spend(tr, finalE) {
+    for (const ball of tr.used) {
+      ball.dead = true; const x = bcx(ball), y = bcy(ball);
+      FX.ring("ring", x, y, 6, 46, 12, "#7fe7ff", 0.95, 2); FX.ring("disc", x, y, 3, 18, 8, "#ffffff", 0.8);
+      for (const b of playerBullets) {
+        if (b._orbit !== ball || b.dead) continue;
+        b._orbit = null; b._tgt = finalE || null; b._age = 10; b.damage *= 1 + cb().bonus * tr.n; b._popped = true;
+        const want = finalE ? Math.atan2(finalE.y + finalE.h / 2 - bcy(b), finalE.x + finalE.w / 2 - bcx(b)) : Math.atan2(b.vy, b.vx);
+        b.vx = Math.cos(want) * b._sp; b.vy = Math.sin(want) * b._sp; b.maxRange = 2200; b.distTraveled = 0;
+      }
+    }
+    if (!tr.n) return;
+    S.chains++; S.combos++; const c = pc();
+    FX.label(c.x, c.y - player.h - 8, tr.n > 1 ? "CHAIN x" + tr.n : "CHAIN", "#7fe7ff", 12, 44); buzz(30, "chain");
+    if (typeof STY !== "undefined") STY.feed("chain", 70 * tr.n);
+    if (finalE && cb().heal > 0) player.hp = Math.min(player.maxHp, player.hp + cb().heal * player.maxHp * tr.n);
+  }
+  // the stuck ball and what circles it
+  function ballTick() {
+    for (const b of playerBullets) {
+      if (!b._ball || b.dead) continue;
+      if (!b._stuck) { if (--b._fly <= 0) { b._stuck = true; b.vx = 0; b.vy = 0; } }
+      else if (--b._life <= 0) { b.dead = true; FX.ring("ring", bcx(b), bcy(b), 6, 30, 10, b.color, 0.6, 2); }   // fizzles
+    }
+    for (const e of enemies) if (e._elec > 0) e._elec--;
+  }
+
   // ── Fire behaviours ────────────────────────────────────────
   // Each takes (def, aim angle) and returns { used: true, cd: extra cooldown } or null if it could not fire.
   const FIRE = {
     hitscan(d, a) {
-      const w = ws(), c = pc(), range = Math.min(d.range, viewDiag());
-      const hits = castRay(c.x, c.y, a, range), hit = hits[0], col = shotCol(mode().color);
-      let x2 = c.x + Math.cos(a) * range, y2 = c.y + Math.sin(a) * range;
-      if (hit) { x2 = hit.x; y2 = hit.y; strike(hit.e, hit.x, hit.y, a, w.damage * d.dmg, w.penetration * d.pen, d.cat, w.size || 5, col, { _gn: "ray" }); }
-      beamFlashes.push({ x1: c.x, y1: c.y, x2, y2, life: 9, maxLife: 9, color: col, width: 3 });
+      const w = ws(), c = pc(), range = Math.min(d.range, viewDiag()), col = shotCol(mode().color);
+      const tr = trace(c.x, c.y, a, range, false); let hit = null, fin = null;
+      for (const sg of tr.segs) {
+        const h = sg.hits[0];
+        if (h) { if (!hit) hit = h; fin = h.e; strike(h.e, h.x, h.y, sg.a, w.damage * d.dmg * sg.mult, w.penetration * d.pen, d.cat, w.size || 5, col, { _gn: "ray", _chain: tr.n || undefined }); }
+        beamFlashes.push({ x1: sg.x1, y1: sg.y1, x2: h ? h.x : sg.x2, y2: h ? h.y : sg.y2, life: 9, maxLife: 9, color: tr.n ? "#bff4ff" : col, width: 3 });
+      }
+      spend(tr, fin);
       FX.muzzle(player, a, { size: w.size || 5, playerColor: col, fireInterval: d.interval });
       shotFx(d.cat); addHeat(d.heat); S.last = hit ? (hit.zone ? "hit:" + hit.zone.k : "hit") : "miss"; buzz(10, "shot");
       return { cd: hit ? 0 : d.miss };
@@ -234,7 +331,9 @@ const GN = (function () {
       const w = ws(), c = pc(), col = shotCol(mode().color), dmg = w.damage * d.dmg * (S.buff > 0 ? RELOAD_PERFECT_BUFF : 1);
       const sx = c.x + Math.cos(a) * player.w * 0.5, sy = c.y + Math.sin(a) * player.w * 0.5;
       playerBullets.push({ x: sx - 8, y: sy - 8, w: 16, h: 16, vx: Math.cos(a) * d.speed, vy: Math.sin(a) * d.speed, damage: dmg, category: d.cat,
-        weaponSize: w.size || 5, penetration: w.penetration * d.pen, color: col, aoeRadius: d.aoe, maxRange: d.range, distTraveled: 0, _isPlayerBullet: true, _gn: "blast", vengeanceShot: isVeng() || undefined, _gm: S.mode, _ga: true });
+        weaponSize: w.size || 5, penetration: w.penetration * d.pen, color: col, aoeRadius: d.aoe * cb().aoe, distTraveled: 0, _isPlayerBullet: true, _gn: "blast", vengeanceShot: isVeng() || undefined, _gm: S.mode, _ga: true,
+        _ball: true, _fly: Math.ceil(d.range / d.speed), _life: cb().ball });
+      const balls = liveBalls(); if (balls.length > T.ball.max) balls[0].dead = true;               // the oldest one goes
       if (S.buff > 0) S.buff = Math.max(0, S.buff - d.cost);
       S.mag -= d.cost;
       FX.muzzle(player, a, { size: 9, playerColor: col, fireInterval: 80 }); FX.kick(a, 7); FX.shake("heavyFire", 2);
@@ -262,7 +361,7 @@ const GN = (function () {
       const w = ws(), c = pc(), col = shotCol(mode().color), pa = a + (Math.random() - 0.5) * d.spread * 2;
       const sx = c.x + Math.cos(a) * player.w * 0.5, sy = c.y + Math.sin(a) * player.w * 0.5;
       playerBullets.push({ x: sx - 2, y: sy - 2, w: 4, h: 4, vx: Math.cos(pa) * d.speed, vy: Math.sin(pa) * d.speed, damage: w.damage * d.dmg, category: d.cat,
-        weaponSize: 2, penetration: w.penetration * d.pen, color: col, maxRange: d.range, distTraveled: 0, _isPlayerBullet: true, _gn: "rapid", vengeanceShot: isVeng() || undefined, _gm: S.mode, _ga: false });
+        weaponSize: 2, penetration: w.penetration * d.pen, color: col, maxRange: d.range, distTraveled: 0, _isPlayerBullet: true, _gn: "rapid", _open: true, vengeanceShot: isVeng() || undefined, _gm: S.mode, _ga: false });
       addHeat(d.heat); shotFx("laser"); S.last = "rapid";
       return {};
     },
@@ -296,7 +395,7 @@ const GN = (function () {
     const mt = MISSILE_TYPES[player.missileType || (SHIPS[currentShipName] && SHIPS[currentShipName].missileType) || 2] || MISSILE_TYPES[2];
     const c = pc(), sp = mt.speed * d.speedMul;
     playerBullets.push({ x: c.x - 7, y: c.y - 3, w: 14, h: 6, vx: Math.cos(a) * sp * 0.5, vy: Math.sin(a) * sp * 0.5, damage: mt.damage * dmgMul * (typeof STY !== "undefined" ? STY.mul("dmg") : 1), color: shotCol(mt.color), vengeanceShot: isVeng() || undefined, _gm: S.mode, _ga: S.src ? S.src.alt : false,
-      missile: true, category: "missile", weaponSize: 4, aoeRadius: d.aoe, _isPlayerBullet: true, _gn: "missile", _sp: sp, _turn: d.turn, _tgt: tgt, _age: -idx * 2, maxRange: 2200, distTraveled: 0 });
+      missile: true, category: "missile", weaponSize: 4, aoeRadius: d.aoe, _elec: d.elec || undefined, _isPlayerBullet: true, _gn: "missile", _sp: sp, _turn: d.turn, _tgt: tgt, _age: -idx * 2, maxRange: 2200, distTraveled: 0 });
   }
   function homingTick() {
     for (const b of playerBullets) {
@@ -304,6 +403,22 @@ const GN = (function () {
       b._age++;
       if (b._age < 0) { continue; }
       const cur = Math.atan2(b.vy, b.vx), bx = b.x + b.w / 2, by = b.y + b.h / 2;
+      if (b._orbit) {                                    // circling a stuck ball: it stays until a chain pops it or the ball goes
+        const ball = b._orbit;
+        if (!ball.dead) {
+          b._oa += T.ball.orbitW; b.vx = ball.x + ball.w / 2 + Math.cos(b._oa) * T.ball.orbitR - bx; b.vy = ball.y + ball.h / 2 + Math.sin(b._oa) * T.ball.orbitR - by; b.distTraveled = 0;
+          continue;
+        }
+        b._orbit = null; b._tgt = null; b.vx = Math.cos(cur) * b._sp * 0.5; b.vy = Math.sin(cur) * b._sp * 0.5;   // the ball is gone: back to hunting
+      } else if (b._age >= 3 && !b._popped) {
+        for (const o of playerBullets) {                 // caught by a ball?
+          if (!o._ball || o.dead || Math.hypot(bcx(o) - bx, bcy(o) - by) > T.ball.grab) continue;
+          let k = 0; for (const q of playerBullets) if (q._orbit === o) k++;
+          if (k >= T.ball.orbitMax) continue;
+          b._orbit = o; b._oa = Math.atan2(by - bcy(o), bx - bcx(o)); break;
+        }
+        if (b._orbit) continue;
+      }
       if (!b._tgt || b._tgt.dead) {                     // lost it: take the nearest enemy ahead of the nose
         let best = null, bd = 380;
         for (const e of enemies) {
@@ -325,11 +440,13 @@ const GN = (function () {
   function releaseCharge(d, a) {
     const w = ws(), c = pc(), col = shotCol(mode().color), range = Math.min(d.range, viewDiag());
     S.src = { mode: S.mode, alt: true };
-    const hits = castRay(c.x, c.y, a, range);
-    let x2 = c.x + Math.cos(a) * range, y2 = c.y + Math.sin(a) * range;
-    for (const h of hits) strike(h.e, h.x, h.y, a, w.damage * d.dmg, w.penetration * d.pen, d.cat, (w.size || 5) + 2, col, { _gn: "ray", charged: true });
-    beamFlashes.push({ x1: c.x, y1: c.y, x2, y2, life: 18, maxLife: 18, color: "#d8f8ff", width: 8 });
-    beamFlashes.push({ x1: c.x, y1: c.y, x2, y2, life: 14, maxLife: 14, color: col, width: 14 });
+    const tr = trace(c.x, c.y, a, range, true), hits = []; let fin = null;
+    for (const sg of tr.segs) {
+      for (const h of sg.hits) { hits.push(h); fin = h.e; strike(h.e, h.x, h.y, sg.a, w.damage * d.dmg * sg.mult, w.penetration * d.pen, d.cat, (w.size || 5) + 2, col, { _gn: "ray", charged: true, armorStrip: T.strip, _chain: tr.n || undefined }); }
+      beamFlashes.push({ x1: sg.x1, y1: sg.y1, x2: sg.x2, y2: sg.y2, life: 18, maxLife: 18, color: "#d8f8ff", width: 8 });
+      beamFlashes.push({ x1: sg.x1, y1: sg.y1, x2: sg.x2, y2: sg.y2, life: 14, maxLife: 14, color: col, width: 14 });
+    }
+    spend(tr, fin);
     FX.muzzle(player, a, { size: 10, playerColor: col, fireInterval: 90 }); FX.kick(a, 8); FX.shake("heavyFire", 2.6);
     playSound("shoot_railgun", { volume: 0.8 }); addHeat(d.heat); S.last = hits.length ? "charged:" + hits.length : "chargedMiss"; buzz(40, "charged");
     S.cds[S.mode] = Math.round(40 / hero().rof); S.usedAt[S.mode] = frameCount; S.src = null;
@@ -416,15 +533,23 @@ const GN = (function () {
   }
   function explode() {
     const O = T.over, c = pc(), w = ws(), dodged = player.dodgeIFrames > 0;
-    FX.ring("ring", c.x, c.y, 10, O.radius, 18, "#ff5a3a", 0.95, 4); FX.ring("disc", c.x, c.y, 6, O.radius * 0.7, 12, "#ffd0a0", 0.8);
-    FX.shake("heavyFire", 6); FX.hitStop(4); playExplosion(3); buzz(90, "overload");
+    // a missile near the ship when it goes off sets the whole thing off bigger (the missile is spent)
+    let near = 0;
+    for (const b of playerBullets) {
+      if (b.dead || b._gn !== "missile" || Math.hypot(bcx(b) - c.x, bcy(b) - c.y) > O.radius * 1.4) continue;
+      b.dead = true; near++; FX.ring("disc", bcx(b), bcy(b), 4, 38, 10, "#ffcf7a", 0.9);
+    }
+    const huge = near > 0, R = O.radius * (huge ? O.hugeR : 1), K = huge ? O.hugeDmg : 1; S.overHuge = huge;
+    FX.ring("ring", c.x, c.y, 10, R, 18, "#ff5a3a", 0.95, 4); FX.ring("disc", c.x, c.y, 6, R * 0.7, 12, "#ffd0a0", 0.8);
+    if (huge) { FX.ring("ring", c.x, c.y, 10, R * 0.75, 24, "#ffe08a", 0.9, 6); FX.label(c.x, c.y - player.h - 24, "MISSILE BLAST", "#ffcf7a", 14, 60); }
+    FX.shake("heavyFire", huge ? 9 : 6); FX.hitStop(huge ? 6 : 4); playExplosion(huge ? 5 : 3); buzz(huge ? 130 : 90, "overload");
     for (const e of enemies.slice()) {
       if (e.dead || e.isAlly) continue;
       const ex = e.x + e.w / 2, ey = e.y + e.h / 2, d = Math.hypot(ex - c.x, ey - c.y);
-      if (d - Math.min(e.w, e.h) * 0.45 > O.radius) continue;
+      if (d - Math.min(e.w, e.h) * 0.45 > R) continue;
       const ang = Math.atan2(ey - c.y, ex - c.x), px = c.x + Math.cos(ang) * Math.min(d, Math.min(e.w, e.h) * 0.4 + 10), py = c.y + Math.sin(ang) * Math.min(d, Math.min(e.w, e.h) * 0.4 + 10);
       S.src = { mode: S.mode, alt: true };
-      strike(e, px, py, ang, w.damage * (dodged ? O.dmgDodged : O.dmgHit), w.penetration * 1.5, "ballistic", 6, "#ff8a4a", { _gn: "ray", _overload: true });
+      strike(e, px, py, ang, w.damage * (dodged ? O.dmgDodged : O.dmgHit) * K, w.penetration * 1.5, "ballistic", 6, "#ff8a4a", { _gn: "ray", _overload: true });
       S.src = null;
     }
     if (!dodged) {                                                  // the blast hurts the ship that made it
@@ -451,7 +576,7 @@ const GN = (function () {
   // ── Per-frame update (called from ST.frame, after updatePlayer) ──
   function update() {
     if (!player || player.dead || (typeof ST !== "undefined" && ST.S.deadT > 0)) { S.fireHeld = false; S.altHeld = false; cancelCharge(); return; }
-    tickResources(); revealTick(); parryTick(); homingTick();
+    tickResources(); revealTick(); parryTick(); ballTick(); homingTick();
     for (let i = S.pend.length - 1; i >= 0; i--) {                    // the follow-up shells of a cannon burst
       const p = S.pend[i]; if (--p.t <= 0) { S.pend.splice(i, 1); if (!player.gimbalLocked) cannonShot(aimAngle(), p.mult); }
     }
@@ -502,8 +627,14 @@ const GN = (function () {
         c2.strokeStyle = b.color; c2.globalAlpha = 0.35; c2.lineWidth = 4; c2.beginPath(); c2.moveTo(x - ca * L, y - sa * L); c2.lineTo(x + ca * 2, y + sa * 2); c2.stroke();
         c2.globalAlpha = 1; c2.strokeStyle = "#fff"; c2.lineWidth = 1.5; c2.beginPath(); c2.moveTo(x - ca * L * 0.6, y - sa * L * 0.6); c2.lineTo(x + ca * 2, y + sa * 2); c2.stroke();
       } else if (g === "blast") {
-        c2.fillStyle = b.color; c2.globalAlpha = 0.28; c2.beginPath(); c2.arc(x, y, 16, 0, 6.2832); c2.fill();
+        const pu = b._stuck ? 0.5 + 0.5 * Math.sin(frameCount * 0.18) : 0;
+        c2.fillStyle = b.color; c2.globalAlpha = 0.28; c2.beginPath(); c2.arc(x, y, 16 + 3 * pu, 0, 6.2832); c2.fill();
         c2.globalAlpha = 0.9; c2.beginPath(); c2.arc(x, y, 9, 0, 6.2832); c2.fill(); c2.fillStyle = "#fff"; c2.globalAlpha = 1; c2.beginPath(); c2.arc(x, y, 4, 0, 6.2832); c2.fill();
+        if (b._stuck) {                                                       // a stuck ball: the ring runs down with its life, a thin ring shows what a shot must pass through
+          const f = Math.max(0, b._life / cb().ball);
+          c2.strokeStyle = "#ffffff"; c2.lineWidth = 2; c2.globalAlpha = 0.85; c2.beginPath(); c2.arc(x, y, 21, -1.5708, -1.5708 + 6.2832 * f); c2.stroke();
+          if (S.mode === 2) { c2.strokeStyle = b.color; c2.globalAlpha = 0.25; c2.lineWidth = 1; c2.setLineDash([4, 5]); c2.beginPath(); c2.arc(x, y, T.ball.grab, 0, 6.2832); c2.stroke(); c2.setLineDash([]); }
+        }
       } else if (g === "missile") {
         c2.strokeStyle = "#ffcf7a"; c2.globalAlpha = 0.45; c2.lineWidth = 5; c2.beginPath(); c2.moveTo(x - ca * 22, y - sa * 22); c2.lineTo(x - ca * 6, y - sa * 6); c2.stroke();
         c2.globalAlpha = 1; c2.strokeStyle = "#ff6a3a"; c2.lineWidth = 2.5; c2.beginPath(); c2.moveTo(x - ca * 14, y - sa * 14); c2.lineTo(x - ca * 6, y - sa * 6); c2.stroke();
@@ -512,6 +643,13 @@ const GN = (function () {
         c2.strokeStyle = "#9fe8ff"; c2.globalAlpha = 0.4; c2.lineWidth = 7; c2.beginPath(); c2.moveTo(x - ca * 20, y - sa * 20); c2.lineTo(x, y); c2.stroke();
         c2.globalAlpha = 1; c2.strokeStyle = "#fff"; c2.lineWidth = 3; c2.beginPath(); c2.moveTo(x - ca * 12, y - sa * 12); c2.lineTo(x + ca * 3, y + sa * 3); c2.stroke();
       }
+    }
+    for (const e of enemies) {                                                 // electric: the shield is down, lightning crawls over where it was
+      if (!(e._elec > 0) || e.dead) continue;
+      const cx = e.x + e.w / 2, cy = e.y + e.h / 2, r = Math.max(e.w, e.h) * 0.55 + 4, fa = Math.min(1, e._elec / 30), t = frameCount;
+      c2.strokeStyle = "#8fe8ff"; c2.lineWidth = 2; c2.globalAlpha = (0.55 + 0.35 * Math.sin(t * 0.7)) * fa; c2.beginPath();
+      for (let k = 0; k <= 28; k++) { const an = k / 28 * 6.2832 + t * 0.05, rr = r + (((k * 7 + t * 3) % 5) - 2) * 2.4; const px = cx + Math.cos(an) * rr, py = cy + Math.sin(an) * rr; k ? c2.lineTo(px, py) : c2.moveTo(px, py); }
+      c2.stroke(); c2.globalAlpha = 1;
     }
     // charge ring and parry arc around the ship
     if (player && !player.dead) {
@@ -595,8 +733,8 @@ const GN = (function () {
   function info() {
     return { mode: S.mode, modeId: mode().id, heat: S.heat, lock: S.lock, charge: S.charge, chargeReady: S.chargeReady, mag: S.mag, magMax: S.magMax, reloadT: S.reloadT,
       buff: S.buff, miss: S.miss, missMax: S.missMax, missT: S.missT, parryT: S.parryT, parryRec: S.parryRec, parries: S.parries, whiffs: S.whiffs, parried: S.parried,
-      exposed: S.exposed, over: S.over, overBoom: S.overBoom, overloads: S.overloads, combos: S.combos, perfects: S.perfects, reloadMisses: S.reloadMisses, swaps: S.swaps, shots: S.shots, cd: S.cds[S.mode], swapCd: S.swapCd, last: S.last };
+      exposed: S.exposed, over: S.over, overBoom: S.overBoom, overloads: S.overloads, combos: S.combos, chains: S.chains, shocks: S.shocks, balls: liveBalls().length, overHuge: !!S.overHuge, perfects: S.perfects, reloadMisses: S.reloadMisses, swaps: S.swaps, shots: S.shots, cd: S.cds[S.mode], swapCd: S.swapCd, last: S.last };
   }
 
-  return { MODES, HERO, T, S, onLanded, explode, reset, update, pick, swap, parry, parryReady, drawWorld, drawHUD, info, castRay, reloadFrac };
+  return { MODES, HERO, COMBO, T, S, shock, trace, liveBalls, onLanded, explode, reset, update, pick, swap, parry, parryReady, drawWorld, drawHUD, info, castRay, reloadFrac };
 })();

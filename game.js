@@ -1112,6 +1112,7 @@ function getDirectionalArmorMult(bullet, target) {
 }
 
 function applyShieldFaceHit(target, bullet, shieldDmg) {
+  if (target._elec > 0) return;   // R4b: electric has the shield dark, it soaks nothing
   if(!target.shieldFaces) { target.shields = Math.max(0, target.shields - shieldDmg); return; }
   const face = getHitFace(bullet, target);
   // Arena V2 §4.1: make the face system visible. 8-frame flash on the struck arc.
@@ -1129,6 +1130,7 @@ function applyShieldFaceHit(target, bullet, shieldDmg) {
 }
 
 function isFaceDown(target, bullet) {
+  if (target._elec > 0) return true;   // R4b
   if (!target.shieldFaces) return target.shields <= 0;
   const face = getHitFace(bullet, target);
   if(target.shieldFaces[face] <= 0){
@@ -1872,6 +1874,7 @@ function endGame(won) {
 // ============================================================
 // FX reads what a hit changed (damage numbers, shield breaks, the chromatic hit flash) and never alters it.
 function applyDamage(target,bullet) {
+  if (bullet._elec && window.gameMode === "story" && target !== player && !target.isAlly) GN.shock(target);   // R4b: electric drops the shield first, so this very hit gets through
   const _h0 = target.hp, _s0 = target.shields || 0;
   // Step 5: zones (weak point, subsystems), marks and the bastion aura change the damage; combat.js decides, the core stays untouched
   let _z = null, _m = 1;
@@ -1915,7 +1918,7 @@ function _applyDamageCore(target,bullet) {
   }
   if(target.isShadowComet && Math.random() < (target.dodgeChance||0.55)){ FX.miniDodge(target); return; }
   if(bullet.missile){
-    if(target.shields>0){target.shields-=bullet.damage;if(target.shields<0){target.hp+=target.shields;target.shields=0;}}
+    if(target.shields>0 && !(target._elec>0)){target.shields-=bullet.damage;if(target.shields<0){target.hp+=target.shields;target.shields=0;}}
     else target.hp-=bullet.damage; return;
   }
   const cat=bullet.category||"laser", wSize=bullet.weaponSize||1, rawDmg=bullet.damage||0, pen=bullet.penetration||0;
@@ -1947,12 +1950,15 @@ function _applyDamageCore(target,bullet) {
   const _afx = (typeof affixDamageMult === "function") ? affixDamageMult(target, bullet) : 1;
   if (_afx !== 1) { shieldDmg *= _afx; hullDmg *= _afx; }
   const faceWasDown = isFaceDown(target, bullet);
+  // R4b: rapid fire only hurts a hull whose armor is open (its shield damage is untouched); the Charge shot strips armor faster
+  const _blk = !!bullet._open && target !== player && window.gameMode === "story" && (target.mod ? SH.plated(target) : (target.armor || 0) > 0);
+  if (_blk) { hullDmg = 0; if (frameCount - (target._blkT || -99) > 45) { target._blkT = frameCount; FX.label(target.x + target.w/2, target.y - 8, "ARMORED", "#9fb4c8", 9, 28); } }
   applyShieldFaceHit(target, bullet, shieldDmg);
   const faceIsDownNow = isFaceDown(target, bullet);
   if (target===player && faceIsDownNow && typeof noteFaceZero==="function") noteFaceZero();
   const hullExposed = cat==="phase" || cat==="lc_ballistic" || faceWasDown || faceIsDownNow || cat==="ballistic" || cat==="distortion";
   if (hullExposed) {
-    target.armor = Math.max(0, target.armor - pen * armorMult);
+    target.armor = Math.max(0, target.armor - (_blk ? 0 : pen * armorMult * (bullet.armorStrip || 1)));
     const hullFactor = (cat==="corrosion") ? 1.0 : 1 - (target.armor/(target.maxArmor||100));
     const _hpBefore = target.hp;
     try{ spawnImpactSpark(bullet.x, bullet.y, bullet.color||"#ffaa66", bullet.vx, bullet.vy, bullet.weaponSize||1); }catch(e){}
@@ -3649,7 +3655,7 @@ function updateEnemies() {
       e.x=Math.max(0,Math.min(_eBndW-e.w,e.x));e.y=Math.max(0,Math.min(_eBndH-e.h,e.y));
     }
     regenShieldFaces(e, 0.015 * (e._shieldRegenMult || 1));
-    if(e.type==="Healer"&&!e.stunTimer&&CB.sysOk(e,"emitter")){ const ehr=ENEMIES.Healer.healRadius||280; const ehp=ENEMIES.Healer.healPerFrame||8; enemies.forEach(other=>{ if(other===e||other.dead)return; const hd=Math.hypot(other.x+other.w/2-e.x-e.w/2,other.y+other.h/2-e.y-e.h/2); if(hd<ehr){ other.hp=Math.min(other.maxHp,other.hp+ehp*0.016); regenShieldFaces(other,0.04); } }); }
+    if(e.type==="Healer"&&!e.stunTimer&&CB.sysOk(e,"emitter")){ const ehr=ENEMIES.Healer.healRadius||280; const ehp=ENEMIES.Healer.healPerFrame||8; enemies.forEach(other=>{ if(other===e||other.dead)return; const hd=Math.hypot(other.x+other.w/2-e.x-e.w/2,other.y+other.h/2-e.y-e.h/2); if(hd<ehr){ other.hp=Math.min(other.maxHp,other.hp+ehp*0.016); regenShieldFaces(other,0.04); if(window.gameMode==="story"&&other.mod) SH.replate(other,0.0012); } }); }
     const targetRot=Math.atan2(pcy-e.y-e.h/2,pcx-e.x-e.w/2); let rotDiff=targetRot-(e.rotation||0);
     while(rotDiff>Math.PI)rotDiff-=Math.PI*2;while(rotDiff<-Math.PI)rotDiff+=Math.PI*2;
     e.rotation=(e.rotation||0)+Math.sign(rotDiff)*Math.min(Math.abs(rotDiff),(e.turnSpeed||0.04)*(e.mod?SH.turnMul(e):1));

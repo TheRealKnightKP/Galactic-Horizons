@@ -8,6 +8,8 @@
 //   - a part at 0 HP breaks off and becomes debris (the same debris as the arena: capped by area, blocks shots, shootable)
 //   - the heart sits under the ribcage; destroying it kills the ship
 //   - the guns live on the pods and the nose; a lost pod takes its guns with it
+//   - R4b: every breakable part wears an armor plate over a stripped underlayer. The plate soaks hits (the Charge shot strips it
+//     five times faster), shows the underlayer through the holes as it goes, and a Healer slowly re-plates it
 // Story Mode only. The arena, Universe and Base keep the flat sprite and the circular zones in combat.js.
 const SH = (function () {
   "use strict";
@@ -25,6 +27,8 @@ const SH = (function () {
     podBT: { n: "Rear pod", f: 0.04 }, podBB: { n: "Rear pod", f: 0.04 }, nose: { n: "Nose", f: 0.05 },
   };
   const HEART = { x: 285, y: 240, r: 32, f: 0.10 };
+  const PLATE_F = 1.5;     // a plate soaks this share of its part's own hull points before the part itself takes damage
+  const HOLES = 14;        // steps between a whole plate and a bare part
   // guns: gi = index of the traced mount in the data; they sit on a part and go with it
   const GUNS = [
     { id: "cT", kind: "cannon", part: "podFT", gi: 4 }, { id: "cB", kind: "cannon", part: "podFB", gi: 7 },
@@ -89,10 +93,60 @@ const SH = (function () {
       const bw = x1 - x0, bh = y1 - y0, cv = document.createElement("canvas");
       cv.width = Math.ceil(bw * RS); cv.height = Math.ceil(bh * RS);
       const c = cv.getContext("2d"); c.scale(RS, RS); c.translate(-x0, -y0); drawArt(c, src, flip, F);
-      parts[id] = { id, cv, x0, y0, bw, bh, hit: polys(src.hit && src.hit.length ? src.hit : src.sil, F, flip), cx: x0 + bw / 2, cy: y0 + bh / 2 };
+      parts[id] = { id, cv, x0, y0, bw, bh, hit: polys(src.hit && src.hit.length ? src.hit : src.sil, F, flip), cx: x0 + bw / 2, cy: y0 + bh / 2, comp: {} };
+      if (DEF[id].f) { parts[id].under = makeUnder(parts[id]); parts[id].holes = makeHoles(parts[id], id); }
     }
     gunPts = D.guns.map(g => ({ x: g.at[0], y: g.at[1], bbox: g.bbox }));
     ready = true; return true;
+  }
+  // the stripped model under a plate: the same outline as bare frame, ribs and a few live internals
+  function seedOf(id) { let h = 7; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return h; }
+  function rng(seed) { let s = seed || 1; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+  function makeUnder(P) {
+    const cv = document.createElement("canvas"); cv.width = P.cv.width; cv.height = P.cv.height;
+    const c = cv.getContext("2d"); c.scale(RS, RS); c.translate(-P.x0, -P.y0);
+    const shape = () => { c.beginPath(); for (const r of P.hit) { const n = r.length >> 1; if (n < 3) continue; c.moveTo(r[0], r[1]); for (let i = 1; i < n; i++) c.lineTo(r[2 * i], r[2 * i + 1]); c.closePath(); } };
+    shape(); c.fillStyle = "#15161c"; c.fill("evenodd");
+    c.save(); shape(); c.clip("evenodd");
+    c.strokeStyle = "#383b47"; c.lineWidth = 2.4; c.beginPath();
+    for (let k = -P.bh; k < P.bw + P.bh; k += 15) { c.moveTo(P.x0 + k, P.y0 - 2); c.lineTo(P.x0 + k - P.bh * 0.75, P.y0 + P.bh + 2); }
+    c.stroke();
+    c.strokeStyle = "#23252e"; c.lineWidth = 1.4; c.beginPath();
+    for (let k = -P.bh; k < P.bw + P.bh; k += 23) { c.moveTo(P.x0 + k, P.y0 + P.bh + 2); c.lineTo(P.x0 + k - P.bh * 0.75, P.y0 - 2); }
+    c.stroke();
+    shape(); c.strokeStyle = "#0a0a0e"; c.lineWidth = 7; c.lineJoin = "round"; c.stroke();            // dark inner edge, so it reads as recessed
+    const R = rng(seedOf(P.id)); let n = 0;
+    for (let t = 0; t < 60 && n < 4; t++) {                                                           // a few live internals
+      const x = P.x0 + R() * P.bw, y = P.y0 + R() * P.bh; if (!pointIn(P.hit, x, y)) continue; n++;
+      const g = c.createRadialGradient(x, y, 0, x, y, 6); g.addColorStop(0, "rgba(255,170,70,0.95)"); g.addColorStop(1, "rgba(255,90,20,0)");
+      c.fillStyle = g; c.beginPath(); c.arc(x, y, 6, 0, 6.2832); c.fill();
+    }
+    c.restore();
+    shape(); c.strokeStyle = "#5d6273"; c.lineWidth = 1.5; c.lineJoin = "round"; c.stroke();
+    return cv;
+  }
+  function makeHoles(P, id) {          // where the plate comes away, in the order it goes
+    const R = rng(seedOf(id) ^ 0x9e3779b9), out = [], base = Math.min(P.bw, P.bh);
+    for (let t = 0; t < 400 && out.length < HOLES - 1; t++) {
+      const x = P.x0 + R() * P.bw, y = P.y0 + R() * P.bh; if (!pointIn(P.hit, x, y)) continue;
+      out.push({ x, y, r: base * (0.2 + R() * 0.16) });
+    }
+    return out;
+  }
+  // the plate as it looks at this fraction: whole, bare, or the art with holes punched through it
+  function layerOf(P, plate) {
+    if (!P.under || plate >= 0.999) return P.cv;
+    if (plate <= 0) return P.under;
+    const n = Math.max(1, Math.min(HOLES - 1, Math.round((1 - plate) * HOLES)));
+    if (P.comp[n]) return P.comp[n];
+    const cv = document.createElement("canvas"); cv.width = P.cv.width; cv.height = P.cv.height;
+    const c = cv.getContext("2d"); c.drawImage(P.under, 0, 0);
+    const pl = document.createElement("canvas"); pl.width = cv.width; pl.height = cv.height;
+    const q = pl.getContext("2d"); q.drawImage(P.cv, 0, 0); q.globalCompositeOperation = "destination-out";
+    q.scale(RS, RS); q.translate(-P.x0, -P.y0);
+    for (let i = 0; i < Math.min(n, P.holes.length); i++) { const h = P.holes[i]; q.beginPath(); q.arc(h.x, h.y, h.r, 0, 6.2832); q.fill(); }
+    c.drawImage(pl, 0, 0);
+    return (P.comp[n] = cv);
   }
   function pointIn(rings, x, y) {          // even-odd over all rings of one part
     let inside = false;
@@ -111,12 +165,13 @@ const SH = (function () {
   function attach(e) {
     init();
     const pr = {};
-    for (const id of Z) pr[id] = { hp: 1, gone: false, flash: 0 };
+    for (const id of Z) pr[id] = { hp: 1, gone: false, flash: 0, plate: DEF[id].f ? 1 : 0 };
     const gs = GUNS.map(g => { const pt = gunPts[g.gi] || { x: 0, y: 0 }; return { id: g.id, kind: g.kind, part: g.part, x: pt.x, y: pt.y, hp: 1, dead: false, flash: 0, aim: 0, charge: 0 }; });
     e.mod = { parts: pr, guns: gs, heart: { hp: 1, flash: 0 }, hz: { k: "weak", n: "Heart", wx: 0, wy: 0, wr: HEART.r, dead: false, flash: 0 },
       t: 0, cur: null, gap: 100, seq: 0, beamT: (ENEMIES.Dominion.beamCooldownFrames || 480), lines: [], broke: 0,
       ws: { cannon: getWeaponStats("ballistic_cannon", 6), laser: getWeaponStats("laser_repeater", 5), rail: getWeaponStats("ballistic_railgun", 5) } };
     e.zones = null; e.turrets = []; e._engOut = 0;
+    e.armor = 0; e.maxArmor = 0;                           // R4b: the plates are the armor now, not a pool
   }
   function alive(e, id) { return !e.mod.parts[id].gone; }
 
@@ -181,9 +236,27 @@ const SH = (function () {
       if (m.heart.hp <= 0 && !e.dead) { const w = toW(e, HEART.x, HEART.y); label(w.x, w.y - 12, "HEART DESTROYED", "#ff5a5a", 14); e.hp = Math.min(e.hp, 0); if (typeof STY !== "undefined") STY.feed("heart", 150); }
     } else if (r.kind === "part") {
       const f = DEF[r.id].f; if (!f) return;
-      const st = m.parts[r.id]; st.hp -= L / (f * e.maxHp); st.flash = 6;
-      if (st.hp <= 0) breakPart(e, r.id);
+      const st = m.parts[r.id]; let dmg = L; st.flash = 6;
+      if (st.plate > 0) {                                  // the plate takes it first; the ship does not lose those points
+        const cap = PLATE_F * f * e.maxHp, k = Math.max(1, b.armorStrip || 1), soak = Math.min(L, st.plate * cap / k);
+        st.plate = Math.max(0, st.plate - soak * k / cap); e.hp = Math.min(e.maxHp, e.hp + soak); dmg = L - soak;
+        if (st.plate < 1e-6) { st.plate = 0; stripped(e, r.id); }
+      }
+      if (dmg > 0) { st.hp -= dmg / (f * e.maxHp); if (st.hp <= 0) breakPart(e, r.id); }
     }
+  }
+  function stripped(e, id) {
+    const m = e.mod, P = parts[id], w = toW(e, P.cx, P.cy); m.stripped = (m.stripped || 0) + 1;
+    if (typeof FX !== "undefined") { FX.burst(w.x, w.y, 14, 4, 20, 2.4, "#cfd6e0"); FX.ring("ring", w.x, w.y, 4, 44, 14, "#cfd6e0", 0.9, 2); }
+    label(w.x, w.y - 12, DEF[id].n.toUpperCase() + " ARMOR STRIPPED", "#cfd6e0", 11);
+    if (typeof STY !== "undefined") STY.feed("strip", 60);
+  }
+  // is the part under the last shot still wearing its plate? (rapid fire only hurts a bare one)
+  function plated(e) { const r = e._pk, m = e.mod; return !!(m && r && r.kind === "part" && m.parts[r.id] && m.parts[r.id].plate > 0); }
+  // a Healer in range slowly puts the plates back on
+  function replate(e, rate) {
+    const m = e.mod; if (!m) return;
+    for (const id of Z) { const st = m.parts[id]; if (!st.gone && DEF[id].f && st.plate < 1) st.plate = Math.min(1, st.plate + rate); }
   }
   function killGun(e, g, fx) {
     if (g.dead) return; g.dead = true; g.hp = 0;
@@ -222,7 +295,7 @@ const SH = (function () {
     const hp = Math.round(area * 0.9 * (0.75 + Math.random() * 0.5));
     debris.push({ x, y, w: dw, h: dh, hp, maxHp: hp, life: DEBRIS_LIFETIME, dead: false, color: "#ef4a06", rot: t.th + (Math.random() - 0.5) * 0.4,
       vx: (e.vx || 0) * 0.5 + Math.cos(away) * sp, vy: (e.vy || 0) * 0.5 + Math.sin(away) * sp, vr: (Math.random() - 0.5) * 0.08,
-      art: { cv: P.cv, w: P.bw * k, h: P.bh * k }, ghost: true });
+      art: { cv: layerOf(P, e.mod.parts[id].plate), w: P.bw * k, h: P.bh * k }, ghost: true });
     _debrisArea += area;
   }
   function step(d) {   // drift of a fresh wreck, called from updateDebris
@@ -261,9 +334,9 @@ const SH = (function () {
     for (const gi of THR) { const g = gunPts[gi]; ctx.beginPath(); ctx.arc(g.x, g.y, 6.5, 0, 6.2832); ctx.fill(); ctx.stroke(); }
     for (const id of Z) {
       const st = m.parts[id]; if (st.gone) continue;
-      const P = parts[id]; ctx.drawImage(P.cv, P.x0, P.y0, P.bw, P.bh);
-      if (st.flash > 0) { ctx.globalAlpha = Math.min(0.6, 0.1 * st.flash); ctx.drawImage(redOf(P), P.x0, P.y0, P.bw, P.bh); ctx.globalAlpha = 1; }
-      else if (st.hp < 0.4 && DEF[id].f) { ctx.globalCompositeOperation = "multiply"; ctx.globalAlpha = 0.28 + 0.12 * Math.sin(m.t * 0.2 + P.x0); ctx.drawImage(P.cv, P.x0, P.y0, P.bw, P.bh); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; }
+      const P = parts[id], L = layerOf(P, st.plate); ctx.drawImage(L, P.x0, P.y0, P.bw, P.bh);
+      if (st.flash > 0) { ctx.globalAlpha = Math.min(0.6, 0.1 * st.flash); ctx.drawImage(redOf(P, L), P.x0, P.y0, P.bw, P.bh); ctx.globalAlpha = 1; }
+      else if (st.hp < 0.4 && DEF[id].f) { ctx.globalCompositeOperation = "multiply"; ctx.globalAlpha = 0.28 + 0.12 * Math.sin(m.t * 0.2 + P.x0); ctx.drawImage(L, P.x0, P.y0, P.bw, P.bh); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; }
       if (id === "core") {                                 // the heart, under the ribcage
         const hf = m.heart.flash > 0 ? 1 : 0;
         ctx.fillStyle = "rgba(255," + (hf ? 200 : 50) + "," + (hf ? 160 : 20) + "," + (0.28 + 0.3 * pulse) + ")";
@@ -364,11 +437,12 @@ const SH = (function () {
     return null;
   }
   // a red copy of a part, made the first time it is hit (same shape, only its own pixels tinted)
-  function redOf(P) {
-    if (P.red) return P.red;
-    const c = document.createElement("canvas"); c.width = P.cv.width; c.height = P.cv.height;
-    const x = c.getContext("2d"); x.drawImage(P.cv, 0, 0); x.globalCompositeOperation = "source-atop"; x.fillStyle = "#ff1a0a"; x.fillRect(0, 0, c.width, c.height);
-    return (P.red = c);
+  function redOf(P, layer) {
+    const src = layer || P.cv; P.reds = P.reds || new Map();
+    if (P.reds.has(src)) return P.reds.get(src);
+    const c = document.createElement("canvas"); c.width = src.width; c.height = src.height;
+    const x = c.getContext("2d"); x.drawImage(src, 0, 0); x.globalCompositeOperation = "source-atop"; x.fillStyle = "#ff1a0a"; x.fillRect(0, 0, c.width, c.height);
+    P.reds.set(src, c); if (src === P.cv) P.red = c; return c;
   }
   // how fast the ship may swing round: slow always, slower while an attack winds up, not at all once its aim is locked
   function turnMul(e) {
@@ -447,6 +521,6 @@ const SH = (function () {
   }
 
   if (typeof requestIdleCallback === "function") requestIdleCallback(() => init(), { timeout: 4000 });
-  return { init, wants, turnMul, redOf, attach, hit, zoneFor, after, ray, drawBody, drawOver, tick, step, toW, toS, probe, breakPart, killGun, parts: () => parts, ready: () => ready,
+  return { init, wants, turnMul, redOf, layerOf, plated, replate, attach, hit, zoneFor, after, ray, drawBody, drawOver, tick, step, toW, toS, probe, breakPart, killGun, parts: () => parts, ready: () => ready,
     Z, DEF, HEART, GUNS, ATK, tf };
 })();

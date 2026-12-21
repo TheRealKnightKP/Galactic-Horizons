@@ -26,7 +26,7 @@ const LV = (function () {
       { t: 7000, list: [["Corsair", 1], ["Sprite", 2], ["Raptor", 2]] },
       { t: 9000, list: [["Healer", 1], ["Sprite", 3], ["Raptor", 1]] },
     ],
-    boss: { t: 10800, type: "Dominion" },
+    boss: { t: 10800, type: "Dominion", escort: [["Healer", 1]] },   // the Healer re-plates the Dominion: kill it first, or strip the plates again
     // best grade first. time is in frames of run clock (lower is better), kills is a fraction, style is points earned.
     time:  { S: 12600, A: 16200, B: 19800, C: 25200 },
     kills: { S: 0.95, A: 0.85, B: 0.70, C: 0.50 },
@@ -39,7 +39,7 @@ const LV = (function () {
   const rnd = (a, b) => a + Math.random() * (b - a);
   const active = () => S.on && window.gameMode === "story";
 
-  function totalEnemies() { let n = 1; for (const g of L.groups) for (const [, c] of g.list) n += c; return n; }
+  function totalEnemies() { let n = 1; for (const g of L.groups) for (const [, c] of g.list) n += c; for (const [, c] of L.boss.escort || []) n += c; return n; }
   function begin(hero) {
     close();
     Object.assign(S, { on: true, hero, clock: 0, scriptT: 0, next: 0, boss: false, kills: 0, total: totalEnemies(), deaths: 0, cps: [], cpCount: 0, cpFlash: 0, done: false, endT: 0, shown: false, result: null, spawnedSinceCp: 0 });
@@ -99,7 +99,7 @@ const LV = (function () {
         FX.label(player.x + player.w / 2, player.y - 30, "GROUP " + S.next, "#9fb4c8", 12, 50);
       }
       if (S.next >= L.groups.length && S.scriptT >= L.boss.t) {
-        S.boss = true; spawnShip(L.boss.type, true); S.spawnedSinceCp++;
+        S.boss = true; spawnShip(L.boss.type, true); for (const [type, c] of L.boss.escort || []) for (let i = 0; i < c; i++) spawnShip(type, false); S.spawnedSinceCp++;
         FX.label(player.x + player.w / 2, player.y - 30, "DOMINION", "#ff4d6e", 16, 90); ST.buzz(80, "boss");
       }
     }
