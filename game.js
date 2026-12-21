@@ -800,6 +800,7 @@ try {
     if (typeof _gs.reduceFlash === "boolean") gameSettings.reduceFlash = _gs.reduceFlash;
     if (typeof _gs.vibration === "boolean") gameSettings.vibration = _gs.vibration;
     if (["off", "big", "all"].includes(_gs.dmgNumbers)) gameSettings.dmgNumbers = _gs.dmgNumbers;
+    if (_gs.touchLayout && typeof _gs.touchLayout === "object") gameSettings.touchLayout = _gs.touchLayout;   // checked again by ST.layoutState
     if (_gs.bindings && typeof _gs.bindings === "object") gameSettings.bindings = _gs.bindings;   // checked again by Input.rebuild
   }
 } catch (e) {}
@@ -1874,7 +1875,7 @@ function endGame(won) {
 // ============================================================
 // FX reads what a hit changed (damage numbers, shield breaks, the chromatic hit flash) and never alters it.
 function applyDamage(target,bullet) {
-  if (bullet._elec && window.gameMode === "story" && target !== player && !target.isAlly) GN.shock(target);   // R4b: electric drops the shield first, so this very hit gets through
+  if (bullet._elec && window.gameMode === "story" && target !== player && !target.isAlly) GN.shock(target, bullet._elecF);   // R4b: electric drops the shield first, so this very hit gets through
   const _h0 = target.hp, _s0 = target.shields || 0;
   // Step 5: zones (weak point, subsystems), marks and the bastion aura change the damage; combat.js decides, the core stays untouched
   let _z = null, _m = 1;
@@ -3208,7 +3209,7 @@ function updatePlayer() {
   const _dashing = (window.gameMode==="story") && ST.dashVelocity(player);   // a running dash sets its own velocity
   if(!_dashing){ player.vx+=_mv.x*curAccel; player.vy+=_mv.y*curAccel;
   player.vx*=FRICTION;player.vy*=FRICTION; }
-  const spd=Math.hypot(player.vx,player.vy); if(!_dashing && spd>curMaxSpd){player.vx*=curMaxSpd/spd;player.vy*=curMaxSpd/spd;}
+  const spd=Math.hypot(player.vx,player.vy); const _capSpd=curMaxSpd*(player._hookBoost||1); if(!_dashing && spd>_capSpd){player.vx*=_capSpd/spd;player.vy*=_capSpd/spd;}
   const _boundW = usesOpenMap() ? window.quadW : GAME_W;
   const _boundH = usesOpenMap() ? window.quadH : GAME_H;
   player.x=Math.max(0,Math.min(_boundW-player.w,player.x+player.vx)); player.y=Math.max(0,Math.min(_boundH-player.h,player.y+player.vy));
@@ -3744,7 +3745,8 @@ function checkCollisions() {
       if(e.dead||(e.mod?!SH.hit(e,b):(!overlaps(b,e)&&!(e.zones&&CB.near(e,b)))))return;
       if(b.missile&&b.aoeRadius>0){
         b.dead=true; const bx=b.x+b.w/2,by=b.y+b.h/2; FX.missileImpact(bx,by,b);
-        enemies.forEach(target=>{ if(target.dead)return; const dist=Math.hypot(target.x+target.w/2-bx,target.y+target.h/2-by); if(dist>b.aoeRadius)return; const falloff=1-(dist/b.aoeRadius)*0.5;
+        enemies.forEach(target=>{ if(target.dead)return; const dist=target===e?0:Math.max(0,Math.hypot(target.x+target.w/2-bx,target.y+target.h/2-by)-(window.gameMode==="story"?Math.min(target.w,target.h)*0.45:0)); if(dist>b.aoeRadius)return;   // Story: a blast reaches a ship's edge, not just its centre
+          const falloff=1-(dist/b.aoeRadius)*0.5;
           if(b.missileKind==="emp"){ if(target.shieldFaces) for(const f of Object.keys(target.shieldFaces)) target.shieldFaces[f]=0; target.shields=0; target.stunTimer=Math.max(target.stunTimer||0,180); }
           else { applyDamage(target,{...b,damage:(b.damage||0)*falloff,aoeRadius:0}); if(b.corrosion) target.corrosionTimer=600; }
           if(target.hp<=0){killEnemy(target,"splash");}
@@ -3769,7 +3771,7 @@ function checkCollisions() {
       }
       if (!b.missile && b.aoeRadius > 0) {
         const bx = b.x+b.w/2, by = b.y+b.h/2;
-        enemies.forEach(t => { if (t.dead || t === e) return; const d = Math.hypot(t.x+t.w/2-bx, t.y+t.h/2-by); if (d > b.aoeRadius) return; const falloff = 1 - (d / b.aoeRadius) * 0.5;
+        enemies.forEach(t => { if (t.dead || t === e) return; const d = Math.max(0, Math.hypot(t.x+t.w/2-bx, t.y+t.h/2-by) - (window.gameMode==="story"?Math.min(t.w,t.h)*0.45:0)); if (d > b.aoeRadius) return; const falloff = 1 - (d / b.aoeRadius) * 0.5;
           if (b.vortexPull) { t.gravityPullTimer = b.vortexPullDur || 60; t.gravityPullX = bx; t.gravityPullY = by; }
           applyDamage(t, { ...b, damage: (b.damage||0) * falloff, aoeRadius: 0 });
           if (t.hp <= 0) { killEnemy(t,"turret"); }
@@ -4128,6 +4130,7 @@ function renderSettings() {
     h += '<div style="font:13px monospace;color:#9cf;text-align:left;margin:14px 0 4px">Aim mode</div>'
       + '<div style="display:flex;gap:6px;flex-wrap:wrap">' + modes.map(([k, l]) => opt(aimMode === k, l, "setAimMode(\'" + k + "\',true);renderSettings()")).join("") + '</div>';
   }
+  h += '<button onclick="CTL.open()" style="margin-top:16px">Controls and button layout</button>';
   el.innerHTML = h;
 }
 

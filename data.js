@@ -985,6 +985,7 @@ const INPUT_ACTIONS = {
   alt:          { label: "Alt fire (Story)",  kind: "hold" },
   parry:        { label: "Parry (Story)",     kind: "press", buffer: 6 },
   swapMode:     { label: "Weapon wheel (Story): hold and drag", kind: "hold" },
+  ball:         { label: "Throw ball (Story, Burst)", kind: "press" },
   mode1:        { label: "Gun mode 1 (Story)", kind: "press" },
   mode2:        { label: "Gun mode 2 (Story)", kind: "press" },
   mode3:        { label: "Gun mode 3 (Story)", kind: "press" },
@@ -999,14 +1000,14 @@ const DEFAULT_BINDINGS = {
     fire: ["Space"], missile: ["KeyF"], boost: ["ShiftLeft", "ShiftRight"],
     reload: ["KeyV"], special: ["KeyQ"], ping: ["KeyR"], formation: ["KeyE"], cycleMissile: ["KeyT"], deploy: ["KeyG"],
     pause: ["Escape", "KeyP"], dash: ["ShiftLeft", "ShiftRight"], boostToggle: ["KeyC"],
-    alt: ["KeyX"], parry: ["KeyE"], swapMode: ["KeyQ"], mode1: ["Digit1"], mode2: ["Digit2"], mode3: ["Digit3"], mode4: ["Digit4"],
+    alt: ["KeyX"], parry: ["KeyE"], swapMode: ["KeyQ"], ball: ["KeyB"], mode1: ["Digit1"], mode2: ["Digit2"], mode3: ["Digit3"], mode4: ["Digit4"],
   },
   gamepad: {
     moveUp: ["DUp"], moveDown: ["DDown"], moveLeft: ["DLeft"], moveRight: ["DRight"],
     fire: ["RT"], missile: ["LT"], boost: ["A"],
     reload: ["B"], special: ["X"], ping: ["Y"], formation: ["RB"], cycleMissile: ["LB"], deploy: ["Back"],
     pause: ["Start"], dash: ["B"], boostToggle: ["LB"],
-    alt: ["LT"], parry: ["RB"], swapMode: ["Y"], mode1: [], mode2: [], mode3: [], mode4: [],
+    alt: ["LT"], parry: ["RB"], swapMode: ["Y"], ball: [], mode1: [], mode2: [], mode3: [], mode4: [],
   },
 };
 // Index = Gamepad API standard-mapping button index. The sticks move (axes 0,1) and aim (axes 2,3).

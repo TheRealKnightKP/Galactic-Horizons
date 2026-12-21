@@ -21,13 +21,13 @@ const GN = (function () {
       alt:  { kind: "charge", frames: 40, dmg: 6.0, pen: 3.0, cat: "ballistic", heat: 40, range: 1400 } },
     { id: "burst", name: "BURST", short: "BST", color: "#ffb84a", res: "mag",
       prim: { kind: "cannon", interval: 30, cost: 1 },
-      alt:  { kind: "blast", dmg: 3.5, pen: 1.0, cat: "laser", interval: 50, aoe: 130, speed: 8, cost: 2, range: 200 } },
+      alt:  { kind: "blast", dmg: 3.5, pen: 1.0, cat: "laser", interval: 8, aoe: 130, speed: 8, cost: 0, range: 200 } },   // the ball: its own button, no cooldown to speak of, three at a time
     { id: "missile", name: "MISSILE", short: "MSL", color: "#ff7a5a", res: "missiles",
       prim: { kind: "missile", dmgMul: 0.5, aoe: 60, interval: 40, speedMul: 1.0, turn: 0.06, cost: 1, lockR: 220 },
-      alt:  { kind: "cluster", count: 5, dmgMul: 0.2, aoe: 36, interval: 70, speedMul: 1.1, turn: 0.07, cost: 3, lockR: 420, elec: true } },
+      alt:  { kind: "mark", tap: true, interval: 10 } },                                     // tap an enemy to mark it, tap again to set everything off
     { id: "utility", name: "UTILITY", short: "UTL", color: "#9cff8a", res: "heat",
       prim: { kind: "rapid", dmg: 0.147, pen: 0.2, cat: "laser", interval: 5, heat: 4.0, spread: 0.03, speed: 14, range: 520 },
-      alt:  { kind: "hook", off: true, note: "HOOK COMES IN R6" } },
+      alt:  { kind: "hook", tap: true, interval: 10 } },                                      // tap an enemy, part, debris or missile to hook it, tap again to let go
   ];
   // Per hero: fire-rate multiplier, magazine, missile count, parry window (frames), reload length
   const HERO = {
@@ -46,6 +46,11 @@ const GN = (function () {
   const T = {
     ball: { max: 3, r: 24, grab: 110, orbitMax: 4, orbitR: 36, orbitW: 0.11, chain: 520, reach: 1000 },   // r = how close a ray must pass to count, grab = where missiles get caught
     strip: 5,                                         // the Charge shot strips armor this many times faster
+    holdCharge: 12,                                   // Precision: hold fire this many frames and the shot becomes the charge
+    elecTap: 0.3,                                     // an uncharged hitscan shocks for this share of the hero's electric time (the charge shot: all of it)
+    mark: { life: 600, ballSpeed: 7, pad: 26 },       // the mark: how long it lasts, how fast balls fly to it, how forgiving a tap is
+    hook: { heavyRatio: 4, speed: 40, range: 900, minL: 70, maxL: 760, life: 1500, boostHeavy: 1.9, boostMissile: 2.6, gain: 1.035, crashMin: 5, crashDmg: 0.35, crashGap: 25, pad: 30,
+            wHeavy: [1, 0], wMissile: [1, 0.12], wLight: [0.06, 1] },   // [you, it]: how much of the rope's work each side does
     heat: { max: 100, cool: 0.85, delay: 18, lockMin: 70, resume: 60 },
     swapDelay: 8,                                    // frames before the gun fires after a swap
     reload: { a: 0.42, b: 0.64, missPenalty: 15 },   // the green zone, as a fraction of the reload
@@ -61,7 +66,7 @@ const GN = (function () {
   const S = {
     mode: 0, swaps: 0, cds: [0, 0, 0, 0], swapCd: 0, fireHeld: false, altHeld: false,
     heat: 0, heatDelay: 0, lock: false, lockT: 0, shots: 0,
-    charge: 0, chargeReady: false,
+    charge: 0, chargeReady: false, fireHold: 0, ballReq: false, mark: null, markNode: null, hook: null, crashes: 0, marks: 0, detonations: 0, hooks: 0,
     mag: 6, magMax: 6, reloadT: 0, reloadLen: 78, reloadTried: false, buff: 0, perfects: 0, reloadMisses: 0,
     miss: 8, missMax: 8, missT: 0,
     parryT: 0, parryRec: 0, parryRecMax: 0, parryHit: 0, parried: 0, parries: 0, whiffs: 0, exposed: 0,
@@ -97,7 +102,7 @@ const GN = (function () {
     S.hero = currentShipName;
     if (!keepMode) { S.mode = 0; S.swaps = 0; S.perfects = 0; S.reloadMisses = 0; S.parries = 0; S.whiffs = 0; S.parried = 0; S.exposed = 0; S.shots = 0; }
     W.open = false; W.sel = -1; W.ptr = null;
-    S.cds = [0, 0, 0, 0]; S.swapCd = 0; S.fireHeld = false; S.altHeld = false;
+    S.cds = [0, 0, 0, 0]; S.swapCd = 0; S.ballCd = 0; S.ballReq = false; S.mark = null; S.hook = null; S.fireHold = 0; S.fireHeld = false; S.altHeld = false;
     S.heat = 0; S.heatDelay = 0; S.lock = false; S.lockT = 0;
     S.charge = 0; S.chargeReady = false;
     S.magMax = S.mag = h.mag; S.reloadT = 0; S.reloadLen = h.reload; S.reloadTried = false; S.buff = 0;
@@ -263,6 +268,7 @@ const GN = (function () {
     if (S.src) { b._gm = S.src.mode; b._ga = S.src.alt; }
     spawnHitEffect(x, y, b); playHitSound(cat);
     applyDamage(e, b);
+    if (b._elecPost && !e.dead) shock(e, b._elecF);
     if (window.recordShotHit) window.recordShotHit(cat, false);
     if (e.hp <= 0 && !e.dead) killEnemy(e, "bullet");
   }
@@ -285,10 +291,17 @@ const GN = (function () {
   // and missiles that come near a ball circle it until a chain pops them onto its target.
   const bcx = (b) => b.x + b.w / 2, bcy = (b) => b.y + b.h / 2;
   const liveBalls = () => playerBullets.filter(b => b._ball && !b.dead);
-  function shock(e) {                                       // electric: the shield is dark for a while, then it comes back as it was
+  // a marked enemy is a coin too: the shot hits it, then bends on
+  function markNode() {
+    const m = S.mark; if (!m || m.dead) return null;
+    const n = S.markNode || (S.markNode = { w: 2, h: 2, _ball: true, _isMark: true });
+    n.e = m; n.x = m.x + m.w / 2 - 1; n.y = m.y + m.h / 2 - 1; n.r = Math.min(m.w, m.h) * 0.5; n.dead = false; return n;
+  }
+  const nodes = () => { const out = liveBalls(), mn = markNode(); if (mn && !mn._used) out.push(mn); return out; };
+  function shock(e, frac) {                                       // electric: the shield is dark for a while, then it comes back as it was
     if (!e || e.dead || e.isAlly) return;
     const was = e._elec > 0, up = (e.shields || 0) > 0;
-    e._elec = Math.max(e._elec || 0, cb().elec);
+    e._elec = Math.max(e._elec || 0, Math.round(cb().elec * (frac || 1)));
     if (!was && up) {
       S.shocks++; const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
       FX.label(cx, e.y - 10, "SHIELD DOWN", "#7fe7ff", 10, 42); FX.ring("ring", cx, cy, 8, Math.max(e.w, e.h) * 0.6, 14, "#7fe7ff", 0.8, 2);
@@ -297,14 +310,14 @@ const GN = (function () {
   }
   function nextTarget(ball) {                               // where a coin throws the shot: another ball if one is near, else the nearest enemy
     const x = bcx(ball), y = bcy(ball); let best = null, bd = T.ball.chain;
-    for (const o of playerBullets) {
-      if (!o._ball || o.dead || o === ball || o._used) continue;
+    for (const o of nodes()) {
+      if (o === ball || o._used) continue;
       const d = Math.hypot(bcx(o) - x, bcy(o) - y); if (d <= bd) { bd = d; best = { x: bcx(o), y: bcy(o), ball: o }; }
     }
     if (best) return best;
     bd = T.ball.reach;
     for (const e of enemies) {
-      if (e.dead || e.isAlly) continue;
+      if (e.dead || e.isAlly || (ball._isMark && e === ball.e)) continue;
       const ex = e.x + e.w / 2, ey = e.y + e.h / 2, d = Math.hypot(ex - x, ey - y) - Math.min(e.w, e.h) * 0.45;
       if (d < bd) { bd = d; best = { x: ex, y: ey, e }; }
     }
@@ -313,20 +326,20 @@ const GN = (function () {
   // The path of a hitscan: segments that bend at every ball they cross. A shot that stops at its first hit is taken by a ball
   // only if the ball is nearer than that hit; a piercing shot is taken by any ball on its way.
   function trace(ox, oy, ang, range, pierce) {
-    const segs = [], used = []; let x = ox, y = oy, a = ang, n = 0;
+    const segs = [], used = []; let x = ox, y = oy, a = ang, n = 0, skipE = null; if (S.markNode) S.markNode._used = false;
     for (let g = 0; g < 7; g++) {
-      const cos = Math.cos(a), sin = Math.sin(a), hits = castRay(x, y, a, range);
+      const cos = Math.cos(a), sin = Math.sin(a), hits = castRay(x, y, a, range).filter(h => h.e !== skipE); skipE = null;
       let bt = Infinity, ball = null;
-      for (const b of playerBullets) {
-        if (!b._ball || b.dead || b._used) continue;
+      for (const b of nodes()) {
+        if (b._used) continue;
         const dx = bcx(b) - x, dy = bcy(b) - y, proj = dx * cos + dy * sin, perp = Math.abs(-dx * sin + dy * cos);
-        if (proj > 6 && proj < range && perp <= T.ball.r && proj < bt) { bt = proj; ball = b; }
+        if (proj > 6 && proj < range && perp <= (b.r || T.ball.r) && proj < bt) { bt = proj; ball = b; }
       }
-      const first = hits[0], take = ball && (pierce || !first || bt < first.t), tgt = take ? nextTarget(ball) : null;
+      const first = hits[0], take = ball && (pierce || !first || bt < first.t || (ball._isMark && first.e === ball.e)), tgt = take ? nextTarget(ball) : null;
       const seg = { x1: x, y1: y, a, mult: 1 + cb().bonus * n, hits: [] };
       if (take && tgt) {
-        seg.x2 = bcx(ball); seg.y2 = bcy(ball); seg.hits = pierce ? hits.filter(h => h.t < bt) : [];
-        segs.push(seg); ball._used = true; used.push(ball); n++;
+        seg.x2 = bcx(ball); seg.y2 = bcy(ball); seg.hits = pierce ? hits.filter(h => h.t < bt || (ball._isMark && h.e === ball.e)) : (ball._isMark && first && first.e === ball.e ? [first] : []);
+        segs.push(seg); ball._used = true; used.push(ball); n++; if (ball._isMark) skipE = ball.e;
         x = bcx(ball); y = bcy(ball); a = Math.atan2(tgt.y - y, tgt.x - x); continue;
       }
       seg.hits = pierce ? hits : (first ? [first] : []);
@@ -338,6 +351,7 @@ const GN = (function () {
   // the balls a shot used are spent; missiles circling them go for the shot's last target at the chain's strength
   function spend(tr, finalE) {
     for (const ball of tr.used) {
+      if (ball._isMark) { const me = ball.e; FX.ring("ring", bcx(ball), bcy(ball), 6, 50, 12, "#ff7a5a", 0.95, 2); clearMark(); continue; }
       ball.dead = true; const x = bcx(ball), y = bcy(ball);
       FX.ring("ring", x, y, 6, 46, 12, "#7fe7ff", 0.95, 2); FX.ring("disc", x, y, 3, 18, 8, "#ffffff", 0.8);
       for (const b of playerBullets) {
@@ -363,6 +377,163 @@ const GN = (function () {
     for (const e of enemies) if (e._elec > 0) e._elec--;
   }
 
+
+  // ── Mark, detonate and the hook (V1.12.4.3) ────────────────
+  // Missile's alt and Utility's alt are taps on a target: right click on the thing under the crosshair, or a finger on the screen.
+  function pickAt(x, y, pad) {
+    let best = null, bd = pad;
+    for (const e of enemies) {
+      if (e.dead || e.isAlly) continue;
+      const d = Math.hypot(e.x + e.w / 2 - x, e.y + e.h / 2 - y) - Math.min(e.w, e.h) * 0.5;
+      if (d <= bd) { bd = d; best = e; }
+    }
+    return best;
+  }
+  function tapAt(x, y) {
+    if (!player || player.dead || window.gameMode !== "story") return false;
+    const m = mode(); if (!m.alt || !m.alt.tap) return false;
+    return m.alt.kind === "mark" ? tapMark(x, y) : tapHook(x, y);
+  }
+  // MARK: tap an enemy and every missile and ball goes for it, shots through it chain on like a coin. Tap again to set them all off.
+  function setMark(e) {
+    clearMark(); S.mark = e; e._mark = T.mark.life; S.marks++;
+    FX.label(e.x + e.w / 2, e.y - 14, "MARKED", "#ff7a5a", 11, 46); FX.ring("ring", e.x + e.w / 2, e.y + e.h / 2, Math.max(e.w, e.h) * 0.9, Math.max(e.w, e.h) * 0.5, 14, "#ff7a5a", 0.9, 2);
+    if (typeof STY !== "undefined") STY.feed("mark", 30);
+  }
+  function clearMark() {
+    if (S.mark) S.mark._mark = 0; S.mark = null;
+    for (const b of playerBullets) if (b._ball && !b.dead && b._stuck === false && b._fly > 900) { b._stuck = true; b._fly = 0; b.vx = 0; b.vy = 0; }   // balls that were sent stay where they are
+  }
+  function tapMark(x, y) {
+    const e = pickAt(x, y, T.mark.pad);
+    if (S.mark) { if (e && e !== S.mark) { setMark(e); return true; } detonate(); return true; }
+    if (e) { setMark(e); return true; }
+    return false;
+  }
+  function markTick() {
+    const m = S.mark; if (!m) return;
+    if (m.dead || --m._mark <= 0) { clearMark(); return; }
+    const mx = m.x + m.w / 2, my = m.y + m.h / 2;
+    for (const b of playerBullets) {
+      if (b.dead) continue;
+      if (b._gn === "missile") { b._orbit = null; b._tgt = m; }
+      else if (b._ball) {                                     // balls come off the wall and go for the mark
+        b._stuck = false; b._fly = 9999; b._life--;
+        const an = Math.atan2(my - bcy(b), mx - bcx(b)); b.vx = Math.cos(an) * T.mark.ballSpeed; b.vy = Math.sin(an) * T.mark.ballSpeed;
+        if (b._life <= 0) b.dead = true;
+      }
+    }
+  }
+  function boom(b) {
+    if (b.dead) return; b.dead = true;
+    const x = bcx(b), y = bcy(b), R = b.aoeRadius || 60;
+    FX.ring("ring", x, y, 6, R, 14, b.color || "#ffcf7a", 0.9, 3); FX.ring("disc", x, y, 4, R * 0.6, 10, "#ffffff", 0.8);
+    try { FX.missileImpact(x, y, b); } catch (e) {}
+    S.src = { mode: S.mode, alt: true };
+    for (const e of enemies.slice()) {
+      if (e.dead || e.isAlly) continue;
+      const ex = e.x + e.w / 2, ey = e.y + e.h / 2, d = Math.hypot(ex - x, ey - y);
+      if (d - Math.min(e.w, e.h) * 0.4 > R) continue;
+      const ang = Math.atan2(ey - y, ex - x), k = Math.min(d, Math.min(e.w, e.h) * 0.4 + 10), f = 1 - Math.min(1, d / R) * 0.5;
+      strike(e, x + Math.cos(ang) * k, y + Math.sin(ang) * k, ang, (b.damage || 0) * f, b.penetration || 1, b.category || "laser", 5, b.color || "#ffcf7a", { _gn: "ray", _boom: true });
+    }
+    S.src = null;
+  }
+  function detonate() {
+    let n = 0; const m = S.mark;
+    for (const b of playerBullets.slice()) if (!b.dead && (b._ball || (b._gn === "missile" && b.aoeRadius > 0))) { boom(b); n++; }
+    clearMark(); S.detonations++;
+    const c = pc(); FX.label(c.x, c.y - player.h - 8, n ? "DETONATE x" + n : "DETONATE", "#ff7a5a", 12, 44); FX.shake("heavyFire", 1.5 + n * 0.3); buzz(30, "detonate");
+    if (typeof STY !== "undefined" && n) STY.feed("detonate", 50 * n);
+    return n;
+  }
+
+  // HOOK: a fast claw along the line to where you tapped. It grabs the first enemy, debris or missile it touches; the rope is as long as
+  // the grab was. Heavier enemies are fixed points that pull you (you swing round them, faster the longer you swing), lighter or equal
+  // ones are the thing that swings (subdued, and a weapon: a crash at speed hurts whatever it hits). A missile keeps its heading and tows you.
+  function grabAt(x, y) {
+    for (const e of enemies) { if (e.dead || e.isAlly) continue; if (Math.hypot(e.x + e.w / 2 - x, e.y + e.h / 2 - y) <= Math.min(e.w, e.h) * 0.5 + 6) return { kind: "enemy", ref: e }; }
+    if (typeof debris !== "undefined") for (const d of debris) { if (!d.dead && x > d.x - 8 && x < d.x + d.w + 8 && y > d.y - 8 && y < d.y + d.h + 8) return { kind: "debris", ref: d }; }
+    for (const b of playerBullets) if (!b.dead && b._gn === "missile" && Math.hypot(bcx(b) - x, bcy(b) - y) <= 20) return { kind: "missile", ref: b };
+    for (const b of enemyBullets) if (!b.dead && b.missile && Math.hypot(bcx(b) - x, bcy(b) - y) <= 20) return { kind: "missile", ref: b };
+    return null;
+  }
+  function hookPick(x, y) {                                    // what a tap means: the nearest thing under the finger, forgiving, missiles most of all
+    let best = null, bd = 1e9;
+    const consider = (kind, ref, d) => { if (d < bd) { bd = d; best = { kind, ref }; } };
+    for (const b of playerBullets) if (!b.dead && b._gn === "missile") { const d = Math.hypot(bcx(b) - x, bcy(b) - y); if (d <= 46) consider("missile", b, d - 30); }
+    for (const b of enemyBullets) if (!b.dead && b.missile) { const d = Math.hypot(bcx(b) - x, bcy(b) - y); if (d <= 46) consider("missile", b, d - 30); }
+    for (const e of enemies) { if (e.dead || e.isAlly) continue; const d = Math.hypot(e.x + e.w / 2 - x, e.y + e.h / 2 - y) - Math.min(e.w, e.h) * 0.5; if (d <= T.hook.pad) consider("enemy", e, d); }
+    if (typeof debris !== "undefined") for (const d of debris) { if (d.dead) continue; const dd = Math.hypot(d.x + d.w / 2 - x, d.y + d.h / 2 - y) - Math.min(d.w, d.h) * 0.5; if (dd <= T.hook.pad) consider("debris", d, dd); }
+    return best;
+  }
+  function tapHook(x, y) {
+    if (S.hook) { releaseHook("tap"); return true; }
+    const c = pc(), pk = hookPick(x, y), tx = pk ? pk.ref.x + pk.ref.w / 2 : x, ty = pk ? pk.ref.y + pk.ref.h / 2 : y, a = Math.atan2(ty - c.y, tx - c.x);
+    S.hook = { st: "fly", x: c.x, y: c.y, vx: Math.cos(a) * T.hook.speed, vy: Math.sin(a) * T.hook.speed, trav: 0, lock: pk ? pk.ref : null }; S.hooks++;
+    playSound("shoot_railgun", { volume: 0.4, pitch: 1.6 }); buzz(12, "hookShot");
+    return true;
+  }
+  function releaseHook() {
+    const h = S.hook; S.hook = null; player._hookBoost = 0; if (!h) return;
+    if (h.st === "on" && h.kind === "missile") h.ref._hooked = false;
+    if (h.st === "on") { const r = h.ref; FX.label(r.x + r.w / 2, r.y - 10, "RELEASED", "#9cff8a", 10, 30); }
+  }
+  function hookTick() {
+    const h = S.hook; if (!h) { if (player) player._hookBoost = 0; return; }
+    if (!player || player.dead || ST.S.dashT > 0) { releaseHook(); return; }
+    const c = pc();
+    if (h.st === "fly") {
+      for (let k = 0; k < 2 && h.st === "fly"; k++) {
+        if (h.lock && !h.lock.dead) { const a = Math.atan2(h.lock.y + h.lock.h / 2 - h.y, h.lock.x + h.lock.w / 2 - h.x); h.vx = Math.cos(a) * T.hook.speed; h.vy = Math.sin(a) * T.hook.speed; }   // the claw runs down what you tapped
+        h.x += h.vx / 2; h.y += h.vy / 2; h.trav += T.hook.speed / 2;
+        const g = grabAt(h.x, h.y);
+        if (g) {
+          const r = g.ref, tx = r.x + r.w / 2, ty = r.y + r.h / 2, heavy = g.kind === "enemy" && r.w * r.h > player.w * player.h * T.hook.heavyRatio;
+          Object.assign(h, { st: "on", kind: g.kind, ref: r, heavy, L: Math.max(T.hook.minL, Math.min(T.hook.maxL, Math.hypot(tx - c.x, ty - c.y))), t: T.hook.life, lx: r.x, ly: r.y, w: heavy ? T.hook.wHeavy : g.kind === "missile" ? T.hook.wMissile : T.hook.wLight, cd: 0 });
+          if (g.kind === "missile") { r._hooked = true; r._tgt = null; r._orbit = null; }
+          FX.label(tx, r.y - 14, heavy ? "HOOKED: HEAVY" : "HOOKED", "#9cff8a", 11, 44); FX.ring("ring", tx, ty, 8, 40, 12, "#9cff8a", 0.9, 2); buzz(25, "hookGrab");
+          if (typeof STY !== "undefined") STY.feed("hook", 40);
+        }
+      }
+      if (h.st === "fly" && h.trav > T.hook.range) S.hook = null;
+      return;
+    }
+    const r = h.ref;
+    if (r.dead || --h.t <= 0) { releaseHook(); return; }
+    const spd = Math.hypot(r.x - h.lx, r.y - h.ly); h.lx = r.x; h.ly = r.y; h.spd = spd;
+    if (h.kind === "enemy" && !h.heavy) r.stunTimer = Math.max(r.stunTimer || 0, 3);        // subdued
+    const tx = r.x + r.w / 2, ty = r.y + r.h / 2; let dx = tx - c.x, dy = ty - c.y; const d = Math.hypot(dx, dy) || 1, nx = dx / d, ny = dy / d, wP = h.w[0], wT = h.w[1], sum = (wP + wT) || 1;
+    if (d > h.L) {
+      const over = d - h.L;
+      player.x += nx * over * wP / sum; player.y += ny * over * wP / sum; r.x -= nx * over * wT / sum; r.y -= ny * over * wT / sum;
+      const rv = ((r.vx || 0) - player.vx) * nx + ((r.vy || 0) - player.vy) * ny;
+      if (rv > 0) { const j = rv / sum; player.vx += nx * j * wP; player.vy += ny * j * wP; r.vx = (r.vx || 0) - nx * j * wT; r.vy = (r.vy || 0) - ny * j * wT; }
+    }
+    if ((h.heavy || h.kind === "missile") && d >= h.L - 4) {                                // the rope draws power from what it holds: you speed up round it
+      const tx2 = -ny, ty2 = nx, vt = player.vx * tx2 + player.vy * ty2;
+      if (Math.abs(vt) > 0.4) { player.vx += tx2 * vt * (T.hook.gain - 1); player.vy += ty2 * vt * (T.hook.gain - 1); }
+      player._hookBoost = h.heavy ? T.hook.boostHeavy : T.hook.boostMissile;
+    } else player._hookBoost = h.heavy || h.kind === "missile" ? player._hookBoost || 1 : 0;
+    if (!h.heavy && h.kind !== "missile" && spd >= T.hook.crashMin) crashCheck(h, r, spd);   // a swung thing is a weapon
+    if (h.cd > 0) h.cd--;
+  }
+  function crashCheck(h, r, spd) {
+    const w = ws(), rc = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
+    for (const e of enemies) {
+      if (e === r || e.dead || e.isAlly || (e._crashT || 0) > frameCount) continue;
+      const ex = e.x + e.w / 2, ey = e.y + e.h / 2;
+      if (Math.hypot(ex - rc.x, ey - rc.y) > (Math.min(r.w, r.h) + Math.min(e.w, e.h)) * 0.45) continue;
+      e._crashT = frameCount + T.hook.crashGap; S.crashes++;
+      S.src = { mode: S.mode, alt: true };
+      strike(e, (ex + rc.x) / 2, (ey + rc.y) / 2, Math.atan2(ey - rc.y, ex - rc.x), w.damage * spd * T.hook.crashDmg, w.penetration * 2, "ballistic", 6, "#9cff8a", { _gn: "ray", _crash: true });
+      if (h.kind === "enemy" && !r.dead) strike(r, rc.x, rc.y, Math.atan2(rc.y - ey, rc.x - ex), w.damage * spd * T.hook.crashDmg * 0.5, w.penetration * 2, "ballistic", 6, "#9cff8a", { _gn: "ray", _crash: true });
+      S.src = null;
+      FX.label(rc.x, rc.y - 16, "CRASH", "#ffe14a", 13, 40); FX.shake("heavyFire", 2); buzz(40, "crash"); if (typeof STY !== "undefined") STY.feed("crash", 80);
+      r.vx = (r.vx || 0) * -0.35; r.vy = (r.vy || 0) * -0.35; break;
+    }
+  }
+
   // ── Fire behaviours ────────────────────────────────────────
   // Each takes (def, aim angle) and returns { used: true, cd: extra cooldown } or null if it could not fire.
   const FIRE = {
@@ -371,7 +542,7 @@ const GN = (function () {
       const tr = trace(c.x, c.y, a, range, false); let hit = null, fin = null;
       for (const sg of tr.segs) {
         const h = sg.hits[0];
-        if (h) { if (!hit) hit = h; fin = h.e; strike(h.e, h.x, h.y, sg.a, w.damage * d.dmg * sg.mult, w.penetration * d.pen, d.cat, w.size || 5, col, { _gn: "ray", _chain: tr.n || undefined }); }
+        if (h) { if (!hit) hit = h; fin = h.e; strike(h.e, h.x, h.y, sg.a, w.damage * d.dmg * sg.mult, w.penetration * d.pen, d.cat, w.size || 5, col, { _gn: "ray", _chain: tr.n || undefined, _elecPost: true, _elecF: T.elecTap }); }
         beamFlashes.push({ x1: sg.x1, y1: sg.y1, x2: h ? h.x : sg.x2, y2: h ? h.y : sg.y2, life: 9, maxLife: 9, color: tr.n ? "#bff4ff" : col, width: 3 });
       }
       spend(tr, fin);
@@ -406,16 +577,6 @@ const GN = (function () {
       playSound("shoot_railgun", { volume: 0.4, pitch: 1.2 }); S.miss -= d.cost; S.last = tgt ? "lock" : "missile"; buzz(18, "missile");
       return {};
     },
-    cluster(d, a) {
-      const tg = lockList(aimCursor.x, aimCursor.y, d.lockR, d.count);
-      for (let i = 0; i < d.count; i++) {
-        const spreadA = (i - (d.count - 1) / 2) * 0.22;
-        launch(d, a + spreadA, tg.length ? tg[i % tg.length] : null, d.dmgMul, i);
-      }
-      FX.muzzle(player, a, { size: 7, playerColor: shotCol(mode().color), fireInterval: 70 }); FX.kick(a, 5); FX.shake("missile", 0.8);
-      playSound("shoot_railgun", { volume: 0.5, pitch: 1.0 }); S.miss -= d.cost; S.last = "cluster"; buzz(28, "cluster");
-      return {};
-    },
     rapid(d, a) {
       const w = ws(), c = pc(), col = shotCol(mode().color), pa = a + (Math.random() - 0.5) * d.spread * 2;
       const sx = c.x + Math.cos(a) * player.w * 0.5, sy = c.y + Math.sin(a) * player.w * 0.5;
@@ -424,14 +585,11 @@ const GN = (function () {
       addHeat(d.heat); shotFx("laser"); S.last = "rapid";
       return {};
     },
-    hook(d) {   // placeholder: the grappling hook is R6
-      const c = pc(); FX.label(c.x, c.y - player.h - 8, d.note, "#9cff8a", 10, 45); buzz(10, "hookOff"); S.last = "hookOff";
-      return { cd: 20 };
-    },
   };
 
   // can this behaviour fire right now?
   function canUse(d, m) {
+    if (d.kind === "blast") return true;                       // the ball costs nothing and works mid-reload
     if (m.res === "heat") return !S.lock;
     if (m.res === "mag") return S.reloadT <= 0 && S.mag >= d.cost;
     if (m.res === "missiles") return S.miss >= d.cost;
@@ -453,14 +611,15 @@ const GN = (function () {
   function launch(d, a, tgt, dmgMul, idx) {
     const mt = MISSILE_TYPES[player.missileType || (SHIPS[currentShipName] && SHIPS[currentShipName].missileType) || 2] || MISSILE_TYPES[2];
     const c = pc(), sp = mt.speed * d.speedMul;
-    playerBullets.push({ x: c.x - 7, y: c.y - 3, w: 14, h: 6, vx: Math.cos(a) * sp * 0.5, vy: Math.sin(a) * sp * 0.5, damage: mt.damage * dmgMul * (typeof STY !== "undefined" ? STY.mul("dmg") : 1), color: shotCol(mt.color), vengeanceShot: isVeng() || undefined, _gm: S.mode, _ga: S.src ? S.src.alt : false,
-      missile: true, category: "missile", weaponSize: 4, aoeRadius: d.aoe, _elec: d.elec || undefined, _isPlayerBullet: true, _gn: "missile", _sp: sp, _turn: d.turn, _tgt: tgt, _age: -idx * 2, maxRange: 2200, distTraveled: 0 });
+    playerBullets.push({ x: c.x - 12, y: c.y - 5, w: 24, h: 10, vx: Math.cos(a) * sp * 0.5, vy: Math.sin(a) * sp * 0.5, damage: mt.damage * dmgMul * (typeof STY !== "undefined" ? STY.mul("dmg") : 1), color: shotCol(mt.color), vengeanceShot: isVeng() || undefined, _gm: S.mode, _ga: S.src ? S.src.alt : false,
+      missile: true, category: "missile", weaponSize: 4, aoeRadius: d.aoe, _isPlayerBullet: true, _gn: "missile", _sp: sp, _turn: d.turn, _tgt: tgt, _age: -idx * 2, maxRange: 2200, distTraveled: 0 });
   }
   function homingTick() {
     for (const b of playerBullets) {
       if (b._gn !== "missile" || b.dead) continue;
       b._age++;
       if (b._age < 0) { continue; }
+      if (b._hooked) continue;                                  // on a rope: it keeps its heading
       const cur = Math.atan2(b.vy, b.vx), bx = b.x + b.w / 2, by = b.y + b.h / 2;
       if (b._orbit) {                                    // circling a stuck ball: it stays until a chain pops it or the ball goes
         const ball = b._orbit;
@@ -469,7 +628,7 @@ const GN = (function () {
           continue;
         }
         b._orbit = null; b._tgt = null; b.vx = Math.cos(cur) * b._sp * 0.5; b.vy = Math.sin(cur) * b._sp * 0.5;   // the ball is gone: back to hunting
-      } else if (b._age >= 3 && !b._popped) {
+      } else if (b._age >= 3 && !b._popped && !S.mark) {
         for (const o of playerBullets) {                 // caught by a ball?
           if (!o._ball || o.dead || Math.hypot(bcx(o) - bx, bcy(o) - by) > T.ball.grab) continue;
           let k = 0; for (const q of playerBullets) if (q._orbit === o) k++;
@@ -501,7 +660,7 @@ const GN = (function () {
     S.src = { mode: S.mode, alt: true };
     const tr = trace(c.x, c.y, a, range, true), hits = []; let fin = null;
     for (const sg of tr.segs) {
-      for (const h of sg.hits) { hits.push(h); fin = h.e; strike(h.e, h.x, h.y, sg.a, w.damage * d.dmg * sg.mult, w.penetration * d.pen, d.cat, (w.size || 5) + 2, col, { _gn: "ray", charged: true, armorStrip: T.strip, _chain: tr.n || undefined }); }
+      for (const h of sg.hits) { hits.push(h); fin = h.e; strike(h.e, h.x, h.y, sg.a, w.damage * d.dmg * sg.mult, w.penetration * d.pen, d.cat, (w.size || 5) + 2, col, { _gn: "ray", charged: true, armorStrip: T.strip, _chain: tr.n || undefined, _elec: true, _elecF: 1 }); }
       beamFlashes.push({ x1: sg.x1, y1: sg.y1, x2: sg.x2, y2: sg.y2, life: 18, maxLife: 18, color: "#d8f8ff", width: 8 });
       beamFlashes.push({ x1: sg.x1, y1: sg.y1, x2: sg.x2, y2: sg.y2, life: 14, maxLife: 14, color: col, width: 14 });
     }
@@ -635,20 +794,20 @@ const GN = (function () {
   // ── Per-frame update (called from ST.frame, after updatePlayer) ──
   function update() {
     if (!player || player.dead || (typeof ST !== "undefined" && ST.S.deadT > 0)) { S.fireHeld = false; S.altHeld = false; cancelCharge(); return; }
-    wheelTick(); tickResources(); revealTick(); parryTick(); ballTick(); homingTick();
+    wheelTick(); tickResources(); revealTick(); parryTick(); ballTick(); markTick(); hookTick(); homingTick();
     for (let i = S.pend.length - 1; i >= 0; i--) {                    // the follow-up shells of a cannon burst
       const p = S.pend[i]; if (--p.t <= 0) { S.pend.splice(i, 1); if (!player.gimbalLocked) cannonShot(aimAngle(), p.mult); }
     }
     const m = mode(), fire = Input.fire(), alt = Input.altHeld(), fireEdge = fire && !S.fireHeld, altEdge = alt && !S.altHeld;
-    S.fireHeld = fire; S.altHeld = alt;
+    S.fireHeld = fire; S.altHeld = alt; S.fireHold = fire ? S.fireHold + 1 : 0; if (S.ballCd > 0) S.ballCd--;
     if (fireEdge && S.reloadT > 0 && m.res === "mag") reloadTap();
     overloadTick(fire);
     if (S.parryT > 0) { cancelCharge(); return; }                   // the gun is down while parrying
     const a = aimAngle(), hrof = hero().rof, cd = S.cds[S.mode], ready = cd <= 0 && S.swapCd <= 0;
     // Precision's alt is a charge: hold to build it, release to fire
     if (m.alt && m.alt.kind === "charge") {
-      const d = m.alt;
-      if (alt && !S.lock && (S.charge > 0 || ready)) {
+      const d = m.alt, chargeIn = alt || (fire && S.fireHold >= T.holdCharge);   // holding the fire button is the charge
+      if (chargeIn && !S.lock && (S.charge > 0 || ready || (fire && S.fireHold >= T.holdCharge))) {
         if (S.charge < d.frames) { S.charge++; if (S.charge >= d.frames) { S.chargeReady = true; buzz(15, "chargeFull"); const c = pc(); FX.ring("ring", c.x, c.y, player.w * 1.6, player.w * 0.5, 10, "#ffffff", 0.9, 2); } }
         return;
       }
@@ -657,17 +816,17 @@ const GN = (function () {
         cancelCharge();
       }
     }
-    if (alt && m.alt && m.alt.kind !== "charge") {
-      if (!ready) return;
-      if (m.alt.off) { if (altEdge) { const r = FIRE[m.alt.kind](m.alt, a); S.cds[S.mode] = r.cd || 0; } return; }
-      if (!canUse(m.alt, m) || player.gimbalLocked) return;
-      const n0 = playerBullets.length; S.src = { mode: S.mode, alt: true };
-      const r = FIRE[m.alt.kind](m.alt, a) || {};
-      S.src = null; S.usedAt[S.mode] = frameCount; for (let i = n0; i < playerBullets.length; i++) { playerBullets[i]._gm = S.mode; playerBullets[i]._ga = true; }
-      S.cds[S.mode] = Math.round(m.alt.interval / hrof) + (r.cd || 0); S.shots++;
-      return;
+    if (m.alt && m.alt.tap) { if (altEdge) tapAt(aimCursor.x, aimCursor.y); }                // Missile and Utility: a tap on a target
+    else if (m.alt && m.alt.kind === "blast") {                                                // Burst: the ball, from the alt key or its own button
+      const go = altEdge || S.ballReq;
+      if (go && S.ballCd <= 0 && S.swapCd <= 0 && !player.gimbalLocked) {
+        const n0 = playerBullets.length; S.src = { mode: S.mode, alt: true };
+        FIRE.blast(m.alt, a); S.src = null; S.usedAt[S.mode] = frameCount; S.shots++; S.ballCd = Math.max(1, Math.round(m.alt.interval / hrof));
+        for (let i = n0; i < playerBullets.length; i++) { playerBullets[i]._gm = S.mode; playerBullets[i]._ga = true; }
+      }
     }
-    if (fire && ready && !player.gimbalLocked && canUse(m.prim, m)) {
+    S.ballReq = false;
+    if (fire && ready && !player.gimbalLocked && canUse(m.prim, m) && !(m.alt && m.alt.kind === "charge" && S.fireHold >= T.holdCharge)) {
       const n0 = playerBullets.length; S.src = { mode: S.mode, alt: false };
       const r = FIRE[m.prim.kind](m.prim, a) || {};
       S.src = null; S.usedAt[S.mode] = frameCount; for (let i = n0; i < playerBullets.length; i++) { if (playerBullets[i]._gm === undefined) { playerBullets[i]._gm = S.mode; playerBullets[i]._ga = false; } }
@@ -694,10 +853,18 @@ const GN = (function () {
           c2.strokeStyle = "#ffffff"; c2.lineWidth = 2; c2.globalAlpha = 0.85; c2.beginPath(); c2.arc(x, y, 21, -1.5708, -1.5708 + 6.2832 * f); c2.stroke();
           if (S.mode === 2) { c2.strokeStyle = b.color; c2.globalAlpha = 0.25; c2.lineWidth = 1; c2.setLineDash([4, 5]); c2.beginPath(); c2.arc(x, y, T.ball.grab, 0, 6.2832); c2.stroke(); c2.setLineDash([]); }
         }
-      } else if (g === "missile") {
-        c2.strokeStyle = "#ffcf7a"; c2.globalAlpha = 0.45; c2.lineWidth = 5; c2.beginPath(); c2.moveTo(x - ca * 22, y - sa * 22); c2.lineTo(x - ca * 6, y - sa * 6); c2.stroke();
-        c2.globalAlpha = 1; c2.strokeStyle = "#ff6a3a"; c2.lineWidth = 2.5; c2.beginPath(); c2.moveTo(x - ca * 14, y - sa * 14); c2.lineTo(x - ca * 6, y - sa * 6); c2.stroke();
-        c2.strokeStyle = b.color || "#fa4"; c2.lineWidth = 5; c2.beginPath(); c2.moveTo(x - ca * 6, y - sa * 6); c2.lineTo(x + ca * 6, y + sa * 6); c2.stroke();
+      } else if (g === "missile") {                                            // a proper missile: flame, fins, body with a colour band, red nose
+        c2.save(); c2.translate(x, y); c2.rotate(ang);
+        const fl = 7 + (frameCount % 3) * 3;
+        c2.globalAlpha = 0.85; c2.fillStyle = "#ff6a3a"; c2.beginPath(); c2.moveTo(-13, 0); c2.lineTo(-13 - fl, -3); c2.lineTo(-13 - fl * 1.5, 0); c2.lineTo(-13 - fl, 3); c2.closePath(); c2.fill();
+        c2.fillStyle = "#ffe08a"; c2.beginPath(); c2.moveTo(-13, 0); c2.lineTo(-13 - fl * 0.6, -1.5); c2.lineTo(-13 - fl * 0.9, 0); c2.lineTo(-13 - fl * 0.6, 1.5); c2.closePath(); c2.fill();
+        c2.globalAlpha = 1; c2.fillStyle = "#8a98a8";
+        c2.beginPath(); c2.moveTo(-5, -4); c2.lineTo(-13, -10); c2.lineTo(-13, -3); c2.closePath(); c2.fill(); c2.beginPath(); c2.moveTo(-5, 4); c2.lineTo(-13, 10); c2.lineTo(-13, 3); c2.closePath(); c2.fill();
+        c2.fillStyle = "#dfe5ec"; c2.fillRect(-13, -4, 18, 8);
+        c2.fillStyle = b.color || "#fa4"; c2.fillRect(-8, -4, 3.5, 8);
+        c2.fillStyle = "#ff4a3a"; c2.beginPath(); c2.moveTo(5, -4); c2.quadraticCurveTo(12, -3, 16, 0); c2.quadraticCurveTo(12, 3, 5, 4); c2.closePath(); c2.fill();
+        c2.strokeStyle = "rgba(0,0,0,0.45)"; c2.lineWidth = 0.8; c2.strokeRect(-13, -4, 18, 8);
+        c2.restore();
       } else if (g === "reflect") {
         c2.strokeStyle = "#9fe8ff"; c2.globalAlpha = 0.4; c2.lineWidth = 7; c2.beginPath(); c2.moveTo(x - ca * 20, y - sa * 20); c2.lineTo(x, y); c2.stroke();
         c2.globalAlpha = 1; c2.strokeStyle = "#fff"; c2.lineWidth = 3; c2.beginPath(); c2.moveTo(x - ca * 12, y - sa * 12); c2.lineTo(x + ca * 3, y + sa * 3); c2.stroke();
@@ -709,6 +876,22 @@ const GN = (function () {
       c2.strokeStyle = "#8fe8ff"; c2.lineWidth = 2; c2.globalAlpha = (0.55 + 0.35 * Math.sin(t * 0.7)) * fa; c2.beginPath();
       for (let k = 0; k <= 28; k++) { const an = k / 28 * 6.2832 + t * 0.05, rr = r + (((k * 7 + t * 3) % 5) - 2) * 2.4; const px = cx + Math.cos(an) * rr, py = cy + Math.sin(an) * rr; k ? c2.lineTo(px, py) : c2.moveTo(px, py); }
       c2.stroke(); c2.globalAlpha = 1;
+    }
+    if (S.mark && !S.mark.dead) {                                              // the mark: a turning reticle with its time running out
+      const e = S.mark, cx = e.x + e.w / 2, cy = e.y + e.h / 2, r = Math.max(e.w, e.h) * 0.6 + 8, t = frameCount * 0.05, f = Math.max(0, e._mark / T.mark.life);
+      c2.strokeStyle = "#ff7a5a"; c2.lineWidth = 2.5; c2.globalAlpha = 0.9;
+      for (let k = 0; k < 4; k++) { const a0 = t + k * 1.5708; c2.beginPath(); c2.arc(cx, cy, r, a0, a0 + 0.7); c2.stroke(); }
+      c2.globalAlpha = 0.5; c2.lineWidth = 1.5; c2.beginPath(); c2.arc(cx, cy, r + 7, -1.5708, -1.5708 + 6.2832 * f); c2.stroke(); c2.globalAlpha = 1;
+    }
+    if (S.hook && player && !player.dead) {                                     // the claw and its rope
+      const h = S.hook, c = pc(); c2.lineCap = "round";
+      let hx = h.x, hy = h.y;
+      if (h.st === "on") { hx = h.ref.x + h.ref.w / 2; hy = h.ref.y + h.ref.h / 2; }
+      const d = Math.hypot(hx - c.x, hy - c.y), taut = h.st === "fly" || d >= (h.L || 0) - 4;
+      c2.strokeStyle = "#9cff8a"; c2.globalAlpha = 0.35; c2.lineWidth = 6; c2.beginPath(); c2.moveTo(c.x, c.y);
+      if (taut) c2.lineTo(hx, hy); else { const sag = Math.min(40, (h.L - d) * 0.6), mx = (c.x + hx) / 2, my = (c.y + hy) / 2 + sag; c2.quadraticCurveTo(mx, my, hx, hy); }
+      c2.stroke(); c2.globalAlpha = 1; c2.lineWidth = 2; c2.strokeStyle = taut ? "#eaffe0" : "#9cff8a"; c2.stroke();
+      c2.fillStyle = "#eaffe0"; c2.beginPath(); c2.arc(hx, hy, 5, 0, 6.2832); c2.fill(); c2.strokeStyle = "#9cff8a"; c2.lineWidth = 2; c2.beginPath(); c2.arc(hx, hy, 9, 0, 6.2832); c2.stroke();
     }
     // charge ring and parry arc around the ship
     if (player && !player.dead) {
@@ -795,5 +978,5 @@ const GN = (function () {
       exposed: S.exposed, over: S.over, overBoom: S.overBoom, overloads: S.overloads, combos: S.combos, chains: S.chains, shocks: S.shocks, balls: liveBalls().length, overHuge: !!S.overHuge, perfects: S.perfects, reloadMisses: S.reloadMisses, swaps: S.swaps, shots: S.shots, cd: S.cds[S.mode], swapCd: S.swapCd, last: S.last };
   }
 
-  return { MODES, HERO, COMBO, T, S, shock, trace, liveBalls, onLanded, explode, reset, update, pick, swap, wheelPtr, drawWheel, wheel: W, parry, parryReady, drawWorld, drawHUD, info, castRay, reloadFrac };
+  return { MODES, HERO, COMBO, T, S, shock, trace, liveBalls, onLanded, explode, reset, update, pick, swap, tapAt, detonate, ball: () => { S.ballReq = true; }, releaseHook, wheelPtr, drawWheel, wheel: W, parry, parryReady, drawWorld, drawHUD, info, castRay, reloadFrac };
 })();

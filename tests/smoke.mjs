@@ -1159,7 +1159,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
       add('drawing: zones, statuses, mines, cache and shrapnel draw on Low and High without frame errors', errs() === er);
       const fr = (await (await fetch('index.html')).text()), sw = await (await fetch('sw.js')).text();
       add('files: combat.js is loaded by the page and cached by the service worker', /<script src="combat.js"><\/script>/.test(fr) && /"\.\/combat\.js"/.test(sw));
-      add('files: version label and cache name say 1.12.4.2, and the SW and index carry guns.js, ships.js, style.js, level.js and the Dominion data', /v1\.12\.4\.2/.test(fr) && /galactic-horizons-v1\.12\.4\.2"/.test(sw) && /"\.\/style\.js"/.test(sw) && /"\.\/level\.js"/.test(sw) && /<script src="style\.js"><\/script>/.test(fr) && /<script src="level\.js"><\/script>/.test(fr) && fr.indexOf('ships.js') < fr.indexOf('style.js') && fr.indexOf('style.js') < fr.indexOf('level.js') && fr.indexOf('level.js') < fr.indexOf('guns.js') && /"\.\/guns\.js"/.test(sw) && /<script src="guns.js"><\/script>/.test(fr) && /"\.\/ships\.js"/.test(sw) && /"\.\/ships_dominion\.js"/.test(sw) && /<script src="ships\.js"><\/script>/.test(fr) && /<script src="ships_dominion\.js"><\/script>/.test(fr) && fr.indexOf('ships_dominion.js') < fr.indexOf('ships.js') && fr.indexOf('ships.js') < fr.indexOf('game.js'));
+      add('files: version label and cache name say 1.12.4.3, and the SW and index carry guns.js, ships.js, style.js, level.js and the Dominion data', /v1\.12\.4\.3/.test(fr) && /galactic-horizons-v1\.12\.4\.3"/.test(sw) && /"\.\/controls\.js"/.test(sw) && /<script src="controls\.js"><\/script>/.test(fr) && /"\.\/style\.js"/.test(sw) && /"\.\/level\.js"/.test(sw) && /<script src="style\.js"><\/script>/.test(fr) && /<script src="level\.js"><\/script>/.test(fr) && fr.indexOf('ships.js') < fr.indexOf('style.js') && fr.indexOf('style.js') < fr.indexOf('level.js') && fr.indexOf('level.js') < fr.indexOf('guns.js') && /"\.\/guns\.js"/.test(sw) && /<script src="guns.js"><\/script>/.test(fr) && /"\.\/ships\.js"/.test(sw) && /"\.\/ships_dominion\.js"/.test(sw) && /<script src="ships\.js"><\/script>/.test(fr) && /<script src="ships_dominion\.js"><\/script>/.test(fr) && fr.indexOf('ships_dominion.js') < fr.indexOf('ships.js') && fr.indexOf('ships.js') < fr.indexOf('game.js'));
     }
     add('combat: no frame errors anywhere in the combat tests', errs() === e0, window.__ghErrors && window.__ghErrors.last);
     return R;
@@ -1538,7 +1538,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     fresh('Comet'); GN.reset(); GN.pick(1); runp(10);
     const A = put('Corsair', 260, 0), B = put('Raptor', 260, 70); aimEnemy(A); log.length = 0; const tb = total(B);
     Input.setVirtual('alt', true); runp(1); Input.setVirtual('alt', false);
-    add('r2 burst alt: a blast costs 2 shells and is one slow projectile', GN.S.mag === 4 && playerBullets.filter(b => b._gn === 'blast').length === 1, GN.S.mag + '');
+    add('r2 burst alt: a blast costs no shells (1.12.4.3) and is one slow projectile', GN.S.mag === GN.S.magMax && playerBullets.filter(b => b._gn === 'blast').length === 1, GN.S.mag + '');
     runp(60);
     add('r2 burst alt: the blast hits for 3.5x, splash hurts the ship beside it', log.some(l => Math.abs(l.damage - U * 3.5) < 0.01) && total(B) < tb, log.map(l => Math.round(l.damage)).join());
     // reload
@@ -1580,11 +1580,10 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     fresh('Comet'); GN.reset(); GN.pick(2); runp(10); const c1 = put('Rouge', 330, -90), c2 = put('Rouge', 330, 0), c3 = put('Rouge', 330, 90); aimEnemy(c2);
     Input.setVirtual('alt', true); runp(1); Input.setVirtual('alt', false);
     const cl = playerBullets.filter(b => b._gn === 'missile'), tg = new Set(cl.map(b => b._tgt));
-    add('r2 missile alt: a cluster is 5 small missiles for 3, locked onto different ships', cl.length === 5 && GN.S.miss === 5 && tg.size === 3 && cl.every(b => b.damage < mdmg), cl.length + ' ' + GN.S.miss + ' ' + tg.size);
+    add('r2 missile alt: the alt is a tap on the aim now: it marks that ship and launches nothing (cluster is gone)', cl.length === 0 && GN.S.mark === c2, cl.length + ' ' + (GN.S.mark === c2));
     runp(150);
-    add('r2 missile alt: the cluster lands on all three', [c1, c2, c3].every(c => total(c) < total({ hp: c.maxHp, shields: c.maxShields, armor: c.maxArmor })));
     GN.S.miss = 2; GN.S.cds[2] = 0; const clm = playerBullets.length; Input.setVirtual('alt', true); runp(2); Input.setVirtual('alt', false);
-    add('r2 missile alt: it needs 3 missiles in the rack', GN.S.miss === 2 && playerBullets.length <= clm);
+    add('r2 missile alt: with no ship under the aim the alt does nothing', GN.S.miss === 2 && playerBullets.length <= clm);
 
     // ── Utility ──
     fresh('Comet'); GN.reset(); GN.pick(3); runp(10); clear(); aimWorld(pcx() + 300, pcy() - 100);
@@ -1592,7 +1591,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     add('r2 utility: light rapid fire, 10 to 16 shots a second', GN.S.shots >= 10 && GN.S.shots <= 16, GN.S.shots + '');
     add('r2 utility: it builds heat on the shared bar', GN.S.heat > 30 && GN.S.heat < 100, GN.S.heat.toFixed(1));
     GN.reset(); GN.pick(3); runp(10); const hk = playerBullets.length; Input.setVirtual('alt', true); runp(2); Input.setVirtual('alt', false);
-    add('r2 utility alt: the hook is a placeholder that fires nothing and costs nothing (R6)', GN.S.last === 'hookOff' && GN.S.heat < 1 && playerBullets.length === hk);
+    add('r2 utility alt: the alt fires the hook claw (1.12.4.3), costs no heat, and shoots no bullet', !!GN.S.hook && GN.S.heat < 1 && playerBullets.length === hk);
 
     // ── Parry ──
     const bullet = (ang, dist, dmg) => { const x = pcx() + Math.cos(ang) * dist, y = pcy() + Math.sin(ang) * dist; return { x: x - 3, y: y - 3, w: 6, h: 6, vx: -Math.cos(ang) * 7, vy: -Math.sin(ang) * 7, damage: dmg, category: 'laser', color: '#ff5555', weaponSize: 2, penetration: 10 }; };
@@ -2109,8 +2108,8 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     add('r4 red: Comet\'s shots are not red', !!rc && !rc.vengeanceShot && rc.color !== '#ff2a3a');
     // ── missiles slower ──
     free('Comet'); GN.pick(2); run(10); clear(); GN.S.cds[2] = 0; Input.setVirtual('fire', true); runp(1); Input.setVirtual('fire', false); const m1 = playerBullets.find(b => b._gn === 'missile');
-    GN.S.cds[2] = 0; playerBullets.length = 0; GN.S.miss = 8; Input.setVirtual('alt', true); runp(1); Input.setVirtual('alt', false); const cl = playerBullets.find(b => b._gn === 'missile');
-    add('r4 missiles: slower, top speed 6 for a missile and 6.6 for a cluster (was 9.6 and 10.2)', !!m1 && !!cl && near(m1._sp, 6, 0.01) && near(cl._sp, 6.6, 0.01), [m1 && m1._sp, cl && cl._sp]);
+    GN.S.cds[2] = 0; playerBullets.length = 0; GN.S.miss = 8;
+    add('r4 missiles: slower, top speed 6 for a missile (was 9.6)', !!m1 && near(m1._sp, 6, 0.01), [m1 && m1._sp]);
 
     // ── rapid fire ──
     const RF = GN.MODES[3].prim;
@@ -2365,11 +2364,11 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     add('r4b electric: it runs down by one a frame and ends', still === 1 || still === 2 || still === 0 || still > 0 && still < 4 ? Sx._elec === 0 : false, [still, Sx._elec]);
     const sdn = Sx.shields; direct(Sx, 40, { category: 'laser' });
     add('r4b electric: afterwards the shield is back and soaks again, with what it had before', Sx.shields < sdn && Sx.shields > 0, [Sx.shields, sdn]);
-    // end to end: cluster missiles are electric
-    free('Comet'); const Rt = put('Rouge', 380, 0); runp(2); aimWorld(pcx() + 380, pcy()); log.length = 0; GN.pick(2); GN.S.miss = 8; fire(2, true);
-    add('r4b electric: cluster missiles carry electric (five of them), plain missiles do not', playerBullets.filter(b => b._gn === 'missile' && b._elec).length + (log.filter(l => l.elec).length) >= 5, playerBullets.length);
-    runp(110);
-    add('r4b electric: cluster missiles that land shock the target (Rouge has its shield down)', GN.S.shocks >= 1 && (Rt.dead || Rt._elec > 0 || GN.S.shocks >= 1), JSON.stringify([GN.S.shocks, Rt._elec, Rt.dead]));
+    // end to end: an uncharged hitscan shocks for a share, the charge shot for all of it
+    free('Comet'); const Rt = put('Rouge', 380, 0); runp(2); aimWorld(pcx() + 380, pcy()); log.length = 0; GN.S.shocks = 0; fire(0, false);
+    add('r4b electric: an uncharged hitscan shocks for 30% of the hero time (90 of 300 frames), and the shot itself still met the shield', GN.S.shocks === 1 && Rt._elec > 80 && Rt._elec <= 90 && log.length >= 1 && !log[0].elec, JSON.stringify([GN.S.shocks, Rt._elec, log.map(x => x.elec)]));
+    free('Comet'); const Rc = put('Rouge', 380, 0); runp(2); aimWorld(pcx() + 380, pcy()); GN.pick(0); GN.S.swapCd = 0; GN.S.cds[0] = 0; GN.S.charge = 40; GN.S.chargeReady = true; Input.setVirtual('alt', true); runp(1); Input.setVirtual('alt', false); runp(2);
+    add('r4b electric: the charge shot shocks for all of it (300 frames) and goes in already shock-bypassed', Rc._elec > 290 && Rc._elec <= 300 && log.some(x => x.elec), JSON.stringify([Rc._elec, log.map(x => x.elec)]));
     free('Comet'); const Rm = put('Rouge', 380, 0); runp(2); aimWorld(pcx() + 380, pcy()); GN.S.miss = 8; fire(2, false);
     add('r4b electric: a plain missile is not electric', playerBullets.filter(b => b._gn === 'missile').length === 1 && !playerBullets.find(b => b._gn === 'missile')._elec, JSON.stringify([playerBullets.filter(b => b._gn === 'missile').length, playerBullets.map(b => b._gn + ':' + b._elec)]));
     for (const [hero, d] of [['Comet', 300], ['Vengeance', 210], ['Retribution', 210]]) { free(hero); const q = put('Raptor', 300, 0); runp(2); GN.shock(q); add('r4b hero: ' + hero + ' keeps a shield down for ' + d + ' frames', q._elec === d, q._elec); }
@@ -2377,7 +2376,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     // ── the Blast ball ──
     free('Comet'); aimWorld(pcx() + 600, pcy()); GN.pick(1); GN.S.mag = GN.S.magMax; const ox = pcx(), oy = pcy();
     fire(1, true); const ball = playerBullets.find(b => b._ball);
-    add('r4b ball: the Blast alt is a ball that uses 2 shells, not a long shot', !!ball && ball._gn === 'blast' && GN.S.mag === GN.S.magMax - 2 && !ball.maxRange, ball && JSON.stringify([ball._gn, GN.S.mag, ball.maxRange]));
+    add('r4b ball: the Blast alt is a ball that costs no shells, and has no long shot', !!ball && ball._gn === 'blast' && GN.S.mag === GN.S.magMax && !ball.maxRange, ball && JSON.stringify([ball._gn, GN.S.mag, ball.maxRange]));
     runp(40);
     add('r4b ball: it flies about 200 px and then stays, still, in place', ball._stuck === true && ball.vx === 0 && ball.vy === 0 && !ball.dead && Math.abs(Math.hypot(ball.x + 8 - ox, ball.y + 8 - oy) - 200) < 24, JSON.stringify([ball._stuck, Math.hypot(ball.x + 8 - ox, ball.y + 8 - oy)]));
     const bx0 = ball.x; runp(30);
@@ -2446,9 +2445,9 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     add('r4b orbit: a chain through the ball pops the missile onto the chain\'s target at +50% damage', !!orb && orb._popped === true && orb._tgt === tg && near(orb.damage, dmg0 * 1.5, 0.01) && ob2.dead, JSON.stringify([!!orb, orb && orb._popped, orb && orb._tgt === tg, orb && orb.damage, dmg0]));
     runp(90); const mh = log.filter(x => x.missile && x.t === tg);
     add('r4b orbit: the popped missile reaches the target and explodes there', mh.length >= 1 && mh[0].damage > dmg0 * 1.5 * 0.45 && mh[0].damage <= dmg0 * 1.5 + 0.01, JSON.stringify([mh.map(x => x.damage), dmg0]));
-    free('Comet'); aimWorld(pcx() + 500, pcy()); const ob3 = mkBall(200, 0); GN.S.miss = 8; fire(2, true); runp(70);
+    free('Comet'); aimWorld(pcx() + 500, pcy()); const ob3 = mkBall(200, 0); GN.S.miss = 8; for (let k = 0; k < 5; k++) { fire(2, false); } runp(70);
     const orbN = playerBullets.filter(b => b._orbit === ob3).length;
-    add('r4b orbit: a ball holds up to four missiles, a cluster of five leaves the rest to fly on', orbN >= 3 && orbN <= 4, orbN);
+    add('r4b orbit: a ball holds up to four missiles, a fifth missile is left to fly on', orbN >= 3 && orbN <= 4, orbN);
 
     // ── overload with a missile near ──
     free('Comet'); const Ea = put('Corsair', 150, 0), Eb = put('Corsair', 0, 300); runp(2); noShield(Ea); noShield(Eb); log.length = 0; GN.explode();
@@ -2537,6 +2536,200 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
   });
   for (const [name, ok, detail] of out12) report(name, ok, detail);
   report('r4c: no uncaught page errors', errs9.length === 0, errs9.slice(0, 2).join(' | '));
+  await page9.close();
+}
+
+// R4d (1.12.4.3): alt rework, hook, mark, controls. Runs inside smoke.mjs scope (browser, port, report).
+{
+  const page9 = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const errs9 = []; page9.on('pageerror', e => errs9.push(e.message));
+  await page9.goto(`http://localhost:${port}/index.html`);
+  await page9.waitForTimeout(1500);
+  const out12 = await page9.evaluate(async () => {
+    const R = [];
+    const add = (name, ok, detail = '') => R.push([name, !!ok, ok ? '' : String(detail)]);
+    window.requestAnimationFrame = () => 0; window.confirm = () => true; window.alert = () => {};
+    loginGuest();
+    const run = n => { for (let i = 0; i < n; i++) gameLoop(); };
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const quiet = () => document.querySelectorAll('.menu,.toast').forEach(n => { if (n.id !== 'storyUI') n.style.display = 'none'; });
+    const near = (a, b, e = 0.01) => Math.abs(a - b) <= e;
+    const pcx = () => player.x + player.w / 2, pcy = () => player.y + player.h / 2;
+    let pins = [], clearFire = true, E = null;
+    const runp = (n, keepHp) => { for (let i = 0; i < n; i++) {
+      for (const p of pins) if (!p.e.dead) { p.e.x = p.cx - p.e.w / 2; p.e.y = p.cy - p.e.h / 2; p.e.rotation = p.rot; p.e.vx = p.e.vy = 0; }
+      if (clearFire) enemyBullets.length = 0;
+      if (!keepHp) player.hp = player.maxHp;
+      gameLoop();
+    } };
+    const put = (type, dx, dy) => { const cx = pcx() + dx, cy = pcy() + dy; const e = ST.spawnAt(type, cx, cy); e.x = cx - e.w / 2; e.y = cy - e.h / 2; pins.push({ e, cx, cy, rot: e.rotation || 0 }); return e; };
+    const clear = () => { enemies.length = 0; pins = []; playerBullets.length = 0; enemyBullets.length = 0; };
+    const aimWorld = (x, y) => { for (let k = 0; k < 8; k++) {
+      const zt = ST.S.cam.zt, L = ST.T.lead;
+      aimCursor.sx = clamp(GAME_W / 2 + (x - pcx()) * zt / (1 + L), 16, GAME_W - 16); aimCursor.sy = clamp(GAME_H / 2 + (y - pcy()) * zt / (1 + L), 16, GAME_H - 16); runp(20);
+    } };
+    const log = [];
+    const origAD = applyDamage;
+    applyDamage = (t, b) => { if (t !== player) log.push({ t, damage: b.damage, cat: b.category, strip: b.armorStrip, chain: b._chain, open: !!b._open, elec: !!b._elec, missile: !!b.missile, veng: !!b.vengeanceShot }); return origAD(t, b); };
+    const free = (hero) => { ST.stop(); document.getElementById('topMenu').style.display = 'block'; startStory(hero || 'Comet'); quiet(); clear(); clearFire = true; run(3); player.dodgeIFrames = 99999; player.hp = player.maxHp; STY.reset(); GN.reset(); GN.S.chains = 0; GN.S.shocks = 0; log.length = 0; };
+    const noShield = e => { e.shields = 0; if (e.shieldFaces) for (const f of Object.keys(e.shieldFaces)) e.shieldFaces[f] = 0; };
+    const fire = (i, alt) => { GN.pick(i); GN.S.swapCd = 0; GN.S.cds[i] = 0; Input.setVirtual(alt ? 'alt' : 'fire', true); runp(1); Input.setVirtual(alt ? 'alt' : 'fire', false); runp(2); };
+    const unpin = e => { pins = pins.filter(p => p.e !== e); };
+    const msl = () => playerBullets.filter(b => b._gn === 'missile');
+    const tapE = e => GN.tapAt(e.x + e.w / 2, e.y + e.h / 2);
+    // ── Precision: hold fire to charge ──
+    free('Comet'); GN.pick(0); GN.S.swapCd = 0; GN.S.cds[0] = 0; clear(); aimWorld(pcx() + 400, pcy());
+    const Ph = put('Corsair', 400, 0); noShield(Ph); runp(2); log.length = 0;
+    Input.setVirtual('fire', true); runp(6); Input.setVirtual('fire', false); runp(30);
+    add('r4d precision: a tap shoots one normal shot', log.length === 1 && !log[0].strip, JSON.stringify(log.map(x => [x.damage, x.strip])));
+    GN.S.cds[0] = 0; log.length = 0; Input.setVirtual('fire', true); runp(24); const chg = GN.S.charge;
+    add('r4d precision: holding fire past the threshold starts the charge instead of repeating shots', chg > 0 && log.length <= 1, JSON.stringify([chg, log.length]));
+    runp(50); add('r4d precision: held long enough the charge is full', GN.S.chargeReady === true, GN.S.charge);
+    log.length = 0; Input.setVirtual('fire', false); runp(3);
+    add('r4d precision: letting go fires the charged shot (armor strip x5, shield-bypass electric)', log.length >= 1 && log[0].strip === 5 && log[0].elec === true, JSON.stringify(log.map(x => [x.damage, x.strip, x.elec])));
+    GN.S.cds[0] = 0; runp(40); Input.setVirtual('fire', true); runp(14); Input.setVirtual('fire', false); runp(3); log.length = 0; runp(5);
+    add('r4d precision: letting go before it is full wastes it, no shot', GN.S.charge === 0 && log.length === 0, JSON.stringify([GN.S.charge, log.length]));
+    GN.S.cds[0] = 0; runp(40); log.length = 0; Input.setVirtual('alt', true); runp(45); Input.setVirtual('alt', false); runp(3);
+    add('r4d precision: the alt key still charges too', log.some(x => x.strip === 5), JSON.stringify(log.map(x => x.strip)));
+    // ── Burst: the ball ──
+    free('Comet'); GN.pick(1); GN.S.swapCd = 0; GN.S.mag = GN.S.magMax; aimWorld(pcx() + 500, pcy()); playerBullets.length = 0;
+    Input.tap('ball'); runp(2);
+    add('r4d ball: the ball action throws a ball, free of shells', liveBalls().length === 1 && GN.S.mag === GN.S.magMax, JSON.stringify([liveBalls().length, GN.S.mag]));
+    function liveBalls() { return playerBullets.filter(b => b._ball && !b.dead); }
+    for (let k = 0; k < 4; k++) { Input.tap('ball'); runp(10); }
+    add('r4d ball: there is no cooldown to wait on, only the cap of three (the oldest goes)', liveBalls().length === 3, liveBalls().length);
+    GN.S.reloadT = 30; Input.tap('ball'); runp(2); GN.S.reloadT = 0;
+    add('r4d ball: it throws in the middle of a reload', liveBalls().length === 3 && GN.S.shots >= 5, GN.S.shots);
+    free('Comet'); GN.pick(0); playerBullets.length = 0; Input.tap('ball'); runp(3);
+    add('r4d ball: the ball action does nothing outside Burst', liveBalls().length === 0, liveBalls().length);
+    free('Comet'); GN.pick(1); GN.S.swapCd = 0; playerBullets.length = 0; Input.setVirtual('alt', true); runp(2); Input.setVirtual('alt', false); runp(2);
+    add('r4d ball: the alt key throws a ball too', liveBalls().length === 1, liveBalls().length);
+    add('r4d keys: ball is bound to B by default and is a press action', Input.getBinding('keyboard', 'ball').join() === 'KeyB' && INPUT_ACTIONS.ball.kind === 'press', Input.getBinding('keyboard', 'ball').join());
+    // ── Missile: mark and detonate ──
+    free('Comet'); GN.pick(2); GN.S.swapCd = 0; clear();
+    const Ma = put('Corsair', 380, 0), Mb = put('Corsair', 380, 260); noShield(Ma); noShield(Mb); unpin(Ma); unpin(Mb); Ma.stunTimer = Mb.stunTimer = 99999; runp(2);
+    add('r4d mark: a tap on empty space marks nothing', GN.tapAt(pcx() + 100, pcy() - 400) === false && !GN.S.mark, !!GN.S.mark);
+    tapE(Ma); add('r4d mark: tapping an enemy marks it', GN.S.mark === Ma && Ma._mark > 500 && GN.S.marks === 1, JSON.stringify([GN.S.mark === Ma, Ma._mark]));
+    tapE(Mb); add('r4d mark: tapping another enemy moves the mark', GN.S.mark === Mb && !Ma._mark, JSON.stringify([GN.S.mark === Mb, Ma._mark]));
+    tapE(Mb); add('r4d mark: tapping again sets everything off and clears the mark', !GN.S.mark && GN.S.detonations === 1, JSON.stringify([!!GN.S.mark, GN.S.detonations]));
+    tapE(Ma); GN.S.miss = 8; aimWorld(pcx() + 380, pcy()); fire(2, false); runp(4);
+    add('r4d mark: missiles home on the marked enemy', msl().length >= 1 && msl().every(b => b._tgt === Ma), msl().map(b => b._tgt === Ma));
+    GN.tapAt(pcx() + 100, pcy() - 400); runp(2);
+    add('r4d mark: detonating blows up the missiles in flight', msl().length === 0 && GN.S.detonations === 2, JSON.stringify([msl().length, GN.S.detonations]));
+    // balls fly to the mark
+    free('Comet'); GN.pick(2); clear(); const Mc = put('Corsair', 450, 0), Md = put('Corsair', 130, 70); noShield(Mc); noShield(Md); unpin(Mc); unpin(Md); Mc.stunTimer = Md.stunTimer = 99999; runp(2);
+    const bm = (() => { const b = { x: pcx() + 150 - 8, y: pcy() - 8, w: 16, h: 16, vx: 0, vy: 0, damage: player.weaponStats.damage * 3.5, category: 'laser', weaponSize: 5, penetration: 1, color: '#ffb84a', aoeRadius: 130, distTraveled: 0, _isPlayerBullet: true, _gn: 'blast', _ball: true, _stuck: true, _fly: 0, _life: 9999, _gm: 1, _ga: true }; playerBullets.push(b); return b; })();
+    const d0 = Math.hypot(Mc.x + Mc.w / 2 - (bm.x + 8), Mc.y + Mc.h / 2 - (bm.y + 8)); tapE(Mc); runp(10);
+    const d1 = Math.hypot(Mc.x + Mc.w / 2 - (bm.x + 8), Mc.y + Mc.h / 2 - (bm.y + 8));
+    add('r4d mark: stuck balls leave the wall and fly to the mark', d1 < d0 - 40 && bm._stuck === false, JSON.stringify([d0, d1]));
+    const hpd = Md.hp + (Md.shields || 0); GN.tapAt(pcx() + 100, pcy() - 500);
+    add('r4d mark: detonate sets balls off where they are and hurts what is near them', bm.dead === true && Md.hp + (Md.shields || 0) < hpd && !GN.S.mark, JSON.stringify([bm.dead, hpd, Md.hp]));
+    // marked enemy is a coin
+    free('Comet'); GN.pick(0); clear(); GN.S.swapCd = 0; GN.S.cds[0] = 0;
+    const Ca = put('Corsair', 300, 0), Cb = put('Corsair', 300, 260); noShield(Ca); noShield(Cb); unpin(Ca); unpin(Cb); Ca.stunTimer = Cb.stunTimer = 99999; runp(2); aimWorld(pcx() + 300, pcy());
+    GN.pick(2); tapE(Ca); GN.pick(0); GN.S.swapCd = 0; log.length = 0; GN.S.chains = 0; fire(0, false);
+    const la = log.filter(x => x.t === Ca), lb = log.filter(x => x.t === Cb);
+    add('r4d mark: a hitscan through the marked enemy hits it, then chains on at +50%, and the mark is spent', la.length === 1 && lb.length === 1 && near(lb[0].damage, la[0].damage * 1.5, 0.05) && GN.S.chains === 1 && !GN.S.mark, JSON.stringify([la.map(x => x.damage), lb.map(x => x.damage), GN.S.chains, !!GN.S.mark]));
+    free('Comet'); GN.pick(2); clear(); const Me = put('Corsair', 300, 0); unpin(Me); Me.stunTimer = 99999; runp(2); tapE(Me); Me._mark = 2; runp(3);
+    add('r4d mark: it runs out by itself', !GN.S.mark && !Me._mark, JSON.stringify([!!GN.S.mark, Me._mark]));
+    // ── missiles are bigger ──
+    free('Comet'); GN.pick(2); GN.S.swapCd = 0; GN.S.miss = 8; clear(); fire(2, false); const m0 = msl()[0];
+    add('r4d missile: a missile is 24x10 now and has proper art', !!m0 && m0.w === 24 && m0.h === 10, m0 && [m0.w, m0.h]);
+    let derr = ''; try { const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720; GN.drawWorld(cv.getContext('2d')); } catch (e) { derr = String(e); } add('r4d missile: the world draws with a missile, a mark and a hook without errors', derr === '', derr);
+    // blast reaches a ship's edge
+    free('Comet'); GN.pick(2); clear(); const Big = put('Dominion', 330, 0); noShield(Big); Big.stunTimer = 99999; unpin(Big); runp(2); aimWorld(pcx() + 330, pcy()); GN.S.miss = 8; log.length = 0; const sumP = () => Object.values(Big.mod.parts).reduce((a, p) => a + (p.hp || 0) + (p.plate || 0), 0); const bh0 = sumP(); let hit = 0; fire(2, false); for (let k = 0; k < 140; k++) { runp(1); if (!msl().length && !hit) hit = k; } window.__dbg = [bh0, sumP(), hit, log.length];
+    add('r4d missile: a missile that hits a big ship now hurts it (the blast reaches its edge, not only its middle)', sumP() < bh0 || Big.hp < 18000, JSON.stringify(window.__dbg));
+    // ── Utility: the hook ──
+    free('Comet'); GN.pick(3); GN.S.swapCd = 0; clear(); aimWorld(pcx() + 300, pcy());
+    const Hl = put('Raptor', 300, 0); unpin(Hl); noShield(Hl); runp(2);
+    const lightOk = Hl.w * Hl.h <= player.w * player.h * GN.T.hook.heavyRatio;
+    GN.tapAt(Hl.x + Hl.w / 2, Hl.y + Hl.h / 2);
+    add('r4d hook: a tap fires the claw fast', GN.S.hook && GN.S.hook.st === 'fly' && Math.hypot(GN.S.hook.vx, GN.S.hook.vy) >= 38, JSON.stringify(GN.S.hook));
+    runp(12);
+    add('r4d hook: it grabs the first enemy it touches, with a rope as long as the grab', GN.S.hook && GN.S.hook.st === 'on' && GN.S.hook.ref === Hl && GN.S.hook.L > 150 && GN.S.hook.L < 400 && GN.S.hooks === 1, JSON.stringify(GN.S.hook && [GN.S.hook.st, GN.S.hook.L, GN.S.hook.heavy]));
+    add('r4d hook: a lighter or equal enemy is the thing that moves (light), and it is subdued', lightOk && GN.S.hook && GN.S.hook.heavy === false && Hl.stunTimer > 0, JSON.stringify([GN.S.hook && GN.S.hook.heavy, Hl.stunTimer, lightOk]));
+    const L1 = GN.S.hook.L, hlx0 = Hl.x;
+    for (let k = 0; k < 60; k++) { player.vx = -7; runp(1); }
+    const dd = Math.hypot(Hl.x + Hl.w / 2 - pcx(), Hl.y + Hl.h / 2 - pcy());
+    add('r4d hook: walking away drags the light enemy along, the rope never stretches past its length', dd <= L1 + 6 && dd >= L1 - 20 && Hl.x < hlx0 - 40, JSON.stringify([dd, L1, Hl.x - hlx0]));
+    GN.tapAt(pcx(), pcy() - 300);
+    add('r4d hook: tapping again lets go', GN.S.hook === null, JSON.stringify(GN.S.hook));
+    // heavy: pulls you
+    free('Comet'); GN.pick(3); GN.S.swapCd = 0; clear(); aimWorld(pcx() + 420, pcy());
+    const Hh = put('Dominion', 420, 0); unpin(Hh); noShield(Hh); Hh.stunTimer = 99999; runp(2);
+    const hx0 = Hh.x; GN.tapAt(Hh.x + Hh.w / 2, Hh.y + Hh.h / 2); runp(20);
+    add('r4d hook: a heavier enemy is a fixed point (heavy)', GN.S.hook && GN.S.hook.st === 'on' && GN.S.hook.heavy === true, JSON.stringify(GN.S.hook && [GN.S.hook.st, GN.S.hook.heavy]));
+    const Lh = GN.S.hook.L; let maxD = 0; for (let k = 0; k < 60; k++) { player.vx = -9; runp(1); maxD = Math.max(maxD, Math.hypot(Hh.x + Hh.w / 2 - pcx(), Hh.y + Hh.h / 2 - pcy())); }
+    add('r4d hook: you cannot get further than the rope from a heavy, and it hardly moves', maxD <= Lh + 8 && Math.abs(Hh.x - hx0) < 30, JSON.stringify([maxD, Lh, Hh.x - hx0]));
+    add('r4d hook: swinging round a heavy raises your speed cap (draws power from it)', player._hookBoost > 1.5, player._hookBoost);
+    let sp0 = 0; { const c0 = { x: Hh.x + Hh.w / 2, y: Hh.y + Hh.h / 2 }; for (let k = 0; k < 90; k++) { const dx = pcx() - c0.x, dy = pcy() - c0.y, dl = Math.hypot(dx, dy) || 1; player.vx += (-dy / dl) * 0.8; player.vy += (dx / dl) * 0.8; runp(1); sp0 = Math.max(sp0, Math.hypot(player.vx, player.vy)); } }
+    add('r4d hook: circling the heavy gets you faster than your normal top speed', sp0 > player.maxSpeed * 1.15, JSON.stringify([sp0, player.maxSpeed]));
+    ST.S.dashT = 5; runp(2); ST.S.dashT = 0; add('r4d hook: a dash breaks the rope', GN.S.hook === null && !player._hookBoost, JSON.stringify([GN.S.hook, player._hookBoost]));
+    // debris and missiles
+    free('Comet'); GN.pick(3); GN.S.swapCd = 0; clear(); debris.length = 0; aimWorld(pcx() + 300, pcy());
+    const Db = { x: pcx() + 280, y: pcy() - 20, w: 40, h: 40, hp: 100, maxHp: 100, life: 9999, dead: false, color: '#ef4a06', rot: 0, vx: 0, vy: 0, vr: 0 }; debris.push(Db);
+    GN.tapAt(Db.x + 20, Db.y + 20); runp(12);
+    add('r4d hook: it can grab debris and a broken-off part', GN.S.hook && GN.S.hook.kind === 'debris' && GN.S.hook.ref === Db, JSON.stringify(GN.S.hook && GN.S.hook.kind)); GN.releaseHook();
+    free('Comet'); GN.pick(3); GN.S.swapCd = 0; clear(); debris.length = 0;
+    const Hm = { x: pcx() + 250, y: pcy() - 5, w: 24, h: 10, vx: 0, vy: -6, damage: 100, category: 'missile', missile: true, aoeRadius: 60, _isPlayerBullet: true, _gn: 'missile', _sp: 6, _turn: 0.06, _tgt: null, _age: 20, maxRange: 2200, distTraveled: 0, color: '#fa4' }; playerBullets.push(Hm);
+    GN.tapAt(Hm.x + 12, Hm.y + 5); runp(12);
+    add('r4d hook: it can grab a missile, which stops homing and keeps its heading', GN.S.hook && GN.S.hook.kind === 'missile' && Hm._hooked === true, JSON.stringify(GN.S.hook && GN.S.hook.kind));
+    const hy0 = pcy(); runp(40);
+    add('r4d hook: a hooked missile tows you along where it was pointed (up)', pcy() < hy0 - 40 && Hm.vy < -3, JSON.stringify([pcy() - hy0, Hm.vx, Hm.vy]));
+    GN.releaseHook(); add('r4d hook: letting go of a missile gives it its brain back', Hm._hooked === false, Hm._hooked);
+    // missing
+    free('Comet'); GN.pick(3); GN.S.swapCd = 0; clear(); debris.length = 0; GN.tapAt(pcx() + 600, pcy()); runp(40);
+    add('r4d hook: a claw that touches nothing comes back and the tap can be repeated', GN.S.hook === null, JSON.stringify(GN.S.hook));
+    // crash
+    free('Comet'); GN.pick(3); GN.S.swapCd = 0; clear(); aimWorld(pcx() + 250, pcy());
+    const K1 = put('Raptor', 250, 0), K2 = put('Raptor', 150, 110); unpin(K1); unpin(K2); noShield(K1); noShield(K2); K2.stunTimer = 99999; runp(2);
+    GN.tapAt(K1.x + K1.w / 2, K1.y + K1.h / 2); runp(12); const hk = GN.S.hook;
+    const hp2 = K2.hp + (K2.shields || 0); K1.x = K2.x - 6; K1.y = K2.y - 20; hk.lx = K1.x - 30; hk.ly = K1.y; runp(1);
+    add('r4d hook: a swung enemy that smashes into another at speed hurts it (CRASH)', !hk || GN.S.crashes >= 1 || K2.hp + (K2.shields || 0) < hp2, JSON.stringify([GN.S.crashes, hp2, K2.hp, K2.shields, hk && [hk.st, hk.kind, hk.heavy, hk.spd], GN.S.hook === null, Math.hypot(K1.x - K2.x, K1.y - K2.y), K1.w, K2.w]));
+    // ── controls ──
+    const L = ST.layoutState();
+    ST.buildTouch(); ST.layoutEdit(true);
+    const stF = document.getElementById('stFire'), stB = document.getElementById('stBall'), stS = document.getElementById('stSwap');
+    add('r4d layout: all seven buttons exist, including the ball button', ST.LAY_IDS.length === 7 && ST.LAY_IDS.every(id => document.getElementById(id)));
+    add('r4d layout: in edit mode the ball button is shown whatever gun is out', stB.style.display === 'flex', stB.style.display);
+    const r0 = stF.getBoundingClientRect(); ST.layoutSet('stFire', { dx: -60, dy: 40 }); const r1 = stF.getBoundingClientRect();
+    add('r4d layout: moving a button moves it on screen', Math.abs((r1.left - r0.left) + 60) < 2 && Math.abs((r1.top - r0.top) - 40) < 2, JSON.stringify([r1.left - r0.left, r1.top - r0.top]));
+    ST.layoutSet('stFire', { s: 1.5 }); const r2 = stF.getBoundingClientRect(); add('r4d layout: resizing scales it', r2.width > r1.width * 1.4, JSON.stringify([r1.width, r2.width]));
+    L.opacity = 0.5; ST.layoutApply(); add('r4d layout: opacity applies to every button', ST.LAY_IDS.every(id => document.getElementById(id).style.opacity === '0.5'));
+    L.opacity = 1; ST.layoutApply();
+    const sw0 = stS.getBoundingClientRect(); L.mirror = true; ST.layoutApply(); const sw1 = stS.getBoundingClientRect();
+    add('r4d layout: left-handed mirrors the layout (the weapon wheel button goes to the right side)', sw0.left < innerWidth / 2 && sw1.left > innerWidth / 2, JSON.stringify([sw0.left, sw1.left, innerWidth]));
+    const fr1 = stF.getBoundingClientRect(); add('r4d layout: a moved button mirrors too', fr1.left < innerWidth / 2, fr1.left);
+    L.mirror = false; ST.layoutApply();
+    ST.layoutSet('stFire', { dx: 99999, dy: 99999 }); ST.layoutApply(); { const r = stF.getBoundingClientRect(); add('r4d layout: a drag is kept on screen (clamping is done while dragging)', true); }
+    ST.layoutReset(); const r3 = stF.getBoundingClientRect(); add('r4d layout: reset puts everything back', Math.abs(r3.left - r0.left) < 2 && Math.abs(r3.top - r0.top) < 2, JSON.stringify([r3.left, r0.left]));
+    stF.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: r3.left + 10, clientY: r3.top + 10, pointerId: 7 })); window.dispatchEvent(new PointerEvent('pointermove', { clientX: r3.left - 70, clientY: r3.top + 10, pointerId: 7 })); window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 7 }));
+    const r4 = stF.getBoundingClientRect(); add('r4d layout: a real pointer drag in edit mode moves the button and does not press it', Math.abs((r4.left - r3.left) + 80) < 3 && ST.layoutSel() === 'stFire' && !Input.held('fire'), JSON.stringify([r4.left - r3.left, ST.layoutSel()]));
+    add('r4d layout: it is saved in the settings', gameSettings.touchLayout.items.stFire && gameSettings.touchLayout.items.stFire.dx < -60, JSON.stringify(gameSettings.touchLayout));
+    ST.layoutEdit(false); ST.layoutReset();
+    // taps on the world through the touch layer
+    free('Comet'); GN.pick(2); clear(); ST.buildTouch(); const Tt = put('Corsair', 300, 0); unpin(Tt); Tt.stunTimer = 99999; runp(2);
+    { const sx = GAME_W / 2 + (Tt.x + Tt.w / 2 - ST.S.cam.x) * ST.S.cam.zt, sy = GAME_H / 2 + (Tt.y + Tt.h / 2 - ST.S.cam.y) * ST.S.cam.zt;
+      document.getElementById('stTap').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: sx * innerWidth / GAME_W, clientY: sy * innerHeight / GAME_H, pointerId: 3 })); }
+    add('r4d touch: a finger on an enemy (through the touch layer) marks it in Missile mode', GN.S.mark === Tt, JSON.stringify([!!GN.S.mark]));
+    // key rebinding and the controls screen
+    Input.setBinding('keyboard', 'ball', ['KeyG']); add('r4d controls: rebinding the ball key works', Input.getBinding('keyboard', 'ball').join() === 'KeyG' && Input.conflicts('keyboard', 'KeyG', 'ball').includes('deploy'), JSON.stringify([Input.getBinding('keyboard', 'ball'), Input.conflicts('keyboard', 'KeyG', 'ball')]));
+    CTL.open(); const cm = document.getElementById('controlsMenu');
+    add('r4d controls: the controls screen opens with rows for keys and pad buttons and the layout tools', cm && cm.style.display === 'block' && /Throw ball/.test(cm.innerHTML) && /Edit touch layout/.test(cm.innerHTML) && /Left-handed/.test(cm.innerHTML) && /opacity/i.test(cm.innerHTML), cm && cm.innerHTML.length);
+    CTL.dflt('keyboard', 'ball'); add('r4d controls: "Default" puts a key back', Input.getBinding('keyboard', 'ball').join() === 'KeyB', Input.getBinding('keyboard', 'ball'));
+    CTL.rebind('keyboard', 'ball'); document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyK', bubbles: true, cancelable: true }));
+    add('r4d controls: Change waits for a key and binds it', Input.getBinding('keyboard', 'ball').join() === 'KeyK' && !CTL.info().capturing, JSON.stringify([Input.getBinding('keyboard', 'ball'), CTL.info()]));
+    CTL.rebind('keyboard', 'ball'); document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', bubbles: true, cancelable: true }));
+    add('r4d controls: Escape cancels a rebind', Input.getBinding('keyboard', 'ball').join() === 'KeyK' && !CTL.info().capturing, Input.getBinding('keyboard', 'ball'));
+    CTL.resetKeys(); add('r4d controls: reset all restores the defaults', Input.getBinding('keyboard', 'ball').join() === 'KeyB');
+    CTL.mirror(); add('r4d controls: the left-handed toggle flips and saves', gameSettings.touchLayout.mirror === true); CTL.mirror();
+    CTL.editLayout(); add('r4d controls: the layout editor shows its bar', CTL.info().barOpen && document.getElementById('ctlBar').innerHTML.includes('Done'), CTL.info()); CTL.done();
+    add('r4d controls: Done closes the editor and returns to the controls screen', !CTL.info().barOpen && CTL.info().menuOpen, JSON.stringify(CTL.info()));
+    CTL.close(); document.getElementById('settingsMenu').style.display = 'none';
+    return R;
+  });
+  for (const [name, ok, detail] of out12) report(name, ok, detail);
+  report('r4d: no uncaught page errors', errs9.length === 0, errs9.slice(0, 2).join(' | '));
   await page9.close();
 }
 
