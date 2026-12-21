@@ -1159,7 +1159,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
       add('drawing: zones, statuses, mines, cache and shrapnel draw on Low and High without frame errors', errs() === er);
       const fr = (await (await fetch('index.html')).text()), sw = await (await fetch('sw.js')).text();
       add('files: combat.js is loaded by the page and cached by the service worker', /<script src="combat.js"><\/script>/.test(fr) && /"\.\/combat\.js"/.test(sw));
-      add('files: version label and cache name say 1.12.4.1, and the SW and index carry guns.js, ships.js, style.js, level.js and the Dominion data', /v1\.12\.4\.1/.test(fr) && /galactic-horizons-v1\.12\.4\.1"/.test(sw) && /"\.\/style\.js"/.test(sw) && /"\.\/level\.js"/.test(sw) && /<script src="style\.js"><\/script>/.test(fr) && /<script src="level\.js"><\/script>/.test(fr) && fr.indexOf('ships.js') < fr.indexOf('style.js') && fr.indexOf('style.js') < fr.indexOf('level.js') && fr.indexOf('level.js') < fr.indexOf('guns.js') && /"\.\/guns\.js"/.test(sw) && /<script src="guns.js"><\/script>/.test(fr) && /"\.\/ships\.js"/.test(sw) && /"\.\/ships_dominion\.js"/.test(sw) && /<script src="ships\.js"><\/script>/.test(fr) && /<script src="ships_dominion\.js"><\/script>/.test(fr) && fr.indexOf('ships_dominion.js') < fr.indexOf('ships.js') && fr.indexOf('ships.js') < fr.indexOf('game.js'));
+      add('files: version label and cache name say 1.12.4.2, and the SW and index carry guns.js, ships.js, style.js, level.js and the Dominion data', /v1\.12\.4\.2/.test(fr) && /galactic-horizons-v1\.12\.4\.2"/.test(sw) && /"\.\/style\.js"/.test(sw) && /"\.\/level\.js"/.test(sw) && /<script src="style\.js"><\/script>/.test(fr) && /<script src="level\.js"><\/script>/.test(fr) && fr.indexOf('ships.js') < fr.indexOf('style.js') && fr.indexOf('style.js') < fr.indexOf('level.js') && fr.indexOf('level.js') < fr.indexOf('guns.js') && /"\.\/guns\.js"/.test(sw) && /<script src="guns.js"><\/script>/.test(fr) && /"\.\/ships\.js"/.test(sw) && /"\.\/ships_dominion\.js"/.test(sw) && /<script src="ships\.js"><\/script>/.test(fr) && /<script src="ships_dominion\.js"><\/script>/.test(fr) && fr.indexOf('ships_dominion.js') < fr.indexOf('ships.js') && fr.indexOf('ships.js') < fr.indexOf('game.js'));
     }
     add('combat: no frame errors anywhere in the combat tests', errs() === e0, window.__ghErrors && window.__ghErrors.last);
     return R;
@@ -1445,8 +1445,8 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     const btn = (name, on = true) => { pad.buttons[GAMEPAD_BUTTONS.indexOf(name)] = { pressed: on, value: on ? 1 : 0 }; };
     let PT = 500000; const poll = () => { PT += 600; Input.poll(PT); };
     poll(); btn('Home'); poll(); btn('Home', false); poll();
-    GN.pick(0); btn('Y'); poll(); btn('Y', false); poll(); run(2);
-    add('r2 swap: pad Y cycles the mode', GN.S.mode === 1, GN.S.mode + '');
+    GN.pick(0); btn('Y'); poll(); run(3); btn('Y', false); poll(); run(2);
+    add('r2 swap: a quick pad Y tap cycles the mode (hold opens the wheel)', GN.S.mode === 1, GN.S.mode + '');
     { clear(); GN.reset(); GN.pick(0); runp(10); GN.pick(3); const sh0 = GN.S.shots; Input.setVirtual('fire', true); runp(5); const sh5 = GN.S.shots; runp(10); const sh15 = GN.S.shots; Input.setVirtual('fire', false); runp(2);
       add('r2 swap: the gun stays quiet for 8 frames after a swap, then fires', sh5 === sh0 && sh15 > sh0, sh0 + ' ' + sh5 + ' ' + sh15); }
     btn('LT'); poll(); const altPad = Input.altHeld(); btn('LT', false); poll(); const altPadOff = Input.altHeld();
@@ -1684,7 +1684,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
   report('r2 touch: no two controls overlap on an 844x390 phone', clashes.length === 0, clashes.join(','));
   report('r2 touch: fire and parry sit at the top right, the mode button on the left', rc.stFire.x > 640 && rc.stParry.x > 700 && rc.stSwap.x < 300 && rc.stParry.t < rc.stDash.t && rc.stFire.y < 200);
   report('r2 touch: there are no separate ALT or BOOST buttons any more', await J(() => !document.getElementById('stAlt') && !document.getElementById('stBoost')));
-  report('r2 touch: the mode button shows the current and the next mode', await J(() => /PRC/.test(document.getElementById('stSwap').textContent) && /BST/.test(document.getElementById('stSwap').textContent)), await J(() => document.getElementById('stSwap').textContent));
+  report('r2 touch: the mode button shows the current mode and says hold and drag', await J(() => /PRC/.test(document.getElementById('stSwap').textContent) && /HOLD/.test(document.getElementById('stSwap').textContent)), await J(() => document.getElementById('stSwap').textContent));
   const cdp = await ctxT.newCDPSession(pt);
   const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
   await touch('touchStart', [{ x: rc.stFire.x, y: rc.stFire.y, id: 1 }]); await pt.waitForTimeout(80);
@@ -1701,7 +1701,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
   report('r2 touch: two presses with a slow gap are just primary fire again', await J(() => Input.fire() === true && Input.altHeld() === false));
   await touch('touchEnd', []); await pt.waitForTimeout(80);
   await pt.touchscreen.tap(rc.stSwap.x, rc.stSwap.y); await pt.waitForTimeout(60);
-  report('r2 touch: tapping the mode button cycles to Burst and relabels itself', await J(() => { for (let i = 0; i < 3; i++) gameLoop(); return GN.S.mode === 1 && /BST/.test(document.getElementById('stSwap').textContent) && /MSL/.test(document.getElementById('stSwap').textContent); }), await J(() => GN.S.mode + ' ' + document.getElementById('stSwap').textContent));
+  report('r2 touch: tapping the mode button cycles to Burst and relabels itself', await J(() => { for (let i = 0; i < 3; i++) gameLoop(); return GN.S.mode === 1 && /BST/.test(document.getElementById('stSwap').textContent) && /HOLD/.test(document.getElementById('stSwap').textContent); }), await J(() => GN.S.mode + ' ' + document.getElementById('stSwap').textContent));
   await J(() => { GN.reset(); });
   await pt.touchscreen.tap(rc.stParry.x, rc.stParry.y); await pt.waitForTimeout(60);
   report('r2 touch: the PARRY button starts a parry', await J(() => { for (let i = 0; i < 2; i++) gameLoop(); return GN.S.parryT > 0 || GN.S.parryRec > 0; }));
@@ -2479,6 +2479,64 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
   });
   for (const [name, ok, detail] of out12) report(name, ok, detail);
   report('r4b: no uncaught page errors', errs9.length === 0, errs9.slice(0, 2).join(' | '));
+  await page9.close();
+}
+
+// R4c (1.12.4.2): weapon wheel. Runs inside smoke.mjs scope (browser, port, report).
+{
+  const page9 = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const errs9 = []; page9.on('pageerror', e => errs9.push(e.message));
+  await page9.goto(`http://localhost:${port}/index.html`);
+  await page9.waitForTimeout(1500);
+  const out12 = await page9.evaluate(async () => {
+    const R = [];
+    const add = (name, ok, detail = '') => R.push([name, !!ok, ok ? '' : String(detail)]);
+    window.requestAnimationFrame = () => 0; window.confirm = () => true; window.alert = () => {};
+    loginGuest();
+    const run = n => { for (let i = 0; i < n; i++) gameLoop(); };
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const quiet = () => document.querySelectorAll('.menu,.toast').forEach(n => { if (n.id !== 'storyUI') n.style.display = 'none'; });
+    const near = (a, b, e = 0.01) => Math.abs(a - b) <= e;
+    const pcx = () => player.x + player.w / 2, pcy = () => player.y + player.h / 2;
+    let pins = [], clearFire = true, E = null;
+    const runp = (n, keepHp) => { for (let i = 0; i < n; i++) {
+      for (const p of pins) if (!p.e.dead) { p.e.x = p.cx - p.e.w / 2; p.e.y = p.cy - p.e.h / 2; p.e.rotation = p.rot; p.e.vx = p.e.vy = 0; }
+      if (clearFire) enemyBullets.length = 0;
+      if (!keepHp) player.hp = player.maxHp;
+      gameLoop();
+    } };
+    const put = (type, dx, dy) => { const cx = pcx() + dx, cy = pcy() + dy; const e = ST.spawnAt(type, cx, cy); e.x = cx - e.w / 2; e.y = cy - e.h / 2; pins.push({ e, cx, cy, rot: e.rotation || 0 }); return e; };
+    const clear = () => { enemies.length = 0; pins = []; playerBullets.length = 0; enemyBullets.length = 0; };
+    const aimWorld = (x, y) => { for (let k = 0; k < 8; k++) {
+      const zt = ST.S.cam.zt, L = ST.T.lead;
+      aimCursor.sx = clamp(GAME_W / 2 + (x - pcx()) * zt / (1 + L), 16, GAME_W - 16); aimCursor.sy = clamp(GAME_H / 2 + (y - pcy()) * zt / (1 + L), 16, GAME_H - 16); runp(20);
+    } };
+    const log = [];
+    const origAD = applyDamage;
+    applyDamage = (t, b) => { if (t !== player) log.push({ t, damage: b.damage, cat: b.category, strip: b.armorStrip, chain: b._chain, open: !!b._open, elec: !!b._elec, missile: !!b.missile, veng: !!b.vengeanceShot }); return origAD(t, b); };
+    const free = (hero) => { ST.stop(); document.getElementById('topMenu').style.display = 'block'; startStory(hero || 'Comet'); quiet(); clear(); clearFire = true; run(3); player.dodgeIFrames = 99999; player.hp = player.maxHp; STY.reset(); GN.reset(); GN.S.chains = 0; GN.S.shocks = 0; log.length = 0; };
+    const noShield = e => { e.shields = 0; if (e.shieldFaces) for (const f of Object.keys(e.shieldFaces)) e.shieldFaces[f] = 0; };
+    const fire = (i, alt) => { GN.pick(i); GN.S.swapCd = 0; GN.S.cds[i] = 0; Input.setVirtual(alt ? 'alt' : 'fire', true); runp(1); Input.setVirtual(alt ? 'alt' : 'fire', false); runp(2); };
+    free('Comet'); GN.pick(0); run(2);
+    const hold = (on) => Input.setVirtual('swapMode', on);
+    const open = (dx, dy, n = 30) => { ST.m.x = 640; ST.m.y = 360; hold(true); run(3); ST.m.x = 640 + dx; ST.m.y = 360 + dy; run(n); };
+    open(0, 0, 3); add('wheel: holding the swap control opens the wheel at the pointer', GN.wheel.open === true && GN.wheel.ax === 640 && GN.wheel.ay === 360, JSON.stringify(GN.wheel)); hold(false); run(1);
+    free('Comet'); GN.pick(0); run(2);
+    open(60, 0); add('wheel: dragging right hovers slice 2 (burst) and the mode has not changed yet', GN.wheel.sel === 1 && GN.S.mode === 0, [GN.wheel.sel, GN.S.mode]); hold(false); run(2);
+    add('wheel: letting go switches to the hovered mode', GN.S.mode === 1 && !GN.wheel.open, [GN.S.mode, GN.wheel.open]);
+    open(0, 60); hold(false); run(2); add('wheel: dragging down picks missile', GN.S.mode === 2, GN.S.mode);
+    open(-60, 0); hold(false); run(2); add('wheel: dragging left picks utility', GN.S.mode === 3, GN.S.mode);
+    open(0, -60); hold(false); run(2); add('wheel: dragging up picks precision', GN.S.mode === 0, GN.S.mode);
+    open(10, 10); add('wheel: inside the dead zone nothing is hovered', GN.wheel.sel === -1, GN.wheel.sel); hold(false); run(2);
+    add('wheel: a long hold with no drag keeps the current mode', GN.S.mode === 0, GN.S.mode);
+    hold(true); run(3); hold(false); run(2); add('wheel: a quick tap still cycles to the next mode', GN.S.mode === 1, GN.S.mode);
+    GN.pick(0); run(2); GN.wheelPtr(300, 200); hold(true); run(3); GN.wheelPtr(300, 270); run(5); add('wheel: touch pointer feed drives it too (down = missile)', GN.wheel.sel === 2 && GN.wheel.ax === 300, JSON.stringify(GN.wheel)); hold(false); run(2); add('wheel: touch release switches', GN.S.mode === 2, GN.S.mode);
+    let derr = ''; try { open(60, 0); const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720; GN.drawWheel(cv.getContext('2d')); hold(false); run(1); } catch (e) { derr = String(e); } add('wheel: draws without errors', derr === '', derr);
+    add('wheel: the swap control is a hold action now', INPUT_ACTIONS.swapMode.kind === 'hold', INPUT_ACTIONS.swapMode.kind);
+    return R;
+  });
+  for (const [name, ok, detail] of out12) report(name, ok, detail);
+  report('r4c: no uncaught page errors', errs9.length === 0, errs9.slice(0, 2).join(' | '));
   await page9.close();
 }
 

@@ -984,7 +984,7 @@ const INPUT_ACTIONS = {
   boostToggle:  { label: "Boost toggle (Story)", kind: "press" },
   alt:          { label: "Alt fire (Story)",  kind: "hold" },
   parry:        { label: "Parry (Story)",     kind: "press", buffer: 6 },
-  swapMode:     { label: "Next gun mode (Story)", kind: "press" },
+  swapMode:     { label: "Weapon wheel (Story): hold and drag", kind: "hold" },
   mode1:        { label: "Gun mode 1 (Story)", kind: "press" },
   mode2:        { label: "Gun mode 2 (Story)", kind: "press" },
   mode3:        { label: "Gun mode 3 (Story)", kind: "press" },

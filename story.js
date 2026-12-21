@@ -389,7 +389,7 @@ const ST = (function () {
     _bar(c2, px - 60, py + 10, 120, 5, S.fuel / S.maxFuel, S.fuelLock ? "#ff5a5a" : S.boostOn ? "#ffd24a" : "#4aa8ff");
     c2.font = "9px monospace"; c2.fillStyle = "#8fa4b8"; c2.textAlign = "right"; c2.fillText(S.boostOn ? "BOOST ON" : S.fuelLock ? "BOOST EMPTY" : "BOOST", px - 66, py + 16); c2.textAlign = "center";
     STY.drawHUD(c2); LV.drawHUD(c2);
-    GN.drawHUD(c2);
+    GN.drawHUD(c2); GN.drawWheel(c2);
     // crosshair, in screen space so it never lags the camera
     const sx = aimCursor.sx, sy = aimCursor.sy;
     if (sx !== undefined) {
@@ -413,7 +413,7 @@ const ST = (function () {
     const m = GN.S.mode; if (!force && swapEl._m === m) return; swapEl._m = m;
     const cur = GN.MODES[m], nxt = GN.MODES[(m + 1) % GN.MODES.length];
     swapEl.style.borderColor = cur.color; swapEl.style.color = cur.color;
-    swapEl.innerHTML = '<span style="font-size:13px">' + cur.short + '</span><span style="font-size:9px;opacity:.75">NEXT ' + nxt.short + '</span>';
+    swapEl.innerHTML = '<span style="font-size:13px">' + cur.short + '</span><span style="font-size:9px;opacity:.75">HOLD + DRAG</span>';
   }
   function buildTouch() {
     if (ui) return;
@@ -464,7 +464,12 @@ const ST = (function () {
     parryB.addEventListener("pointerdown", e => { e.preventDefault(); Input.tap("parry"); initAudio(); parryB.style.background = "rgba(159,232,255,0.45)"; });
     const parryUp = () => { parryB.style.background = "rgba(159,232,255,0.16)"; };
     parryB.addEventListener("pointerup", parryUp); parryB.addEventListener("pointercancel", parryUp);
-    swapEl.addEventListener("pointerdown", e => { e.preventDefault(); Input.tap("swapMode"); initAudio(); });
+    // SWAP: hold to open the weapon wheel, drag toward a slice, let go to switch
+    const wheelAt = e => GN.wheelPtr(e.clientX * (GAME_W / window.innerWidth), e.clientY * (GAME_H / window.innerHeight));
+    swapEl.addEventListener("pointerdown", e => { e.preventDefault(); swapEl.setPointerCapture && swapEl.setPointerCapture(e.pointerId); wheelAt(e); GN.wheel.seen = false; Input.setVirtual("swapMode", true); initAudio(); });
+    swapEl.addEventListener("pointermove", e => { if (Input.held("swapMode")) wheelAt(e); });
+    const swapUp = () => { if (!GN.wheel.seen) GN.swap(1); Input.setVirtual("swapMode", false); };   // a tap shorter than one frame never opened the wheel: it still cycles
+    swapEl.addEventListener("pointerup", swapUp); swapEl.addEventListener("pointercancel", swapUp);
     // FIRE: press and hold = primary. Press twice quickly and hold the second press = alt (so a charge can be held)
     let fireUpAt = -1e9, fireAlt = false;
     const fireOn = e => { e.preventDefault(); fire.setPointerCapture && fire.setPointerCapture(e.pointerId); initAudio();

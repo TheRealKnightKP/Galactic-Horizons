@@ -96,6 +96,7 @@ const GN = (function () {
     const h = hero();
     S.hero = currentShipName;
     if (!keepMode) { S.mode = 0; S.swaps = 0; S.perfects = 0; S.reloadMisses = 0; S.parries = 0; S.whiffs = 0; S.parried = 0; S.exposed = 0; S.shots = 0; }
+    W.open = false; W.sel = -1; W.ptr = null;
     S.cds = [0, 0, 0, 0]; S.swapCd = 0; S.fireHeld = false; S.altHeld = false;
     S.heat = 0; S.heatDelay = 0; S.lock = false; S.lockT = 0;
     S.charge = 0; S.chargeReady = false;
@@ -120,6 +121,64 @@ const GN = (function () {
     return true;
   }
   function swap(dir) { return pick((S.mode + (dir || 1) + MODES.length) % MODES.length); }
+
+  // ── Weapon wheel ───────────────────────────────────────────
+  // Hold the swap control (Q, pad Y, or the touch button) and a wheel opens where the pointer is. Drag toward a slice
+  // (up, right, down, left = modes 1..4) and let go to switch. A quick tap with no drag still cycles to the next mode.
+  const W = { open: false, ax: 0, ay: 0, sel: -1, t: 0, ptr: null, seen: false };
+  const WHEEL = { rOut: 76, rIn: 24, dead: 22, tap: 14 };
+  function wheelPtr(x, y) { W.ptr = x == null ? null : { x, y }; }              // touch feeds its finger position here
+  function wheelPos() { return W.ptr || (typeof ST !== "undefined" && !(typeof IS_MOBILE !== "undefined" && IS_MOBILE) ? { x: ST.m.x, y: ST.m.y } : null); }
+  function wheelTick() {
+    const down = window.gameMode === "story" && Input.held("swapMode"), p = wheelPos();
+    if (down && !W.open) { W.open = true; W.seen = true; W.t = 0; W.sel = -1; W.ax = p ? p.x : GAME_W / 2; W.ay = p ? p.y : GAME_H / 2;  }
+    if (W.open && down) {
+      W.t++;
+      if (p) { const dx = p.x - W.ax, dy = p.y - W.ay; W.sel = Math.hypot(dx, dy) < WHEEL.dead ? -1 : Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy < 0 ? 0 : 2); }
+    } else if (W.open) {
+      W.open = false;
+      if (W.sel >= 0) pick(W.sel); else if (W.t <= WHEEL.tap) swap(1);
+      W.sel = -1; W.ptr = null;
+    }
+  }
+  function _icon(c, id, x, y, r, col) {
+    c.save(); c.translate(x, y); c.strokeStyle = col; c.fillStyle = col; c.lineWidth = 2; c.lineCap = "round"; c.lineJoin = "round";
+    if (id === "precision") {                                                   // scope: ring, four ticks, centre dot
+      c.beginPath(); c.arc(0, 0, r * 0.55, 0, 6.2832); c.stroke();
+      c.beginPath(); for (const [a, b] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) { c.moveTo(a * r * 0.4, b * r * 0.4); c.lineTo(a * r * 1.05, b * r * 1.05); } c.stroke();
+      c.beginPath(); c.arc(0, 0, 1.8, 0, 6.2832); c.fill();
+    } else if (id === "burst") {                                                // cannon shell with a trail
+      c.beginPath(); c.moveTo(0, -r); c.quadraticCurveTo(r * 0.55, -r * 0.45, r * 0.45, r * 0.2); c.lineTo(-r * 0.45, r * 0.2); c.quadraticCurveTo(-r * 0.55, -r * 0.45, 0, -r); c.closePath(); c.fill();
+      c.globalAlpha = 0.6; c.beginPath(); c.moveTo(-r * 0.3, r * 0.5); c.lineTo(-r * 0.3, r * 0.9); c.moveTo(r * 0.3, r * 0.5); c.lineTo(r * 0.3, r * 0.9); c.stroke();
+    } else if (id === "missile") {                                              // missile with fins and flame
+      c.beginPath(); c.moveTo(0, -r); c.lineTo(r * 0.3, -r * 0.45); c.lineTo(r * 0.3, r * 0.4); c.lineTo(-r * 0.3, r * 0.4); c.lineTo(-r * 0.3, -r * 0.45); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(r * 0.3, r * 0.1); c.lineTo(r * 0.65, r * 0.6); c.lineTo(r * 0.3, r * 0.4); c.moveTo(-r * 0.3, r * 0.1); c.lineTo(-r * 0.65, r * 0.6); c.lineTo(-r * 0.3, r * 0.4); c.stroke();
+      c.globalAlpha = 0.7; c.beginPath(); c.moveTo(0, r * 0.55); c.lineTo(0, r * 1.0); c.stroke();
+    } else {                                                                    // utility: rapid fire, three stacked chevrons
+      for (let i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(-r * 0.6, r * 0.2 + i * r * 0.55); c.lineTo(0, -r * 0.3 + i * r * 0.55); c.lineTo(r * 0.6, r * 0.2 + i * r * 0.55); c.stroke(); }
+    }
+    c.restore();
+  }
+  function drawWheel(c2) {
+    if (!W.open) return;
+    const R = WHEEL.rOut, cx = Math.max(R + 14, Math.min(GAME_W - R - 14, W.ax)), cy = Math.max(R + 14, Math.min(GAME_H - R - 14, W.ay));
+    const fade = Math.min(1, W.t / 5), h = W.sel >= 0 ? W.sel : S.mode;
+    c2.save(); c2.globalAlpha = fade; c2.textAlign = "center";
+    c2.fillStyle = "rgba(4,10,18,0.55)"; c2.beginPath(); c2.arc(cx, cy, R + 6, 0, 6.2832); c2.fill();
+    const mid = [-Math.PI / 2, 0, Math.PI / 2, Math.PI], gap = 0.07;
+    for (let i = 0; i < MODES.length; i++) {
+      const m = MODES[i], on = i === W.sel, cur = i === S.mode, ro = R + (on ? 7 : 0), a0 = mid[i] - Math.PI / 4 + gap, a1 = mid[i] + Math.PI / 4 - gap;
+      c2.beginPath(); c2.arc(cx, cy, ro, a0, a1); c2.arc(cx, cy, WHEEL.rIn, a1, a0, true); c2.closePath();
+      c2.fillStyle = m.color; c2.globalAlpha = fade * (on ? 0.8 : 0.2); c2.fill();
+      c2.globalAlpha = fade; c2.strokeStyle = cur ? "#ffffff" : m.color; c2.lineWidth = cur ? 2.5 : 1.2; c2.stroke();
+      const ir = (ro + WHEEL.rIn) / 2 + 2; _icon(c2, m.id, cx + Math.cos(mid[i]) * ir, cy + Math.sin(mid[i]) * ir, on ? 15 : 12, on ? "#06121c" : m.color);
+      c2.fillStyle = on ? "#06121c" : "#cfe0ee"; c2.font = "bold 8px monospace"; c2.fillText((i + 1) + "", cx + Math.cos(mid[i]) * (ro - 8), cy + Math.sin(mid[i]) * (ro - 8) + 3);
+    }
+    const hm = MODES[h];
+    c2.fillStyle = hm.color; c2.font = "bold 10px monospace"; c2.fillText(hm.short, cx, cy + 1);
+    c2.fillStyle = "#cfe0ee"; c2.font = "bold 11px monospace"; c2.fillText(hm.name, cx, cy + R + 22);
+    c2.restore();
+  }
 
   // ── Resources ──────────────────────────────────────────────
   function addHeat(n) {
@@ -576,7 +635,7 @@ const GN = (function () {
   // ── Per-frame update (called from ST.frame, after updatePlayer) ──
   function update() {
     if (!player || player.dead || (typeof ST !== "undefined" && ST.S.deadT > 0)) { S.fireHeld = false; S.altHeld = false; cancelCharge(); return; }
-    tickResources(); revealTick(); parryTick(); ballTick(); homingTick();
+    wheelTick(); tickResources(); revealTick(); parryTick(); ballTick(); homingTick();
     for (let i = S.pend.length - 1; i >= 0; i--) {                    // the follow-up shells of a cannon burst
       const p = S.pend[i]; if (--p.t <= 0) { S.pend.splice(i, 1); if (!player.gimbalLocked) cannonShot(aimAngle(), p.mult); }
     }
@@ -736,5 +795,5 @@ const GN = (function () {
       exposed: S.exposed, over: S.over, overBoom: S.overBoom, overloads: S.overloads, combos: S.combos, chains: S.chains, shocks: S.shocks, balls: liveBalls().length, overHuge: !!S.overHuge, perfects: S.perfects, reloadMisses: S.reloadMisses, swaps: S.swaps, shots: S.shots, cd: S.cds[S.mode], swapCd: S.swapCd, last: S.last };
   }
 
-  return { MODES, HERO, COMBO, T, S, shock, trace, liveBalls, onLanded, explode, reset, update, pick, swap, parry, parryReady, drawWorld, drawHUD, info, castRay, reloadFrac };
+  return { MODES, HERO, COMBO, T, S, shock, trace, liveBalls, onLanded, explode, reset, update, pick, swap, wheelPtr, drawWheel, wheel: W, parry, parryReady, drawWorld, drawHUD, info, castRay, reloadFrac };
 })();
