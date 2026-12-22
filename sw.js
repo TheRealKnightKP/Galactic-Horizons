@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.14.3";
+const CACHE = "galactic-horizons-v1.15.0";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -115,6 +115,17 @@ const ASSETS = [
   "./assets/sounds/music_belt_heavy.mp3",
   "./assets/sounds/music_belt_boss.mp3",
   "./assets/sounds/music_belt_last.mp3",
+  "./assets/sounds/music_throne_calm.mp3",
+  "./assets/sounds/music_throne_fight.mp3",
+  "./assets/sounds/music_throne_heavy.mp3",
+  "./assets/sounds/music_throne_boss.mp3",
+  "./assets/sounds/music_throne_last.mp3",
+  "./assets/sounds/music_throne_scene.mp3",
+  "./assets/sounds/music_shadow_calm.mp3",
+  "./assets/sounds/music_shadow_fight.mp3",
+  "./assets/sounds/music_shadow_heavy.mp3",
+  "./assets/sounds/music_shadow_boss.mp3",
+  "./assets/sounds/music_shadow_last.mp3",
 ];
 
 self.addEventListener("install", e => {
@@ -416,4 +427,7 @@ The music doesn't get interrupted anymore. Galiant's theme fades in over the lev
 The arcade song is gone unless you pick it in Settings. The menu and every level fly the Broken Belt track now, each one in its own key and speed (Bone Throne is the fastest), until they get their own.
 -V1.14.2 - MORE MACHINES. The Harvester factory sound used to play only on top of a boss. It has its own layer now, in every fight: you hear it far away for eight bars, then it takes over for eight, hammers, chains and a press on the one, while the guitars and drums step back. It keeps clanging under Galiant's theme too, just quieter.
 -V1.14.3 - Wrong metal, sorry. The part you meant is the RIFF, the rough guitars that come in at 0:22 of The Broken Belt. It only played against crowds and bosses. Now every fight has it: four bars of drums and bass, then the guitars crash in and stay for twelve. The factory layer from V1.14.2 is out again, bosses keep the machines they had.
+-V1.15.0 - THE LEVELS THAT MATTER HAVE THEIR OWN SONG. Bone Throne is a fast one: it starts warm, Galiant's half of the tune and Badger's half answering each other, then together. When the Dreadnaught shows up it turns into a gallop with the thing's steps under it, holding the line puts a horn as big as a ship on top, and on the run for the gate the brass asks Galiant's half again and again and nobody answers. The argument has its own music too.
+Long Shadow, where the Dominion waits, is slow and heavy, half the speed and twice the weight, with five notes hidden everywhere that you'll hear again much later. When the Dominion is breaking, everything doubles its speed.
+The normal levels keep The Broken Belt. Galiant's theme joins every song in its own key.
 */

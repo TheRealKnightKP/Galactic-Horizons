@@ -73,3 +73,5 @@ events: [{ id: "radio", when: { clear: "e1" }, steps: [{ wait: 50 }, { say: "you
 **V1.14.2** adds `music_belt_machines`, the Harvesters' layer of the Broken Belt (`python3 comp.py machines`). `MACH` in `music.js` says from which bar of the loop the machines take over, how far the other loops step back (`dip`) and how loud they stay under Galiant's theme.
 
 **V1.14.3** replaces the machine layer of V1.14.2 (gone, with its file) with the heavy loop in ordinary fights: `RIFF` in `music.js` says from which bar of the sixteen the guitars take over.
+
+**V1.15.0** gives `l05` and `l04` their own recordings (`python3 comp.py throne` and `shadow`). A set in `REC` with a level's id is that level's song; it is recorded in the key and speed `KEY` names, so Galiant's theme can join it. The heat `scene` only plays when a level asks for it, and `ACT.tune()` picks the music of the chase.

@@ -1,9 +1,11 @@
-# shared instruments come from belt.py; this file only arranges. python3 comp.py galiant | belt
+# shared instruments come from belt.py; this file only arranges. python3 comp.py galiant | belt | throne | shadow
 import sys, json, numpy as np, pyloudnorm as pl
 src=open('belt.py').read()
 which=sys.argv[1]; TAIL=3.5
-BARS_={'galiant':48,'belt':16}[which]
+BARS_={'galiant':48}.get(which,16)
+KEY={'throne':2,'shadow':-4}.get(which,0); KR=2**(KEY/12)      # a song in another key is faster or slower by the same amount, so Galiant's theme can always join it (KEY in music.js)
 head=src[:src.index('# two-bar breaks')].replace('BARS=84','BARS=%d'%BARS_).replace('+3.5)*SR)','+%g)*SR)'%TAIL)
+head=head.replace('BPM=172','BPM=172*KR').replace('base*2**(s/12)','base*KR*2**(s/12)'); assert KEY==0 or head.count('KR')==2
 exec(head)
 exec(src[src.index('BRK=['):src.index('drum=np.zeros')])
 _buf=src[src.index('drum=np.zeros'):src.index('# ── strings ──')]
@@ -179,6 +181,118 @@ def belt():
     for i,b in enumerate(range(0,16,2)): beat(b,[BRK[1],DBL,BRK[2],DBL][i%4],1,1,2,fill=i in(3,7))
     for b in (0,8): crash(b,0,.4,0); crash(b,0,.34,1)
     x,e,_=s.out(dict(drum=-15.6,cym=-26,gtr=-16.8,bass=-20.4,pad=-26,arp=-29,vox=-26),-11.8); save('belt_last.mp3',x,e)
+# ── BONE THRONE ── the chase. Galiant asks with the first half of his tune and Badger answers with the second. By the end nobody answers
+Q,ANS=MEL[:4],MEL[4:]
+def throne():
+    # calm: two friends, two clean strings, one on each side. First in turns, then together
+    s=Song()
+    for b in range(16): s.padc(b,1,TR[CLIFT[b%8]],1300,.14); s.BN.append((b,0,14,CLIFT[b%8],380,.7))
+    for i in range(16):
+        him=i%8<4; notes=MEL[i%8]
+        for q,l,p in notes:
+            s.cleann(i,q,l,p,.5,-.5 if him else .5)
+            if i>=8: s.cleann(i,q,l,third(p,i%8==7),.32,.5 if him else -.5)
+    for b in range(16):
+        for q in range(0,16,2): s.cleann(b,q,2,TR[CLIFT[b%8]][(q//2)%3]-12,.11,.2)
+        for q in range(0,16,4): add(cym,HH[q//4%6],at(b,q+2),.2,.3)
+        if b>=8: add(drum,K,at(b),.5); add(drum,GH[b%4],at(b,8),.5)
+    x,e,_=s.out(dict(clean=-17,pad=-25,bass=-24,cym=-34,drum=-27),-17); save('throne_calm.mp3',x,e,128)
+    # fight: quick and light
+    s=Song()
+    for b in range(16):
+        r=CLIFT[b%8]; s.padc(b,1,TR[r],1700,.12)
+        for q,l in ((0,1),(2,1),(3,2),(6,1),(8,1),(10,2),(12,1),(14,1)): s.BN.append((b,q,l,r+(12 if q in(6,14) else 0),1100,1.))
+        for q in range(16): c=TR[r]; s.arpn(b,q,c[[0,2,1,2][q%4]]+(12 if q%8>3 else 0),.15,3000)
+    for i,b in enumerate(range(0,16,2)): beat(b,BRK[[1,2,1,0][i%4]],1,1,1,fill=i in(3,7))
+    crash(0,0,.35,0)
+    x,e,_=s.out(dict(drum=-15.5,cym=-27,bass=-19,pad=-27,arp=-26),-13.5); save('throne_fight.mp3',x,e)
+    # heavy: it is behind you. A gallop that never stops, its steps on every bar, an alarm
+    s=Song(); RT=[0,0,1,0,0,0,3,1]
+    for b in range(16):
+        r=RT[b%8]; s.riff(b,gallop(r)); machine(b,[(0,.5)],.5)
+        if b%2: machine(b,[(12,1.5),(14,1.68)],.24)
+        for q in range(16): s.arpn(b,q,[12,12,13,12][(q//2)%4] if b%4==3 else [0,12,7,12][q%4]+(r if b%8 in(2,6,7) else 0),.14,3600)
+        if b%8 in(6,7): s.brassn(b,0,14,r-12,.3)
+    for i,b in enumerate(range(0,16,2)): beat(b,[DBL,BRK[1]][i%2],1,1,1,fill=i in(3,7))
+    for b in (0,8): crash(b,0,.4,0); crash(b,0,.34,1)
+    x,e,_=s.out(dict(drum=-15.6,cym=-26,mach=-23,gtr=-16.8,bass=-20.4,arp=-28,brass=-25),-12); save('throne_heavy.mp3',x,e)
+    # boss: holding the line. Goes on top of heavy: a horn as big as a ship, and people singing
+    s=Song()
+    for b in range(0,16,4): s.brassn(b,0,24,-12,.45); s.brassn(b+2,0,14,[-11,-9,-11,-5][b//4],.45); add(s.bells,bell([0,7,6,3][b//4]),at(b),.22,.3)
+    for i in range(8):
+        for p in TR[[0,1,0,3][i%4]]: add(s.vox,choir(p,2*BAR+.1,700+i*3+p,.8),at(2*i),.12)
+    for b in range(16):
+        for q in (0,3,6,8,11,14): add(drum,K,at(b,q),.4)
+    x,e,_=s.out(dict(vox=-20,bells=-28,brass=-20,drum=-26),-18); save('throne_boss.mp3',x,e)
+    # last: running for the gate. The brass asks, twice, and where the answer should be there is only the machine
+    s=Song()
+    for b in range(16):
+        r=CLIFT[b%8]; s.riff(b,riffC(r) if b%2 else gallop(r)); s.padc(b,1,TR[r],3400,.13)
+        for q in range(16): c=TR[r]; s.arpn(b,q,c[[0,2,1,2][q%4]]+(12 if q%8>3 else 0),.12,4600)
+        if b%8>=4: machine(b,[(0,.5),(6,1.5),(11,1.19)],.42)
+    for b0 in (0,8):
+        for i,bar in enumerate(Q):
+            for q,l,p in bar: s.brassn(b0+i,q,l,p,.34); s.leadn(b0+i,q,l,p,.17)
+    for i,b in enumerate(range(0,16,2)): beat(b,[DBL,BRK[2],DBL,BRK[1]][i%4],1,1,2,fill=i in(3,7))
+    for b in (0,8): crash(b,0,.4,0); crash(b,0,.34,1)
+    x,e,_=s.out(dict(drum=-15.6,cym=-26,mach=-24,gtr=-17,bass=-20.4,pad=-26,arp=-30,brass=-19.5,lead=-24),-11.8); save('throne_last.mp3',x,e)
+    # scene: the argument. His half of the tune at half speed, alone. Badger starts to answer once, an octave down, and stops
+    s=Song()
+    for i,bar in enumerate(Q):
+        for q,l,p in bar: w=(i*16+q)*2; s.cleann(w//16,w%16,l*2,p,.5,-.2)
+    for b in range(0,16,2): s.padc(b,2,TR[[0,-4,3,-2,0,-4,5,0][b//2]],620,.15)
+    for q,l,p in ANS[0][:3]: w=11*16+q*2; s.cleann(w//16,w%16,l*2,p-12,.34,.55)
+    s.BN+=[(b,0,15,[0,-4,3,-2,0,-4,5,0][b//2],230,.6) for b in range(0,16,2)]
+    x,e,_=s.out(dict(clean=-18,pad=-24,bass=-27),-19.5); save('throne_scene.mp3',x,e,128)
+
+# ── LONG SHADOW ── the Dominion. Half the speed, twice the weight, and D A Ab Eb F everywhere
+def shadow():
+    HT=("X.....X...X.....X..X......X.X...","........X...o...........X..o.o..")
+    HT2=("X.X...X...X..XX.X..X..X...X.X.XX","........X...o..o........X..o..oo")
+    def djent(end=False):
+        m=lambda q:(q,1,0,True); L=[m(0),m(1),m(3),(4,2,1,False),m(7),m(8),m(10),(11,3,0,False),m(16),m(17),m(19),(20,2,6,False),m(23)]
+        return L+([(24,4,7,False),(28,4,1,False)] if end else [m(24),m(26),(27,2,3,False),(29,3,1,False)])
+    # calm: something enormous, far away
+    s=Song()
+    for b in range(0,16,2): s.padc(b,2,[(0,3,7),(0,3,6),(1,5,8),(0,3,7)][b//2%4],560,.18); s.BN.append((b,0,30,[0,0,1,0][b//2%4],210,.8))
+    for i,b in enumerate((0,3,6,9,12)): add(s.bells,bell(MOT[i]),at(b),.24,.3*(-1)**i); add(s.vox,choir(MOT[i]-12,2.6*BAR,820+i,.6),at(b),.1)
+    for b in (5,13): machine(b,[(8,.5)],.2)
+    x,e,_=s.out(dict(pad=-19,bells=-24,bass=-23,vox=-27,mach=-32),-19); save('shadow_calm.mp3',x,e,128)
+    # fight: half time, a bass that growls
+    s=Song()
+    for b in range(16):
+        r=[0,0,1,0,0,0,3,1][b%8]; s.padc(b,1,TR[r] if r in TR else TR[0],900,.12)
+        for q,l in ((0,3),(4,1),(6,2),(10,2),(13,1),(14,2)): s.BN.append((b,q,l,r+(12 if q==13 else 0),1300,1.))
+        for q in (2,5,7,10,13,15): s.arpn(b,q,[0,3,7,6][(q+b)%4],.15,1700)
+    for i,b in enumerate(range(0,16,2)): beat(b,[HT,HT2][i%2],1.05,1.1,1,fill=i==7)
+    crash(0,0,.38,0); crash(8,0,.3,1)
+    x,e,_=s.out(dict(drum=-15.2,cym=-27,bass=-18.4,pad=-27,arp=-29),-13.5); save('shadow_fight.mp3',x,e)
+    # heavy: the wall
+    s=Song()
+    for b in range(0,16,2): s.riff(b,djent(b%8==6)); machine(b,[(8,.75),(24,.6)],.34)
+    for i,b in enumerate(range(0,16,2)): beat(b,[HT2,HT,HT2,HT2][i%4],1.1,1.15,2,fill=i in(3,7))
+    for b in (0,4,8,12): crash(b,0,.4,b//4%2)
+    x,e,_=s.out(dict(drum=-15.4,cym=-25.5,mach=-24,gtr=-16.2,bass=-19.6),-11.8); save('shadow_heavy.mp3',x,e)
+    # boss: on top of heavy. The choir sings the five notes, horns under it
+    s=Song()
+    for i,b in enumerate((0,3,6,9,12)):
+        l=3 if i<4 else 4
+        for p,g in ((MOT[i]-12,1),(MOT[i],.8)): add(s.vox,choir(p,l*BAR+.2,300+i*5+p,.9),at(b),g*.5)
+        s.brassn(b,0,l*16-6,MOT[i]-12,.4); add(s.bells,bell(MOT[i]),at(b),.24,.3)
+    for b in range(16): machine(b,[(0,.84),(6,1.5),(11,1.19)],.4)
+    x,e,_=s.out(dict(vox=-19.5,bells=-27,brass=-22,mach=-24),-18); save('shadow_boss.mp3',x,e)
+    # last: it is breaking, and everything doubles its speed
+    s=Song()
+    for b in range(0,16,2): s.riff(b,riffA() if b%8!=6 else riffH())
+    for b in range(16):
+        for q in range(16): s.arpn(b,q,TR[0 if b%8<6 else 1][[0,2,1,2][q%4]]+(12 if q%8>3 else 0),.12,5200)
+    for i in range(5):
+        l=(3 if i<4 else 4); b=3*i
+        for k in range(l*2): s.leadn(b+k//2,8*(k%2),7,MOT[i]+(0 if k%2 else 12),.24)
+        for p in (MOT[i]-12,MOT[i]): add(s.vox,choir(p,l*BAR+.2,350+i*5+p,.9),at(b),.3)
+    for i,b in enumerate(range(0,16,2)): beat(b,[DBL,BRK[1],DBL,BRK[2]][i%4],1.05,1.1,2,fill=i in(3,7))
+    for b in (0,4,8,12): crash(b,0,.4,b//4%2)
+    x,e,_=s.out(dict(drum=-15.4,cym=-25.5,gtr=-16.6,bass=-20,arp=-30,lead=-22,vox=-25),-11.6); save('shadow_last.mp3',x,e)
 def look(x,secs):
     m=pl.Meter(SR)
     for n,a,b in secs:
@@ -188,4 +302,6 @@ if which=='galiant':
     x,u=galiant(True); look(x,SEC)
     for k,v in u.items(): print(k,' '.join('%.0f'%(20*np.log10(np.sqrt(np.mean(v[at(a):at(b)]**2))+1e-6)) for _,a,b in SEC))
     R=np.random.default_rng(7); galiant(False)
+elif which=='throne': throne()
+elif which=='shadow': shadow()
 else: belt()

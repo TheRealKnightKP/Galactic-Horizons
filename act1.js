@@ -28,7 +28,9 @@ const ACT = (function () {
   function join(x, y) { if (!mine() || badger() || S.gone) return; const a = player.rotation || 0, b = WING.spawn("Badger", x === undefined ? px() - Math.cos(a) * 70 + Math.sin(a) * 60 : x, y === undefined ? py() - Math.sin(a) * 70 + Math.cos(a) * 60 : y, { name: "BADGER", rot: a }); if (b) b._warp = 16; return b; }
   function close() { clear(); S.key = null; S.gone = false; S.ev = null; }
   const pack = () => ({ branch: S.branch, mode: S.mode, hurt: S.hurt, gone: !!S.gone, saved: S.saved.slice(), at: S.hunt ? S.hunt.x + S.hunt.w / 2 : null });
-  function unpack(p) { const g = p || {}; clear(); S.branch = g.branch || null; S.hurt = !!g.hurt; S.gone = !!g.gone; S.saved = (g.saved || []).slice(); S.mode = ""; if (!S.gone && mine()) join(); if (g.mode === "hunt") hunt(px() - 1500); else if (g.mode === "hold") hold(); }
+  // the chase has its own music, whatever the fight around you is doing: hunted, holding the line, running for the gate
+  function tune() { if (mine() && cur() && cur().haven) MUS.force(S.mode === "hold" ? "boss" : S.mode === "hunt" ? (S.branch ? "last" : "heavy") : "auto"); }
+  function unpack(p) { const g = p || {}; clear(); S.branch = g.branch || null; S.hurt = !!g.hurt; S.gone = !!g.gone; S.saved = (g.saved || []).slice(); S.mode = ""; if (!S.gone && mine()) join(); if (g.mode === "hunt") hunt(px() - 1500); else if (g.mode === "hold") hold(); tune(); }
   // the save remembers the names
   function remember() { const s = LV.loadSave(); s.story = s.story || {}; s.story.haven = S.branch; s.story.rescued = S.branch === "stay" ? S.saved.slice() : []; s.story.act1 = 1; LV.writeSave(); }
 
@@ -72,7 +74,7 @@ const ACT = (function () {
   function release() {
     S.saved = S.ships.filter(a => !a.dead).map(a => a._name); for (const a of S.ships) if (!a.dead) { FX.ring("ring", a.x + a.w / 2, a.y + a.h / 2, 20, 260, 22, "#7fb0ff", 1, 6); beamFlashes.push({ x1: a.x, y1: a.y + a.h / 2, x2: a.x + 2600, y2: a.y + a.h / 2, life: 22, maxLife: 22, color: "#7fb0ff", width: 22 }); a.dead = true; a.away = true; }
     if (S.saved.length) { SND.play("perfect", { pitch: 0.7 }); FX.label(px(), player.y - 40, S.saved.length + " OF " + S.ships.length + " GOT AWAY", "#7dff8a", 18, 140); } for (let i = allies.length - 1; i >= 0; i--) if (allies[i].type === "Hauler") allies.splice(i, 1);
-    S.ships = []; S.mode = "hunt"; S.rest = 150; LV.S.enc.haven = 2; LV.saveCheckpoint(); EV.play(talk("jumped", {}, S.saved.length ? SC().jumped : SC().alone));
+    S.ships = []; S.mode = "hunt"; S.rest = 150; tune(); LV.S.enc.haven = 2; LV.saveCheckpoint(); EV.play(talk("jumped", {}, S.saved.length ? SC().jumped : SC().alone));
   }
   function leave() {                                             // follow orders: he does not
     S.branch = "go"; S.mode = "hunt"; S.rest = 420; LV.S.enc.haven = 2; LV.recount(); const b = badger(); S.gone = true; if (b) { b.leaving = 240; } S.behind = 300; S.boom = [420, 520, 610, 760];
@@ -83,9 +85,9 @@ const ACT = (function () {
   function big() {
     const c = cur(), h = c.haven, l = c.hunt, s = SC(), two = (x, y) => [{ move: "player", to: [x, y], t: 50, go: true }];
     return [
-      { id: "arrive", when: { clear: "e1" }, steps: [{ wait: 260 }, { bars: true }, { music: "travel" }, { cam: [l.x + 200, l.y], zoom: 0.5, t: 70 }, { act: "arrive" }, { sound: "roar" }, { shake: 9 }, { wait: 50 }].concat(scene(s.arrive), [{ cam: "player", t: 34 }, { music: "last" }, { bars: false }, { save: true }]) },
+      { id: "arrive", when: { clear: "e1" }, steps: [{ wait: 260 }, { bars: true }, { music: "travel" }, { cam: [l.x + 200, l.y], zoom: 0.5, t: 70 }, { act: "arrive" }, { sound: "roar" }, { shake: 9 }, { wait: 50 }].concat(scene(s.arrive), [{ cam: "player", t: 34 }, { music: "heavy" }, { bars: false }, { save: true }]) },
       { id: "haven", when: { near: [h.x - 350, h.y, 620] }, steps: [{ act: "haven" }, { save: true }, { bars: true }, { music: "travel" }].concat(two(h.x - 420, h.y), [{ cam: [h.x, h.y], zoom: 0.56, t: 70 }], scene(s.haven), [{ choice: s.ask }]) },
-      { id: "chose_stay", when: { branch: "stay" }, steps: [{ bars: true }].concat(scene(s.stay), [{ act: "hold" }, { cam: "player", t: 30 }, { music: "last" }, { bars: false }]) },
+      { id: "chose_stay", when: { branch: "stay" }, steps: [{ bars: true }].concat(scene(s.stay), [{ act: "hold" }, { cam: "player", t: 30 }, { music: "boss" }, { bars: false }]) },
       { id: "chose_go", when: { branch: "go" }, steps: [{ bars: true }].concat(scene(s.go), [{ act: "leave" }, { cam: "player", t: 30 }, { music: "last" }, { bars: false }]) },
       { id: "limp", when: { wake: "cover" }, steps: [{ act: "limp" }].concat(talk("x", {}, s.limp).steps) },
     ];
@@ -94,7 +96,7 @@ const ACT = (function () {
   function outro() {                                             // the gate is open and you are in it. true = wait, there is one more scene
     if (!mine() || !cur().haven) return false; if (S.outro === 2) return false; if (S.outro === 1) return true; S.outro = 1; remember(); const x = cur().exit.x, y = cur().exit.y; if (S.hunt) { S.hunt.dead = true; S.hunt = null; } S.mode = ""; enemies.length = 0; enemyBullets.length = 0; beamFlashes.length = 0; FOE.S.marks.length = 0; let b = badger(); if (!b) { S.gone = false; b = join(x - 260, y); } if (b) EV.S.tags.badger = b;
     const s = SC(), ls = S.branch === "go" ? s.end_go : S.saved.length ? s.end_stay : s.end_stay0;
-    EV.play({ id: "outro", steps: [{ bars: true }, { flash: "#eaf6ff", t: 26 }, { sound: "perfect" }, { music: "menu" }, { move: "player", to: [x - 60, y + 40], t: 50, go: true }, { move: "badger", to: [x + 70, y - 40], t: 70, face: 2.6, go: true }, { cam: [x, y], zoom: 1.5, t: 80 }].concat(scene(ls), [{ move: "badger", to: [x + 1500, y - 420], t: 90, go: true }, { sound: "dash" }, { wait: 95 }, { gone: "badger" }, { wait: 60 }, { flag: "act1_done" }, { music: "auto" }, { bars: false }, { act: "over" }]) }); return true;
+    EV.play({ id: "outro", steps: [{ bars: true }, { flash: "#eaf6ff", t: 26 }, { sound: "perfect" }, { music: "scene" }, { move: "player", to: [x - 60, y + 40], t: 50, go: true }, { move: "badger", to: [x + 70, y - 40], t: 70, face: 2.6, go: true }, { cam: [x, y], zoom: 1.5, t: 80 }].concat(scene(ls), [{ move: "badger", to: [x + 1500, y - 420], t: 90, go: true }, { sound: "dash" }, { wait: 95 }, { gone: "badger" }, { wait: 60 }, { flag: "act1_done" }, { music: "auto" }, { bars: false }, { act: "over" }]) }); return true;
   }
   doing.over = () => { S.outro = 2; S.gone = true; };
   const act = (k) => { if (doing[k]) doing[k](); };
@@ -119,5 +121,5 @@ const ACT = (function () {
     if (S.mode === "hunt") HUD.text(c, "DREADNAUGHT  " + Math.max(0, Math.round(gap / 10)) + "m", GAME_W / 2, 44 * u, gap < 350 ? "#ff5a4a" : "#ffb04a", 11 * u, "center");
     if (S.mode === "hold") S.ships.forEach((a, i) => { const w = 86 * u, x = GAME_W / 2 + (i - 1.5) * (w + 8 * u) - w / 2, y = 44 * u, k = a.dead ? 0 : a.hp / a.maxHp; c.globalAlpha = 0.6; c.fillStyle = "#050a14"; c.fillRect(x, y, w, 5 * u); c.globalAlpha = 1; c.fillStyle = k > 0.5 ? "#7dff8a" : k > 0.25 ? "#ffb04a" : "#ff4a3a"; c.fillRect(x, y, w * k, 5 * u); HUD.text(c, a._name, x + w / 2, y + 14 * u, a.dead ? "#ff6a5a" : "#cfe0f0", 7.5 * u, "center"); });
   }
-  return { T, S, begin, close, join, pack, unpack, events, big, act, tick, hunt, drive, deaf, hold, leave, outro, target, drawBack, drawHUD, fell, bark, badger, mine, talk, release };
+  return { tune, T, S, begin, close, join, pack, unpack, events, big, act, tick, hunt, drive, deaf, hold, leave, outro, target, drawBack, drawHUD, fell, bark, badger, mine, talk, release };
 })();
