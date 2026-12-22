@@ -358,45 +358,41 @@ function buildLoginUI() {
   const existing = document.getElementById("loginOverlay");
   if (existing) { existing.style.display = "flex"; return; }
 
+  // Looks are in style.css (.gh-login). The moving menu scene shows through behind it.
   const overlay = document.createElement("div");
-  overlay.id = "loginOverlay"; overlay.setAttribute("data-gp-layer", "1");
-  overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:10000;display:flex;align-items:center;justify-content:center;font-family:monospace";
-
+  overlay.id = "loginOverlay"; overlay.className = "menu gh-login"; overlay.setAttribute("data-gp-layer", "1");
   overlay.innerHTML = `
-    <div style="background:#0a0e1a;border:1px solid #0af;border-radius:12px;padding:32px;width:320px;color:#ccc">
-      <div style="color:#0af;font:bold 18px monospace;margin-bottom:20px;text-align:center">✦ GALACTIC HORIZONS</div>
-      <div id="loginError" style="color:#f44;font:11px monospace;min-height:16px;margin-bottom:8px;text-align:center"></div>
-      <div id="loginMode" style="display:flex;gap:8px;margin-bottom:16px">
-        <button onclick="loginSetMode('login')" id="btnModeLogin" style="flex:1;background:#0a0e1a;border:1px solid #0af;color:#0af;padding:6px;font:11px monospace;cursor:pointer">Login</button>
-        <button onclick="loginSetMode('register')" id="btnModeReg" style="flex:1;background:#0a0e1a;border:1px solid #333;color:#666;padding:6px;font:11px monospace;cursor:pointer">Register</button>
-      </div>
-      <input id="loginUser" type="text" placeholder="Username" maxlength="20" autocomplete="username"
-        style="width:100%;box-sizing:border-box;background:#111;border:1px solid #333;color:#eee;padding:8px;font:13px monospace;margin-bottom:10px;border-radius:4px">
-      <input id="loginPass" type="password" placeholder="Password" autocomplete="current-password"
-        style="width:100%;box-sizing:border-box;background:#111;border:1px solid #333;color:#eee;padding:8px;font:13px monospace;margin-bottom:16px;border-radius:4px">
-      <button onclick="loginSubmit()" class="login-submit-btn" style="width:100%;padding:10px;background:#0af;color:#000;font:bold 13px monospace;border:none;cursor:pointer;border-radius:4px">LOGIN</button>
-      <div style="text-align:center;margin-top:12px">
-        <a onclick="loginGuest()" data-gp-default="1" style="color:#555;font:11px monospace;cursor:pointer;text-decoration:underline">Play as guest (no save)</a>
-      </div>
-    </div>`;
+    <div class="gh-lhero">
+      <img src="assets/Wordmark.svg" alt="Galactic Horizons">
+      <button type="button" class="gh-go" data-gp-default="1" onclick="loginGuest()">Play as guest</button>
+      <p class="gh-note">No account needed. Your Story progress is kept on this device.</p>
+    </div>
+    <form class="gh-lcard" novalidate onsubmit="loginSubmit(); return false">
+      <div class="gh-tabs"><button type="button" id="btnModeLogin" class="on" onclick="loginSetMode('login')">Log in</button><button type="button" id="btnModeReg" onclick="loginSetMode('register')">New account</button></div>
+      <label for="loginUser">Username</label>
+      <input id="loginUser" type="text" maxlength="20" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next">
+      <label for="loginPass">Password</label>
+      <div class="gh-lpass"><input id="loginPass" type="password" autocomplete="current-password" enterkeyhint="go"><button type="button" id="loginEye" aria-label="Show password" onclick="loginPeek()">Show</button></div>
+      <div id="loginError" role="alert"></div>
+      <button type="submit" class="login-submit-btn">Log in</button>
+      <p class="gh-note" id="loginHint">For leaderboards and the old Arena save.</p>
+    </form>`;
   document.body.appendChild(overlay);
-
-  // Enter key submits; focus username field immediately
-  overlay.querySelectorAll("input").forEach(inp =>
-    inp.addEventListener("keydown", e => { if (e.key === "Enter") loginSubmit(); }));
-  // Slight delay so the browser registers the element before focusing
-  setTimeout(() => document.getElementById("loginUser")?.focus(), 50);
+  loginSetMode("login");
 }
 
+const LOGIN_TXT = { login: ["Log in", "For leaderboards and the old Arena save."], register: ["Create account", "Pick a name others can see. Do not reuse a password from somewhere else."] };
 let _loginMode = "login";
 function loginSetMode(mode) {
   _loginMode = mode;
-  const btnL = document.getElementById("btnModeLogin");
-  const btnR = document.getElementById("btnModeReg");
-  const btn  = document.querySelector("#loginOverlay button:last-of-type");
-  if (btnL) { btnL.style.borderColor = mode==="login"?"#0af":"#333"; btnL.style.color = mode==="login"?"#0af":"#666"; }
-  if (btnR) { btnR.style.borderColor = mode==="register"?"#0af":"#333"; btnR.style.color = mode==="register"?"#0af":"#666"; }
-  if (btn)  btn.textContent = mode === "login" ? "LOGIN" : "CREATE ACCOUNT";
+  const $ = (id) => document.getElementById(id), btn = document.querySelector("#loginOverlay .login-submit-btn"), err = $("loginError");
+  $("btnModeLogin")?.classList.toggle("on", mode === "login"); $("btnModeReg")?.classList.toggle("on", mode === "register");
+  $("loginPass")?.setAttribute("autocomplete", mode === "login" ? "current-password" : "new-password");
+  if (btn) btn.textContent = LOGIN_TXT[mode][0]; if ($("loginHint")) $("loginHint").textContent = LOGIN_TXT[mode][1]; if (err) err.textContent = "";
+}
+function loginPeek() {
+  const p = document.getElementById("loginPass"), b = document.getElementById("loginEye"); if (!p || !b) return;
+  const show = p.type === "password"; p.type = show ? "text" : "password"; b.textContent = show ? "Hide" : "Show"; b.setAttribute("aria-label", show ? "Hide password" : "Show password");
 }
 
 async function loginSubmit() {
@@ -406,13 +402,13 @@ async function loginSubmit() {
   const submitBtn = document.querySelector("#loginOverlay button.login-submit-btn");
 
   if (errEl) errEl.textContent = "";
-  if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "..."; }
+  if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "One moment..."; }
 
   const result = await (_loginMode === "login" ? loginAccount(user, pass) : registerAccount(user, pass));
 
   if (submitBtn) {
     submitBtn.disabled = false;
-    submitBtn.textContent = _loginMode === "login" ? "LOGIN" : "CREATE ACCOUNT";
+    submitBtn.textContent = LOGIN_TXT[_loginMode][0];
   }
 
   if (result.ok) {

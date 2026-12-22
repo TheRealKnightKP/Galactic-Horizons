@@ -37,7 +37,7 @@ const VAR = (function () {
     saw: [
       { n: "STANDARD", d: "Blades that cut out and back. Two, or three on the Comet.", s: [6, 6, 6] },
       { n: "BUZZSAW", d: "One huge slow blade that stays inside what it hits and grinds.", s: [10, 3, 4], saw: { max: 1, rk: 1.9, speed: 11.5, dmg: 0.27, grind: 0.15, grindMax: 85, range: 360 } },
-      { n: "SHURIKENS", d: "Three more blades, small and fast. Each one weaker, easier to keep a volley going.", s: [4, 9, 5], saw: { max: 3, add: true, rk: 0.62, speed: 20, back: 23, dmg: 0.27, grind: 0.6, range: 390 } },
+      { n: "SHURIKENS", d: "Three more blades, small and fast. Each one weaker, easier to keep a volley going.", s: [4, 9, 5], saw: { max: 3, add: true, rk: 0.62, speed: 20, back: 32, dmg: 0.27, grind: 0.6, range: 390 } },
     ],
   };
   const STAT = ["POWER", "SPEED", "REACH"];
@@ -51,12 +51,14 @@ const VAR = (function () {
   function fit(id, i) { if (!LIST[id] || !owns(id, i)) return false; save().fit[id] = i; LV.writeSave(); apply(); return true; }
   // put the fitted versions into the live tables (called when a run starts and when you change something)
   function apply(force) {
-    if (!base) base = { modes: GN.MODES.map(m => ({ prim: Object.assign({}, m.prim), alt: Object.assign({}, m.alt), name: m.name })), arc: Object.assign({}, GN.T.arc), saw: Object.assign({}, SAW.T) };
+    if (!base) base = { modes: GN.MODES.map(m => ({ prim: Object.assign({}, m.prim), alt: Object.assign({}, m.alt), name: m.name })), arc: Object.assign({}, GN.T.arc), saw: Object.assign({}, SAW.T), hook: GN.T.hook.range };
     for (const k in GN.T.arc) delete GN.T.arc[k]; Object.assign(GN.T.arc, base.arc); for (const k in SAW.T) delete SAW.T[k]; Object.assign(SAW.T, base.saw);
     GN.MODES.forEach((m, g) => {
       const i = force ? force[m.id] | 0 : fitted(m.id), v = LIST[m.id][i], b = base.modes[g]; S.applied[m.id] = i;
       m.prim = Object.assign({}, b.prim, v.prim || {}); m.alt = Object.assign({}, b.alt, v.alt || {}); m.vname = i ? v.n : ""; if (v.T && v.T.arc) Object.assign(GN.T.arc, v.T.arc); if (v.saw) Object.assign(SAW.T, v.saw);
     });
+    const R = HX.range();                                        // the Retribution reaches further with everything
+    if (R !== 1) { GN.MODES.forEach(m => { for (const d of [m.prim, m.alt]) for (const k of ["range", "lockR"]) if (d[k]) d[k] *= R; }); GN.T.arc.range *= R; GN.T.arc.keep *= R; SAW.T.range *= R; } GN.T.hook.range = base.hook * R;
   }
   const sawMax = (n) => SAW.T.max ? (SAW.T.add ? n + SAW.T.max : SAW.T.max) : n;
   return { LIST, COST, STAT, IDS, S, owns, fitted, points, buy, fit, apply, sawMax, save };

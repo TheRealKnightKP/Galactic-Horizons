@@ -25,18 +25,18 @@ const ST = (function () {
     camSmooth: 0.14, zoomSmooth: 0.07,
     // on-screen length in world units at base zoom (sprites are 640x480, so height is 0.75 of this)
     size: {
-      Comet: 32, Vengeance: 41, Retribution: 50,
+      Comet: 32, Vengeance: 41, Retribution: 62,
       ShadowComet: 32, ShadowVengeance: 41,
       Raptor: 60, Sprite: 60, Turret: 118, Rouge: 96, Corsair: 172, Bulwark: 240, Healer: 240,
       Prometheus: 460, Dominion: 620, Dreadnaught: 1260,
     },
     aspect: 0.75,
-    force: { Comet: 76, Vengeance: 108, Retribution: 145 },
+    force: { Comet: 108, Vengeance: 104, Retribution: 106 },      // V1.13.7: near enough the same. The Vengeance has a turret and the Retribution wing guns on top of this, so the Comet's own shots are the hardest by a hair
     // handling: [seconds to top speed, seconds to coast to 10%] (drift), boost multipliers
     handling: {
-      Comet:       { top: 0.25, coast: 1.10 },
+      Comet:       { top: 0.14, coast: 0.62 },      // it stops and turns when you say so
       Vengeance:   { top: 0.35, coast: 1.30 },
-      Retribution: { top: 0.55, coast: 1.50 },
+      Retribution: { top: 0.50, coast: 1.40 },
     },
     boost: { speedMult: 1.35, accelMult: 1.5, fuel: 240, drain: 1, regen: 0.5, regenDelay: 30, relock: 0.25 },
     dash: {
@@ -98,6 +98,7 @@ const ST = (function () {
       boostSpeedMult: T.boost.speedMult, boostAccelMult: T.boost.accelMult, boostTurnMult: 1.0,
     });
     p.accel = p.maxSpeed * p.handling.accelFrac;
+    if (name === "Retribution") p.turrets = [];      // its wing guns (rig.js) do that job, and they can be shot off
     p.dodgeBase = 0; p.dodgeBoosted = 0;      // dodge is no longer a passive: the dash gives the i-frames
   }
 
@@ -115,7 +116,7 @@ const ST = (function () {
     const nx = clamp((sx - hw) / hw, -1, 1), ny = clamp((sy - hh) / hh, -1, 1);
     const mag = Math.min(1, Math.hypot(nx, ny));
     const c = S.cam;
-    let wide = LV.on() && LV.cur() && LV.cur().wide || 0; for (const e of enemies) if (!e.dead && e.w > 700) wide = Math.max(wide, clamp(1 - (Math.hypot(e.x + e.w / 2 - pcx, e.y + e.h / 2 - pcy) - 900) / 500, 0, 1) * 0.36);   // a giant is near: step back so you can see it
+    let wide = LV.on() && LV.cur() && LV.cur().wide || 0; const hw0 = HX.wide(); wide = 1 - (1 - wide) * (1 - hw0); for (const e of enemies) if (!e.dead && e.w > 700) wide = Math.max(wide, clamp(1 - (Math.hypot(e.x + e.w / 2 - pcx, e.y + e.h / 2 - pcy) - 900) / 500, 0, 1) * Math.max(0.36, hw0 + 0.24));   // a giant is near: step back so you can see it
     const zTarget = zBase() * (1 - T.zoomOutMax * mag * mag) * (1 - wide);
     c.zt += (zTarget - c.zt) * (snap ? 1 : T.zoomSmooth);
     c.zoomOut = 1 - c.zt / zBase();
@@ -220,14 +221,14 @@ const ST = (function () {
     if (target !== player) return;
     const lost = (h0 - target.hp) + (s0 - (target.shields || 0));
     if (lost <= 0) return;
-    S.mom *= T.mom.onDamage; STY.onHit(lost);
+    S.mom *= T.mom.onDamage; STY.onHit(lost); RIG.hurt(bullet, h0 - target.hp);
     buzz(clamp(12 + lost * 0.15, 12, 60), "hit"); SND.play("hurt", { volume: clamp(0.4 + lost / Math.max(1, player.maxHp) * 2, 0.4, 1), gap: 90 });
   }
   function onLanded(target, h0, s0, bullet) {         // the player's shot hurt something
     if (!player || target === player || target.isAlly) return;
     const lost = (h0 - target.hp) + (s0 - (target.shields || 0));
     if (lost <= 0) return;
-    target._byAlly = !!(bullet && bullet._ally); if (target._byAlly) { LOOK.hurt(target); return; }      // an ally's hit is an ally's hit: no style, no momentum
+    target._byAlly = !!(bullet && bullet._ally && !bullet._rig); if (bullet && bullet._ally) { LOOK.hurt(target); return; }      // an ally's hit is an ally's hit: no style, no momentum
     GN.onLanded(bullet); PRM.hit(target, bullet, lost); LOOK.hurt(target); HUD.hit(target, target.hp <= 0); if (bullet._scorch) CB.addStatus(target, "burn", 110, { dps: GN.K.ws().damage * 0.55 });
     const f = Math.hypot(player.vx, player.vy) / Math.max(0.01, player.maxSpeed);
     if (f >= T.mom.hitFrac) addMomentum(T.mom.hit);
@@ -269,7 +270,7 @@ const ST = (function () {
     const cx = window.quadW / 2, cy = window.quadH / 2;
     const ring = [["Raptor", 520, -0.6], ["Raptor", 560, 0.4], ["Sprite", 480, 0.0], ["Rouge", 700, -0.2], ["Corsair", 900, 0.5], ["Dominion", 1250, -0.9]];   // the modular Dominion is out there from the start
     for (const [t, d, a] of ring) spawnAt(t, cx + Math.cos(a) * d, cy + Math.sin(a) * d);
-    WING.spawn("Wasp", cx - 160, cy - 110); WING.spawn("Medic", cx - 260, cy + 130); WING.spawn("Nemesis", cx - 520, cy, { board: true, wait: true });      // friends, and a big one to try the helm of
+    WING.spawn("Wasp", cx - 160, cy - 110); WING.spawn("Medic", cx - 260, cy + 130); WING.spawn("Tempest", cx - 520, cy, { board: true, wait: true });      // friends, and a big one to try the helm of
   }
   function death() {
     if (S.deadT > 0) return;
@@ -282,7 +283,7 @@ const ST = (function () {
     enemyBullets.length = 0; S.mom = 0; STY.restore(STY.S.earned); S.charges = S.maxCharges; S.fuel = S.maxFuel; S.fuelLock = false;
     GN.reset(true);                                          // same gun mode, fresh heat, magazine and missiles
     const back = LV.rollback(); if (back) { p.x = back.x; p.y = back.y; S.spawnPoint = { x: back.x, y: back.y }; }   // a level sends you to the last checkpoint
-    camUpdate(true);
+    RIG.restore(); HX.escort(); camUpdate(true);
   }
 
   // ── Start / stop ───────────────────────────────────────────
@@ -311,11 +312,11 @@ const ST = (function () {
     S.mom = 0; S.tier = 0; S.deadT = 0; S.spawnIdx = 0; S.vibes = 0;
     player.x = window.quadW / 2 - player.w / 2; player.y = window.quadH / 2 - player.h / 2;
     S.spawnPoint = { x: player.x, y: player.y };
-    WING.reset(); HX.reset(); GN.reset(); HUD.reset(); FOE.reset(); EV.reset(); MUS.force(null);
+    WING.reset(); HX.reset(); RIG.reset(); GN.reset(); HUD.reset(); FOE.reset(); EV.reset(); MUS.force(null);
     aimCursor.sx = GAME_W * 0.7; aimCursor.sy = GAME_H * 0.5; aimCursor.initialised = true; aimCursor.active = true;
     S.cam.zt = zBase(); S.cam.x = player.x + player.w / 2; S.cam.y = player.y + player.h / 2; camUpdate(true);
     STY.reset(); LV.close();
-    if (S.kind === "level") { LV.begin(hero, lvKey); if (lvKey !== "level") { player.vx = player.vy = 0; S.spawnPoint = { x: player.x, y: player.y }; S.cam.x = player.x + player.w / 2; S.cam.y = player.y + player.h / 2; camUpdate(true); } } else seedPlayground();
+    if (S.kind === "level") { LV.begin(hero, lvKey); if (lvKey !== "level") { player.vx = player.vy = 0; S.spawnPoint = { x: player.x, y: player.y }; S.cam.x = player.x + player.w / 2; S.cam.y = player.y + player.h / 2; camUpdate(true); } } else { seedPlayground(); HX.escort(); }
     setState("playing"); document.body.classList.add("story"); { const n = document.getElementById("gameNotif"); if (n) n.style.opacity = "0"; }
     const hud = document.getElementById("hud"); if (hud) hud.style.display = "none";
     document.getElementById("inGameBack").style.display = "block";
@@ -344,7 +345,7 @@ const ST = (function () {
     if (LV.frozen()) return;                                 // the end screen is up
     if (EV.tick()) { camUpdate(); KIT.tick(); updateThrusterParticles(); FX.update(); updateHitEffects(); for (const e of enemies) if (e._tgActive) e._tgActive = 0; return; }      // a cutscene: only the camera and the pictures move
     observePlayer();
-    updatePlayer(); HX.tick(); GN.update(); WING.update(); updateEnemies(); FOE.air(); KIT.tick(); updateBullets(); checkCollisions();
+    updatePlayer(); HX.tick(); RIG.tick(); GN.update(); WING.update(); updateEnemies(); FOE.air(); KIT.tick(); updateBullets(); checkCollisions();
     if (player && !player.dead && frameCount % 2 === 0) spawnThrusterParticles(player, true, currentShipName);      // the flame itself is drawn by look.js, these are the sparks it leaves
     updateThrusterParticles(); FX.update();
     tick(); STY.tick(); LV.update();

@@ -216,7 +216,7 @@ const SHIPS = {
   Vengeance:  { price: null,      hp: 200,   shields: 400,  armor: 100, missiles: 20,  speed: 3.8,  weaponType: "vengeance_cannon",  weaponSize: 8,  bespoke: true,  doubleShot: false, burstFire: true, burstCount: 2, pdc: 1, pdcSize: 4,     image: "Galactic_Horizons_Vengeance.png",           color: "#ff0044", size: 2,  missileType: 2, armorType: "medium",     secret: true, allySlots: ["small","medium","medium","heavy","heavy"],
     bespokeAlt: "shadow_round",  bespokeAltName: "Shadow Round" },
   // ── SECRET: Retribution — 3-shot burst (base: 2→3 escalating) ──
-  Retribution:{ price: null,      hp: 600,   shields: 500,  armor: 100, missiles: 20,  speed: 3.0,  weaponType: "ballistic_cannon",  weaponSize: 10, bespoke: true,  doubleShot: false, burstFire: true, burstCount: 2, pdc: 3, pdcSize: 5, image: "Comet.png", color: "#ff4400", size: 3,  missileType: 3, armorType: "heavy",      secret: true, allySlots: ["small","medium","heavy","heavy","heavy","capital"],
+  Retribution:{ price: null,      hp: 600,   shields: 500,  armor: 100, missiles: 20,  speed: 3.0,  weaponType: "ballistic_cannon",  weaponSize: 10, bespoke: true,  doubleShot: false, burstFire: true, burstCount: 2, pdc: 3, pdcSize: 5, image: "Retribution.png", color: "#ff4400", size: 3,  missileType: 3, armorType: "heavy",      secret: true, allySlots: ["small","medium","heavy","heavy","heavy","capital"],
     bespokeAlt: "siege_breaker", bespokeAltName: "Siege Breaker" },
 };
 
@@ -230,7 +230,7 @@ const ENEMIES = {
   Dreadnaught: { hp: 80000, shields: 60000, armor: 200, speed: 0.08, score: 50000, fireRate: 35, weaponType: "laser_cannon",      weaponSize: 8,  armorType: "capital",    image: "Dreadnaught1.png",    color: "#ff6600",
     animFrames: ["Dreadnaught1.png","Dreadnaught2.png","Dreadnaught3.png"], animPattern: [0,1,2,1], animSpeed: 20 },
   Healer:      { hp: 3500, shields: 3000,  armor: 200, speed: 0.28, score: 2500,  fireRate: 45, weaponType: "laser_cannon",      weaponSize: 4,  armorType: "subcapital", image: "EnemyMedic.png",      color: "#44ffaa" },
-  Sprite:      { hp: 60,    shields: 70,    armor: 200, speed: 2.0,  score: 120,   fireRate: 60, weaponType: "laser_repeater",    weaponSize: 1,  armorType: "light",      image: "Galactic_Horizons_Sprite.png",          color: "#88ff88" },
+  Sprite:      { hp: 60,    shields: 70,    armor: 200, speed: 2.0,  score: 120,   fireRate: 60, weaponType: "laser_repeater",    weaponSize: 1,  armorType: "light",      image: "Harvester_Drone.png",          color: "#ef4a06" },
   ShadowComet: { hp: 1400,  shields: 1000,  armor: 300, speed: 4.5,  score: 0,     fireRate: 16, weaponType: "ballistic_cannon",  weaponSize: 8,  armorType: "light",      image: "EldritchComet1.png",  color: "#ff0044",
     animFrames: ["EldritchComet1.png","EldritchComet2.png","EldritchComet3.png"], animPattern: [0,1,0,2], animSpeed: 20 },
 };

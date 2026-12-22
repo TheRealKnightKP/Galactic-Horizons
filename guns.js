@@ -38,16 +38,16 @@ const GN = (function () {
   const IX = {}; MODES.forEach((m, i) => { IX[m.id] = i; });
   // Per hero: fire-rate multiplier, magazine, missile count, parry window (frames), reload length
   const HERO = {
-    Comet:       { rof: 1.15, mag: 6, miss: 8,  parry: 14, reload: 78, saws: 3 },
+    Comet:       { rof: 1.14, mag: 6, miss: 8,  parry: 14, reload: 78, saws: 3 },
     Vengeance:   { rof: 1.00, mag: 6, miss: 8,  parry: 14, reload: 78, saws: 2 },
-    Retribution: { rof: 0.88, mag: 8, miss: 12, parry: 20, reload: 84, saws: 2 },
+    Retribution: { rof: 0.95, mag: 7, miss: 10, parry: 17, reload: 84, saws: 2 },
   };
   // R4b combo rules. ball = how long a stuck Blast ball lasts (frames), elec = how long electric keeps a shield down,
   // bonus = extra damage per ball a hitscan passes through, aoe = blast size multiplier, heal = share of max hull per ball in a landed chain
   const COMBO = {
     Comet:       { ball: 480, elec: 300, bonus: 0.50, aoe: 1.0, heal: 0 },
     Vengeance:   { ball: 360, elec: 210, bonus: 0.50, aoe: 1.0, heal: 0.02 },
-    Retribution: { ball: 300, elec: 210, bonus: 0.75, aoe: 1.3, heal: 0 },
+    Retribution: { ball: 360, elec: 240, bonus: 0.55, aoe: 1.15, heal: 0 },
   };
   const cb = () => COMBO[currentShipName] || COMBO.Comet;
   const T = {
@@ -60,7 +60,7 @@ const GN = (function () {
     hook: { heavyRatio: 4, speed: 40, swingDrag: 0.998, range: 900, minL: 70, maxL: 760, life: 1500, boostHeavy: 1.9, boostMissile: 2.6, gain: 1.035, crashMin: 3.5, crashDmg: 0.35, crashGap: 25, pad: 30,
             wHeavy: [1, 0], wMissile: [1, 0.12], wLight: [0.06, 1], wBall: [0, 1] },   // [you, it]: how much of the rope's work each side does
     heat: { max: 100, cool: 0.85, delay: 18, lockMin: 70, resume: 60 },
-    shellSpeed: 1.75, shellDmg: 1.6,                                // Burst: how much faster the hero's old cannon shells fly in Story Mode
+    shellSpeed: 1.75, shellDmg: 1.6, shells: { one: 2.0, two: [0.95, 1.25] },                                // Burst: how much faster the hero's old cannon shells fly in Story Mode
     swapDelay: 2,                                    // frames before the gun fires after a swap
     reload: { a: 0.42, b: 0.64, missPenalty: 15 },   // the green zone, as a fraction of the reload
     missRegen: 150,                                  // frames per missile
@@ -329,7 +329,7 @@ const GN = (function () {
   }
 
   // One cannon shell, built by the same code the old game used, so the weapon feels like it did. mult scales a follow-up shot.
-  function cannonShot(a, mult) {
+  function cannonShot(a, mult, first) {
     a = AIM.shot(a, (ws().speed || 8) * T.shellSpeed);
     const w = ws(), arr = fireBullets(player, w, a, true) || [];
     for (const b of arr) {
@@ -338,7 +338,7 @@ const GN = (function () {
       if (isVeng()) { b.vengeanceShot = true; b.color = RED; }
       playerBullets.push(b);
     }
-    if (S.buff > 0 && mult === 1) S.buff--;
+    if (S.buff > 0 && first) S.buff--;
     FX.kick(a, 5 + mult); FX.shake("heavyFire", 1.2 + 0.4 * mult); buzz(25, "cannon");
   }
 
@@ -694,7 +694,7 @@ const GN = (function () {
     if (typeof SAW !== "undefined") for (const w of SAW.list) { if (w.dead) continue; const d = Math.hypot(bcx(w) - x, bcy(w) - y); if (d <= 60) consider("saw", w, d - 40); }
     for (const b of enemyBullets) if (!b.dead && b.missile) { const d = Math.hypot(bcx(b) - x, bcy(b) - y); if (d <= 46) consider("missile", b, d - 30); }
     for (const e of enemies) { if (e.dead || e.isAlly) continue; const d = Math.hypot(e.x + e.w / 2 - x, e.y + e.h / 2 - y) - Math.min(e.w, e.h) * 0.5; if (d <= T.hook.pad) consider("enemy", e, d); }
-    if (typeof debris !== "undefined") for (const d of debris) { if (d.dead) continue; const dd = Math.hypot(d.x + d.w / 2 - x, d.y + d.h / 2 - y) - Math.min(d.w, d.h) * 0.5; if (dd <= T.hook.pad) consider("debris", d, dd); }
+    if (typeof debris !== "undefined") for (const d of debris) { if (d.dead) continue; const dd = Math.hypot(d.x + d.w / 2 - x, d.y + d.h / 2 - y) - Math.min(d.w, d.h) * 0.5; if (dd <= (d._rig ? 70 : T.hook.pad)) consider("debris", d, d._rig ? dd - 45 : dd); }      // your own torn-off parts are easy to catch
     if (!best) { const an = LV.anchorAt(x, y, 18); if (an) best = { kind: "rock", ref: an }; }
     return best;
   }
@@ -735,7 +735,7 @@ const GN = (function () {
       for (let k = 0; k < 2 && h.st === "fly"; k++) {
         if (h.lock && !h.lock.dead) { const a = Math.atan2(h.lock.y + h.lock.h / 2 - h.y, h.lock.x + h.lock.w / 2 - h.x); h.vx = Math.cos(a) * T.hook.speed; h.vy = Math.sin(a) * T.hook.speed; }   // the claw runs down what you tapped
         h.x += h.vx / 2; h.y += h.vy / 2; h.trav += T.hook.speed / 2;
-        const lk = h.lock, g = lk && !lk.dead && (lk._ball || lk._gn === "missile" || lk._dev || lk._saw) && Math.hypot(bcx(lk) - h.x, bcy(lk) - h.y) <= 26 ? { kind: lk._ball ? "ball" : lk._dev ? "device" : lk._saw ? "saw" : "missile", ref: lk } : grabAt(h.x, h.y);   // what you tapped is what you get, even with a ship round it
+        const lk = h.lock, g = lk && !lk.dead && (lk._ball || lk._gn === "missile" || lk._dev || lk._saw || lk._rig) && Math.hypot(bcx(lk) - h.x, bcy(lk) - h.y) <= 26 ? { kind: lk._ball ? "ball" : lk._dev ? "device" : lk._saw ? "saw" : lk._rig ? "debris" : "missile", ref: lk } : lk && lk._rig && !lk.dead ? null : grabAt(h.x, h.y);   // what you tapped is what you get, even with a ship round it
         if (g) {
           const r = g.ref, tx = r.x + r.w / 2, ty = r.y + r.h / 2, heavy = g.kind === "rock" || g.kind === "enemy" && r.w * r.h > player.w * player.h * T.hook.heavyRatio;
           Object.assign(h, { st: "on", kind: g.kind, ref: r, heavy, L: Math.max(T.hook.minL, Math.min(T.hook.maxL, Math.hypot(tx - c.x, ty - c.y))), t: T.hook.life, lx: r.x, ly: r.y, w: heavy ? T.hook.wHeavy : g.kind === "missile" ? T.hook.wMissile : g.kind === "ball" || g.kind === "device" || g.kind === "saw" ? T.hook.wBall : T.hook.wLight, cd: 0, tearCd: T.tear.first });
@@ -849,8 +849,8 @@ const GN = (function () {
     },
     cannon(d, a) {                                           // the hero's own old cannon: Comet one shell, the others a delayed double
       const sh = SHIPS[currentShipName], n = sh && sh.burstFire ? Math.max(2, sh.burstCount || 2) : 1;
-      cannonShot(a, 1);
-      for (let k = 2; k <= n; k++) S.pend.push({ t: 8 * (k - 1), mult: 1 + 0.5 * (k - 1) });
+      const m = n > 1 ? T.shells.two : [T.shells.one]; cannonShot(a, m[0], true);      // one shell or two, a trigger pull is worth about the same
+      for (let k = 2; k <= n; k++) S.pend.push({ t: 8 * (k - 1), mult: m[1] });
       S.mag -= d.cost; S.last = "cannon";
       return {};
     },
@@ -908,7 +908,7 @@ const GN = (function () {
   }
   function pickLock(ax, ay, r) { return lockList(ax, ay, r, 1)[0] || null; }
   function launch(d, a, tgt, dmgMul, idx) {
-    const mt = MISSILE_TYPES[player.missileType || (SHIPS[currentShipName] && SHIPS[currentShipName].missileType) || 2] || MISSILE_TYPES[2];
+    const mt = MISSILE_TYPES[2];                                 // the same missile on every hero
     const c = pc(), sp = mt.speed * d.speedMul;
     playerBullets.push({ x: c.x - 12, y: c.y - 5, w: 24, h: 10, vx: Math.cos(a) * sp * 0.5, vy: Math.sin(a) * sp * 0.5, damage: mt.damage * dmgMul * (typeof STY !== "undefined" ? STY.mul("dmg") : 1), color: shotCol(mt.color), vengeanceShot: isVeng() || undefined, _gm: S.mode, _ga: S.src ? S.src.alt : false,
       missile: true, category: "missile", weaponSize: 4, aoeRadius: d.aoe, _isPlayerBullet: true, _gn: "missile", _sp: sp, _turn: d.turn, _tgt: tgt, _age: -idx * 2, maxRange: 2200, distTraveled: 0 });

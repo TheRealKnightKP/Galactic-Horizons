@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.13.6";
+const CACHE = "galactic-horizons-v1.13.7";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -9,6 +9,7 @@ const ASSETS = [
   "./combat.js",
   "./story.js",
   "./heroes.js",
+  "./rig.js",
   "./allies.js",
   "./snd.js",
   "./assist.js",
@@ -20,6 +21,7 @@ const ASSETS = [
   "./variants.js",
   "./art.js",
   "./ui.js",
+  "./intro.js",
   "./ships_dominion.js",
   "./ships.js",
   "./kit.js",
@@ -50,6 +52,9 @@ const ASSETS = [
   "./descent.js",
   "./assets/Galactic_Horizons_SIcon.png",
   "./assets/Galactic_Horizons_Icon.png",
+  "./assets/Galactic_Horizons_MIcon.png",
+  "./assets/Wordmark.svg",
+  "./assets/Title_Planet.webp",
   "./assets/Starlight.png",
   "./assets/Nemesis.png",
   "./assets/Bulwark.png",
@@ -81,6 +86,9 @@ const ASSETS = [
   "./assets/Galactic_Horizons_Vengeance.png",
   "./assets/Galactic_Horizons_Wasp.png",
   "./assets/Galactic_Horizons_Sprite.png",
+  "./assets/Harvester_Drone.png",
+  "./assets/Retribution.png",
+  "./assets/Retribution_Parts.png",
   "./assets/Leviathan.png",
   "./assets/Medic.png",
   "./assets/Tempest.png",
@@ -373,4 +381,11 @@ There is a music slider in Settings, Sound.
 How to play now covers taking ships apart and everything the levels can do.
 Fixed: Enter and Space did nothing on menu buttons, the kill count going over the total after dying, the story screen on very small phones, and the guest message covering the Launch button.
 That was the last step of the rework list.
+-V1.13.7 - THE FLAGSHIP UPDATE. The Retribution has its own ship now, drawn for it, and it is the only hero made of parts: two jaws, two thrusters, two wings, two engines. Each one does something. Jaws take the edge off hits from the front and make the ram hurt, thrusters are a dash each, every wing has a gun that picks its own targets, engines are speed. Take enough hull damage in one place and that part is torn off and floats away. HOOK IT and it reels in, snaps back on and heals you 10%. Flying into it works too, for less. Leave it and the hangar slowly builds a new one. There is a small ship next to your hull bar that shows what is loose.
+It also reaches 25% further with everything, sees further, and two wingmen always fly with it: from the start, at every checkpoint and after every death.
+Balance: all three heroes hit about the same now. The Retribution was doing two to four times the damage of the Comet. The Comet hits harder, stops and turns when you say so, and its dash bonus is what puts it on top. Bigger ships only get a little more of the rest.
+Ripsaw: the blades hang for a moment at the end and then come home fast. Parry one and it shoots back out ON FIRE: twice the damage, twice as deep.
+Blue ships are allies, no exceptions. The little blue enemy is now a harvester drone, and the Nemesis is gone from Story Mode (the empty ship to take over is a Tempest).
+New opening film, no words in it, the story is still to come. Any key or tap skips it, after the first time only the logo plays, and Settings can show it all again. New login screen, new logo, new icon with the Comet.
+Fixed: the login said guests have no save, they do. The app description said arena game.
 */

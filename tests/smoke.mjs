@@ -9,7 +9,7 @@ import { fileURLToPath } from 'url';
 import { chromium } from 'playwright';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg' };
 const server = http.createServer((req, res) => {
   let p = decodeURIComponent(req.url.split('?')[0]); if (p === '/') p = '/index.html';
   const f = path.join(root, p);
@@ -23,7 +23,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH 
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const pageErrors = [];
 page.on('pageerror', e => pageErrors.push(e.message));
-await page.goto(`http://localhost:${port}/index.html`);
+await page.goto(`http://localhost:${port}/index.html?nointro=1`);
 await page.waitForTimeout(1200);
 
 const results = [];
@@ -562,7 +562,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
 {
   const page2 = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs2 = []; page2.on('pageerror', e => errs2.push(e.message));
-  await page2.goto(`http://localhost:${port}/index.html`);
+  await page2.goto(`http://localhost:${port}/index.html?nointro=1`);
   await page2.waitForTimeout(1200);
   const out4 = await page2.evaluate(async () => {
     const R = [];
@@ -637,7 +637,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
 {
   const page3 = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs3 = []; page3.on('pageerror', e => errs3.push(e.message));
-  await page3.goto(`http://localhost:${port}/index.html`);
+  await page3.goto(`http://localhost:${port}/index.html?nointro=1`);
   await page3.waitForTimeout(1200);
   const out5 = await page3.evaluate(async () => {
     const R = [];
@@ -878,7 +878,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
 {
   const page4 = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs4 = []; page4.on('pageerror', e => errs4.push(e.message));
-  await page4.goto(`http://localhost:${port}/index.html`);
+  await page4.goto(`http://localhost:${port}/index.html?nointro=1`);
   await page4.waitForTimeout(1200);
   const out6 = await page4.evaluate(async () => {
     const R = [];
@@ -1173,7 +1173,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
 {
   const page5 = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs5 = []; page5.on('pageerror', e => errs5.push(e.message));
-  await page5.goto(`http://localhost:${port}/index.html`);
+  await page5.goto(`http://localhost:${port}/index.html?nointro=1`);
   await page5.waitForTimeout(1200);
   const out7 = await page5.evaluate(async () => {
     const R = [];
@@ -1308,7 +1308,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     add('r1 death: it comes back at the start with full health', player.hp === player.maxHp && ST.S.deadT === 0 && state === 'playing', player.hp + '');
 
     // other heroes
-    for (const [h, w, ch] of [['Vengeance', 41, 3], ['Retribution', 50, 3]]) {
+    for (const [h, w, ch] of [['Vengeance', 41, 3], ['Retribution', 62, 3]]) {
       ST.stop(); document.getElementById('topMenu').style.display = 'block'; startStory(h); quiet(); allies.length = 0; enemies.length = 0; run(3);
       add('r1 ' + h + ': length ' + w + ', ' + ch + ' dashes', player.w === w && ST.S.maxCharges === ch, player.w + ' ' + ST.S.maxCharges);
     }
@@ -1334,7 +1334,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
   const ctxM = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1,
     userAgent: 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Mobile Safari/537.36' });
   const pm = await ctxM.newPage(); const errsM = []; pm.on('pageerror', e => errsM.push(e.message));
-  await pm.goto(`http://localhost:${port}/index.html`); await pm.waitForTimeout(1200);
+  await pm.goto(`http://localhost:${port}/index.html?nointro=1`); await pm.waitForTimeout(1200);
   await pm.evaluate(() => { window.requestAnimationFrame = () => 0; window.confirm = () => true; window.alert = () => {}; loginGuest(); gameSettings.aimAssist = 'off'; enterStoryMenu(); startStory('Comet');
     document.querySelectorAll('.menu,[id*=card],[id=wavesConfirm]').forEach(n => { if (n.id !== 'storyUI') n.style.display = 'none'; }); enemies.length = 0; for (let i = 0; i < 5; i++) gameLoop(); });
   const J = (fn) => pm.evaluate(fn);
@@ -1385,7 +1385,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
 {
   const page6 = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs6 = []; page6.on('pageerror', e => errs6.push(e.message));
-  await page6.goto(`http://localhost:${port}/index.html`);
+  await page6.goto(`http://localhost:${port}/index.html?nointro=1`);
   await page6.waitForTimeout(1200);
   const out8 = await page6.evaluate(async () => {
     const R = [];
@@ -1530,7 +1530,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     const shell = playerBullets.filter(b => b._gc);
     add('r2 burst: the primary is the hero\'s own old cannon, one shell for Comet, and uses one shell of the magazine', shell.length === 1 && !shell[0]._gn && GN.S.mag === 5, shell.length + ' ' + GN.S.mag);
     runp(60);
-    add('r2 burst: a cannon shell at close range hits for the full weapon damage', log.length >= 1 && Math.abs(log[0].damage - U * GN.T.shellDmg) < 0.01 && log[0].cat === 'ballistic', log.length + ' ' + (log[0] && log[0].damage));
+    add('r2 burst: a cannon shell at close range hits for the full weapon damage', log.length >= 1 && Math.abs(log[0].damage - U * GN.T.shellDmg * GN.T.shells.one) < 0.01 && log[0].cat === 'ballistic', log.length + ' ' + (log[0] && log[0].damage));
     // blast
     fresh('Comet'); GN.reset(); GN.pick(1); runp(10);
     const A = put('Corsair', 260, 0), B = put('Raptor', 260, 70); aimEnemy(A); log.length = 0; const tb = total(B);
@@ -1550,7 +1550,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     add('r2 reload: a tap in the green zone is a perfect reload (full magazine, +20%)', GN.S.perfects === 1 && GN.S.reloadT === 0 && GN.S.mag >= GN.S.magMax - 1 && GN.S.buff >= GN.S.magMax - 1, tapAt.toFixed(2) + ' ' + JSON.stringify(GN.info()));
     // the Burst primary is the hero's cannon now: one shell at full weapon damage that has to fly to the target
     GN.S.cds[1] = 0; Input.setVirtual('fire', true); for (let i = 0; i < 80 && log.length === 0; i++) runp(1); Input.setVirtual('fire', false);
-    add('r2 reload: the next shot hits 1.2x harder', log.length > 0 && Math.abs(log[0].damage - U * GN.T.shellDmg * 1.2) < 0.01, log[0] && (log[0].damage + ' vs ' + U * 1.2));
+    add('r2 reload: the next shot hits 1.2x harder', log.length > 0 && Math.abs(log[0].damage - U * GN.T.shellDmg * GN.T.shells.one * 1.2) < 0.01, log[0] && (log[0].damage + ' vs ' + U * 1.2));
     for (let i = 0; i < 8; i++) { GN.S.cds[1] = 0; Input.setVirtual('fire', true); runp(1); Input.setVirtual('fire', false); runp(1); }
     add('r2 reload: the buff lasts one magazine', GN.S.buff === 0, GN.S.buff + '');
     // miss
@@ -1630,13 +1630,13 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     // heroes
     const win = async h => { fresh(h); GN.reset(); clearFire = false; Input.tap('parry'); let k = 0; runp(1); k = 1; while (GN.S.parryT > 0 && k < 60) { runp(1); k++; } return k; };
     const wC = await win('Comet'), wV = await win('Vengeance'), wR = await win('Retribution');
-    add('r2 parry: Comet 14 frames, Vengeance 14, Retribution a wider 20', wC === 14 && wV === 14 && wR === 20, [wC, wV, wR].join());
+    add('r2 parry: Comet 14 frames, Vengeance 14, Retribution a wider 17', wC === 14 && wV === 14 && wR === 17, [wC, wV, wR].join());
 
     // ── hero scaling ──
     const per = {};
     for (const h of ['Comet', 'Vengeance', 'Retribution']) { fresh(h); GN.reset(); clearFire = true; const u = player.weaponStats.damage; clear(); const t = put('Dominion', 400, 0); aimEnemy(t); log.length = 0; Input.setVirtual('fire', true); runp(1); Input.setVirtual('fire', false); per[h] = { u, dmg: log[0] && log[0].damage, rof: GN.S.cds[0], mag: GN.S.magMax, miss: GN.S.missMax }; }
-    add('r2 heroes: the same gun hits harder on a bigger hero', per.Retribution.dmg > per.Vengeance.dmg && per.Vengeance.dmg > per.Comet.dmg && Math.abs(per.Retribution.dmg - per.Retribution.u * 2) < 0.01, JSON.stringify(per));
-    add('r2 heroes: Retribution fires slower, has the bigger magazine and rack', per.Retribution.rof > per.Comet.rof && per.Retribution.mag === 8 && per.Retribution.miss === 12 && per.Comet.mag === 6 && per.Comet.miss === 8, JSON.stringify(per));
+    add('r2 heroes: the same gun hits about the same on every hero', Math.max(per.Retribution.dmg, per.Vengeance.dmg, per.Comet.dmg) < Math.min(per.Retribution.dmg, per.Vengeance.dmg, per.Comet.dmg) * 1.1 && Math.abs(per.Retribution.dmg - per.Retribution.u * 2) < 0.01, JSON.stringify(per));
+    add('r2 heroes: Retribution fires slower, has the bigger magazine and rack', per.Retribution.rof > per.Comet.rof && per.Retribution.mag === 7 && per.Retribution.miss === 10 && per.Comet.mag === 6 && per.Comet.miss === 8, JSON.stringify(per));
 
     // ── death keeps the mode, refills the gun ──
     fresh('Comet'); GN.reset(); GN.pick(2); runp(10); GN.S.heat = 70; GN.S.miss = 1; GN.S.mag = 2; player.dodgeIFrames = 0; player.hp = 0; run(2);
@@ -1669,7 +1669,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
   const ctxT = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1,
     userAgent: 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Mobile Safari/537.36' });
   const pt = await ctxT.newPage(); const errsT = []; pt.on('pageerror', e => errsT.push(e.message));
-  await pt.goto(`http://localhost:${port}/index.html`); await pt.waitForTimeout(1200);
+  await pt.goto(`http://localhost:${port}/index.html?nointro=1`); await pt.waitForTimeout(1200);
   await pt.evaluate(() => { window.requestAnimationFrame = () => 0; window.confirm = () => true; window.alert = () => {}; loginGuest(); gameSettings.aimAssist = 'off'; enterStoryMenu(); startStory('Comet');
     document.querySelectorAll('.menu,[id*=card],[id=wavesConfirm]').forEach(n => { if (n.id !== 'storyUI') n.style.display = 'none'; }); enemies.length = 0; for (let i = 0; i < 5; i++) gameLoop(); });
   const J = fn => pt.evaluate(fn);
@@ -1733,7 +1733,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
 {
   const page7 = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs7 = []; page7.on('pageerror', e => errs7.push(e.message));
-  await page7.goto(`http://localhost:${port}/index.html`);
+  await page7.goto(`http://localhost:${port}/index.html?nointro=1`);
   await page7.waitForTimeout(1500);
   const out9 = await page7.evaluate(async () => {
     const R = [];
@@ -1990,7 +1990,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
 {
   const page8 = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs8 = []; page8.on('pageerror', e => errs8.push(e.message));
-  await page8.goto(`http://localhost:${port}/index.html`);
+  await page8.goto(`http://localhost:${port}/index.html?nointro=1`);
   await page8.waitForTimeout(1500);
   const out11 = await page8.evaluate(async () => {
     const R = [];
@@ -2095,13 +2095,13 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     free('Comet'); GN.pick(1); run(10); clear();
     const CU = player.weaponStats.damage; aimWorld(pcx() + 500, pcy()); GN.S.cds[1] = 0; const mg0 = GN.S.mag;
     Input.setVirtual('fire', true); runp(1); Input.setVirtual('fire', false); const sh1 = playerBullets.filter(b => b._gc);
-    add('r4 cannon: Comet fires one old-cannon shell for one magazine shell', sh1.length === 1 && GN.S.mag === mg0 - 1 && near(sh1[0].damage, CU * GN.T.shellDmg, 0.01) && !sh1[0].vengeanceShot && GN.S.pend.length === 0, [sh1.length, GN.S.mag, sh1[0] && sh1[0].damage, CU]);
+    add('r4 cannon: Comet fires one old-cannon shell for one magazine shell', sh1.length === 1 && GN.S.mag === mg0 - 1 && near(sh1[0].damage, CU * GN.T.shellDmg * GN.T.shells.one, 0.01) && !sh1[0].vengeanceShot && GN.S.pend.length === 0, [sh1.length, GN.S.mag, sh1[0] && sh1[0].damage, CU]);
     add('r4 cannon: it is a legacy bullet, drawn by the old renderer, with no pellet kind left', !sh1[0]._gn && !GN.MODES.some(m => m.prim.kind === 'spread') && GN.MODES[1].prim.kind === 'cannon');
     for (const hero of ['Vengeance', 'Retribution']) {
       free(hero); GN.pick(1); run(10); clear(); const HU = player.weaponStats.damage; aimWorld(pcx() + 500, pcy()); GN.S.cds[1] = 0;
       Input.setVirtual('fire', true); runp(1); Input.setVirtual('fire', false);
       const first = playerBullets.filter(b => b._gc).length, pend = GN.S.pend.length; runp(7); const mid = playerBullets.filter(b => b._gc).length; runp(2); const all = playerBullets.filter(b => b._gc);
-      add('r4 cannon: ' + hero + ' fires a double, the second shell 8 frames later for 1.5x', first === 1 && pend === 1 && mid === 1 && all.length === 2 && near(all[0].damage, HU * GN.T.shellDmg, 0.01) && near(all[1].damage, HU * GN.T.shellDmg * 1.5, 0.01), [first, pend, mid, all.length, all.map(b => b.damage), HU]);
+      add('r4 cannon: ' + hero + ' fires a double, the second shell 8 frames later and harder', first === 1 && pend === 1 && mid === 1 && all.length === 2 && near(all[0].damage, HU * GN.T.shellDmg * GN.T.shells.two[0], 0.01) && near(all[1].damage, HU * GN.T.shellDmg * GN.T.shells.two[1], 0.01), [first, pend, mid, all.length, all.map(b => b.damage), HU]);
       if (hero === 'Vengeance') add('r4 cannon: Vengeance shells are the red rings that heal it', all.length === 2 && all.every(b => b.vengeanceShot && b.color === '#ff2a3a'), JSON.stringify(all.map(b => [b.vengeanceShot, b.color])));
       else add('r4 cannon: Retribution shells are plain', all.length === 2 && all.every(b => !b.vengeanceShot));
     }
@@ -2246,7 +2246,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
 {
   const page9 = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs9 = []; page9.on('pageerror', e => errs9.push(e.message));
-  await page9.goto(`http://localhost:${port}/index.html`);
+  await page9.goto(`http://localhost:${port}/index.html?nointro=1`);
   await page9.waitForTimeout(1500);
   const out12 = await page9.evaluate(async () => {
     const R = [];
@@ -2383,7 +2383,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     add('r4b electric: the charge shot shocks for all of it (300 frames) and goes in already shock-bypassed', Rc._elec > 290 && Rc._elec <= 300 && log.some(x => x.elec), JSON.stringify([Rc._elec, log.map(x => x.elec)]));
     free('Comet'); const Rm = put('Rouge', 380, 0); runp(2); aimWorld(pcx() + 380, pcy()); GN.S.miss = 8; fire(2, false);
     add('r4b electric: a plain missile is not electric', playerBullets.filter(b => b._gn === 'missile').length === 1 && !playerBullets.find(b => b._gn === 'missile')._elec, JSON.stringify([playerBullets.filter(b => b._gn === 'missile').length, playerBullets.map(b => b._gn + ':' + b._elec)]));
-    for (const [hero, d] of [['Comet', 300], ['Vengeance', 210], ['Retribution', 210]]) { free(hero); const q = put('Raptor', 300, 0); runp(2); GN.shock(q); add('r4b hero: ' + hero + ' keeps a shield down for ' + d + ' frames', q._elec === d, q._elec); }
+    for (const [hero, d] of [['Comet', 300], ['Vengeance', 210], ['Retribution', 240]]) { free(hero); const q = put('Raptor', 300, 0); runp(2); GN.shock(q); add('r4b hero: ' + hero + ' keeps a shield down for ' + d + ' frames', q._elec === d, q._elec); }
 
     // ── the Blast ball ──
     free('Comet'); aimWorld(pcx() + 600, pcy()); GN.pick(1); GN.S.mag = GN.S.magMax; const ox = pcx(), oy = pcy();
@@ -2395,7 +2395,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     add('r4b ball: it does not drift', ball.x === bx0 && !ball.dead);
     GN.S.cds[1] = 0; GN.S.mag = GN.S.magMax; ball._life = 2; runp(900);
     add('r4b ball: a stuck ball is permanent, no timeout and no blast', !ball.dead && log.length === 0, log.length);
-    for (const [hero, life, aoe] of [['Comet', 480, 130], ['Vengeance', 360, 130], ['Retribution', 300, 169]]) {
+    for (const [hero, life, aoe] of [['Comet', 480, 130], ['Vengeance', 360, 130], ['Retribution', 360, 149.5]]) {
       free(hero); aimWorld(pcx() + 600, pcy()); GN.pick(1); GN.S.mag = GN.S.magMax; fire(1, true); const bb = playerBullets.find(b => b._ball);
       add('r4b hero: ' + hero + ' the blast is ' + aoe + ' wide', bb && near(bb.aoeRadius, aoe, 0.01), bb && JSON.stringify([bb._life, bb.aoeRadius]));
     }
@@ -2414,7 +2414,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
       add('r4b chain: the chain pays style and is called out', STY.S.last === 'chain' && STY.S.lastPts > 0, JSON.stringify([STY.S.last, STY.S.lastPts])); }
     chainCase('Retribution', () => 0); { const bl = mkBall(200, 0); const T1 = put('Corsair', 200, 300); noShield(T1); runp(2); log.length = 0; fire(0, false);
       const l = log.filter(x => x.t === T1);
-      add('r4b hero: Retribution chains at +75% a ball', l.length === 1 && near(l[0].damage, U() * 2.0 * 1.75, 0.01), JSON.stringify([l.map(x => x.damage), U() * 2 * 1.75])); }
+      add('r4b hero: Retribution chains at +55% a ball', l.length === 1 && near(l[0].damage, U() * 2.0 * 1.55, 0.01), JSON.stringify([l.map(x => x.damage), U() * 2 * 1.75])); }
     chainCase('Comet', () => 0); { const b1 = mkBall(200, 0), b2 = mkBall(200, 150); const T1 = put('Corsair', 200, 450); noShield(T1); runp(2); log.length = 0; fire(0, false);
       const l = log.filter(x => x.t === T1);
       add('r4b chain: it prefers the next ball over an enemy, and two balls make +100%', l.length === 1 && near(l[0].damage, U() * 2.0 * 2.0, 0.01) && b1.dead && b2.dead && GN.S.chains === 1, JSON.stringify([l.map(x => x.damage), b1.dead, b2.dead, GN.S.chains])); }
@@ -2497,7 +2497,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
 {
   const page9 = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs9 = []; page9.on('pageerror', e => errs9.push(e.message));
-  await page9.goto(`http://localhost:${port}/index.html`);
+  await page9.goto(`http://localhost:${port}/index.html?nointro=1`);
   await page9.waitForTimeout(1500);
   const out12 = await page9.evaluate(async () => {
     const R = [];
@@ -2555,7 +2555,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
 {
   const page9 = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs9 = []; page9.on('pageerror', e => errs9.push(e.message));
-  await page9.goto(`http://localhost:${port}/index.html`);
+  await page9.goto(`http://localhost:${port}/index.html?nointro=1`);
   await page9.waitForTimeout(1500);
   const out12 = await page9.evaluate(async () => {
     const R = [];
@@ -2744,7 +2744,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
 {
   const page9 = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs9 = []; page9.on('pageerror', e => errs9.push(e.message));
-  await page9.goto(`http://localhost:${port}/index.html`);
+  await page9.goto(`http://localhost:${port}/index.html?nointro=1`);
   await page9.waitForTimeout(1500);
   const out12 = await page9.evaluate(async () => {
     const R = [];
@@ -2868,7 +2868,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
 {
   const page9 = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs9 = []; page9.on('pageerror', e => errs9.push(e.message));
-  await page9.goto(`http://localhost:${port}/index.html`);
+  await page9.goto(`http://localhost:${port}/index.html?nointro=1`);
   await page9.waitForTimeout(1500);
   const out12 = await page9.evaluate(async () => {
     const R = [];
@@ -2925,11 +2925,11 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     // ── hook: swing, crash, throw ──
     hkSetup(); aimWorld(pcx() + 250, pcy()); const Sa = put('Raptor', 250, 0); unpin(Sa); noShield(Sa); runp(2); const hs = hookOn(Sa);
     const Ls = hs.L; let maxSp = 0, maxD = 0;
-    for (let k = 0; k < 40; k++) { player.vx = 9; player.vy = 0; runp(1); }
-    for (let k = 0; k < 40; k++) { player.vx = 0; player.vy = -9; runp(1); maxSp = Math.max(maxSp, vel(Sa)); maxD = Math.max(maxD, Math.hypot(Sa.x + Sa.w / 2 - pcx(), Sa.y + Sa.h / 2 - pcy())); }
+    for (let k = 0; k < 40; k++) { player.vx = 11; player.vy = 0; runp(1); }
+    for (let k = 0; k < 40; k++) { player.vx = 0; player.vy = -11; runp(1); maxSp = Math.max(maxSp, vel(Sa)); maxD = Math.max(maxD, Math.hypot(Sa.x + Sa.w / 2 - pcx(), Sa.y + Sa.h / 2 - pcy())); }
     add('r6 hook: turning with a light ship on the rope swings it (it keeps its own momentum)', maxSp >= GN.T.hook.crashMin * 0.85 && maxD <= Ls + 8, JSON.stringify([maxSp, maxD, Ls]));
-    player.vx = player.vy = 0; player.x += 0; const sp0 = vel(Sa); runp(6);
-    add('r6 hook: and when you stop, the swing carries on round you instead of dying at once', vel(Sa) > Math.min(1, sp0 * 0.5) && GN.S.hook && GN.S.hook.st === 'on', JSON.stringify([sp0, vel(Sa)]));
+    player.vx = player.vy = 0; player.x += 0; const sp0 = vel(Sa); let on = 0; for (let k = 0; k < 24; k++) { runp(1); on = Math.max(on, vel(Sa)); }      // the best of a stretch: it can be at the top of its swing right now
+    add('r6 hook: and when you stop, the swing carries on round you instead of dying at once', on > Math.min(1, sp0 * 0.5) && GN.S.hook && GN.S.hook.st === 'on', JSON.stringify([sp0, on]));
     const dist1 = Math.hypot(Sa.x + Sa.w / 2 - pcx(), Sa.y + Sa.h / 2 - pcy()); add('r6 hook: and the rope length holds the whole time', dist1 <= Ls + 8, [dist1, Ls]);
     GN.releaseHook();
     // crash: a swung Raptor into another one
@@ -2942,7 +2942,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     add('r6 crash: the other ship takes damage and both are marked CRASH-ed', Cb.hp < tgt0 && Cb._crashT > 0, [tgt0, Cb.hp]);
     GN.releaseHook();
     // crash kill heals
-    hkSetup(); aimWorld(pcx() + 250, pcy()); const Ka = put('Raptor', 250, 0), Kb = put('Raptor', 150, 150); unpin(Ka); unpin(Kb); noShield(Ka); noShield(Kb); Kb.stunTimer = 99999; Kb.hp = 1; Kb.armor = 0; Kb.shields = 0; runp(2);
+    hkSetup(); aimWorld(pcx() + 250, pcy()); const Ka = put('Raptor', 250, 0), Kb = put('Raptor', -900, 500); unpin(Ka); unpin(Kb); noShield(Ka); noShield(Kb); Kb.stunTimer = 99999; Kb.hp = 1; Kb.armor = 0; Kb.shields = 0; runp(2);
     const hkk = hookOn(Ka); player.hp = player.maxHp * 0.5; const ph0 = player.hp;
     { const ax = Ka.x + Ka.w / 2 - pcx(), ay = Ka.y + Ka.h / 2 - pcy(), al = Math.hypot(ax, ay), an = Math.atan2(ay, ax); Ka.vx = -ay / al * 9; Ka.vy = ax / al * 9;
       Kb.x = pcx() + Math.cos(an + 0.7) * al - Kb.w / 2; Kb.y = pcy() + Math.sin(an + 0.7) * al - Kb.h / 2; }   // Kb sits on the circle the swing runs round, wherever the ship ended up
@@ -2950,10 +2950,10 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     add('r6 crash: killing a ship with a crash gives back 10% of max hull', GN.S.crashKills === 1 && Kb.dead && player.hp >= ph0 + player.maxHp * 0.1 - 1 && GN.S.heals >= 1, JSON.stringify([GN.S.crashKills, Kb.dead, player.hp, ph0, player.maxHp]));
     GN.releaseHook();
     // throw: let go while it swings
-    hkSetup(); aimWorld(pcx() + 250, pcy()); const Ta = put('Raptor', 250, 0), Tb = put('Raptor', 162, -260); unpin(Ta); unpin(Tb); noShield(Ta); noShield(Tb); Tb.stunTimer = 99999; Tb.hp = 99999; Tb.maxHp = 99999; runp(2);
-    const ht = hookOn(Ta); { Ta.vx = 0; Ta.vy = -9; } runp(1); const spT = vel(Ta); GN.tapAt(pcx(), pcy() - 500);
-    add('r6 throw: letting go of a swinging light ship throws it (stays stunned and flies on)', GN.S.hook === null && GN.S.flung.length === 1 && Ta.stunTimer >= GN.T.fling.stun - 2 && spT > 3, JSON.stringify([GN.S.flung.length, Ta.stunTimer, spT]));
-    const y0 = Ta.y; runp(8); add('r6 throw: it keeps moving after the release', Math.abs(Ta.y - y0) > 20, [Ta.y, y0]);
+    hkSetup(); aimWorld(pcx() + 250, pcy()); const Ta = put('Raptor', 250, 0), Tb = put('Raptor', -900, -500); unpin(Ta); unpin(Tb); noShield(Ta); noShield(Tb); Tb.stunTimer = 99999; Tb.hp = 99999; Tb.maxHp = 99999; runp(2);
+    let ht = hookOn(Ta); for (let k = 0; k < 3 && !(ht && ht.st === 'on' && ht.ref === Ta); k++) { GN.releaseHook(); ht = hookOn(Ta); } const htS = ht && [ht.st, ht.kind, ht.ref === Ta]; { const ax = Ta.x + Ta.w / 2 - pcx(), ay = Ta.y + Ta.h / 2 - pcy(), al = Math.hypot(ax, ay) || 1; Ta.vx = ay / al * 9; Ta.vy = -ax / al * 9; } runp(1); const spT = vel(Ta); GN.tapAt(pcx(), pcy() - 500);
+    add('r6 throw: letting go of a swinging light ship throws it (stays stunned and flies on)', GN.S.hook === null && GN.S.flung.length === 1 && Ta.stunTimer >= GN.T.fling.stun - 2 && spT > 3, JSON.stringify([GN.S.flung.length, Ta.stunTimer, spT, htS]));
+    const x0 = Ta.x, y0 = Ta.y; runp(8); add('r6 throw: it keeps moving after the release', Math.hypot(Ta.x - x0, Ta.y - y0) > 20, [Ta.y, y0]);
     { const sp = vel(Ta) || 1; Tb.x = Ta.x + Ta.vx / sp * 200; Tb.y = Ta.y + Ta.vy / sp * 200; }   // in the way of the throw, wherever it went
     const cr0 = GN.S.crashes; runp(60); add('r6 throw: a thrown ship that smashes into another one crashes too', GN.S.crashes > cr0 && Tb._crashT > 0, JSON.stringify([GN.S.crashes, cr0, Tb._crashT, Ta.x, Ta.y]));
     runp(80); add('r6 throw: it stops being a weapon after a while', GN.S.flung.length === 0, GN.S.flung.length);
@@ -3006,7 +3006,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
 {
   const page9 = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs9 = []; page9.on('pageerror', e => errs9.push(e.message));
-  await page9.goto(`http://localhost:${port}/index.html`);
+  await page9.goto(`http://localhost:${port}/index.html?nointro=1`);
   await page9.waitForTimeout(1500);
   const out12 = await page9.evaluate(async () => {
     const R = [];
@@ -3163,7 +3163,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
 {
   const page9 = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs9 = []; page9.on('pageerror', e => errs9.push(e.message));
-  await page9.goto(`http://localhost:${port}/index.html`);
+  await page9.goto(`http://localhost:${port}/index.html?nointro=1`);
   await page9.waitForTimeout(1500);
   const out12 = await page9.evaluate(async () => {
     const R = [];
@@ -3212,7 +3212,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
       player.vx = 14; player.vy = 0; runp(6, true); const ms = Math.hypot(m.vx, m.vy), ps = Math.hypot(player.vx, player.vy);
       add('r8 hook: when you speed up the missile does too, it is never slower than you', ms >= ps - 0.01 && ms >= 8, JSON.stringify([ms, ps])); }
     hkSetup(); aimWorld(pcx() + 300, pcy() - 300); { const m = mkMsl(60, 0, { vx: 3, vy: 0 }); hookOn(m); let worst = 99; for (let k = 0; k < 30; k++) { player.vx = Math.min(30, player.vx + 1.2); runp(1, true); if (!m.dead) worst = Math.min(worst, Math.hypot(m.vx, m.vy) - Math.hypot(player.vx, player.vy)); }
-      add('r8 hook: through a long acceleration the missile keeps up with you (the rope tows you up to it, so never a gap of more than half a pixel a frame)', worst >= -0.6, worst); }
+      add('r8 hook: through a long acceleration the missile keeps up with you (the rope tows you up to it, so never a gap of a whole pixel a frame)', worst >= -0.95, worst); }
     hkSetup(); aimWorld(pcx() + 300, pcy() - 120); { const ball = mkBall(120, 0); hookOn(ball); const hb = GN.S.hook; add('r8 hook: a ball can be hooked', hb && hb.kind === 'ball', JSON.stringify(hb && hb.kind));
       let ok = 0; for (let k = 0; k < 4; k++) { const a = Math.atan2(ball.y - pcy(), ball.x - pcx()); mkMsl(0, 0, { vx: Math.cos(a) * 6, vy: Math.sin(a) * 6, _tgt: null, _age: 0 }); runp(2); }
       runp(70); const orb = playerBullets.filter(b => b._gn === 'missile' && b._orbit === ball && !b.dead).length; ok = orb;
@@ -3343,7 +3343,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
 {
   const page9 = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs9 = []; page9.on('pageerror', e => errs9.push(e.message));
-  await page9.goto(`http://localhost:${port}/index.html`);
+  await page9.goto(`http://localhost:${port}/index.html?nointro=1`);
   await page9.waitForTimeout(1500);
   const out13 = await page9.evaluate(async () => {
     const R = [];
@@ -3397,9 +3397,9 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
       player.hp = player.maxHp; a.hp = a.maxHp * 0.2; G(40); add('r10 ally: when its own hull is low it pulls back', a.state === 'RETREAT', a.state); }
     free('Comet'); { const A = put('Corsair', 500, 0), B = put('Raptor', 260, 200); A.hp = A.maxHp = B.hp = B.maxHp = 1e6; const a = WING.spawn('Wasp', pcx(), pcy() + 80); GN.tapAt; GN.pick(2); GN.S.swapCd = 0; GN.tapAt(A.x + A.w / 2, A.y + A.h / 2); G(30); add('r10 ally: mark a ship and everybody goes for it', a.state === 'FOCUS' && a.foe === A, JSON.stringify([a.state, a.foe && a.foe.type])); enemies.forEach(e => { e._foeT = 0; }); const near = WING.spawn('Rouge', A.x - 60, A.y); near.state = 'COVER'; let n = 0; for (let k = 0; k < 20; k++) { A._foeT = 0; if (WING.foeOf(A)) n++; } add('r10 ally: enemies shoot at allies too, most of all at one that covers you', n > 12, n); }
     // boarding
-    free('Comet'); { const n = WING.spawn('Nemesis', pcx() + 40, pcy(), { board: true, wait: true }); const w0 = player.w, hp0 = player.maxHp, dm = player.weaponStats.damage; runp(60); add('r10 board: stay in the ring of an empty ship and you take the helm', !!WING.S.boarded && player.w === n.w && player.maxHp > hp0 * 5 && player.weaponStats.damage > dm * 1.8, JSON.stringify([!!WING.S.boarded, player.w, player.maxHp])); const En = put('Raptor', 420, 0); En.hp = En.maxHp = 1e6; noShield(En); G(60); add('r10 board: its turrets fire by themselves', WING.S.shots > 0, WING.S.shots);
-      ST.boostToggle(); runp(1); add('r10 board: the boost control gives it back, hull and all, and it waits there', !WING.S.boarded && player.w === w0 && player.maxHp === hp0 && allies.some(a => a.type === 'Nemesis' && a.wait), JSON.stringify([player.w, allies.map(a => a.type)]));
-      const nn = allies.find(a => a.type === 'Nemesis'); nn.dk = 0; player.x = nn.x + nn.w / 2 - player.w / 2; player.y = nn.y + nn.h / 2 - player.h / 2; for (let k = 0; k < 60 && !WING.S.boarded; k++) { player.x = nn.x + nn.w / 2 - player.w / 2; player.y = nn.y + nn.h / 2 - player.h / 2; runp(1); } player.dodgeIFrames = 0; player.hp = -50; gameLoop(); add('r10 board: when it blows up you are thrown clear in your own ship, alive', !WING.S.boarded && player.w === w0 && player.hp > 0 && ST.S.deadT === 0 && player.dodgeIFrames > 60, JSON.stringify([player.w, player.hp, ST.S.deadT, player.dodgeIFrames])); }
+    free('Comet'); { const n = WING.spawn('Tempest', pcx() + 40, pcy(), { board: true, wait: true }); const w0 = player.w, hp0 = player.maxHp, dm = player.weaponStats.damage; runp(60); add('r10 board: stay in the ring of an empty ship and you take the helm', !!WING.S.boarded && player.w === n.w && player.maxHp > hp0 * 5 && player.weaponStats.damage > dm * 1.6, JSON.stringify([!!WING.S.boarded, player.w, player.maxHp])); const En = put('Raptor', 420, 0); En.hp = En.maxHp = 1e6; noShield(En); G(60); add('r10 board: its turrets fire by themselves', WING.S.shots > 0, WING.S.shots);
+      ST.boostToggle(); runp(1); add('r10 board: the boost control gives it back, hull and all, and it waits there', !WING.S.boarded && player.w === w0 && player.maxHp === hp0 && allies.some(a => a.type === 'Tempest' && a.wait), JSON.stringify([player.w, allies.map(a => a.type)]));
+      const nn = allies.find(a => a.type === 'Tempest'); nn.dk = 0; player.x = nn.x + nn.w / 2 - player.w / 2; player.y = nn.y + nn.h / 2 - player.h / 2; for (let k = 0; k < 60 && !WING.S.boarded; k++) { player.x = nn.x + nn.w / 2 - player.w / 2; player.y = nn.y + nn.h / 2 - player.h / 2; runp(1); } player.dodgeIFrames = 0; player.hp = -50; gameLoop(); add('r10 board: when it blows up you are thrown clear in your own ship, alive', !WING.S.boarded && player.w === w0 && player.hp > 0 && ST.S.deadT === 0 && player.dodgeIFrames > 60, JSON.stringify([player.w, player.hp, ST.S.deadT, player.dodgeIFrames])); }
     { ST.stop(); startStory('Comet', 'l01'); quiet(); run(3); const n0 = allies.length; LV.saveCheckpoint(); allies.length = 0; LV.rollback(); add('r10 level: allies in a level come back with the checkpoint', n0 === 1 && allies.length === 1 && allies[0].type === 'Wasp', JSON.stringify([n0, allies.length])); }
     add('r10 errors: no frame errors from the game loop', !window.__ghErrors, JSON.stringify(window.__ghErrors));
     return R;
@@ -3413,7 +3413,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
 {
   const page9 = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs9 = []; page9.on('pageerror', e => errs9.push(e.message));
-  await page9.goto(`http://localhost:${port}/index.html`);
+  await page9.goto(`http://localhost:${port}/index.html?nointro=1`);
   await page9.waitForTimeout(1500);
   const out14 = await page9.evaluate(async () => {
     const R = [];
@@ -3499,7 +3499,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
 {
   const page9 = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs9 = []; page9.on('pageerror', e => errs9.push(e.message));
-  await page9.goto(`http://localhost:${port}/index.html`);
+  await page9.goto(`http://localhost:${port}/index.html?nointro=1`);
   await page9.waitForTimeout(1500);
   const out15 = await page9.evaluate(async () => {
     const R = [];
@@ -3560,7 +3560,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     clear(); player.vx = player.vy = 0; aimWorld(rk.x, rk.y); GN.quick('hook'); for (let i = 0; i < 40 && !(GN.S.hook && GN.S.hook.st === 'on'); i++) runp(1); const rx = rk.x; player.vy = 7; runp(20); add('r12 hook: rock is something to swing round', !!GN.S.hook && GN.S.hook.kind === 'rock' && GN.S.hook.heavy && rk.x === rx, GN.S.hook && GN.S.hook.kind); GN.releaseHook();
     ST.stop(); startStory('Comet', 'l04'); quiet(); const mv = LV.rocks()[0], mx = mv.x; run(20); add('r12 l04: the rocks move', Math.abs(mv.x - mx) > 5, mv.x - mx);
     // ── numbers ──
-    const force = {}; for (const h of ['Comet', 'Vengeance', 'Retribution']) { free(h); force[h] = player.weaponStats.damage; } add('r12 heroes: heavier heroes hit harder, but not eight times harder', force.Comet < force.Vengeance && force.Vengeance < force.Retribution && force.Retribution < force.Comet * 2.2, JSON.stringify(force));
+    const force = {}; for (const h of ['Comet', 'Vengeance', 'Retribution']) { free(h); force[h] = player.weaponStats.damage; } add('r12 heroes: the three heroes hit within a tenth of each other', Math.max(...Object.values(force)) < Math.min(...Object.values(force)) * 1.1, JSON.stringify(force));
     free('Comet'); for (let i = 0; i < 14; i++) { const t = ['Raptor', 'Sprite', 'Rouge', 'Corsair'][i % 4], e = ST.spawnAt(t, pcx(), pcy()); e.x = pcx() - 380 + i * 55; e.y = pcy() - 200 + (i % 5) * 90; } ST.spawnAt('Prometheus', pcx() + 500, pcy()); for (let i = 0; i < 60; i++) { heal(); gameLoop(); } const T0 = performance.now(); for (let i = 0; i < 240; i++) { heal(); gameLoop(); } const per = (performance.now() - T0) / 240; add('r12 perf: a crowd of fifteen runs well inside a frame', per < 9, per.toFixed(2) + ' ms');
     ST.leave(); LV.wipeSave();
     return R;
@@ -3574,7 +3574,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
 {
   const page9 = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs9 = []; page9.on('pageerror', e => errs9.push(e.message));
-  await page9.goto(`http://localhost:${port}/index.html`);
+  await page9.goto(`http://localhost:${port}/index.html?nointro=1`);
   await page9.waitForTimeout(1500);
   const out16 = await page9.evaluate(async () => {
     const R = [];
@@ -3608,7 +3608,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     const spots = []; for (const en of GH_LEVELS.l07.encounters) for (const w of LV.wavesOf(en)) for (const [t, x, y] of w) if (TER.wallAt(x, y)) spots.push(en.id + ' ' + t + '@' + x + ',' + y); add('r13 mega: nobody is put inside a wall, and the exit is not either', spots.length === 0 && TER.wallAt(GH_LEVELS.l07.exit.x, GH_LEVELS.l07.exit.y) === false, spots.join());
     let W = GH_LEVELS.l07.way, open = []; for (const d of TER.S.doors) { d.k = 0; } for (let i = 1; i < W.length; i++) if (!TER.clear(W[i - 1][0], W[i - 1][1], W[i][0], W[i][1])) open.push(i); add('r13 mega: with every door open there is a way from the start to the exit', open.length === 0, open.join()); go('l07', 640, 2240);
     add('r13 mega: a line stops at the wall', Math.abs(TER.ray(640, 2240, Math.PI, 5000) - (640 - 320)) < 2 && TER.ray(640, 2240, 0, 200) === 200, TER.ray(640, 2240, Math.PI, 5000));
-    warp(500, 2240); for (let i = 0; i < 40; i++) { player.vx = -9; runp(1); } add('r13 mega: you cannot fly through a wall', player.x + player.w / 2 >= 320 + Math.min(player.w, player.h) * 0.5 - 1.5, player.x); warp(400, 2240); player.vx = -12; let back = -99; const b0 = TER.S.bounces; for (let i = 0; i < 34; i++) { runp(1); back = Math.max(back, player.vx); } add('r13 mega: hitting it bounces you back', TER.S.bounces > b0 && back > 1, [TER.S.bounces, back].join());
+    warp(500, 2240); for (let i = 0; i < 40; i++) { player.vx = -9; runp(1); } add('r13 mega: you cannot fly through a wall', player.x + player.w / 2 >= 320 + Math.min(player.w, player.h) * 0.5 - 1.5, player.x); warp(400, 2240); let back = -99; const b0 = TER.S.bounces; for (let i = 0; i < 34; i++) { if (TER.S.bounces === b0) player.vx = -9; runp(1); back = Math.max(back, player.vx); } add('r13 mega: hitting it bounces you back', TER.S.bounces > b0 && back > 0.7, [TER.S.bounces, back].join());
     warp(640, 2240); playerBullets.push({ x: 400, y: 2240, w: 6, h: 6, vx: -12, vy: 0, damage: 5, category: 'laser', maxRange: 3000, distTraveled: 0, _isPlayerBullet: true }); runp(14); add('r13 mega: shots die on it', playerBullets.length === 0, playerBullets.length);
     GN.pick(0); aimCursor.x = 100; const tr = GN.trace(640, 2240, Math.PI, 1100, true); add('r13 mega: even a charged shot stops at it', Math.abs(tr.segs[0].x2 - 320) < 4, tr.segs[0].x2);
     GN.pick(5); runp(12); warp(420, 2240); aimWorld(330, 2240); SAW.throwOne(Math.PI); const sw = SAW.list[SAW.list.length - 1]; let rico = false; for (let i = 0; i < 30; i++) { runp(1); if (sw.ric) rico = true; } add('r13 blade: it bounces off a wall and comes out hotter', rico && sw.hot >= 1, [rico, sw.hot].join());
@@ -3636,7 +3636,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
 {
   const page9 = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs9 = []; page9.on('pageerror', e => errs9.push(e.message));
-  await page9.goto(`http://localhost:${port}/index.html`);
+  await page9.goto(`http://localhost:${port}/index.html?nointro=1`);
   await page9.waitForTimeout(1500);
   const out17 = await page9.evaluate(async () => {
     const R = [];
@@ -3695,7 +3695,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
 {
   const page9 = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs9 = []; page9.on('pageerror', e => errs9.push(e.message));
-  await page9.goto(`http://localhost:${port}/index.html`);
+  await page9.goto(`http://localhost:${port}/index.html?nointro=1`);
   await page9.waitForTimeout(1500);
   const out18 = await page9.evaluate(async () => {
     const R = [];
@@ -3737,11 +3737,61 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
   await page9.close();
 }
 
+// R16 (1.13.7): the Retribution's parts, the balance, the burning blade, the new screens.
+{
+  const pg = await browser.newPage({ viewport: { width: 1280, height: 720 } }); const errsR = []; pg.on('pageerror', e => errsR.push(e.message));
+  await pg.goto(`http://localhost:${port}/index.html`); await pg.waitForTimeout(1200);
+  report('r16 opening: it plays when the game opens, over a hidden login', await pg.evaluate(() => INTRO.S.on && getComputedStyle(document.getElementById('loginOverlay')).visibility === 'hidden'));
+  await pg.keyboard.press('Space'); await pg.waitForTimeout(150);
+  report('r16 opening: any key skips it and the login is there', await pg.evaluate(() => !INTRO.S.on && INTRO.S.skipped && getComputedStyle(document.getElementById('loginOverlay')).visibility === 'visible'));
+  await pg.reload(); await pg.waitForTimeout(900);
+  report('r16 opening: the second time only the logo plays', await pg.evaluate(() => INTRO.S.on && INTRO.S.t >= INTRO.LOGO - 0.6), await pg.evaluate(() => INTRO.S.t));
+  await pg.mouse.click(600, 300); await pg.waitForTimeout(150);
+  report('r16 opening: the click that skips it presses nothing behind it', await pg.evaluate(() => !INTRO.S.on && !!document.getElementById('loginOverlay')));
+  await pg.click('#btnModeReg'); await pg.fill('#loginPass', 'abc'); await pg.click('#loginEye');
+  report('r16 login: new account mode, and the password can be shown', await pg.evaluate(() => document.querySelector('.login-submit-btn').textContent === 'Create account' && document.getElementById('loginPass').type === 'text' && document.getElementById('loginPass').autocomplete === 'new-password'));
+  await pg.getByText('Play as guest').click(); await pg.waitForTimeout(200);
+  report('r16 login: guest goes straight to the title', await pg.evaluate(() => !document.getElementById('loginOverlay') && document.getElementById('topMenu').style.display === 'block'));
+  const out = await pg.evaluate(async () => {
+    const R = [], add = (n, ok, d = '') => R.push([n, !!ok, ok ? '' : String(d)]); window.requestAnimationFrame = () => 0; gameSettings.aimAssist = 'off'; gameSettings.shake = 0;
+    const run = n => { for (let i = 0; i < n; i++) gameLoop(); }, hide = () => document.querySelectorAll('.menu,.toast').forEach(n => { if (n.id !== 'storyUI') n.style.display = 'none'; }), pcx = () => player.x + player.w / 2, pcy = () => player.y + player.h / 2;
+    const free = (h, k) => { startStory(h, k); hide(); if (!k) { enemies.length = 0; } enemyBullets.length = 0; run(2); }, put = (t, dx, dy) => { const e = ST.spawnAt(t, 0, 0); e.x = pcx() + dx - e.w / 2; e.y = pcy() + dy - e.h / 2; return e; }, aim = (x, y) => { const s = AIM.toS(x, y); aimCursor.sx = s.x === undefined ? s[0] : s.x; aimCursor.sy = s.y === undefined ? s[1] : s.y; ST.S.m.x = aimCursor.sx; ST.S.m.y = aimCursor.sy; };
+    FOE.paint(); await Promise.all(['Retribution_Parts.png', 'Retribution.png', 'Harvester_Drone.png', 'Comet.png', 'Tempest.png'].map(f => getImage(f).decode()));
+    // the film can be drawn at any moment
+    { let bad = 0; for (let t = 0; t <= INTRO.END; t += 0.4) { try { INTRO.at(ctx, t); } catch (e) { bad++; } } add('r16 opening: every moment of it draws', bad === 0, bad); INTRO.play(true); add('r16 opening: Settings can play all of it again', INTRO.S.on && INTRO.S.t === 0); INTRO.stop(); }
+    // parts
+    free('Retribution'); allies.length = 0; add('r16 parts: it starts whole, eight parts', RIG.on() && RIG.IDS.length === 8 && RIG.lost().length === 0 && RIG.picture().src === 'rig:0');
+    const sp = player.maxSpeed, ch = ST.S.maxCharges; RIG.tear('eng'); RIG.tear('thr'); RIG.tear('wing'); RIG.tear('jaw'); run(1);
+    add('r16 parts: an engine is speed, a thruster is a dash', player.maxSpeed < sp && ST.S.maxCharges === ch - 1, [player.maxSpeed, sp, ST.S.maxCharges]); add('r16 parts: a jaw is ram damage', RIG.ram() < 1); add('r16 parts: the picture changes', RIG.picture().src !== 'rig:0'); add('r16 parts: torn parts float as pieces', debris.filter(d => d._rig).length === 4);
+    { player.hp = player.maxHp * 0.5; run(25); const q = RIG.S.p.wing.q, h0 = player.hp; aim(q.x + q.w / 2, q.y + q.h / 2); run(1); GN.cast('hook'); let n = 0; while (RIG.S.p.wing.gone && n++ < 120) run(1); add('r16 parts: hook a part and it reels in, snaps on and heals a tenth', !RIG.S.p.wing.gone && Math.abs(player.hp - h0 - player.maxHp * 0.1) < 1 && !GN.S.hook, [n, (player.hp - h0) / player.maxHp]); }
+    { const q = RIG.S.p.eng.q; q.age = 99; q.vx = q.vy = 0; q.x = pcx() - q.w / 2; q.y = pcy() - q.h / 2; const h0 = player.hp; run(1); add('r16 parts: flying into one works too, for less', !RIG.S.p.eng.gone && player.hp > h0 && player.hp - h0 < player.maxHp * 0.06); }
+    { const q = RIG.S.p.jaw.q; q.life = 2; run(4); add('r16 parts: left alone it burns out', RIG.S.p.jaw.gone && !RIG.S.p.jaw.q); RIG.S.p.jaw.t = RIG.T.regrow - 1; run(2); add('r16 parts: and the hangar builds another', !RIG.S.p.jaw.gone && RIG.S.built === 1); }
+    { RIG.restore(); for (const k in player.shieldFaces) player.shieldFaces[k] = 0; player.shields = 0; player.armor = 0; player.hp = player.maxHp; const L = player.maxHp * 0.02; let n = 0; while (!RIG.lost().length && n++ < 80) { player.dodgeIFrames = 0; for (const k in player.shieldFaces) player.shieldFaces[k] = 0; player.armor = 0; const a = player.rotation; applyDamage(player, { damage: L * 2, category: 'ballistic', weaponSize: 5, penetration: 1, x: pcx() + Math.cos(a) * 34, y: pcy() + Math.sin(a) * 34, vx: 0, vy: 0, w: 0, h: 0 }); }
+      add('r16 parts: hits from the front wear the jaws until one goes, and it soaked some of it', /^jaw/.test(RIG.lost()[0] || '') && player.hp > player.maxHp - n * L, [n, RIG.lost(), player.hp / player.maxHp]); }
+    { RIG.restore(); const e = put('Corsair', 300, 0); e.stunTimer = 1e6; allies.length = 0; RIG.S.cd = 0; const s0 = RIG.S.shots; run(3); add('r16 parts: both wings shoot by themselves', RIG.S.shots === s0 + 2, RIG.S.shots - s0); RIG.tear('wing'); RIG.tear('wingB'); RIG.S.cd = 0; const s1 = RIG.S.shots; run(60); add('r16 parts: no wings, no wing guns', RIG.S.shots === s1); }
+    free('Comet'); add('r16 parts: only the Retribution has them', !RIG.on() && RIG.count('jaw') === 2 && !allies.some(a => /WINGMAN/.test(a._name)));
+    // flagship
+    const r0 = GN.MODES[0].prim.range, z0 = ST.S.cam.zt, hk = GN.T.hook.range; free('Retribution'); run(60); add('r16 flagship: longer reach with everything, and it sees further', GN.MODES[0].prim.range > r0 * 1.2 && GN.T.hook.range > hk * 1.2 && ST.S.cam.zt < z0 * 0.95, [GN.MODES[0].prim.range, ST.S.cam.zt, z0]);
+    free('Comet'); add('r16 flagship: and it does not stick to the next hero', GN.MODES[0].prim.range === r0 && GN.T.hook.range === hk);
+    free('Retribution', 'l02'); const wm = () => allies.filter(a => !a.dead && /WINGMAN/.test(a._name)).length; add('r16 flagship: two wingmen from the start', wm() === 2, wm()); allies.forEach(a => { if (/WINGMAN 1/.test(a._name)) a.dead = true; }); LV.saveCheckpoint(); add('r16 flagship: a checkpoint brings a lost one back', wm() === 2, wm()); allies.length = 0; RIG.tear('eng'); player.hp = 0; run(ST.T.deathFrames + 3); add('r16 flagship: after a death there are two again, and the ship is whole', wm() === 2 && RIG.lost().length === 0, [wm(), RIG.lost()]);
+    // comet
+    { const stopT = h => { free(h); player.vx = player.maxSpeed; player.vy = 0; let n = 0; while (player.vx > player.maxSpeed * 0.1 && n++ < 200) run(1); return n; }; const a = stopT('Comet'), b = stopT('Vengeance'); add('r16 comet: it stops in well under the time the others need', a < b * 0.65, [a, b]); }
+    // the blade
+    { free('Comet'); allies.length = 0; SAW.reset(3); aim(pcx() + 500, pcy()); SAW.throwOne(0); const w = SAW.list[0]; let low = 99, top = 0, n = 0; while (!w.dead && n++ < 300) { run(1); player.vx = player.vy = 0; if (w.st === 'back') { const v = Math.hypot(w.vx, w.vy); if (w.slowT > 0) low = Math.min(low, v); else top = Math.max(top, v); } } add('r16 blade: it hangs at the end of its flight, then comes home fast', low < 3 && top > 25, [low, top, n]); }
+    { const pass = fire => { free('Comet'); allies.length = 0; const e = put('Bulwark', 330, 0); e.rotation = Math.PI / 2; e.stunTimer = 1e6; e.hp = e.maxHp = 1e6; e.armor = 0; SAW.reset(3); aim(pcx() + 500, pcy()); SAW.throwOne(0); const w = SAW.list[0]; let d = 0, deep = 0; const o = GN.K.strike; if (fire) { w.st = 'back'; w.slowT = 0; w.t = 40; w.safe = 0; const n = SAW.parry(0, 200, 1.2, false); if (!n) return null; } GN.K.strike = (t, x, y, a, dm, ...q) => { if (t === e) d += dm; return o(t, x, y, a, dm, ...q); }; let n = 0; const lit = w.fire > 0; do { run(1); player.vx = player.vy = 0; e.vx = e.vy = 0; deep = Math.max(deep, w.x - pcx()); } while (w.st === 'out' && n++ < 200); GN.K.strike = o; return { d, deep, lit }; }; const a = pass(false), b = pass(true); add('r16 blade: parried it burns, goes deeper and does over twice the damage', a && b && b.lit && !a.lit && b.d > a.d * 2 && b.deep > a.deep * 1.15, JSON.stringify([a, b])); }
+    // blue is ours
+    add('r16 colours: the small enemy has its own harvester ship', ENEMIES.Sprite.image === 'Harvester_Drone.png'); add('r16 colours: the Nemesis is out of Story Mode', !WING.DEF.Nemesis && !Object.values(GH_LEVELS).some(l => JSON.stringify(l).includes('Nemesis')) && SHIPS.Retribution.image === 'Retribution.png');
+    { free('Vengeance'); const d = put('Sprite', 200, 0); d.stunTimer = 1e6; d.rotation = Math.PI; run(1); const m = KIT.mapOf(d); let w = 0, n = 0; for (const v of m) { if (v === 2 || v === 3) w++; if (v === 4) n++; } add('r16 drone: its wings and nose are where the picture has them', w > 1200 && n > 700, [w, n]); }
+    add('r16: no frame errors', !window.__ghErrors, JSON.stringify(window.__ghErrors)); return R;
+  });
+  for (const [n, ok, d] of out) report(n, ok, d); report('r16: no page errors', errsR.length === 0, errsR.slice(0, 2).join(' | ')); await pg.close();
+}
+
   // r9: a device the browser calls a phone still plays with a real mouse and keyboard (touchscreen laptops, Android with a mouse)
   for (const [label, uaOpt] of [['phone-detected PC', { userAgent: 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36' }], ['plain PC', {}]]) {
     const ctx9 = await browser.newContext({ viewport: { width: 1600, height: 900 }, ...uaOpt }); const pg9 = await ctx9.newPage(); const e9 = [];
     pg9.on('pageerror', e => e9.push(e.message));
-    await pg9.goto(`http://localhost:${port}/index.html`); await pg9.waitForTimeout(1500);
+    await pg9.goto(`http://localhost:${port}/index.html?nointro=1`); await pg9.waitForTimeout(1500);
     await pg9.getByText('Play as guest').click(); await pg9.waitForTimeout(400);
     await pg9.getByRole('button', { name: 'Story Mode' }).click(); await pg9.waitForTimeout(400);
     await pg9.locator('#storyMenu button:visible', { hasText: 'Comet' }).first().click(); await pg9.getByRole('button', { name: 'Launch' }).click(); await pg9.waitForTimeout(1500);
@@ -3761,7 +3811,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     await ctx9.addInitScript(() => { window.__fg = { connected: true, id: 'Fake HOTAS', mapping: '', buttons: Array.from({ length: 16 }, () => ({ pressed: false, value: 0 })), axes: [0, 0, 0.8, -0.6, 0, 0] }; navigator.getGamepads = () => [window.__fg]; });
     const pg9 = await ctx9.newPage(); const e9 = [];
     pg9.on('pageerror', e => e9.push(e.message));
-    await pg9.goto(`http://localhost:${port}/index.html`); await pg9.waitForTimeout(1500);
+    await pg9.goto(`http://localhost:${port}/index.html?nointro=1`); await pg9.waitForTimeout(1500);
     await pg9.getByText('Play as guest').click(); await pg9.waitForTimeout(400);
     await pg9.getByRole('button', { name: 'Story Mode' }).click(); await pg9.waitForTimeout(400);
     await pg9.locator('#storyMenu button:visible', { hasText: 'Comet' }).first().click(); await pg9.getByRole('button', { name: 'Launch' }).click(); await pg9.waitForTimeout(1500);

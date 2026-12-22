@@ -51,6 +51,9 @@ const ART = (function () {
     const cv = planet(p), q = r * 1.09;
     if (p.ring) ring(c, p, sx, sy, r, true); c.drawImage(cv, sx - q, sy - q, q * 2, q * 2); if (p.ring) ring(c, p, sx, sy, r, false);
   }
+  // the world behind the title and the opening: the same planet, baked once at full size into a picture
+  let title = null; const TP = { c1: "#8fb4dc", c2: "#1d3f6e", c3: "#7d8a63", kind: "ocean", seed: 5, ring: false };
+  function titlePlanet(c, sx, sy, r) { title = title || getImage("Title_Planet.webp"); const q = r * 1.09; if (title.complete && title.naturalWidth) c.drawImage(title, sx - q, sy - q, q * 2, q * 2); else drawPlanet(c, TP, sx, sy, r); }
   function ring(c, p, sx, sy, r, back) {
     const A = rgb(p.ringC || p.c1); c.save(); c.translate(sx, sy); c.rotate(-0.35); c.lineWidth = 1;
     for (let i = 0; i < 9; i++) { const k = 1.38 + i * 0.085, a = [0.10, 0.22, 0.30, 0.06, 0.34, 0.26, 0.30, 0.12, 0.05][i]; c.strokeStyle = "rgba(" + mix(A, [235, 240, 255], 0.5).map(Math.round) + "," + a + ")"; c.lineWidth = r * 0.083; c.beginPath(); c.ellipse(0, 0, r * k, r * k * 0.235, 0, back ? Math.PI : 0, back ? 6.2832 : Math.PI); c.stroke(); }
@@ -76,5 +79,5 @@ const ART = (function () {
   function rock(k) { if (k._cv) return k._cv; if (!k._wait) { k._wait = true; queue.push(k); } return null; }
   function bakeAll(list, x, y) { queue.length = 0; const l = list.slice().sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)); for (const k of l) { k._wait = true; queue.push(k); } for (let i = 0; i < 6; i++) step(); }
   function step() { const k = queue.shift(); if (k && !k._cv) bakeRock(k); }      // one a frame, so a big field never stops the game
-  return { T, L, planet, drawPlanet, rock, bakeAll, step, fbm, noise, h3, mix, rgb, sm, canvas, clear: () => { cache.clear(); queue.length = 0; }, left: () => queue.length };
+  return { T, titlePlanet, L, planet, drawPlanet, rock, bakeAll, step, fbm, noise, h3, mix, rgb, sm, canvas, clear: () => { cache.clear(); queue.length = 0; }, left: () => queue.length };
 })();

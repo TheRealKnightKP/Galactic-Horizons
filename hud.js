@@ -5,7 +5,7 @@
 const HUD = (function () {
   "use strict";
   const S = { hm: 0, kill: 0, hp: 1, sh: 1, feed: [], pop: 0, bossS: 1 };
-  const NAMES = { swap: "SWAP", parry: "PARRY", part: "PART OFF", heart: "HEART", combo: "COMBO", overload: "DODGED BLAST", kill: "KILL", chain: "CHAIN", strip: "STRIPPED", shock: "SHIELD DOWN", mark: "MARK", detonate: "DETONATE", hook: "HOOK", crash: "CRASH", ram: "RAM", graze: "CLOSE ONE",
+  const NAMES = { swap: "SWAP", parry: "PARRY", part: "PART OFF", heart: "HEART", combo: "COMBO", overload: "DODGED BLAST", kill: "KILL", chain: "CHAIN", strip: "STRIPPED", shock: "SHIELD DOWN", mark: "MARK", detonate: "DETONATE", hook: "HOOK", crash: "CRASH", ram: "RAM", rig: "BACK ON", graze: "CLOSE ONE",
     pop0: "ARC", pop1: "SHATTER", pop2: "SWARM", pop3: "SIPHON", pop4: "SHORT", pop5: "REND", volley: "VOLLEY", split: "SPLIT", slip: "SLIP", kick: "KICK", bank: "BANK", live: "LIVE BLADE", load: "LOADED", ride: "RIDER", swarm: "SWARM CRASH", tear: "TORN OFF", stop: "INTERRUPTED", ricochet: "RICOCHET" };
   const F = (n, b) => (b === false ? "" : "bold ") + n + "px ui-monospace, Menlo, Consolas, monospace";
   const touch = () => ST.S.touch, U = () => (touch() ? 1.08 : 1.2);
@@ -25,6 +25,7 @@ const HUD = (function () {
     c.globalAlpha = 0.9; c.fillStyle = "#e6edf5"; slant(c, x, hy + hh + 2, w * ar, 2 * u, 1); c.fill();
     c.fillStyle = "#04120a"; c.globalAlpha = 0.85; c.font = F(10 * u); c.textAlign = "left"; c.fillText(Math.max(0, Math.ceil(p.hp)) + "", x + 7, hy + hh - 2.5 * u);
     const b = WING.S.boarded, hs = HX.status(); text(c, b ? "AT THE HELM: " + b._name : currentShipName.toUpperCase(), x, y + 34 * u, b ? "#7dffb0" : "#a9bdd4", 9 * u);
+    RIG.hud(c, x + w + 16, y - 6, 52 * u);
     if (b) text(c, touch() ? "hold DASH = leave" : Input.label("keyboard", "boostToggle") + " = leave", x + w, y + 34 * u, "#7dffb0", 8 * u, "right"); else if (hs) { text(c, hs.t, x + w, y + 34 * u, hs.c, 9 * u, "right"); c.globalAlpha = 0.9; c.fillStyle = hs.c; c.fillRect(x + w - 60 * u, y + 37 * u, 60 * u * clamp(hs.k, 0, 1), 1.5); }
   }
   function style(c) {

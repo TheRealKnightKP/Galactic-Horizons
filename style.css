@@ -120,7 +120,24 @@ button:disabled { opacity: 0.4; cursor: default; }
 
 /* Title */
 #topMenu { overflow: visible; max-height: none; left: clamp(20px, 7vw, 110px); top: 50%; transform: translateY(-50%); text-align: left; background: none; border: none; min-width: 0; width: min(300px, 70vw) !important; padding: 0; }
-#topMenu h1 { font-size: clamp(30px, 8.6vh, 62px); line-height: 0.95; letter-spacing: -0.03em; text-transform: uppercase; font-style: italic; color: #fff; margin: 0 0 6px; text-shadow: 0 0 34px rgba(74,184,255,0.55); }
+#topMenu h1 { margin: 0 0 6px -8px; line-height: 0; } #topMenu h1 img { width: min(430px, 46vw, 104vh); height: auto; filter: drop-shadow(0 0 22px rgba(63,108,255,0.5)); }
+body.intro .menu, body.intro #loginOverlay, body.intro #gameNotif { visibility: hidden !important; }
+
+/* Log in: play first, account second */
+.gh-login { position: fixed; inset: 0; transform: none; width: 100vw !important; max-width: none !important; height: 100dvh; max-height: none; min-width: 0; border: none; border-radius: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; gap: clamp(20px, 6vw, 90px); overflow-y: auto; text-align: left;
+  background: linear-gradient(90deg, rgba(3,7,15,0.72), rgba(3,7,15,0.35)); padding: max(12px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
+.gh-lhero { flex: 0 1 430px; min-width: 0; } .gh-lhero img { display: block; width: 100%; height: auto; margin: 0 0 clamp(8px, 3vh, 22px) -6px; filter: drop-shadow(0 0 22px rgba(63,108,255,0.5)); }
+.menu .gh-lhero .gh-go { width: 100%; margin: 0; padding: clamp(11px, 3vh, 17px) 20px; font-size: clamp(16px, 4vh, 21px); clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
+.gh-lcard { flex: 0 1 300px; min-width: 0; background: var(--plate); border: 1px solid var(--edge); border-radius: 4px; padding: clamp(10px, 2.6vh, 20px) 18px; font-size: 13px; }
+.gh-lcard label { display: block; color: #b9cbe0; margin: 0 0 4px; font-size: 12px; }
+.gh-lcard input { width: 100%; box-sizing: border-box; margin: 0 0 10px; padding: clamp(7px, 1.8vh, 11px) 10px; background: rgba(3,8,16,0.85); border: 1px solid var(--edge); border-radius: 3px; color: #fff; font: 16px var(--mono); }
+.gh-lcard input:focus { outline: none; border-color: var(--cy); box-shadow: 0 0 0 2px rgba(74,184,255,0.25); }
+.gh-lpass { position: relative; } .gh-lpass input { padding-right: 62px; } .menu .gh-lpass button { position: absolute; right: 4px; top: 4px; width: auto; margin: 0; padding: clamp(4px, 1.2vh, 8px) 9px; font-size: 12px; border: none; background: none; color: var(--cy); }
+#loginError { color: #ff8a7a; font-size: 12px; line-height: 1.4; min-height: 17px; margin: -3px 0 5px; }
+.menu .login-submit-btn { width: 100%; margin: 0; padding: clamp(9px, 2.2vh, 13px); font-size: 15px; }
+.gh-lcard .gh-note { margin: 7px 0 0; }
+@media (max-height: 420px) { #loginHint { display: none; } .gh-lcard label { margin-bottom: 2px; } .gh-lcard input { margin-bottom: 6px; } }
+@media (max-width: 640px) and (orientation: portrait) { .gh-login { flex-direction: column; justify-content: safe center; } .gh-lhero, .gh-lcard { flex: none; width: min(340px, 88vw); } }
 #topMenu button { text-align: left; font-size: clamp(14px, 3vh, 17px); padding: clamp(8px, 2vh, 13px) 18px; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); padding-left: 26px; }
 
 /* Small panels: pause, settings */

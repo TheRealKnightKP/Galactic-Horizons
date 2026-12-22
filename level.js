@@ -57,7 +57,7 @@ const LV = (function () {
     if (lin()) { player.x = CUR.start.x - player.w / 2; player.y = CUR.start.y - player.h / 2; TER.load(CUR); buildRocks(); S.rockHits = 0; ART.bakeAll(rocks, CUR.start.x, CUR.start.y); for (const p of (CUR.env && CUR.env.planets) || []) { if (p.dim === undefined) p.dim = 0.5; ART.planet(p); } }      // paint everything now, not in the middle of a fight
     else { rocks = []; TER.load(null); }
     S.start = { x: player.x, y: player.y };
-    for (const [t, x, y, o] of (lin() && CUR.allies) || []) WING.spawn(t, x, y, o); S.wing0 = WING.pack();
+    for (const [t, x, y, o] of (lin() && CUR.allies) || []) WING.spawn(t, x, y, o); HX.escort(); S.wing0 = WING.pack();
   }
   function close() {
     S.on = false; TER.load(null); if (S.key) CUR = L; S.done = false; S.shown = false;
@@ -219,7 +219,7 @@ const LV = (function () {
   }
   function saveCheckpoint() {
     if (lin()) {
-      S.cps.push({ ev: EV.pack(), wing: WING.pack(), enc: Object.assign({}, S.enc), kills: S.kills, earned: STY.S.earned, x: player.x, y: player.y });
+      HX.escort(); S.cps.push({ ev: EV.pack(), wing: WING.pack(), enc: Object.assign({}, S.enc), kills: S.kills, earned: STY.S.earned, x: player.x, y: player.y });
       S.cpCount++; S.cpFlash = 90;
       const c = { x: pcx(), y: pcy() };
       FX.ring("ring", c.x, c.y, player.w, player.w * 3, 22, "#7dff8a", 0.9, 3);

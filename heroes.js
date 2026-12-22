@@ -2,7 +2,8 @@
 //
 //   Comet         SLIPSTREAM  for a moment after a dash your guns hit harder and fire faster, and every shot that just misses you feeds momentum
 //   Vengeance     RAGE        the lower the hull, the harder it hits, its red rounds heal more, and a kill gives a bite of hull back
-//   Retribution   RAM         its dash is a ram: ships it goes through are hit and thrown aside. Its hangar repairs allies close to it
+//   Retribution   FLAGSHIP    its dash is a ram, it reaches further with every gun, sees further, two wingmen always fly with it, its hangar repairs
+//                             allies close to it, and it is made of parts that tear off and go back on (rig.js)
 // None is stronger than the others on paper: Comet wants you dashing, Vengeance wants you hurt, Retribution wants you inside them.
 const HX = (function () {
   "use strict";
@@ -10,9 +11,18 @@ const HX = (function () {
     slip: { frames: 55, dmg: 0.35, rof: 0.35, graze: 30, grazeMom: 2.5, grazeCap: 6 },
     rage: { from: 0.6, dmg: 0.45, heal: 1.2, kill: 0.05 },
     ram: { dmg: 4.5, pen: 2, knock: 13, stun: 34, pad: 16, aura: 380, repair: 0.0009, shield: 0.0012 },
+    flag: { range: 1.25, wide: 0.15, wing: ["Raptor", "Falcon"] },
   };
   const S = { slip: 0, wasDash: false, grazes: 0, grazeF: 0, rams: 0, hit: new Set(), repaired: 0, rageK: 0 };
   const is = (n) => currentShipName === n && !(typeof WING !== "undefined" && WING.S.boarded);
+  const range = () => currentShipName === "Retribution" ? T.flag.range : 1;
+  const wide = () => is("Retribution") ? T.flag.wide : 0;
+  // two wingmen, always: topped up when a level starts, at every checkpoint and when you come back from the dead
+  function escort() {
+    if (currentShipName !== "Retribution" || !player) return 0; const L = T.flag.wing, a = player.rotation || 0, cx = player.x + player.w / 2, cy = player.y + player.h / 2; let n = 0;
+    L.forEach((t, i) => { const nm = "WINGMAN " + (i + 1); if (allies.some(q => !q.dead && q._name === nm)) return; const s = i ? 1 : -1, q = WING.spawn(t, cx - Math.cos(a) * 90 - Math.sin(a) * 70 * s, cy - Math.sin(a) * 90 + Math.cos(a) * 70 * s, { name: nm, rot: a }); if (q) { q._warp = 16; n++; } });
+    return n;
+  }
   function reset() { S.slip = 0; S.wasDash = false; S.grazes = 0; S.grazeF = 0; S.rams = 0; S.hit.clear(); S.repaired = 0; S.rageK = 0; }
   // folded into every gun's damage (guns.js ws) and into its fire rate
   function dmg() { return is("Comet") && S.slip > 0 ? 1 + T.slip.dmg : is("Vengeance") ? 1 + T.rage.dmg * S.rageK : 1; }
@@ -36,7 +46,7 @@ const HX = (function () {
           if (e.dead || e.isAlly || S.hit.has(e)) continue; const ex = e.x + e.w / 2, ey = e.y + e.h / 2;
           if (e.mod ? !SH.probe(e, cx, cy, player.w * 0.5 + T.ram.pad) : Math.hypot(ex - cx, ey - cy) > (Math.min(e.w, e.h) + player.w) * 0.45 + T.ram.pad) continue;
           S.hit.add(e); S.rams++; const k = GN.K, w = k.ws(), a = Math.atan2(ey - cy, ex - cx), s = GN.S.src; GN.S.src = null;
-          k.strike(e, e.mod ? cx : (cx + ex) / 2, e.mod ? cy : (cy + ey) / 2, a, w.damage * T.ram.dmg, w.penetration * T.ram.pen, "ballistic", 8, "#ff8a4a", { _gn: "ray", _ram: true, armorStrip: 2 }); GN.S.src = s;
+          k.strike(e, e.mod ? cx : (cx + ex) / 2, e.mod ? cy : (cy + ey) / 2, a, w.damage * T.ram.dmg * RIG.ram(), w.penetration * T.ram.pen, "ballistic", 8, "#ff8a4a", { _gn: "ray", _ram: true, armorStrip: 2 }); GN.S.src = s;
           if (!e.dead && e.w < 200) { e.vx = Math.cos(a) * T.ram.knock; e.vy = Math.sin(a) * T.ram.knock; e.stunTimer = Math.max(e.stunTimer || 0, T.ram.stun); GN.S.flung.push({ ref: e, kind: "enemy", t: T.ram.stun }); }
           FX.label(ex, e.y - 12, "RAM", "#ff8a4a", 14, 36); FX.shake("heavyFire", 2.4); FX.hitStop(2); ST.buzz(40, "ram"); if (typeof STY !== "undefined") STY.feed("ram", 55); if (typeof SND !== "undefined") SND.play("grab", { pitch: 0.6, volume: 1.2 });
         } }
@@ -51,8 +61,8 @@ const HX = (function () {
   function status() {
     if (is("Comet")) return S.slip > 0 ? { t: "SLIPSTREAM", k: S.slip / T.slip.frames, c: "#9fe8ff" } : null;
     if (is("Vengeance")) return S.rageK > 0 ? { t: "RAGE +" + Math.round(T.rage.dmg * S.rageK * 100) + "%", k: S.rageK, c: "#ff2a3a" } : null;
-    if (is("Retribution")) return ST.S.charges > 0 ? { t: "RAM READY", k: 1, c: "#ff8a4a" } : null;
+    if (is("Retribution")) { const n = RIG.lost().length; return n ? { t: n + (n > 1 ? " PARTS OFF" : " PART OFF"), k: 1 - n / 8, c: "#ffc65a" } : ST.S.charges > 0 ? { t: "RAM READY", k: 1, c: "#ff8a4a" } : null; }
     return null;
   }
-  return { T, S, reset, tick, dmg, rof, heal, onKill, status };
+  return { T, S, range, wide, escort, reset, tick, dmg, rof, heal, onKill, status };
 })();

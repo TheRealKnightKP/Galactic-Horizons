@@ -34,7 +34,8 @@
       }).catch(function () {});
     }
   </script>
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="assets/Galactic_Horizons_SIcon.png">
+  <link rel="apple-touch-icon" href="assets/Galactic_Horizons_SIcon.png">
 </head>
 <body>
 <div id="gameContainer" style="position:fixed;background:#000;">
@@ -71,8 +72,8 @@
 
 <!-- ═══ TOP-LEVEL MENU (shown after login) ═══ -->
 <div id="topMenu" class="menu" style="display:none">
-  <h1>Galactic<br>Horizons</h1>
-  <p class="gh-note">v1.13.6</p>
+  <h1><img src="assets/Wordmark.svg" alt="Galactic Horizons"></h1>
+  <p class="gh-note">v1.13.7</p>
   <button data-gp-default="1" class="gh-go" onclick="enterStoryMenu()">Story Mode</button>
   <button class="legacyBtn" style="display:none" onclick="enterArenaMenu()">Arena</button>
   <button class="legacyBtn" style="display:none" onclick="enterUniverseMenu()">Universe</button>
@@ -161,6 +162,7 @@
 <script src="combat.js"></script>
 <script src="story.js"></script>
 <script src="heroes.js"></script>
+<script src="rig.js"></script>
 <script src="allies.js"></script>
 <script src="ships_dominion.js"></script>
 <script src="ships.js"></script>
@@ -190,6 +192,7 @@
 <script src="variants.js"></script>
 <script src="art.js"></script>
 <script src="ui.js"></script>
+<script src="intro.js"></script>
 <script src="game.js"></script>
 <script src="cards.js"></script>
 <script src="descent.js"></script>

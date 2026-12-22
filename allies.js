@@ -25,7 +25,6 @@ const WING = (function () {
     Medic:     { img: "Medic.png", w: 118, hp: 1300, sh: 1300, sp: 4.6, ai: "medic", gun: null },
     Tempest:   { img: "Tempest.png", w: 190, hp: 3600, sh: 2600, sp: 3, ai: "line", gun: { k: 1.3, n: 2, gap: 9, cd: 70, v: 13, cat: "ballistic", size: 6 }, tur: 2, board: true, fly: { hp: 3200, sh: 2200, ar: 200, sp: 4.4, dmg: 1.7 } },
     Bulwark:   { img: "Bulwark.png", w: 200, hp: 4200, sh: 3600, sp: 2.6, ai: "line", gun: { k: 0.3, n: 6, gap: 4, cd: 48, v: 14, cat: "laser", size: 3 }, tur: 4, board: true, fly: { hp: 4200, sh: 3600, ar: 300, sp: 3.7, dmg: 1.5 } },
-    Nemesis:   { img: "Nemesis.png", w: 270, hp: 6000, sh: 4600, sp: 2.4, ai: "line", gun: { k: 2.4, n: 2, gap: 10, cd: 84, v: 14, cat: "ballistic", size: 8 }, tur: 3, board: true, fly: { hp: 5200, sh: 3800, ar: 300, sp: 4, dmg: 2.2 } },
     Leviathan: { img: "Leviathan.png", w: 420, hp: 14000, sh: 9000, sp: 1.6, ai: "line", gun: { k: 0.8, n: 6, gap: 6, cd: 80, v: 12, cat: "laser", size: 5 }, tur: 6, board: true, fly: { hp: 9000, sh: 6000, ar: 400, sp: 3, dmg: 2.2 } },
   };
   const S = { boarded: null, hero: null, lost: 0, spawned: 0, boards: 0, ejects: 0, states: {}, healed: 0, shots: 0 };
@@ -86,7 +85,8 @@ const WING = (function () {
     return [px - Math.cos(mv) * back - Math.sin(mv) * off * side, py - Math.sin(mv) * back + Math.cos(mv) * off * side, 1.2];
   }
   function shoot(a, ang, k, cat, v, size) {
-    const w = GN.K.ws(), x = mx(a) + Math.cos(ang) * a.w * 0.42, y = my(a) + Math.sin(ang) * a.w * 0.42; S.shots++;
+    const w = GN.K.ws(); if (/^WINGMAN/.test(a._name)) k *= 0.6;      // they are always there, so they hit softer
+    const x = mx(a) + Math.cos(ang) * a.w * 0.42, y = my(a) + Math.sin(ang) * a.w * 0.42; S.shots++;
     if (cat === "missile") { playerBullets.push({ x: x - 9, y: y - 4, w: 18, h: 8, vx: Math.cos(ang) * v * 0.6, vy: Math.sin(ang) * v * 0.6, damage: w.damage * k, category: "missile", missile: true, weaponSize: size, aoeRadius: 60, color: "#7dffb0", _gn: "missile", _allyShot: true, _ally: true, _sp: v, _turn: 0.09, _tgt: a.foe, _age: 0, maxRange: 1600, distTraveled: 0 }); return; }
     const r = size > 4 ? 9 : 5; playerBullets.push({ x: x - r / 2, y: y - r / 2, w: r, h: r, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, damage: w.damage * k, category: cat, weaponSize: size, penetration: w.penetration * 0.7, color: "#7dffb0", maxRange: 900, distTraveled: 0, _ally: true });
   }
@@ -161,7 +161,7 @@ const WING = (function () {
       if (a.dead) continue; const x = mx(a), y = my(a);
       if (a.state === "REPAIR" && a.beam > 0 && a.pat) { c2.strokeStyle = "#7dff8a"; c2.globalAlpha = 0.25 + 0.1 * Math.sin(frameCount * 0.4); c2.lineWidth = 7; c2.beginPath(); c2.moveTo(x, y); c2.lineTo(mx(a.pat), my(a.pat)); c2.stroke(); c2.globalAlpha = 0.8; c2.lineWidth = 1.6; c2.strokeStyle = "#eaffea"; c2.stroke(); }
       if (a._fix > 0) { c2.globalAlpha = 0.5; c2.strokeStyle = "#ff8a4a"; c2.lineWidth = 1.5; c2.setLineDash([3, 5]); c2.beginPath(); c2.moveTo(x, y); c2.lineTo(mx(player), my(player)); c2.stroke(); c2.setLineDash([]); }
-      if (a.stF > 0 && a.state !== "ESCORT") { c2.globalAlpha = Math.min(1, a.stF / 20) * 0.9; c2.fillStyle = "#7dffb0"; c2.font = "bold 9px monospace"; c2.textAlign = "center"; c2.fillText(a.state, x, a.y - 22); }
+      if (a.stF > 0 && a.state !== "ESCORT") { c2.globalAlpha = Math.min(1, a.stF / 20) * 0.9; c2.fillStyle = "#7dffb0"; c2.font = "bold 9px monospace"; c2.textAlign = "center"; c2.fillText(a.state, x, a.y - 30); }
       if (a.board && a.wait && !S.boarded) { const R = a.w * 0.5 + 42, k = Math.max(0, a.dk) / T.dock; c2.globalAlpha = 0.35 + 0.2 * Math.sin(frameCount * 0.1); c2.strokeStyle = "#7dffb0"; c2.lineWidth = 2; c2.setLineDash([14, 10]); c2.lineDashOffset = -frameCount * 0.6; c2.beginPath(); c2.arc(x, y, R, 0, 6.2832); c2.stroke(); c2.setLineDash([]); if (k > 0) { c2.globalAlpha = 0.95; c2.lineWidth = 5; c2.beginPath(); c2.arc(x, y, R, -1.5708, -1.5708 + 6.2832 * k); c2.stroke(); } c2.globalAlpha = 0.85; c2.fillStyle = "#7dffb0"; c2.font = "bold 11px monospace"; c2.textAlign = "center"; c2.fillText("FLY IN TO TAKE THE HELM", x, y + R + 16); }
     }
     c2.restore();

@@ -3976,7 +3976,7 @@ function render() {
   drawThrusterParticles(); if (_story) { FOE.draw(ctx); enemies.forEach(LOOK.ship); allies.forEach(LOOK.ship); } else { enemies.forEach(drawEntity); allies.forEach(drawEntity); }
   if(isDeployed && capitalShipObj && !capitalDestroyed) drawEntity(capitalShipObj);
   try{ if(typeof descentDrawWorld==="function") descentDrawWorld(); }catch(e){}
-  if (_story) { WING.draw(ctx); LOOK.ship(player); LOOK.telegraphs(); LOOK.bullets(); GN.drawWorld(ctx); }
+  if (_story) { WING.draw(ctx); RIG.draw(ctx); LOOK.ship(player); LOOK.telegraphs(); LOOK.bullets(); GN.drawWorld(ctx); }
   else { drawAffixAuras(); drawDistortMeters(); drawEntity(player); drawRailgunCharge(); drawTelegraphs(); drawDodgeAura(); drawTargetLock(); drawAimArrow(); drawAimCursor(); drawBullets(); }
   drawNukeRings(); drawBeamFlashes(); drawHitEffects(); drawDeathEffects(); drawBeamWarnings(); CB.drawOver(); SH.drawOver(); if (_story) LOOK.explosions(ctx); FX.draw();
 
@@ -4302,5 +4302,6 @@ function _leaveGame() {
 // ── V1.6.0 Init ──
 if (typeof initChallenges === "function") initChallenges();
 if (typeof buildLoginUI  === "function") buildLoginUI();
+INTRO.boot();
 
 gameLoop();

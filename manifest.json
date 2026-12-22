@@ -1,7 +1,7 @@
 {
   "name": "Galactic Horizons",
   "short_name": "GalacticH",
-  "description": "Space combat arena game",
+  "description": "Fast, stylish space combat: three ships, seven levels, six guns that combo into each other.",
   "start_url": "/Galactic-Horizons/",
   "display": "fullscreen",
   "orientation": "landscape",
@@ -17,6 +17,12 @@
       "src": "assets/Galactic_Horizons_Icon.png",
       "sizes": "512x512",
       "type": "image/png"
+    },
+    {
+      "src": "assets/Galactic_Horizons_MIcon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

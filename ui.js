@@ -7,9 +7,9 @@ const UI = (function () {
   "use strict";
   const $ = (id) => document.getElementById(id), esc = (s) => String(s).replace(/[<>&"]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" }[c]));
   const HEROES = [
-    { id: "Comet", role: "Fast and light", pas: "SLIPSTREAM", d: "After a dash your guns hit harder and fire faster. Near misses feed momentum.", s: [10, 3, 5] },
-    { id: "Vengeance", role: "Hits harder when hurt", pas: "RAGE", d: "Low hull means more damage. Red rounds and kills heal you.", s: [7, 6, 8] },
-    { id: "Retribution", role: "A ram with guns", pas: "RAM", d: "Your dash smashes through ships. Your hangar repairs allies.", s: [4, 10, 10] },
+    { id: "Comet", role: "Fast and light", pas: "SLIPSTREAM", d: "After a dash your guns hit harder and fire faster. Near misses feed momentum.", s: [10, 6, 6] },
+    { id: "Vengeance", role: "Hits harder when hurt", pas: "RAGE", d: "Low hull means more damage. Red rounds and kills heal you.", s: [7, 7, 6] },
+    { id: "Retribution", role: "Modular flagship", pas: "FLAGSHIP", d: "Longer reach, a wider view, two wingmen and a dash that rams. Parts tear off: hook them back on to repair.", s: [5, 9, 6] },
   ];
   const S = { hero: "Comet", lv: "l01", gun: 0, from: "hub", t: 0, tab: "play" };
   const COL = { D: "#8a97a6", C: "#9fe8ff", B: "#7dff8a", A: "#ffe14a", S: "#ff9a2e", P: "#ff3df0" };
@@ -21,7 +21,7 @@ const UI = (function () {
   function load() { const s = LV.loadSave(); if (HEROES.some(h => h.id === s.hero)) S.hero = s.hero; if (s.last && (GH_LEVELS[s.last] || s.last === "level")) S.lv = s.last; }
   function keep() { const s = LV.loadSave(); s.hero = S.hero; s.last = S.lv; LV.writeSave(); }
 
-  function preload() { if (S.pre) return; S.pre = true; FOE.paint(); for (const t of [ENEMIES, SHIPS, ALLY_SHIP_DEFS]) for (const k in t) if (t && t[k] && t[k].image && !/Eldritch/.test(t[k].image)) getImage(t[k].image); }   // so nothing appears as a blank shape
+  function preload() { if (S.pre) return; S.pre = true; FOE.paint(); getImage("Retribution_Parts.png"); for (const t of [ENEMIES, SHIPS, ALLY_SHIP_DEFS]) for (const k in t) if (t && t[k] && t[k].image && !/Eldritch/.test(t[k].image)) getImage(t[k].image); }   // so nothing appears as a blank shape
   function enter() { preload(); { const n = $("gameNotif"); if (n) n.style.opacity = "0"; } for (const id of ["topMenu", "armoryMenu", "helpMenu"]) { const e = $(id); if (e) e.style.display = "none"; } $("storyMenu").style.display = "flex"; hub(); }
   // ── Story hub ──────────────────────────────────────────────
   function hub() {
@@ -29,17 +29,17 @@ const UI = (function () {
     const ls = levels(), cur = GH_LEVELS[S.lv], sys = {}; for (const l of ls) (sys[l.system || "Space"] = sys[l.system || "Space"] || []).push(l);
     el.className = "menu gh-screen";
     el.innerHTML = '<div class="gh-top"><button class="gh-ghost" onclick="backToTopMenu()">← Back</button><h2>Story Mode</h2><span class="gh-pts" title="P-points">' + VAR.points() + ' P</span><button class="gh-ghost" onclick="UI.open(\'armory\')">Armory</button><button class="gh-ghost" onclick="UI.open(\'help\')">How to play</button></div>'
-      + '<div class="gh-hub"><div class="gh-heroes">' + HEROES.map(h => '<button class="gh-hero' + (h.id === S.hero ? " on" : "") + '" onclick="UI.pickHero(\'' + h.id + '\')"><canvas data-ship="' + h.id + '" width="220" height="150"></canvas><span class="gh-hn">' + h.id + '</span><span class="gh-hr">' + h.role + '</span><span class="gh-hs">' + ["SPEED", "HULL", "FORCE"].map((n, i) => "<em>" + n + "</em>" + bar(h.s[i])).join("") + "</span></button>").join("") + '</div>'
+      + '<div class="gh-hub"><div class="gh-heroes">' + HEROES.map(h => '<button class="gh-hero' + (h.id === S.hero ? " on" : "") + '" onclick="UI.pickHero(\'' + h.id + '\')"><canvas data-ship="' + h.id + '" width="220" height="150"></canvas><span class="gh-hn">' + h.id + '</span><span class="gh-hr">' + h.role + '</span><span class="gh-hs">' + ["SPEED", "HULL", "REACH"].map((n, i) => "<em>" + n + "</em>" + bar(h.s[i])).join("") + "</span></button>").join("") + '</div>'
       + '<div class="gh-pass"><b>' + HEROES.find(h => h.id === S.hero).pas + "</b> " + HEROES.find(h => h.id === S.hero).d + "</div>"
       + Object.keys(sys).map(k => '<div class="gh-sys">' + esc(k) + ' system</div><div class="gh-levels">' + sys[k].map((l, i) => '<button class="gh-lv' + (l.id === S.lv ? " on" : "") + '" onclick="UI.pickLevel(\'' + l.id + '\')"><span class="gh-ln">' + (i + 1) + "</span>" + badge(LV.bestOf(l.id)) + '<span class="gh-lt">' + esc(l.name) + '</span><span class="gh-lk">' + kindOf(l) + "</span></button>").join("") + "</div>").join("")
       + '<div class="gh-sys">Practice</div><div class="gh-levels"><button class="gh-lv sm' + (S.lv === "level" ? " on" : "") + '" onclick="UI.pickLevel(\'level\')"><span class="gh-lt">Survival test</span><span class="gh-lk">3 minutes, then the Dominion</span></button><button class="gh-lv sm' + (S.lv === "free" ? " on" : "") + '" onclick="UI.pickLevel(\'free\')"><span class="gh-lt">Playground</span><span class="gh-lk">spawn what you want, no grading</span></button></div></div>'
       + '<div class="gh-foot"><p id="lvBest">' + bestLine() + '</p><button class="gh-go" data-gp-default="1" onclick="UI.launch()">Launch</button></div>';
     paint(el);
   }
-  function bestLine() { const c = GH_LEVELS[S.lv]; if (!c) return S.lv === "level" ? "Graded, but it pays no P-points." : "Try the guns, the allies and the empty Nemesis."; const o = LV.loadSave().levels[S.lv]; return (c.brief ? esc(c.brief) + "<br>" : "") + (o ? "Best: " + o.rank + "   " + LV.fmt(o.time) + "   style " + o.style : "Not played yet") + "   ·   S time " + LV.fmt(c.time.S); }
+  function bestLine() { const c = GH_LEVELS[S.lv]; if (!c) return S.lv === "level" ? "Graded, but it pays no P-points." : "Try the guns, the allies and the empty Tempest."; const o = LV.loadSave().levels[S.lv]; return (c.brief ? esc(c.brief) + "<br>" : "") + (o ? "Best: " + o.rank + "   " + LV.fmt(o.time) + "   style " + o.style : "Not played yet") + "   ·   S time " + LV.fmt(c.time.S); }
   function paint(root) {                                         // his ship art on the hero buttons
     root.querySelectorAll("canvas[data-ship]").forEach(cv => {
-      const n = cv.getAttribute("data-ship"), img = getImage(SHIPS[n].image), go = () => { const c = cv.getContext("2d"); c.clearRect(0, 0, cv.width, cv.height); const k = LOOK.sprite(img, 190, 142, n === "Retribution" ? "ret" : ""), s = Math.min(cv.width * 0.92 / k.dw, cv.height * 0.92 / k.dh); c.save(); c.translate(cv.width / 2, cv.height / 2); c.scale(-1, 1); c.drawImage(k.cv, -k.dw * s / 2, -k.dh * s / 2, k.dw * s, k.dh * s); c.restore(); };
+      const n = cv.getAttribute("data-ship"), img = getImage(SHIPS[n].image), go = () => { const c = cv.getContext("2d"); c.clearRect(0, 0, cv.width, cv.height); const k = LOOK.sprite(img, 190, 142, ""), s = Math.min(cv.width * 0.92 / k.dw, cv.height * 0.92 / k.dh); c.save(); c.translate(cv.width / 2, cv.height / 2); c.scale(-1, 1); c.drawImage(k.cv, -k.dw * s / 2, -k.dh * s / 2, k.dw * s, k.dh * s); c.restore(); };
       if (img.complete && img.naturalWidth) go(); else img.addEventListener("load", go, { once: true });
     });
   }
@@ -79,6 +79,7 @@ const UI = (function () {
       + "<h3>The ball and the devices</h3><table>" + [["shoot a ball", "the shot bends to the next ball or the nearest ship, harder each time"], ["utility bullets round a ball, then hook it", "a wrecking ball"], ["parry a ball", "it flies off and blows up where it lands"], ["the Beacon's beam on a ball", "a tesla coil"], ["two devices", "a beam between them. Shots through it come out stronger, a missile through three is a nuke"], ["mark a ship", "missiles and balls go for it. Mark again to set everything off"]].map(r => row(r[0], r[1])).join("") + "</table>"
       + "<h3>Taking ships apart</h3><table>" + [["shoot a wing, a pod, an arm", "it breaks off, and what it did stops. No pods, no missiles"], ["hook it and boost away", "rips off the closest loose part. A shield wall comes off once it is worn down"], ["parry a ramming drone", "it flies off as your bullet"], ["shoot a missile", "it is gone"], ["the Bulwark", "its front eats everything. Go round it"]].map(r => row(r[0], r[1])).join("") + "</table>"
       + "<h3>In the levels</h3><table>" + [["glowing rocks", "full of fuel, one shot sets them off. You feel it too"], ["crystals", "bend a precision shot to the nearest ship, like a ball"], ["any rock or wall", "stops shots, and the hook holds on to it: swing round it"], ["walls", "you bounce, and a blade that bounces comes out hotter"], ["jet streams", "carry you and build momentum"], ["lightning circles", "hit everyone in them"], ["parked ships", "fly up to one and it joins you. A big empty one you can take over"]].map(r => row(r[0], r[1])).join("") + "</table>"
+      + "<h3>The Retribution's parts</h3><table>" + [["jaws", "take the edge off hits from the front and make the ram hurt"], ["thrusters", "one dash charge each"], ["wings", "a gun each, they pick their own targets"], ["engines", "top speed"], ["a part that was torn off", "hook it: it snaps back on and patches the hull. Flying into it works too, for less. Leave it and the hangar builds a new one, slowly"]].map(r => row(r[0], r[1])).join("") + "</table>"
       + "<h3>Staying alive</h3><p>Keep moving: speed, near misses and parries build momentum. Parries heal, perfect ones heal more. Hook a small ship and crash it into another. Standing still makes the style meter drop twice as fast.</p></div>";
   }
 
@@ -94,9 +95,10 @@ const UI = (function () {
   // ── The scene behind the menus ─────────────────────────────
   const scn = { x: 0, sh: null, n: 0 };
   function scene(c) {                                            // a slow flight past a planet, drawn with the same pieces as the game
+    if (INTRO.draw(c)) return;
     S.t++; const W = GAME_W, H = GAME_H, t = S.t, cam = ST.S.cam; cam.zt = GAME_H / 480; cam.x = 1500 + t * 0.6; cam.y = 1500 + Math.sin(t * 0.002) * 60; const qw = window.quadW, qh = window.quadH; window.quadW = 9000; window.quadH = 3000; LOOK.backdrop(c); window.quadW = qw; window.quadH = qh;
-    const px = W * 0.8 - (t * 0.02) % (W * 0.4), py = H * 0.42, r = H * 0.42; c.save(); ART.drawPlanet(c, { c1: "#8fb4dc", c2: "#1d3f6e", c3: "#7d8a63", kind: "ocean", seed: 5, ring: false }, px, py, r);
-    HEROES.forEach((h, i) => { const img = getImage(SHIPS[h.id].image); if (!img.complete || !img.naturalWidth) return; const w = [92, 112, 134][i], x = W * (0.62 + i * 0.1) + Math.sin(t * 0.008 + i * 2) * 14, y = H * (0.36 + i * 0.17) + Math.cos(t * 0.011 + i) * 9, s = LOOK.sprite(img, w, w * 0.75, h.id === "Retribution" ? "ret" : ""); c.save(); c.translate(x, y); c.rotate(-0.12 + Math.sin(t * 0.01 + i) * 0.03); c.globalCompositeOperation = "lighter"; c.globalAlpha = 0.55; c.drawImage(LOOK.glow("#6fb4ff"), -w * 0.95 - 8 * Math.sin(t * 0.7), -w * 0.2, w * 0.8, w * 0.4); c.globalAlpha = 1; c.globalCompositeOperation = "source-over"; c.rotate(Math.PI); c.drawImage(s.cv, -s.dw / 2, -s.dh / 2, s.dw, s.dh); c.restore(); });
+    const px = W * 0.8 - (t * 0.02) % (W * 0.4), py = H * 0.42, r = H * 0.42; c.save(); ART.titlePlanet(c, px, py, r);
+    HEROES.forEach((h, i) => { const img = getImage(SHIPS[h.id].image); if (!img.complete || !img.naturalWidth) return; const w = [92, 112, 134][i], x = W * (0.62 + i * 0.1) + Math.sin(t * 0.008 + i * 2) * 14, y = H * (0.36 + i * 0.17) + Math.cos(t * 0.011 + i) * 9, s = LOOK.sprite(img, w, w * 0.75, ""); c.save(); c.translate(x, y); c.rotate(-0.12 + Math.sin(t * 0.01 + i) * 0.03); c.globalCompositeOperation = "lighter"; c.globalAlpha = 0.55; c.drawImage(LOOK.glow("#6fb4ff"), -w * 0.95 - 8 * Math.sin(t * 0.7), -w * 0.2, w * 0.8, w * 0.4); c.globalAlpha = 1; c.globalCompositeOperation = "source-over"; c.rotate(Math.PI); c.drawImage(s.cv, -s.dw / 2, -s.dh / 2, s.dw, s.dh); c.restore(); });
     LOOK.dust(c); c.globalAlpha = 1; const g = c.createLinearGradient(0, 0, W * 0.6, 0); g.addColorStop(0, "rgba(2,6,14,0.8)"); g.addColorStop(1, "rgba(2,6,14,0)"); c.fillStyle = g; c.fillRect(0, 0, W, H); c.restore();
   }
   // ── Settings ───────────────────────────────────────────────
@@ -112,7 +114,8 @@ const UI = (function () {
       play: row("Aim assist", seg(g.aimAssist, ["auto", "off", "low", "high"].map(k => [k, cap(k)]), "setAimAssist"), "Shots bend a little onto what you point near, more the faster you fly. Auto is low for the mouse and high for touch and controller, where the crosshair also holds on to ships.")
         + (tch ? row("Aim speed", rng("sensLabel", P(g.touchSens), 40, 250, "setTouchSens")) + row("Auto fire on a held target", sw(g.autoFire, "setAutoFire")) : "")
         + (tch && ST.legacyVisible() ? row("Aim mode (Arena)", '<div class="gh-seg">' + [["stick", "Stick"], ["touch", "Touch"], ["crosshair", "Crosshair"], ["target", "Target"]].map(([k, l]) => '<button class="' + (aimMode === k ? "on" : "") + '" onclick="setAimMode(\'' + k + "\',true);renderSettings()\">" + l + "</button>").join("") + "</div>") : "")
-        + row("Vibration", sw(g.vibration, "setVibration"), "Phone buzz and controller rumble. Android and controllers only."),
+        + row("Vibration", sw(g.vibration, "setVibration"), "Phone buzz and controller rumble. Android and controllers only.")
+        + (state === "menu" ? '<button class="gh-wide" onclick="INTRO.play(true)">Watch the opening</button>' : ""),
       controls: '<button class="gh-wide" onclick="CTL.open()">Controls and button layout</button><button class="gh-wide" onclick="UI.open(\'help\')">How to play</button>'
         + '<div class="gh-set"><label>Controller: <span style="color:' + (pi.on ? "#4f9" : "#7a8a9a") + '">' + (pi.on ? "connected" : "not detected, press any button") + "</span></label></div>" + row("Stick deadzone", rng("dzLabel", P(g.padDeadzone), 5, 50, "setPadDeadzone")),
       screen: row("Quality", seg(g.quality, QUALITY_LEVELS.map(l => [l, cap(l)]), "setQuality"), qd[g.quality]) + row("Damage numbers", seg(g.dmgNumbers, [["off", "Off"], ["big", "Big hits"], ["all", "All hits"]], "setDmgNumbers"))

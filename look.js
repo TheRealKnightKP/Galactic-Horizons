@@ -28,17 +28,7 @@ const LOOK = (function () {
     const cv = document.createElement("canvas"); cv.width = Math.max(2, Math.ceil(dw * q)); cv.height = Math.max(2, Math.ceil(dh * q)); const c = cv.getContext("2d"); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
     let src = img, sw = nw, sh = nh; while (sw > cv.width * 2.2) { const t = document.createElement("canvas"); t.width = sw >> 1; t.height = sh >> 1; const tc = t.getContext("2d"); tc.imageSmoothingQuality = "high"; tc.drawImage(src, 0, 0, t.width, t.height); src = t; sw = t.width; sh = t.height; }
     c.drawImage(src, 0, 0, cv.width, cv.height);
-    if (tint) recolor(c, cv, tint);
     s = { cv, dw, dh }; if (_spr.size > 160) _spr.clear(); _spr.set(k, s); return s;
-  }
-  // Retribution has no art of its own yet (it borrows the Comet's), so its blues are turned to steel and ember here
-  function recolor(c, cv, tint) {
-    let d; try { d = c.getImageData(0, 0, cv.width, cv.height); } catch (e) { return; }
-    const p = d.data; for (let i = 0; i < p.length; i += 4) {
-      const r = p[i], g = p[i + 1], b = p[i + 2]; if (p[i + 3] < 8) continue; const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-      if (tint === "ret") { if (b === mx && b - mn > 26) { const v = mx / 255; p[i] = Math.min(255, 70 + 200 * v); p[i + 1] = 30 + 84 * v; p[i + 2] = 22 + 26 * v; } else { p[i] = Math.min(255, r * 1.18 + 10); p[i + 1] = g * 1.05 + 6; p[i + 2] = b * 0.95; } }
-    }
-    c.putImageData(d, 0, 0);
   }
   function whiteOf(s) { let w = _white.get(s); if (w) return w; w = document.createElement("canvas"); w.width = s.cv.width; w.height = s.cv.height; const c = w.getContext("2d"); c.drawImage(s.cv, 0, 0); c.globalCompositeOperation = "source-in"; c.fillStyle = "#fff"; c.fillRect(0, 0, w.width, w.height); if (_white.size > 80) _white.clear(); _white.set(s, w); return w; }
 
@@ -83,7 +73,7 @@ const LOOK = (function () {
     if (o.mod && SH.drawBody(o)) { /* drawn in parts */ }
     else if (o.kit && typeof KIT !== "undefined" && KIT.drawBody(c, o)) { /* a sliced ship draws the pieces it has left */ }
     else if (o.img && o.img.complete && o.img.naturalWidth > 0) {
-      const s = sprite(o.img, o.w, o.h, P && currentShipName === "Retribution" && !WING.S.boarded || o._tint === "ret" ? "ret" : ""); c.drawImage(s.cv, -s.dw / 2, -s.dh / 2, s.dw, s.dh);
+      const s = sprite(P && RIG.on() ? RIG.picture() : o.img, o.w, o.h, ""); c.drawImage(s.cv, -s.dw / 2, -s.dh / 2, s.dw, s.dh);
       if (o._hitF > 0) { c.globalAlpha = 0.16 * o._hitF; c.drawImage(whiteOf(s), -s.dw / 2, -s.dh / 2, s.dw, s.dh); }
     } else light(c, 0, 0, o.w * 0.5, o.isAlly ? "#7dffb0" : "#ff8a4a", 0.6);      // the picture is still loading
     c.restore(); if (o._hitF > 0) o._hitF--;
@@ -117,7 +107,7 @@ const LOOK = (function () {
       const x = b.x + (b.w || 4) / 2, y = b.y + (b.h || 4) / 2; if (!edgeOn(x, y, Z)) continue;
       const foe = list === enemyBullets, a = Math.atan2(b.vy || 0, b.vx || 1), ca = Math.cos(a), sa = Math.sin(a), sz = Math.max(2.4, Math.min(11, Math.min(b.w || 4, b.h || 4) * 0.62 + (b.weaponSize || 1) * 0.3)), cat = b.category || "laser";
       if (b._mortar) { c.globalAlpha = 0.5; c.strokeStyle = b.color; c.lineWidth = 1; c.setLineDash([4, 5]); c.beginPath(); c.arc(x + b.vx * b._mortar, y + b.vy * b._mortar, b._maoe, 0, 6.2832); c.stroke(); c.setLineDash([]); }
-      const col = b.vengeanceShot ? "#ff2a3a" : b._ally ? "#7dffb0" : foe ? (cat === "ballistic" ? "#ffa03a" : cat === "distortion" ? "#c070ff" : "#ff4a5a") : (b.color || "#9fe8ff");
+      const col = b.vengeanceShot ? "#ff2a3a" : b._ally && !b._rig ? "#7dffb0" : foe ? (cat === "ballistic" ? "#ffa03a" : cat === "distortion" ? "#c070ff" : "#ff4a5a") : (b.color || "#9fe8ff");
       if (b.missile) { c.globalAlpha = 1; c.save(); c.translate(x, y); c.rotate(a); c.globalCompositeOperation = "lighter"; light(c, -12, 0, 13 + (frameCount % 3) * 2, "#ff8a3a", 0.8); c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; c.fillStyle = "#d8dee6"; c.fillRect(-9, -3, 14, 6); c.fillStyle = col; c.fillRect(-5, -3, 3, 6); c.fillStyle = "#ff3a2a"; c.beginPath(); c.moveTo(5, -3); c.lineTo(11, 0); c.lineTo(5, 3); c.closePath(); c.fill(); c.restore(); continue; }
       c.globalCompositeOperation = "lighter"; light(c, x, y, sz * (foe ? 3.4 : 3.8), col, foe ? 0.62 : 0.7); c.globalCompositeOperation = "source-over";
       if (cat === "ballistic") {                                 // a shell: round head, short hot tail
