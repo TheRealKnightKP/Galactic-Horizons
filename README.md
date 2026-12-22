@@ -71,3 +71,5 @@ events: [{ id: "radio", when: { clear: "e1" }, steps: [{ wait: 50 }, { say: "you
 **V1.14.1** adds the S moment: `STY.T.aura` (length, boosts, meter left over), lit by `light()` in `style.js`, drawn by `LOOK.aura` from the ship's own outline. In `music.js`, `KEY` retunes the Broken Belt recording for every level without its own, `BLEND` holds the fade times, and `heroBar()` picks the bar of Galiant's theme that has the level's current chord.
 
 **V1.14.2** adds `music_belt_machines`, the Harvesters' layer of the Broken Belt (`python3 comp.py machines`). `MACH` in `music.js` says from which bar of the loop the machines take over, how far the other loops step back (`dip`) and how loud they stay under Galiant's theme.
+
+**V1.14.3** replaces the machine layer of V1.14.2 (gone, with its file) with the heavy loop in ordinary fights: `RIFF` in `music.js` says from which bar of the sixteen the guitars take over.

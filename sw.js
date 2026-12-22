@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.14.2";
+const CACHE = "galactic-horizons-v1.14.3";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -115,7 +115,6 @@ const ASSETS = [
   "./assets/sounds/music_belt_heavy.mp3",
   "./assets/sounds/music_belt_boss.mp3",
   "./assets/sounds/music_belt_last.mp3",
-  "./assets/sounds/music_belt_machines.mp3",
 ];
 
 self.addEventListener("install", e => {
@@ -416,4 +415,5 @@ First flight of every Act 1 level is in the Comet, after you clear it you can ta
 The music doesn't get interrupted anymore. Galiant's theme fades in over the level's track, on the same chord, and fades out the same way, and next time it goes on from where it stopped. Going from the menu to a level and back blends too.
 The arcade song is gone unless you pick it in Settings. The menu and every level fly the Broken Belt track now, each one in its own key and speed (Bone Throne is the fastest), until they get their own.
 -V1.14.2 - MORE MACHINES. The Harvester factory sound used to play only on top of a boss. It has its own layer now, in every fight: you hear it far away for eight bars, then it takes over for eight, hammers, chains and a press on the one, while the guitars and drums step back. It keeps clanging under Galiant's theme too, just quieter.
+-V1.14.3 - Wrong metal, sorry. The part you meant is the RIFF, the rough guitars that come in at 0:22 of The Broken Belt. It only played against crowds and bosses. Now every fight has it: four bars of drums and bass, then the guitars crash in and stay for twelve. The factory layer from V1.14.2 is out again, bosses keep the machines they had.
 */

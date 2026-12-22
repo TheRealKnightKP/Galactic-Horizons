@@ -1,8 +1,8 @@
-# shared instruments come from belt.py; this file only arranges. python3 comp.py galiant | belt | machines
+# shared instruments come from belt.py; this file only arranges. python3 comp.py galiant | belt
 import sys, json, numpy as np, pyloudnorm as pl
 src=open('belt.py').read()
 which=sys.argv[1]; TAIL=3.5
-BARS_={'galiant':48,'belt':16,'machines':16}[which]
+BARS_={'galiant':48,'belt':16}[which]
 head=src[:src.index('# two-bar breaks')].replace('BARS=84','BARS=%d'%BARS_).replace('+3.5)*SR)','+%g)*SR)'%TAIL)
 exec(head)
 exec(src[src.index('BRK=['):src.index('drum=np.zeros')])
@@ -179,20 +179,6 @@ def belt():
     for i,b in enumerate(range(0,16,2)): beat(b,[BRK[1],DBL,BRK[2],DBL][i%4],1,1,2,fill=i in(3,7))
     for b in (0,8): crash(b,0,.4,0); crash(b,0,.34,1)
     x,e,_=s.out(dict(drum=-15.6,cym=-26,gtr=-16.8,bass=-20.4,pad=-26,arp=-29,vox=-26),-11.8); save('belt_last.mp3',x,e)
-def machines():
-    # the Harvesters' layer. Eight bars of a factory far away, then eight where it takes over: hammers, a press on the one, chains in the gaps
-    s=Song()
-    for b in range(8): machine(b,[(0,.84),(11,1.19)] if b%2==0 else [(6,1.5)],.26)
-    for b in range(8,16):
-        machine(b,[(0,.75),(3,1.5),(6,1.19),(8,.84),(11,1.5),(14,1.19)],.55); machine(b,[(0,.5)],.6)
-        if b%2: machine(b,[(12,1.5),(13,1.68),(15,1.5)],.34)
-        if b%4==3: machine(b,[(q,1.19+.09*(q-8)) for q in range(8,16)],.36)
-        for q in (0,6,8,14): add(drum,K,at(b,q),.6)
-        add(drum,SN[b%4],at(b,8),.35)
-        s.BN+=[(b,0,3,0,420,.9),(b,6,2,0,420,.8),(b,8,3,0,420,.9),(b,14,2,0,420,.8)]
-    s.riser(7,8,.12)
-    x,e,_=s.out(dict(mach=-15,drum=-24,bass=-27,fx=-34),-16); save('belt_machines.mp3',x,e); y=x[e:2*e]
-    for n,a,b in (('far',0,8),('section',8,16)): print(n,'%.1f dB'%(20*np.log10(np.sqrt(np.mean(y[at(a):at(b)]**2)))),'peak %.2f'%np.abs(y[at(a):at(b)]).max())
 def look(x,secs):
     m=pl.Meter(SR)
     for n,a,b in secs:
@@ -202,5 +188,4 @@ if which=='galiant':
     x,u=galiant(True); look(x,SEC)
     for k,v in u.items(): print(k,' '.join('%.0f'%(20*np.log10(np.sqrt(np.mean(v[at(a):at(b)]**2))+1e-6)) for _,a,b in SEC))
     R=np.random.default_rng(7); galiant(False)
-elif which=='machines': machines()
 else: belt()

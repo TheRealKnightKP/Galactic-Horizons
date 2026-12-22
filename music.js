@@ -38,20 +38,20 @@ const MUS = (function () {
     riff:  ["", "", "", "x..x..x...x.x...", "x.xx..x.x.xx..xx", "x.xxx.x.x.xxx.xx"],
   };
   const REC = {
-    l01:  { bpm: 172, bars: 16, stems: { calm: "music_belt_calm", fight: "music_belt_fight", heavy: "music_belt_heavy", boss: "music_belt_boss", last: "music_belt_last", mach: "music_belt_machines" } },
+    l01:  { bpm: 172, bars: 16, stems: { calm: "music_belt_calm", fight: "music_belt_fight", heavy: "music_belt_heavy", boss: "music_belt_boss", last: "music_belt_last" } },
     hero: { bpm: 172, bars: 48, stems: { hero: "music_galiant" } },
   };
   const RMIX = {                                                 // how loud each loop is at each heat. boss goes on top of heavy
     calm: [1.5, 1.5, 0, 0, 0, 0], fight: [0, 0, 1.25, 0, 0, 0], heavy: [0, 0, 0, 1.15, 1.05, 0], boss: [0, 0, 0, 0, 1.15, 0], last: [0, 0, 0, 0, 0, 1.2], hero: [1.2, 1.2, 1.2, 1.2, 1.2, 1.2],
-    mach: [0, 0.3, 1.0, 1.1, 0.9, 0.85],
   };
-  // the Harvesters' machines: every loop has eight bars far away and eight bars (from:) where they take over. There the rest steps back to dip
-  const MACH = { from: 8, dip: 0.68, hero: 0.5 };
-  const mix = (k) => k === "mach" ? RMIX.mach[S.level] * (S.hero ? (S.level >= 2 ? MACH.hero : 0) : 1) : S.hero ? 0 : RMIX[k][S.level] * (S.mach && S.level >= 2 ? MACH.dip : 1);
+  // THE RIFF (the distorted guitars of the heavy loop) is not only for crowds: in an ordinary fight the loop opens with four bars of drums and bass and
+  // then the guitars take over for twelve
+  const RIFF = { from: 4, vol: 1.1 };
+  const mix = (k) => S.hero ? 0 : S.level === 2 && S.riff && (k === "fight" || k === "heavy") ? (k === "heavy" ? RIFF.vol : 0) : RMIX[k][S.level];
   const BASE = "l01", KEY = { menu: -3, l01: 0, l02: -1, l03: 1, l06: -2, l07: -3, l04: -4, l05: 2 }, rate = () => Math.pow(2, (KEY[S.song] || 0) / 12);
   const PRE = 0.5, BLEND = { hero: 0.8, back: 1.0, song: 0.5, up: 0.1 },      // seconds, as time constants: a blend is over after about three of them
     HERO = { rank: 4, keep: 64, cycle: 8, quiet: 24, up: 32 }, bank = {}, live = { base: null, hero: null };      // bank: loaded files. live: what is running
-  const S = { mach: false, rec: false, hero: false, heroLow: 0, heroes: 0, on: false, song: "menu", step: 0, next: 0, level: 0, want: 0, low: 0, force: null, changes: [], notes: 0, muffle: 1, bar: 0, crash: 0 };
+  const S = { riff: false, rec: false, hero: false, heroLow: 0, heroes: 0, on: false, song: "menu", step: 0, next: 0, level: 0, want: 0, low: 0, force: null, changes: [], notes: 0, muffle: 1, bar: 0, crash: 0 };
   let ctx = null, bus = null, filt = null, comp = null, hitG = null, gains = {}, bufs = {}, motif = [], sfxIn = null;
   const rngOf = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
 
@@ -125,7 +125,7 @@ const MUS = (function () {
     if (ctx) { if (!S.rec && metal() && has(BASE)) { live.base = start(BASE, when, step); S.rec = true; ch = 1; tau = BLEND.song; } else if (S.rec && !metal()) { end("base", when); S.rec = false; ch = 1; } }
     if (!S.hero && fly && (has("hero") || !ctx)) { S.hero = true; S.heroLow = 0; S.heroes++; S.heroS0 = step; S.heroB0 = heroBar(step); if (ctx) live.hero = start("hero", when, step, S.heroB0); ch = 1; tau = BLEND.hero; }
     else if (S.hero && (S.heroLow >= HERO.keep || S.force !== null || !metal())) { S.hero = false; S.heroAt = (S.heroB0 + (step - S.heroS0) / 16) % REC.hero.bars; ch = 2; tau = S.heroAt >= HERO.up ? BLEND.back * 0.4 : BLEND.back; if (ctx) end("hero", when, tau); }
-    const m = S.rec && Math.floor((step - (live.base ? live.base.s0 : 0)) / 16) % REC[BASE].bars >= MACH.from; if (m !== S.mach) { S.mach = m; if (!ch) { ch = 1; tau = 0.12; } }
+    const m = S.rec && Math.floor((step - (live.base ? live.base.s0 : 0)) / 16) % REC[BASE].bars >= RIFF.from; if (m !== S.riff) { S.riff = m; if (!ch) { ch = 1; tau = 0.03; } }
     if (ch) fade(when, tau);
   }
 
@@ -160,5 +160,5 @@ const MUS = (function () {
   function sim(n, dt) { const o = []; for (let i = 0; i < n; i++) { const c0 = S.changes.length ? S.changes[S.changes.length - 1][0] : -1; onStep(S.step, dt ? i * dt : 0); const c1 = S.changes.length ? S.changes[S.changes.length - 1][0] : -1; if (c1 !== c0) o.push([S.step, S.level]); S.step++; } return o; }
   function levels() { const o = {}; for (const k in R) { const [len, f, fn] = R[k], sr = 22050, s = { sr }; let z = 99, p = 0, q = 0; const N = Math.floor(len * sr), n = () => { z ^= z << 13; z ^= z >>> 17; z ^= z << 5; return (z >>> 0) / 2147483648 - 1; }; let bad = 0; for (let i = 0; i < N; i++) { const v = fn(i / sr, s, n, f); if (!isFinite(v)) bad++; p = Math.max(p, Math.abs(v)); q += v * v; } o[k] = { peak: p, rms: Math.sqrt(q / N), bad }; } return o; }
   compose();
-  return { MACH, mix, KEY, BLEND, rate, heroBar, REC, RMIX, HERO, bank, live, flying, bpm, waiting, T, S, SONG, MIX, PAT, NAMES, poll, force, volume, plan, feel, sim, levels, compose, pickSong, sfxOut: () => sfxIn, info: () => ({ song: S.song, level: S.level, step: S.step, notes: S.notes, rec: S.rec, hero: S.hero, on: S.on, ready: !!S.ready, state: ctx && ctx.state }) };
+  return { RIFF, mix, KEY, BLEND, rate, heroBar, REC, RMIX, HERO, bank, live, flying, bpm, waiting, T, S, SONG, MIX, PAT, NAMES, poll, force, volume, plan, feel, sim, levels, compose, pickSong, sfxOut: () => sfxIn, info: () => ({ song: S.song, level: S.level, step: S.step, notes: S.notes, rec: S.rec, hero: S.hero, on: S.on, ready: !!S.ready, state: ctx && ctx.state }) };
 })();
