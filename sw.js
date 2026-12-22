@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.14.0";
+const CACHE = "galactic-horizons-v1.14.1";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -411,4 +411,7 @@ Something passes under you in the Glass Reef. Then in Bone Throne it finds you. 
 Halfway there are four haulers with people on them, and Command says to leave them. Hold the line or follow orders. Hold, and you have 60 seconds to keep them alive, the ones that make it are remembered by name in your save. Go, and Badger turns around without you. Either way he gets hurt, and either way he lets you have it at the gate.
 Two Ascendant ships, straight from Franco's drawings, only in the Playground for now: GHOST, a small fighter that flickers, turns its colors inside out and shows up behind you, and SPECTRE, as big as a Dominion. When the Spectre is inverted, HOLD YOUR FIRE, it eats every shot and gives them all back.
 First flight of every Act 1 level is in the Comet, after you clear it you can take any ship. A frame that breaks halfway can't slow the game down anymore either.
+-V1.14.1 - S IS A MOMENT NOW. The second you hit S rank your ship lights up in pale blue, right along the hull, and for 5 seconds you hit 25% harder, reload 30% faster, get your dashes back 60% faster and fly 12% faster. Nothing can take the rank from you while it lasts, and when it ends you keep some meter to spare, so one hit doesn't throw you back to A.
+The music doesn't get interrupted anymore. Galiant's theme fades in over the level's track, on the same chord, and fades out the same way, and next time it goes on from where it stopped. Going from the menu to a level and back blends too.
+The arcade song is gone unless you pick it in Settings. The menu and every level fly the Broken Belt track now, each one in its own key and speed (Bone Throne is the fastest), until they get their own.
 */

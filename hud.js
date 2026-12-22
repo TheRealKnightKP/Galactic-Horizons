@@ -33,8 +33,8 @@ const HUD = (function () {
     const sz = 30 * u * (1 + 0.45 * pop), wd = r.n.length;
     if (STY.S.rank >= 4) { c.globalAlpha = 0.25 + 0.1 * Math.sin(frameCount * 0.2); c.drawImage(LOOK.glow(r.c), x - 22, y - 18, 60 * u + wd * 16, 62 * u); }
     c.save(); c.translate(x, y + 25 * u); c.transform(1, 0, -0.16, 1, 0, 0); text(c, r.n, 3, 0, r.c, sz); c.restore();
-    const bx = x + (22 + wd * 17) * u, bw = 86 * u; c.globalAlpha = 0.45; c.fillStyle = "#050a14"; slant(c, bx, y + 12 * u, bw, 6 * u, 2); c.fill(); c.globalAlpha = 1; c.fillStyle = r.c; slant(c, bx, y + 12 * u, bw * clamp(f, 0, 1), 6 * u, 2); c.fill();
-    if (STY.S.rank > 0) text(c, "DMG +" + Math.round(STY.T.boost.dmg * STY.S.rank * 100) + "%  RLD +" + Math.round(STY.T.boost.rel * STY.S.rank * 100) + "%", bx, y + 26 * u, r.c, 7.5 * u, "left", 0.85);
+    const bx = x + (22 + wd * 17) * u, bw = 86 * u; c.globalAlpha = 0.45; c.fillStyle = "#050a14"; slant(c, bx, y + 12 * u, bw, 6 * u, 2); c.fill(); c.globalAlpha = 1; const au = STY.S.aura / STY.T.aura.len; c.fillStyle = au > 0 ? "#bfe6ff" : r.c; slant(c, bx, y + 12 * u, bw * (au > 0 ? au : clamp(f, 0, 1)), 6 * u, 2); c.fill();
+    if (STY.S.rank > 0) text(c, "DMG +" + Math.round((STY.mul("dmg") - 1) * 100) + "%  RLD +" + Math.round((STY.mul("rel") - 1) * 100) + "%", bx, y + 26 * u, STY.S.aura > 0 ? "#d8f0ff" : r.c, 7.5 * u, "left", 0.85);
     const n = touch() ? 2 : 5; for (let i = 0; i < Math.min(n, S.feed.length); i++) { const e = S.feed[i], a = Math.min(1, e.t / 30) * (1 - i * 0.14), yy = y + (39 + i * 12) * u; text(c, "+" + Math.round(e.p), x + 26 * u, yy, "#ffe9a8", 8.5 * u, "right", a); text(c, e.name + (e.n > 1 ? " x" + e.n : ""), x + 31 * u, yy, "#ffffff", 9.5 * u, "left", a); }
     for (let i = S.feed.length - 1; i >= 0; i--) if (--S.feed[i].t <= 0) S.feed.splice(i, 1);
   }

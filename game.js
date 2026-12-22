@@ -3243,7 +3243,7 @@ function updatePlayer() {
   else if(player.boosting){ player.boostTimer--; if(player.boostTimer<=0){player.boosting=false;player.boostCooldown=player.boostCooldownMax;} window.recordBoostFrame?.(); }
   else if(player.boostCooldown>0) player.boostCooldown--;
   else if(Input.boostWanted()){ player.boosting=true;player.boostTimer=player.boostDuration; Input.boostConsumed(); FX.boostStart(); }
-  const curMaxSpd=player.boosting?player.maxSpeed*H.boostSpeedMult:player.maxSpeed*nemMult;
+  const curMaxSpd=(player.boosting?player.maxSpeed*H.boostSpeedMult:player.maxSpeed*nemMult)*(window.gameMode==="story"?STY.mul("spd"):1);      // an S rank flies faster
   const curAccel=player.boosting?player.accel*H.boostAccelMult:player.accel*nemMult;
   const FRICTION=H.friction;
   const _mv=Input.move();   // keys, d-pad, phone stick and pad stick, -1..1 per axis

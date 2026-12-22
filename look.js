@@ -61,6 +61,18 @@ const LOOK = (function () {
     if (o.maxArmor > 0 && o.armor > 0) { c.fillStyle = "#dfe6ee"; c.fillRect(x, y + 6.2, w * Math.max(0, o.armor / o.maxArmor), 0.9); }
     if (o._name) { c.font = "bold 9px monospace"; c.textAlign = "center"; c.fillStyle = "#ffe08a"; c.fillText(o._name, cx, y - 5); }
   }
+  // the light of an S rank: the ship's own outline, stamped outwards in every direction, so it follows the hull and not the picture's box
+  function auraOf(s) {
+    if (s.au) return s.au; const k = s.cv.width / s.dw, P = 13, p = Math.ceil(P * k), t = document.createElement("canvas"), a = document.createElement("canvas"); t.width = s.cv.width; t.height = s.cv.height; a.width = t.width + p * 2; a.height = t.height + p * 2;
+    let c = t.getContext("2d"); c.drawImage(s.cv, 0, 0); c.globalCompositeOperation = "source-in"; c.fillStyle = "#a9dcff"; c.fillRect(0, 0, t.width, t.height); c = a.getContext("2d");
+    for (const [r, al] of [[12, 0.022], [9.5, 0.03], [7, 0.045], [4.8, 0.07], [3, 0.12], [1.5, 0.3]]) { c.globalAlpha = al; for (let i = 0; i < 20; i++) { const g = i * Math.PI / 10; c.drawImage(t, p + Math.cos(g) * r * k, p + Math.sin(g) * r * k); } }
+    return (s.au = { cv: a, dw: s.dw + p * 2 / k, dh: s.dh + p * 2 / k });
+  }
+  function aura(c, s) {
+    const n = STY.S.aura, L = STY.T.aura.len; if (!(n > 0)) return; const a = auraOf(s), end = Math.min(1, n / 45), k = 1 + 0.35 * Math.max(0, (n - L + 14) / 14) + (gameSettings.reduceFlash ? 0 : 0.025 * Math.sin(frameCount * 0.22)), g = c.globalAlpha;
+    c.globalAlpha = end * (0.85 + (gameSettings.reduceFlash ? 0 : 0.15 * Math.sin(frameCount * 0.31))); c.drawImage(a.cv, -a.dw * k / 2, -a.dh * k / 2, a.dw * k, a.dh * k); c.globalCompositeOperation = "lighter"; c.globalAlpha = end * 0.45; c.drawImage(a.cv, -a.dw / 2, -a.dh / 2, a.dw, a.dh); c.globalCompositeOperation = "source-over"; c.globalAlpha = g;
+    if (!low() && frameCount % 4 === 0) FX.burst(player.x + player.w * (0.3 + 0.4 * Math.random()), player.y + player.h * (0.3 + 0.4 * Math.random()), 1, 1.6, 22, 1.6, "#cfeaff");
+  }
   function ship(o) {
     const c = ctx, cx = o.x + o.w / 2, cy = o.y + o.h / 2; if (!edgeOn(cx, cy, Math.max(o.w, o.h))) return;
     const P = o === player; if (o._lookT > 0) o._lookT--; if (!P && !o.isAlly && (AIM.S.tgt === o || Math.hypot(cx - aimCursor.x, cy - aimCursor.y) < Math.max(o.w, o.h) * 0.6)) o._lookT = Math.max(o._lookT || 0, 26);
@@ -73,7 +85,7 @@ const LOOK = (function () {
     if (o.mod && SH.drawBody(o)) { /* drawn in parts */ }
     else if (o.kit && typeof KIT !== "undefined" && KIT.drawBody(c, o)) { /* a sliced ship draws the pieces it has left */ }
     else if (o.img && o.img.complete && o.img.naturalWidth > 0) {
-      const s = sprite(P && RIG.on() ? RIG.picture() : o.img, o.w, o.h, ""); c.drawImage(s.cv, -s.dw / 2, -s.dh / 2, s.dw, s.dh);
+      const s = sprite(P && RIG.on() ? RIG.picture() : o.img, o.w, o.h, ""); if (P) aura(c, s); c.drawImage(s.cv, -s.dw / 2, -s.dh / 2, s.dw, s.dh);
       if (o._hitF > 0) { c.globalAlpha = 0.16 * o._hitF; c.drawImage(whiteOf(s), -s.dw / 2, -s.dh / 2, s.dw, s.dh); }
     } else light(c, 0, 0, o.w * 0.5, o.isAlly ? "#7dffb0" : "#ff8a4a", 0.6);      // the picture is still loading
     c.restore(); if (o._hitF > 0) o._hitF--;
@@ -183,5 +195,5 @@ const LOOK = (function () {
     c.restore();
   }
   const clear = () => { _ex.length = 0; _spr.clear(); _white.clear(); };
-  return { T, whiteOf, explode, explosions, warp, ship, hurt, telegraphs, bullets, backdrop, dust, glow, light, sprite, edgeOn, clear, stats: () => ({ sprites: _spr.size, glows: Object.keys(_glow).length, bg: _bgKey }) };
+  return { auraOf, T, whiteOf, explode, explosions, warp, ship, hurt, telegraphs, bullets, backdrop, dust, glow, light, sprite, edgeOn, clear, stats: () => ({ sprites: _spr.size, glows: Object.keys(_glow).length, bg: _bgKey }) };
 })();

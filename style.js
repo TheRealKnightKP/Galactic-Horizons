@@ -33,16 +33,25 @@ const STY = (function () {
     earnRank: 0.10,                   // earned points are worth this much more per rank held
     boost: { dmg: 0.04, rel: 0.06, mom: 0.08, dash: 0.07 },   // per rank above D, as a fraction
   };
-  const S = { on: false, meter: 0, rank: 0, peak: 0, earned: 0, f: 0, h: {}, last: "", lastPts: 0, pop: 0, popT: 0, stall: 0, feeds: 0, drains: 0 };
+  // THE S MOMENT (V1.14.1): reaching S lights the ship up for five seconds. Everything is stronger, and nothing can take the rank away until it is over.
+  // It leaves you with some meter to spare, so one hit right after it does not cost you the rank either.
+  T.aura = { len: 300, spare: 420, dmg: 1.25, rel: 1.3, mom: 1.3, dash: 1.6, spd: 1.12 };
+  const SR = 4;
+  const S = { aura: 0, auras: 0, on: false, meter: 0, rank: 0, peak: 0, earned: 0, f: 0, h: {}, last: "", lastPts: 0, pop: 0, popT: 0, stall: 0, feeds: 0, drains: 0 };
 
   const rankOf = (m) => { let r = 0; for (let i = 0; i < RANKS.length; i++) if (m >= RANKS[i].at) r = i; return r; };
   function reset(on) {
-    S.on = on !== false; S.meter = 0; S.rank = 0; S.peak = 0; S.earned = 0; S.f = 0; S.h = {}; S.last = ""; S.lastPts = 0; S.pop = 0; S.popT = 0; S.stall = 0; S.feeds = 0; S.drains = 0;
+    S.on = on !== false; S.meter = 0; S.rank = 0; S.peak = 0; S.earned = 0; S.f = 0; S.h = {}; S.last = ""; S.lastPts = 0; S.pop = 0; S.popT = 0; S.stall = 0; S.feeds = 0; S.drains = 0; S.aura = 0; S.auras = 0;
+  }
+  function light() {
+    S.aura = T.aura.len; S.auras++; if (typeof player === "undefined" || !player || window.gameMode !== "story") return; const x = player.x + player.w / 2, y = player.y + player.h / 2;
+    FX.ring("ring", x, y, 8, 190, 26, "#bfe6ff", 0.95, 4); FX.ring("ring", x, y, 4, 110, 18, "#ffffff", 0.8, 2); FX.burst(x, y, 26, 6, 30, 2.4, "#bfe6ff"); FX.hitStop(4); addShake(4); SND.play("srank"); ST.buzz(60, "srank");
   }
   function setRank() {
+    if (S.aura > 0) S.meter = Math.max(S.meter, RANKS[SR].at);
     const r = rankOf(S.meter);
     if (r !== S.rank) {
-      const up = r > S.rank; S.rank = r; if (r > S.peak) S.peak = r;
+      const up = r > S.rank; if (up && S.rank < SR && r >= SR && !(S.aura > 0)) light(); S.rank = r; if (r > S.peak) S.peak = r;
       S.pop = r; S.popT = 50;
       if (up && typeof player !== "undefined" && player && typeof FX !== "undefined") { try { FX.label(player.x + player.w / 2, player.y - 14, RANKS[r].n, RANKS[r].c, 18, 50); } catch (e) {} }
       if (up && typeof ST !== "undefined") ST.buzz(14 + r * 4, "rank");
@@ -81,16 +90,17 @@ const STY = (function () {
     const per = (T.decay + T.decayPer * S.rank) / 60 * (stalling ? T.stallMul : 1);
     const tier = (typeof ST !== "undefined" && ST.S) ? ST.S.tier : 0;
     if (tier > 0) add(tier * T.mom / 60);
-    S.meter = Math.max(0, S.meter - per); setRank();
+    if (S.aura > 0) { if (--S.aura === 0) S.meter = Math.max(S.meter, RANKS[SR].at + T.aura.spare); } else S.meter = Math.max(0, S.meter - per);
+    setRank();
   }
   // Boost multipliers from the rank held right now. k is "dmg", "rel", "mom" or "dash".
-  function mul(k) { return S.on ? 1 + T.boost[k] * S.rank : 1; }
+  function mul(k) { return S.on ? (1 + (T.boost[k] || 0) * S.rank) * (S.aura > 0 ? T.aura[k] : 1) : 1; }
 
   const drawHUD = (c2) => HUD.style(c2);
 
   function info() { return { meter: S.meter, rank: S.rank, rankName: RANKS[S.rank].n, peak: S.peak, earned: S.earned, last: S.last, lastPts: S.lastPts, feeds: S.feeds, drains: S.drains, f: S.f, on: S.on }; }
   // The level checkpoint puts the earned score back, but the live meter is not kept (a death costs it).
-  function restore(earned) { S.earned = earned; S.meter = 0; S.rank = 0; S.h = {}; S.stall = 0; S.popT = 0; }
+  function restore(earned) { S.earned = earned; S.meter = 0; S.rank = 0; S.h = {}; S.stall = 0; S.popT = 0; S.aura = 0; }
 
   return { RANKS, T, S, reset, feed, add, onHit, onKill, tick, mul, drawHUD, info, restore, rankOf };
 })();

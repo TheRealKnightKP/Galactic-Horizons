@@ -2034,17 +2034,17 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     add('r4 style: the repeat penalty bottoms out at a quarter', near(last, 7.5), last);
     STY.S.f += 400; const back = STY.feed('swap', 30);
     add('r4 style: after the window the same action pays in full again', near(back, 30), back);
-    STY.reset(); STY.add(1000); player.vx = player.maxSpeed; player.vy = 0; ST.S.tier = 0; const m0 = STY.S.meter; for (let i = 0; i < 60; i++) STY.tick();
+    STY.reset(); STY.add(1000); STY.S.aura = 0; player.vx = player.maxSpeed; player.vy = 0; ST.S.tier = 0; const m0 = STY.S.meter; for (let i = 0; i < 60; i++) STY.tick();
     add('r4 style: S rank decays 28 points a second', near(m0 - STY.S.meter, 28, 0.2) && STY.S.rank === 4, m0 - STY.S.meter);
     STY.reset(); STY.add(200); player.vx = player.maxSpeed; const c0 = STY.S.meter; for (let i = 0; i < 60; i++) STY.tick();
     add('r4 style: C rank decays slower, 10 a second', near(c0 - STY.S.meter, 10, 0.2), c0 - STY.S.meter);
-    STY.reset(); STY.add(1000); player.vx = 0; player.vy = 0; const s0 = STY.S.meter; for (let i = 0; i < 120; i++) STY.tick();
+    STY.reset(); STY.add(1000); STY.S.aura = 0; player.vx = 0; player.vy = 0; const s0 = STY.S.meter; for (let i = 0; i < 120; i++) STY.tick();
     add('r4 style: standing still for a second doubles the decay (28 + 56 over two seconds)', near(s0 - STY.S.meter, 84, 0.5), s0 - STY.S.meter);
-    STY.reset(); STY.add(1000); STY.onHit(5);
+    STY.reset(); STY.add(1000); STY.S.aura = 0; STY.onHit(5);
     add('r4 style: taking damage costs 18% and 30 points (1000 to 790, rank A)', near(STY.S.meter, 790) && STY.S.rank === 3, STY.S.meter + ' ' + STY.S.rank);
     STY.reset(); player.vx = player.maxSpeed; ST.S.tier = 2; for (let i = 0; i < 60; i++) STY.tick(); ST.S.tier = 0;
     add('r4 style: momentum feeds it a trickle (tier 2 gives 10 a second against 4 of decay)', near(STY.S.meter, 6, 0.3), STY.S.meter);
-    STY.reset(); STY.add(1000); const e0 = STY.S.earned; STY.add(100);
+    STY.reset(); STY.add(1000); STY.S.aura = 0; const e0 = STY.S.earned; STY.add(100);
     add('r4 style: points earned at a high rank count for more in the level grade', near(STY.S.earned - e0, 140), STY.S.earned - e0);
     add('r4 style: boosts per rank are 4% damage, 6% reload, 8% momentum, 7% dash', (() => { let ok = true; for (let r = 0; r < 8; r++) { STY.S.rank = r; ok = ok && near(STY.mul('dmg'), 1 + 0.04 * r, 1e-9) && near(STY.mul('rel'), 1 + 0.06 * r, 1e-9) && near(STY.mul('mom'), 1 + 0.08 * r, 1e-9) && near(STY.mul('dash'), 1 + 0.07 * r, 1e-9); } STY.S.rank = 0; return ok; })());
 
@@ -3799,7 +3799,7 @@ oldL01 = false;
     add('r17 layers: something plays at every heat', [0, 1, 2, 3, 4, 5].every(h => Object.keys(MUS.REC.l01.stems).some(q => MUS.RMIX[q][h] > 0)));
     startStory('Comet', 'l01'); run(2); MUS.pickSong(); MUS.S.step = 0; MUS.sim(16); add('r17 theme: silent below S', !MUS.S.hero && !MUS.flying());
     const rank = r => { STY.S.rank = r; STY.S.meter = STY.RANKS[r].at + 50; }; rank(4); MUS.S.step = 5; MUS.sim(8); add('r17 theme: it waits for the bar line', !MUS.S.hero); MUS.sim(12); add('r17 theme: S brings it in', MUS.S.hero && MUS.bpm() === 172);
-    rank(6); MUS.sim(64); add('r17 theme: higher than S keeps it', MUS.S.hero); rank(3); MUS.sim(20); add('r17 theme: losing S does not cut it off at once', MUS.S.hero); MUS.sim(36); add('r17 theme: but two bars later it is over', !MUS.S.hero);
+    rank(6); MUS.sim(64); add('r17 theme: higher than S keeps it', MUS.S.hero); rank(3); MUS.sim(20); add('r17 theme: losing S does not cut it off at once', MUS.S.hero); MUS.sim(68); add('r17 theme: but four bars later it is over', !MUS.S.hero);
     rank(5); gameSettings.musicStyle = 'arcade'; MUS.S.step = 0; MUS.sim(32); add('r17 arcade: the setting keeps the synth music', !MUS.S.hero && !MUS.S.rec); setMusicStyle('metal'); MUS.S.step = 0; MUS.sim(17); add('r17 arcade: and back', MUS.S.hero); MUS.force('boss'); MUS.sim(16); add('r17 theme: a scripted mood wins over it', !MUS.S.hero); MUS.force('auto');
     startStory('Comet', 'l06'); let baked = 0; const o = ART.rock; ART.rock = k => { baked++; return o(k); }; const K = LV.rocks()[0]; player.x = K.x - 260; player.y = K.y; ST.S.cam.x = K.x - 200; ST.S.cam.y = K.y; run(4); if (typeof render === 'function') render(); ART.rock = o; add('r17 ground: no asteroids over the planet, the rocks are towers', LV.rocks().every(k => k.tall) && baked === 0, baked);
     add('r17: no frame errors', !window.__ghErrors, JSON.stringify(window.__ghErrors)); return R;
@@ -3854,6 +3854,30 @@ oldL01 = false;
   });
   for (const [n, ok, d] of out) report(n, ok, d);
   report('r18: no page errors', errsR.length === 0, errsR.slice(0, 2).join(' | ')); await pg.close();
+}
+// R19 (1.14.1): the S moment, and music that never cuts
+{
+  const pg = await browser.newPage({ viewport: { width: 1280, height: 720 } }); const errsR = []; pg.on('pageerror', e => errsR.push(e.message));
+  await pg.goto(`http://localhost:${port}/index.html?nointro=1`); await pg.waitForTimeout(1000);
+  const out = await pg.evaluate(async () => {
+    const R = [], add = (n, ok, d = '') => R.push([n, !!ok, ok ? '' : String(d)]); window.requestAnimationFrame = () => 0; loginGuest(); enterStoryMenu(); const run = n => { for (let i = 0; i < n; i++) gameLoop(); };
+    for (const f of ['Comet.png', 'Retribution.png', 'Retribution_Parts.png']) await getImage(f).decode(); const go = (h, l) => { startStory(h, l); ST.S.quiet = true; enemies.length = 0; allies.length = 0; run(2); };
+    go('Comet'); STY.add(890); add('r19 S: A does not light it', STY.S.rank === 3 && STY.S.aura === 0); const d0 = STY.mul('dmg'); STY.add(20); add('r19 S: S does, for five seconds', STY.S.rank === 4 && STY.S.aura === 300 && STY.S.auras === 1, STY.S.aura);
+    add('r19 S: everything is stronger', STY.mul('dmg') > 1.16 * 1.2 && STY.mul('rel') > 1.24 * 1.2 && STY.mul('dash') > 1.28 * 1.5 && STY.mul('spd') > 1.1, ['dmg', 'rel', 'dash', 'spd'].map(STY.mul)); for (let i = 0; i < 6; i++) STY.onHit(50); add('r19 S: six hits do not take the rank', STY.S.rank === 4);
+    let n = 0; while (STY.S.aura > 0 && n < 400) { player.vx = player.vy = 0; run(1); n++; } add('r19 S: standing still does not either, and then it ends', STY.S.rank === 4 && n >= 290 && n <= 315, n + ' ' + STY.S.rank); STY.onHit(50); add('r19 S: one hit right after it still leaves you at S', STY.S.rank === 4, STY.S.meter); add('r19 S: the boost is over', Math.abs(STY.mul('dmg') - 1.16) < 1e-9 && STY.mul('spd') === 1);
+    STY.add(500); add('r19 S: climbing to SS does not light it again', STY.S.auras === 1); STY.S.meter = 100; STY.tick(); STY.add(900); add('r19 S: losing S and earning it back does', STY.S.auras === 2); STY.restore(0); add('r19 S: a death puts it out', STY.S.aura === 0);
+    const top = on => { STY.reset(); if (on) { STY.S.meter = 1000; STY.S.rank = 4; STY.S.aura = 9999; } player.vx = player.vy = 0; Input.setVirtual('boost', false); keys.KeyD = true; let m = 0; for (let i = 0; i < 90; i++) { run(1); m = Math.max(m, Math.hypot(player.vx, player.vy)); } keys.KeyD = false; return m; }; const v0 = top(false), v1 = top(true); add('r19 S: you fly faster', v1 > v0 * 1.06, v0 + ' ' + v1);
+    // the light follows the hull: far from the ship it is empty, even inside the corners of the picture
+    for (const h of ['Comet', 'Retribution']) { go(h); const s = LOOK.sprite(h === 'Retribution' ? RIG.picture() : player.img, player.w, player.h, ''), a = LOOK.auraOf(s), k = s.cv.width / s.dw, P = Math.round((a.cv.width - s.cv.width) / 2), A = a.cv.getContext('2d').getImageData(0, 0, a.cv.width, a.cv.height).data, B = s.cv.getContext('2d').getImageData(0, 0, s.cv.width, s.cv.height).data, W = a.cv.width, w = s.cv.width, hh = s.cv.height; let box = 0, nb = 0, near = 0, nn = 0;
+      const solid = (x, y) => x >= 0 && y >= 0 && x < w && y < hh && B[(y * w + x) * 4 + 3] > 100, dist = (x, y) => { for (let q = 1; q < 16; q++) for (let g = 0; g < 24; g++) if (solid(Math.round(x + Math.cos(g * 0.2618) * q * k), Math.round(y + Math.sin(g * 0.2618) * q * k))) return q; return 99; };
+      for (let y = 0; y < hh; y += 3) for (let x = 0; x < w; x += 3) { if (solid(x, y)) continue; const q = dist(x, y), v = A[((y + P) * W + x + P) * 4 + 3]; if (q > 15) { nb++; box = Math.max(box, v); } else if (q <= 2) { nn++; near += v; } } add('r19 aura ' + h + ': bright at the hull, nothing in the corners of the picture', nn > 10 && near / nn > 110 && box < 6, [near / nn, box, nb]); }
+    // music
+    add('r19 music: the arcade song is only for people who ask for it', gameSettings.musicStyle !== 'arcade' && Object.keys(MUS.SONG).every(k => k in MUS.KEY)); go('Comet', 'l03'); GH_LEVELS.l03.events = []; MUS.pickSong(); const nt = MUS.S.notes; MUS.S.step = 1; MUS.sim(200); add('r19 music: not one arcade note in a level without its own track', MUS.S.notes - nt === 0, MUS.S.notes - nt); add('r19 music: the same track in another key and speed', Math.abs(MUS.bpm() - 172 * Math.pow(2, 1 / 12)) < 1e-6, MUS.bpm());
+    const bars = []; for (const at of [0, 5, 13]) for (const st of [16, 48, 112, 176]) { MUS.S.heroAt = at; bars.push(MUS.heroBar(st) % 8 === (st / 16) % 8 && (MUS.heroBar(st) - at + 48) % 48 < 8); } add('r19 theme: it comes in on the chord the level is on, close to where it stopped', bars.every(Boolean), bars); MUS.S.heroAt = 40; add('r19 theme: it never comes in on the quiet part or the higher one', MUS.heroBar(48) === 3); MUS.S.heroAt = 27; add('r19 theme: same from the quiet part', MUS.heroBar(16) === 1); add('r19 theme: it is faded in, not switched', MUS.BLEND.hero >= 0.5 && MUS.BLEND.back >= 0.5);
+    add('r19: no frame errors', !window.__ghErrors, JSON.stringify(window.__ghErrors)); return R;
+  });
+  for (const [n, ok, d] of out) report(n, ok, d);
+  report('r19: no page errors', errsR.length === 0, errsR.slice(0, 2).join(' | ')); await pg.close();
 }
   // r9: a device the browser calls a phone still plays with a real mouse and keyboard (touchscreen laptops, Android with a mouse)
   for (const [label, uaOpt] of [['phone-detected PC', { userAgent: 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36' }], ['plain PC', {}]]) {
