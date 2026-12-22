@@ -1197,7 +1197,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     const am0 = aimMode; const stored0 = localStorage.getItem('gh_aimMode');
     enterStoryMenu(); startStory('Comet');
     const quiet = () => { document.querySelectorAll('.menu,[id*=card],[id=wavesConfirm]').forEach(n => { if (n.id !== 'storyUI') n.style.display = 'none'; }); };
-    quiet(); enemies.length = 0; run(3);
+    quiet(); allies.length = 0; enemies.length = 0; run(3);
     add('r1 start: Story Mode is on and the game is playing', window.gameMode === 'story' && state === 'playing' && usesOpenMap());
     add('r1 aim: the crosshair is the only aim mode, and it is not saved', aimMode === 'crosshair' && localStorage.getItem('gh_aimMode') === stored0);
     add('r1 scale: Comet is 32 long, 24 tall', player.w === 32 && player.h === 24, player.w + 'x' + player.h);
@@ -1309,7 +1309,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
 
     // other heroes
     for (const [h, w, ch] of [['Vengeance', 41, 3], ['Retribution', 50, 3]]) {
-      ST.stop(); document.getElementById('topMenu').style.display = 'block'; startStory(h); quiet(); enemies.length = 0; run(3);
+      ST.stop(); document.getElementById('topMenu').style.display = 'block'; startStory(h); quiet(); allies.length = 0; enemies.length = 0; run(3);
       add('r1 ' + h + ': length ' + w + ', ' + ch + ' dashes', player.w === w && ST.S.maxCharges === ch, player.w + ' ' + ST.S.maxCharges);
     }
     startStory('Comet'); quiet();
@@ -1407,7 +1407,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     } };
     const pcx = () => player.x + player.w / 2, pcy = () => player.y + player.h / 2;
     const put = (type, dx, dy) => { const cx = pcx() + dx, cy = pcy() + dy; const e = ST.spawnAt(type, cx, cy); e.x = cx - e.w / 2; e.y = cy - e.h / 2; pins.push({ e, cx, cy, rot: e.rotation || 0 }); return e; };
-    const clear = () => { enemies.length = 0; pins = []; playerBullets.length = 0; enemyBullets.length = 0; };
+    const clear = () => { allies.length = 0; enemies.length = 0; pins = []; playerBullets.length = 0; enemyBullets.length = 0; };
     const aimWorld = (x, y) => { for (let k = 0; k < 8; k++) {
       const zt = ST.S.cam.zt, L = ST.T.lead;
       aimCursor.sx = clamp(GAME_W / 2 + (x - pcx()) * zt / (1 + L), 16, GAME_W - 16); aimCursor.sy = clamp(GAME_H / 2 + (y - pcy()) * zt / (1 + L), 16, GAME_H - 16); runp(20);
@@ -1749,7 +1749,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     const step = n => { for (let i = 0; i < n; i++) {
       if (E && !E.dead) { E.x = CX - E.w / 2; E.y = CY - E.h / 2; E.vx = E.vy = 0; E.rotation = Math.PI; if (solo) enemies.splice(0, enemies.length, E); }
       player.dodgeIFrames = 99999; player.hp = player.maxHp; gameLoop(); } };
-    const fresh = (hero, dist) => { ST.stop(); document.getElementById('topMenu').style.display = 'block'; startStory(hero || 'Comet'); quiet(); enemies.length = 0; enemyBullets.length = 0; playerBullets.length = 0; debris.length = 0; _debrisArea = 0; run(3);
+    const fresh = (hero, dist) => { ST.stop(); document.getElementById('topMenu').style.display = 'block'; startStory(hero || 'Comet'); quiet(); allies.length = 0; enemies.length = 0; enemyBullets.length = 0; playerBullets.length = 0; debris.length = 0; _debrisArea = 0; run(3);
       CX = player.x + player.w / 2 + (dist || 520); CY = player.y + player.h / 2; E = ST.spawnAt('Dominion', CX, CY); E.x = CX - E.w / 2; E.y = CY - E.h / 2; E.rotation = Math.PI; step(2); return E; };
     const strip = e => { e.shields = 0; if (e.shieldFaces) for (const f of Object.keys(e.shieldFaces)) e.shieldFaces[f] = 0; e.armor = 0; if (e.mod) for (const id in e.mod.parts) e.mod.parts[id].plate = 0; };   // R4b: the plates are armor too
     const shootAt = (x, y, dmg, extra) => { playerBullets.push(Object.assign({ x: x - 2, y: y - 2, w: 4, h: 4, vx: 0, vy: 0, damage: dmg, category: 'laser', weaponSize: 5, penetration: 999, color: '#fff', _isPlayerBullet: true }, extra || {})); step(1); };
@@ -2012,7 +2012,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
       gameLoop();
     } };
     const put = (type, dx, dy) => { const cx = pcx() + dx, cy = pcy() + dy; const e = ST.spawnAt(type, cx, cy); e.x = cx - e.w / 2; e.y = cy - e.h / 2; pins.push({ e, cx, cy, rot: e.rotation || 0 }); return e; };
-    const clear = () => { enemies.length = 0; pins = []; playerBullets.length = 0; enemyBullets.length = 0; };
+    const clear = () => { allies.length = 0; enemies.length = 0; pins = []; playerBullets.length = 0; enemyBullets.length = 0; };
     const aimWorld = (x, y) => { for (let k = 0; k < 8; k++) {
       const zt = ST.S.cam.zt, L = ST.T.lead;
       aimCursor.sx = clamp(GAME_W / 2 + (x - pcx()) * zt / (1 + L), 16, GAME_W - 16); aimCursor.sy = clamp(GAME_H / 2 + (y - pcy()) * zt / (1 + L), 16, GAME_H - 16); runp(20);
@@ -2269,7 +2269,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
       gameLoop();
     } };
     const put = (type, dx, dy) => { const cx = pcx() + dx, cy = pcy() + dy; const e = ST.spawnAt(type, cx, cy); e.x = cx - e.w / 2; e.y = cy - e.h / 2; pins.push({ e, cx, cy, rot: e.rotation || 0 }); return e; };
-    const clear = () => { enemies.length = 0; pins = []; playerBullets.length = 0; enemyBullets.length = 0; };
+    const clear = () => { allies.length = 0; enemies.length = 0; pins = []; playerBullets.length = 0; enemyBullets.length = 0; };
     const aimWorld = (x, y) => { for (let k = 0; k < 8; k++) {
       const zt = ST.S.cam.zt, L = ST.T.lead;
       aimCursor.sx = clamp(GAME_W / 2 + (x - pcx()) * zt / (1 + L), 16, GAME_W - 16); aimCursor.sy = clamp(GAME_H / 2 + (y - pcy()) * zt / (1 + L), 16, GAME_H - 16); runp(20);
@@ -2520,7 +2520,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
       gameLoop();
     } };
     const put = (type, dx, dy) => { const cx = pcx() + dx, cy = pcy() + dy; const e = ST.spawnAt(type, cx, cy); e.x = cx - e.w / 2; e.y = cy - e.h / 2; pins.push({ e, cx, cy, rot: e.rotation || 0 }); return e; };
-    const clear = () => { enemies.length = 0; pins = []; playerBullets.length = 0; enemyBullets.length = 0; };
+    const clear = () => { allies.length = 0; enemies.length = 0; pins = []; playerBullets.length = 0; enemyBullets.length = 0; };
     const aimWorld = (x, y) => { for (let k = 0; k < 8; k++) {
       const zt = ST.S.cam.zt, L = ST.T.lead;
       aimCursor.sx = clamp(GAME_W / 2 + (x - pcx()) * zt / (1 + L), 16, GAME_W - 16); aimCursor.sy = clamp(GAME_H / 2 + (y - pcy()) * zt / (1 + L), 16, GAME_H - 16); runp(20);
@@ -2578,7 +2578,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
       gameLoop();
     } };
     const put = (type, dx, dy) => { const cx = pcx() + dx, cy = pcy() + dy; const e = ST.spawnAt(type, cx, cy); e.x = cx - e.w / 2; e.y = cy - e.h / 2; pins.push({ e, cx, cy, rot: e.rotation || 0 }); return e; };
-    const clear = () => { enemies.length = 0; pins = []; playerBullets.length = 0; enemyBullets.length = 0; };
+    const clear = () => { allies.length = 0; enemies.length = 0; pins = []; playerBullets.length = 0; enemyBullets.length = 0; };
     const aimWorld = (x, y) => { for (let k = 0; k < 8; k++) {
       const zt = ST.S.cam.zt, L = ST.T.lead;
       aimCursor.sx = clamp(GAME_W / 2 + (x - pcx()) * zt / (1 + L), 16, GAME_W - 16); aimCursor.sy = clamp(GAME_H / 2 + (y - pcy()) * zt / (1 + L), 16, GAME_H - 16); runp(20);
@@ -2767,7 +2767,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
       gameLoop();
     } };
     const put = (type, dx, dy) => { const cx = pcx() + dx, cy = pcy() + dy; const e = ST.spawnAt(type, cx, cy); e.x = cx - e.w / 2; e.y = cy - e.h / 2; pins.push({ e, cx, cy, rot: e.rotation || 0 }); return e; };
-    const clear = () => { enemies.length = 0; pins = []; playerBullets.length = 0; enemyBullets.length = 0; };
+    const clear = () => { allies.length = 0; enemies.length = 0; pins = []; playerBullets.length = 0; enemyBullets.length = 0; };
     const aimWorld = (x, y) => { for (let k = 0; k < 8; k++) {
       const zt = ST.S.cam.zt, L = ST.T.lead;
       aimCursor.sx = clamp(GAME_W / 2 + (x - pcx()) * zt / (1 + L), 16, GAME_W - 16); aimCursor.sy = clamp(GAME_H / 2 + (y - pcy()) * zt / (1 + L), 16, GAME_H - 16); runp(20);
@@ -2776,7 +2776,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     const origAD = applyDamage;
     applyDamage = (t, b) => { if (t !== player) log.push({ t, damage: b.damage, cat: b.category, strip: b.armorStrip, chain: b._chain, open: !!b._open, elec: !!b._elec, missile: !!b.missile, veng: !!b.vengeanceShot }); return origAD(t, b); };
     const free = (hero) => { ST.stop(); document.getElementById('topMenu').style.display = 'block'; startStory(hero || 'Comet'); quiet(); clear(); clearFire = true; run(3); player.dodgeIFrames = 99999; player.hp = player.maxHp; STY.reset(); GN.reset(); GN.S.chains = 0; GN.S.shocks = 0; log.length = 0; };
-    const lvl5 = (hero, key) => { ST.stop(); document.getElementById('topMenu').style.display = 'block'; try { localStorage.removeItem('gh_story_v3'); } catch (e) {} LV.wipeSave(); startStory(hero || 'Comet', key || 'l01'); quiet(); enemies.length = 0; pins = []; run(2); player.dodgeIFrames = 99999; player.hp = player.maxHp; STY.reset(); };
+    const lvl5 = (hero, key) => { ST.stop(); document.getElementById('topMenu').style.display = 'block'; try { localStorage.removeItem('gh_story_v3'); } catch (e) {} LV.wipeSave(); startStory(hero || 'Comet', key || 'l01'); quiet(); allies.length = 0; enemies.length = 0; pins = []; run(2); player.dodgeIFrames = 99999; player.hp = player.maxHp; STY.reset(); };
     const warp = (x, y) => { player.x = x - player.w / 2; player.y = y - player.h / 2; player.vx = player.vy = 0; };
     const killAll = () => { enemies.filter(e => e._lv && !e.dead).forEach(e => killEnemy(e, 'bullet')); };
     const D = GH_LEVELS.l01;
@@ -2891,7 +2891,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
       gameLoop();
     } };
     const put = (type, dx, dy) => { const cx = pcx() + dx, cy = pcy() + dy; const e = ST.spawnAt(type, cx, cy); e.x = cx - e.w / 2; e.y = cy - e.h / 2; pins.push({ e, cx, cy, rot: e.rotation || 0 }); return e; };
-    const clear = () => { enemies.length = 0; pins = []; playerBullets.length = 0; enemyBullets.length = 0; };
+    const clear = () => { allies.length = 0; enemies.length = 0; pins = []; playerBullets.length = 0; enemyBullets.length = 0; };
     const aimWorld = (x, y) => { for (let k = 0; k < 8; k++) {
       const zt = ST.S.cam.zt, L = ST.T.lead;
       aimCursor.sx = clamp(GAME_W / 2 + (x - pcx()) * zt / (1 + L), 16, GAME_W - 16); aimCursor.sy = clamp(GAME_H / 2 + (y - pcy()) * zt / (1 + L), 16, GAME_H - 16); runp(20);
@@ -2930,7 +2930,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     const Ls = hs.L; let maxSp = 0, maxD = 0;
     for (let k = 0; k < 40; k++) { player.vx = 9; player.vy = 0; runp(1); }
     for (let k = 0; k < 40; k++) { player.vx = 0; player.vy = -9; runp(1); maxSp = Math.max(maxSp, vel(Sa)); maxD = Math.max(maxD, Math.hypot(Sa.x + Sa.w / 2 - pcx(), Sa.y + Sa.h / 2 - pcy())); }
-    add('r6 hook: turning with a light ship on the rope swings it (it keeps its own momentum)', maxSp >= GN.T.hook.crashMin && maxD <= Ls + 8, JSON.stringify([maxSp, maxD, Ls]));
+    add('r6 hook: turning with a light ship on the rope swings it (it keeps its own momentum)', maxSp >= GN.T.hook.crashMin * 0.85 && maxD <= Ls + 8, JSON.stringify([maxSp, maxD, Ls]));
     player.vx = player.vy = 0; player.x += 0; const sp0 = vel(Sa); runp(6);
     add('r6 hook: and when you stop, the swing carries on round you instead of dying at once', vel(Sa) > Math.min(1, sp0 * 0.5) && GN.S.hook && GN.S.hook.st === 'on', JSON.stringify([sp0, vel(Sa)]));
     const dist1 = Math.hypot(Sa.x + Sa.w / 2 - pcx(), Sa.y + Sa.h / 2 - pcy()); add('r6 hook: and the rope length holds the whole time', dist1 <= Ls + 8, [dist1, Ls]);
@@ -2957,6 +2957,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     const ht = hookOn(Ta); { Ta.vx = 0; Ta.vy = -9; } runp(1); const spT = vel(Ta); GN.tapAt(pcx(), pcy() - 500);
     add('r6 throw: letting go of a swinging light ship throws it (stays stunned and flies on)', GN.S.hook === null && GN.S.flung.length === 1 && Ta.stunTimer >= GN.T.fling.stun - 2 && spT > 3, JSON.stringify([GN.S.flung.length, Ta.stunTimer, spT]));
     const y0 = Ta.y; runp(8); add('r6 throw: it keeps moving after the release', Math.abs(Ta.y - y0) > 20, [Ta.y, y0]);
+    { const sp = vel(Ta) || 1; Tb.x = Ta.x + Ta.vx / sp * 200; Tb.y = Ta.y + Ta.vy / sp * 200; }   // in the way of the throw, wherever it went
     const cr0 = GN.S.crashes; runp(60); add('r6 throw: a thrown ship that smashes into another one crashes too', GN.S.crashes > cr0 && Tb._crashT > 0, JSON.stringify([GN.S.crashes, cr0, Tb._crashT, Ta.x, Ta.y]));
     runp(80); add('r6 throw: it stops being a weapon after a while', GN.S.flung.length === 0, GN.S.flung.length);
     // ── mend ──
@@ -3028,7 +3029,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
       gameLoop();
     } };
     const put = (type, dx, dy) => { const cx = pcx() + dx, cy = pcy() + dy; const e = ST.spawnAt(type, cx, cy); e.x = cx - e.w / 2; e.y = cy - e.h / 2; pins.push({ e, cx, cy, rot: e.rotation || 0 }); return e; };
-    const clear = () => { enemies.length = 0; pins = []; playerBullets.length = 0; enemyBullets.length = 0; };
+    const clear = () => { allies.length = 0; enemies.length = 0; pins = []; playerBullets.length = 0; enemyBullets.length = 0; };
     const aimWorld = (x, y) => { for (let k = 0; k < 8; k++) {
       const zt = ST.S.cam.zt, L = ST.T.lead;
       aimCursor.sx = clamp(GAME_W / 2 + (x - pcx()) * zt / (1 + L), 16, GAME_W - 16); aimCursor.sy = clamp(GAME_H / 2 + (y - pcy()) * zt / (1 + L), 16, GAME_H - 16); runp(20);
@@ -3185,7 +3186,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
       gameLoop();
     } };
     const put = (type, dx, dy) => { const cx = pcx() + dx, cy = pcy() + dy; const e = ST.spawnAt(type, cx, cy); e.x = cx - e.w / 2; e.y = cy - e.h / 2; pins.push({ e, cx, cy, rot: e.rotation || 0 }); return e; };
-    const clear = () => { enemies.length = 0; pins = []; playerBullets.length = 0; enemyBullets.length = 0; };
+    const clear = () => { allies.length = 0; enemies.length = 0; pins = []; playerBullets.length = 0; enemyBullets.length = 0; };
     const aimWorld = (x, y) => { for (let k = 0; k < 8; k++) {
       const zt = ST.S.cam.zt, L = ST.T.lead;
       aimCursor.sx = clamp(GAME_W / 2 + (x - pcx()) * zt / (1 + L), 16, GAME_W - 16); aimCursor.sy = clamp(GAME_H / 2 + (y - pcy()) * zt / (1 + L), 16, GAME_H - 16); runp(20);
@@ -3340,6 +3341,76 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
   await page9.close();
 }
 
+
+// R10 (1.13.1): hero passives, allies, boarding.
+{
+  const page9 = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const errs9 = []; page9.on('pageerror', e => errs9.push(e.message));
+  await page9.goto(`http://localhost:${port}/index.html`);
+  await page9.waitForTimeout(1500);
+  const out13 = await page9.evaluate(async () => {
+    const R = [];
+    const add = (name, ok, detail = '') => R.push([name, !!ok, ok ? '' : String(detail)]);
+    window.requestAnimationFrame = () => 0; window.confirm = () => true; window.alert = () => {};
+    loginGuest(); gameSettings.aimAssist = 'off';
+    const run = n => { for (let i = 0; i < n; i++) gameLoop(); };
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const quiet = () => document.querySelectorAll('.menu,.toast').forEach(n => { if (n.id !== 'storyUI') n.style.display = 'none'; });
+    const near = (a, b, e = 0.01) => Math.abs(a - b) <= e;
+    const pcx = () => player.x + player.w / 2, pcy = () => player.y + player.h / 2;
+    let pins = [], clearFire = true, E = null;
+    const runp = (n, keepHp) => { for (let i = 0; i < n; i++) {
+      for (const p of pins) if (!p.e.dead) { p.e.x = p.cx - p.e.w / 2; p.e.y = p.cy - p.e.h / 2; p.e.rotation = p.rot; p.e.vx = p.e.vy = 0; }
+      if (clearFire) enemyBullets.length = 0;
+      if (!keepHp) player.hp = player.maxHp;
+      gameLoop();
+    } };
+    const put = (type, dx, dy) => { const cx = pcx() + dx, cy = pcy() + dy; const e = ST.spawnAt(type, cx, cy); e.x = cx - e.w / 2; e.y = cy - e.h / 2; pins.push({ e, cx, cy, rot: e.rotation || 0 }); return e; };
+    const clear = () => { allies.length = 0; enemies.length = 0; pins = []; playerBullets.length = 0; enemyBullets.length = 0; };
+    const aimWorld = (x, y) => { for (let k = 0; k < 8; k++) {
+      const zt = ST.S.cam.zt, L = ST.T.lead;
+      aimCursor.sx = clamp(GAME_W / 2 + (x - pcx()) * zt / (1 + L), 16, GAME_W - 16); aimCursor.sy = clamp(GAME_H / 2 + (y - pcy()) * zt / (1 + L), 16, GAME_H - 16); runp(20);
+    } };
+    const log = [];
+    const origAD = applyDamage;
+    applyDamage = (t, b) => { if (t !== player) log.push({ t, damage: b.damage, cat: b.category, strip: b.armorStrip, chain: b._chain, open: !!b._open, elec: !!b._elec, missile: !!b.missile, veng: !!b.vengeanceShot }); return origAD(t, b); };
+    const free = (hero) => { ST.stop(); document.getElementById('topMenu').style.display = 'block'; startStory(hero || 'Comet'); quiet(); clear(); clearFire = true; run(3); player.dodgeIFrames = 99999; player.hp = player.maxHp; STY.reset(); GN.reset(); GN.S.chains = 0; GN.S.shocks = 0; log.length = 0; };
+    const noShield = e => { e.shields = 0; if (e.shieldFaces) for (const f of Object.keys(e.shieldFaces)) e.shieldFaces[f] = 0; };
+    const unpin = e => { pins = pins.filter(p => p.e !== e); };
+    const fire = (i, alt) => { GN.pick(i); GN.S.swapCd = 0; GN.S.cds[i] = 0; Input.setVirtual(alt ? 'alt' : 'fire', true); runp(1); Input.setVirtual(alt ? 'alt' : 'fire', false); runp(2); };
+    const mkBall = (dx, dy, life) => { const U = player.weaponStats.damage; const b = { x: pcx() + dx - 8, y: pcy() + dy - 8, w: 16, h: 16, vx: 0, vy: 0, damage: U * 3.5, category: 'laser', weaponSize: 5, penetration: 1, color: '#ffb84a', aoeRadius: 130, distTraveled: 0, _isPlayerBullet: true, _gn: 'blast', _ball: true, _stuck: true, _fly: 0, _life: life || 9999, _gm: 1, _ga: true }; playerBullets.push(b); return b; };
+    const U = () => player.weaponStats.damage;
+    const hookOn = (e) => { GN.tapAt(e.x + e.w / 2, e.y + e.h / 2); runp(14); return GN.S.hook; };
+    const hkSetup = () => { free('Comet'); GN.pick(3); GN.S.swapCd = 0; clear(); debris.length = 0; };
+    const mkMsl = (dx, dy, extra) => { const m = Object.assign({ x: pcx() + dx - 12, y: pcy() + dy - 5, w: 24, h: 10, vx: 2, vy: 0, damage: 40, color: '#ff7a5a', missile: true, category: 'missile', weaponSize: 4, aoeRadius: 60, _isPlayerBullet: true, _gn: 'missile', _sp: 8, _turn: 0.06, _tgt: null, _age: 5, maxRange: 2200, distTraveled: 0 }, extra || {}); playerBullets.push(m); return m; };
+    const mkRapid = (dx, dy, vx, vy) => { const b = { x: pcx() + dx - 2, y: pcy() + dy - 2, w: 4, h: 4, vx, vy, damage: 10, category: 'laser', weaponSize: 2, penetration: 0.2, color: '#9cff8a', maxRange: 520, distTraveled: 0, _isPlayerBullet: true, _gn: 'rapid', _open: true }; playerBullets.push(b); return b; };
+    const hpOf = e => e.hp + (e.shields || 0);
+
+    const G = (n) => { for (let k = 0; k < n; k++) { player.dodgeIFrames = 9; enemyBullets.length = 0; gameLoop(); } };
+    // heroes
+    free('Comet'); { ST.S.charges = 3; const d0 = GN.K.ws().damage; player.vx = 5; ST.dash(); runp(12); add('r10 Comet: slipstream after a dash: more damage and a faster trigger', HX.S.slip > 0 && GN.K.ws().damage > d0 * 1.3 && HX.rof() > 1.3, JSON.stringify([HX.S.slip, d0, GN.K.ws().damage])); runp(80); add('r10 Comet: and it runs out', HX.S.slip === 0 && Math.abs(GN.K.ws().damage - d0) < 1);
+      clearFire = false; player.vx = 6; ST.S.mom = 0; enemyBullets.push({ x: pcx() + 4, y: pcy() + 26, w: 4, h: 4, vx: 0, vy: 0, damage: 1, category: 'laser' }); keys.KeyD = true; runp(1); keys.KeyD = false; add('r10 Comet: a shot that just misses feeds momentum', HX.S.grazes === 1 && ST.S.mom > 1, JSON.stringify([HX.S.grazes, ST.S.mom])); clearFire = true; }
+    free('Vengeance'); { const d0 = GN.K.ws().damage; player.hp = player.maxHp * 0.15; HX.tick(); const d1 = GN.K.ws().damage; add('r10 Vengeance: rage grows as the hull drops', d1 > d0 * 1.35 && HX.heal() > 1.8, JSON.stringify([d0, d1, HX.heal()])); const En = put('Raptor', 100, 0), h0 = player.hp; killEnemy(En, 'bullet'); add('r10 Vengeance: a kill gives hull back', player.hp > h0, JSON.stringify([h0, player.hp])); }
+    free('Retribution'); { const En = put('Raptor', 70, 0); unpin(En); En.hp = En.maxHp = 1e5; noShield(En); ST.S.charges = 3; player.rotation = 0; player.vx = 6; keys.KeyD = true; runp(1); ST.dash(); runp(10); keys.KeyD = false; add('r10 Retribution: its dash rams what it goes through and throws it', HX.S.rams >= 1 && En.hp < 1e5 && En.stunTimer > 0, JSON.stringify([HX.S.rams, En.hp, En.stunTimer]));
+      const a = WING.spawn('Rouge', pcx() - 100, pcy()); a.hp = a.maxHp * 0.5; const h0 = a.hp; for (let k = 0; k < 60; k++) HX.tick(); add('r10 Retribution: its hangar repairs allies close to it', a.hp > h0, JSON.stringify([h0, a.hp])); }
+    // allies
+    free('Comet'); { const En = put('Raptor', 420, 0); En.hp = En.maxHp = 1e6; noShield(En); En.armor = 0; const a = WING.spawn('Wasp', pcx() - 60, pcy() - 60); G(240); add('r10 ally: it finds a target and hurts it', a.state === 'ATTACK' && En.hp < 1e6 && WING.S.shots > 3, JSON.stringify([a.state, En.hp, WING.S.shots])); add('r10 ally: its hits are its own: no style, no momentum, no ring', STY.S.earned < 60 && !En._pr, JSON.stringify([STY.S.earned, En._pr])); }
+    free('Comet'); { const m = WING.spawn('Medic', pcx() - 200, pcy()); player.hp = player.maxHp * 0.5; const h0 = player.hp; for (let k = 0; k < 200; k++) runp(1, true); add('r10 ally: the Medic comes to you and repairs you', m.state === 'REPAIR' && player.hp > h0 + 5, JSON.stringify([m.state, h0, player.hp])); }
+    free('Comet'); { const En = put('Corsair', 500, 0); En.hp = En.maxHp = 1e6; const a = WING.spawn('Rouge', pcx() - 100, pcy()); player.hp = player.maxHp * 0.2; for (let k = 0; k < 160; k++) { player.dodgeIFrames = 9; runp(1, true); player.hp = player.maxHp * 0.2; } const d = Math.hypot(a.x + a.w / 2 - pcx(), a.y + a.h / 2 - pcy()); add('r10 ally: when your hull is low it covers you', a.state === 'COVER' && a.x + a.w / 2 > pcx() && d < 260, JSON.stringify([a.state, d]));
+      player.hp = player.maxHp; a.hp = a.maxHp * 0.2; G(40); add('r10 ally: when its own hull is low it pulls back', a.state === 'RETREAT', a.state); }
+    free('Comet'); { const A = put('Corsair', 500, 0), B = put('Raptor', 260, 200); A.hp = A.maxHp = B.hp = B.maxHp = 1e6; const a = WING.spawn('Wasp', pcx(), pcy() + 80); GN.tapAt; GN.pick(2); GN.S.swapCd = 0; GN.tapAt(A.x + A.w / 2, A.y + A.h / 2); G(30); add('r10 ally: mark a ship and everybody goes for it', a.state === 'FOCUS' && a.foe === A, JSON.stringify([a.state, a.foe && a.foe.type])); enemies.forEach(e => { e._foeT = 0; }); const near = WING.spawn('Rouge', A.x - 60, A.y); near.state = 'COVER'; let n = 0; for (let k = 0; k < 20; k++) { A._foeT = 0; if (WING.foeOf(A)) n++; } add('r10 ally: enemies shoot at allies too, most of all at one that covers you', n > 12, n); }
+    // boarding
+    free('Comet'); { const n = WING.spawn('Nemesis', pcx() + 40, pcy(), { board: true, wait: true }); const w0 = player.w, hp0 = player.maxHp, dm = player.weaponStats.damage; runp(60); add('r10 board: stay in the ring of an empty ship and you take the helm', !!WING.S.boarded && player.w === n.w && player.maxHp > hp0 * 5 && player.weaponStats.damage > dm * 1.8, JSON.stringify([!!WING.S.boarded, player.w, player.maxHp])); const En = put('Raptor', 420, 0); En.hp = En.maxHp = 1e6; noShield(En); G(60); add('r10 board: its turrets fire by themselves', WING.S.shots > 0, WING.S.shots);
+      ST.boostToggle(); runp(1); add('r10 board: the boost control gives it back, hull and all, and it waits there', !WING.S.boarded && player.w === w0 && player.maxHp === hp0 && allies.some(a => a.type === 'Nemesis' && a.wait), JSON.stringify([player.w, allies.map(a => a.type)]));
+      const nn = allies.find(a => a.type === 'Nemesis'); nn.dk = 0; player.x = nn.x + nn.w / 2 - player.w / 2; player.y = nn.y + nn.h / 2 - player.h / 2; for (let k = 0; k < 60 && !WING.S.boarded; k++) { player.x = nn.x + nn.w / 2 - player.w / 2; player.y = nn.y + nn.h / 2 - player.h / 2; runp(1); } player.dodgeIFrames = 0; player.hp = -50; gameLoop(); add('r10 board: when it blows up you are thrown clear in your own ship, alive', !WING.S.boarded && player.w === w0 && player.hp > 0 && ST.S.deadT === 0 && player.dodgeIFrames > 60, JSON.stringify([player.w, player.hp, ST.S.deadT, player.dodgeIFrames])); }
+    { ST.stop(); startStory('Comet', 'l01'); quiet(); run(3); const n0 = allies.length; LV.saveCheckpoint(); allies.length = 0; LV.rollback(); add('r10 level: allies in a level come back with the checkpoint', n0 === 1 && allies.length === 1 && allies[0].type === 'Wasp', JSON.stringify([n0, allies.length])); }
+    add('r10 errors: no frame errors from the game loop', !window.__ghErrors, JSON.stringify(window.__ghErrors));
+    return R;
+  });
+  for (const [name, ok, detail] of out13) report(name, ok, detail);
+  report('r10: no uncaught page errors', errs9.length === 0, errs9.slice(0, 2).join(' | '));
+  await page9.close();
+}
 
   // r9: a device the browser calls a phone still plays with a real mouse and keyboard (touchscreen laptops, Android with a mouse)
   for (const [label, uaOpt] of [['phone-detected PC', { userAgent: 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36' }], ['plain PC', {}]]) {

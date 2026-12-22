@@ -107,7 +107,7 @@ const GN = (function () {
   // the hero's weapon, with the style-rank damage boost folded in
   const ws = () => {
     const w = (player && player.weaponStats) || { damage: 70, penetration: 60, size: 5 };
-    const k = typeof STY !== "undefined" ? STY.mul("dmg") : 1;
+    const k = (typeof STY !== "undefined" ? STY.mul("dmg") : 1) * (typeof HX !== "undefined" ? HX.dmg() : 1);      // style rank and the hero's passive
     return k === 1 ? w : Object.assign({}, w, { damage: w.damage * k });
   };
   const isVeng = () => currentShipName === "Vengeance";
@@ -1117,7 +1117,7 @@ const GN = (function () {
     if (S.ballReq) { S.ballReq = false; S.castReq = { id: "ball", f: frameCount }; }
     if (S.castReq && (cast(S.castReq.id) || frameCount - S.castReq.f > T.buf)) S.castReq = null;      // a quick cast works whatever gun is out, and waits a moment for its cooldown
     if (S.parryT > 0 && !S.parryHit) { arcTick(false); return; }     // the gun is down while parrying, until the parry catches something
-    const a = aimAngle(), hrof = hero().rof, cd = S.cds[S.mode], ready = cd <= 0 && S.swapCd <= 0;
+    const a = aimAngle(), hrof = hero().rof * (typeof HX !== "undefined" ? HX.rof() : 1), cd = S.cds[S.mode], ready = cd <= 0 && S.swapCd <= 0;
     arcTick(m.prim.kind === "arc" && fire && !S.lock && S.swapCd <= 0, a);
     // Precision's alt is a charge: hold to build it, release to fire
     if (m.alt && m.alt.kind === "charge") {

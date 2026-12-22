@@ -30,6 +30,8 @@ GH_LEVELS.l01 = {
       { x: 9000, y: 1000, r: 620, n: 16, seed: 59 },
     ],
   },
+  // friends: "wait" ships are parked until you fly up to them
+  allies: [["Wasp", 6050, 1500, { wait: true }]],
   encounters: [
     { id: "e1", name: "PICKETS", at: { x: 2300, y: 1600 }, r: 1000, checkpoint: true, spawns: [
       ["Raptor", 3300, 1450], ["Raptor", 3300, 1750], ["Raptor", 3500, 1600], ["Sprite", 3000, 1900] ] },

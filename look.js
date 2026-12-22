@@ -83,7 +83,7 @@ const LOOK = (function () {
     if (o.mod && SH.drawBody(o)) { /* drawn in parts */ }
     else if (o.kit && typeof KIT !== "undefined" && KIT.drawBody(c, o)) { /* a sliced ship draws the pieces it has left */ }
     else if (o.img && o.img.complete && o.img.naturalWidth > 0) {
-      const s = sprite(o.img, o.w, o.h, P && currentShipName === "Retribution" || o._tint === "ret" ? "ret" : ""); c.drawImage(s.cv, -s.dw / 2, -s.dh / 2, s.dw, s.dh);
+      const s = sprite(o.img, o.w, o.h, P && currentShipName === "Retribution" && !WING.S.boarded || o._tint === "ret" ? "ret" : ""); c.drawImage(s.cv, -s.dw / 2, -s.dh / 2, s.dw, s.dh);
       if (o._hitF > 0) { c.globalAlpha = 0.16 * o._hitF; c.drawImage(whiteOf(s), -s.dw / 2, -s.dh / 2, s.dw, s.dh); }
     } else { c.fillStyle = o.color || "#fff"; c.beginPath(); c.moveTo(-o.w / 2, 0); c.lineTo(o.w / 2, -o.h / 2); c.lineTo(o.w / 2, o.h / 2); c.closePath(); c.fill(); }
     c.restore(); if (o._hitF > 0) o._hitF--;

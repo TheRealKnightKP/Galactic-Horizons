@@ -28,7 +28,7 @@ const STY = (function () {
     stallFrac: 0.2, stallFrames: 60, stallMul: 2,   // below this fraction of top speed for this long, decay doubles
     hitFrac: 0.18, hitFlat: 30,       // taking damage: lose this fraction of the meter, plus this many points
     repWin: 360, repMin: 0.25,        // the same kind of action inside this many frames pays less each time
-    rep: { swap: 0.30, parry: 0.20, part: 0.10, combo: 0.25, overload: 0.30, kill: 0.04, heart: 0.20, chain: 0.20, strip: 0.15, shock: 0.15, mark: 0.10, detonate: 0.20, hook: 0.15, crash: 0.25 },
+    rep: { swap: 0.30, parry: 0.20, part: 0.10, combo: 0.25, overload: 0.30, kill: 0.04, heart: 0.20, chain: 0.20, strip: 0.15, shock: 0.15, mark: 0.10, detonate: 0.20, hook: 0.15, crash: 0.25, ram: 0.18, graze: 0.12, pop0: 0.3, pop1: 0.3, pop2: 0.3, pop3: 0.3, pop4: 0.3, pop5: 0.3, volley: 0.12, split: 0.2, slip: 0.25, kick: 0.25, bank: 0.25, live: 0.3, load: 0.3, ride: 0.3 },
     mom: 5,                           // points per second per momentum tier
     earnRank: 0.10,                   // earned points are worth this much more per rank held
     boost: { dmg: 0.04, rel: 0.06, mom: 0.08, dash: 0.07 },   // per rank above D, as a fraction

@@ -164,6 +164,7 @@ const ST = (function () {
   }
   function boostToggle() {
     if (!active() || !player || GN.S.mend) return;
+    if (WING.S.boarded) { WING.eject(false); return; }                 // at the helm of an ally this control gives the ship back
     if (S.boostOn) { S.boostOn = false; buzz(8, "boostOff"); return; }
     if (S.fuelLock || S.fuel < 20) { buzz(15, "boostDenied"); return; }
     S.boostOn = true; buzz(10, "boostOn"); if (typeof FX !== "undefined" && FX.boostStart) FX.boostStart();
@@ -221,6 +222,7 @@ const ST = (function () {
     if (!player || target === player || target.isAlly) return;
     const lost = (h0 - target.hp) + (s0 - (target.shields || 0));
     if (lost <= 0) return;
+    target._byAlly = !!(bullet && bullet._ally); if (target._byAlly) { LOOK.hurt(target); return; }      // an ally's hit is an ally's hit: no style, no momentum
     GN.onLanded(bullet); PRM.hit(target, bullet, lost); LOOK.hurt(target);
     const f = Math.hypot(player.vx, player.vy) / Math.max(0.01, player.maxSpeed);
     if (f >= T.mom.hitFrac) addMomentum(T.mom.hit);
@@ -230,7 +232,7 @@ const ST = (function () {
   function poll() { if (S.on && typeof player !== "undefined" && player && !gamePaused) GN.wheelTick(); }
   function timeK() { const W = GN.wheel; return S.on && W.open && !W.live && performance.now() - W.at < T.wheelSlowMs ? T.wheelSlow : 1; }
 
-  function onKill(e) { if (!active() || !e || e.isAlly) return; STY.onKill(e); LV.onKill(e); }
+  function onKill(e) { if (!active() || !e || e.isAlly) return; if (!e._byAlly) { STY.onKill(e); HX.onKill(e); } LV.onKill(e); }
 
   // ── Haptics ────────────────────────────────────────────────
   // navigator.vibrate works on Android Chrome. iOS Safari has no vibration API, so it is simply silent there.
@@ -262,13 +264,14 @@ const ST = (function () {
     const cx = window.quadW / 2, cy = window.quadH / 2;
     const ring = [["Raptor", 520, -0.6], ["Raptor", 560, 0.4], ["Sprite", 480, 0.0], ["Rouge", 700, -0.2], ["Corsair", 900, 0.5], ["Dominion", 1250, -0.9]];   // the modular Dominion is out there from the start
     for (const [t, d, a] of ring) spawnAt(t, cx + Math.cos(a) * d, cy + Math.sin(a) * d);
+    WING.spawn("Wasp", cx - 160, cy - 110); WING.spawn("Medic", cx - 260, cy + 130); WING.spawn("Nemesis", cx - 520, cy, { board: true, wait: true });      // friends, and a big one to try the helm of
   }
   function death() {
     if (S.deadT > 0) return;
     S.deadT = T.deathFrames; player.dead = false; S.boostOn = false; buzz(120, "death");
   }
   function respawn() {
-    const p = player;
+    const p = player; if (WING.S.boarded) WING.eject(false);
     p.hp = p.maxHp; p.shields = p.maxShields; p.armor = p.maxArmor; if (p.shieldFaces) initShieldFaces(p);
     p.x = S.spawnPoint.x; p.y = S.spawnPoint.y; p.vx = p.vy = 0; p.dodgeIFrames = 90;
     enemyBullets.length = 0; S.mom = 0; STY.restore(STY.S.earned); S.charges = S.maxCharges; S.fuel = S.maxFuel; S.fuelLock = false;
@@ -303,7 +306,7 @@ const ST = (function () {
     S.mom = 0; S.tier = 0; S.deadT = 0; S.spawnIdx = 0; S.vibes = 0;
     player.x = window.quadW / 2 - player.w / 2; player.y = window.quadH / 2 - player.h / 2;
     S.spawnPoint = { x: player.x, y: player.y };
-    GN.reset();
+    WING.reset(); HX.reset(); GN.reset();
     aimCursor.sx = GAME_W * 0.7; aimCursor.sy = GAME_H * 0.5; aimCursor.initialised = true; aimCursor.active = true;
     S.cam.zt = zBase(); S.cam.x = player.x + player.w / 2; S.cam.y = player.y + player.h / 2; camUpdate(true);
     STY.reset(); LV.close();
@@ -334,12 +337,12 @@ const ST = (function () {
   function frame() {   // one logic step (called from _gameFrame)
     if (LV.frozen()) return;                                 // the end screen is up
     observePlayer();
-    updatePlayer(); GN.update(); updateEnemies(); updateBullets(); checkCollisions();
+    updatePlayer(); HX.tick(); GN.update(); WING.update(); updateEnemies(); updateBullets(); checkCollisions();
     if (player && !player.dead && frameCount % 2 === 0) spawnThrusterParticles(player, true, currentShipName);      // the flame itself is drawn by look.js, these are the sparks it leaves
     updateThrusterParticles(); FX.update();
     tick(); STY.tick(); LV.update();
     if (S.deadT > 0) { if (--S.deadT === 0) respawn(); }
-    else if (player.hp <= 0) death();
+    else if (player.hp <= 0) { if (WING.S.boarded) WING.eject(true); else death(); }      // a ship you boarded dies under you, not with you
   }
 
   // ── Backdrop and HUD (screen space) ────────────────────────
@@ -365,6 +368,7 @@ const ST = (function () {
     c2.font = "bold 10px monospace";
     _bar(c2, bx, by, bw, 8, p.hp / Math.max(1, p.maxHp), "#3fdc6a"); c2.fillStyle = "#9fb"; c2.fillText("HULL", bx + bw + 6, by + 8);
     _bar(c2, bx, by + 12, bw, 8, (p.shields || 0) / Math.max(1, p.maxShields), "#37b8ff"); c2.fillStyle = "#9cf"; c2.fillText("SHIELD", bx + bw + 6, by + 20);
+    { const hs = HX.status(); if (hs) { c2.fillStyle = hs.c; c2.fillText(hs.t, bx + bw + 60, by + 8); } if (WING.S.boarded) { c2.fillStyle = "#7dffb0"; c2.fillText("AT THE HELM: " + WING.S.boarded._name + "   (boost = leave)", bx + bw + 60, by + 20); } }
     _bar(c2, bx, by + 24, bw, 8, p.armor / Math.max(1, p.maxArmor), "#e0a63a"); c2.fillStyle = "#eca"; c2.fillText("ARMOR", bx + bw + 6, by + 32);
     // top centre: momentum
     const col = T.mom.colors[S.tier] || "#9fb8d0";

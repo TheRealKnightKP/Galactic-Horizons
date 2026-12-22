@@ -2005,7 +2005,7 @@ function _applyDamageCore(target,bullet) {
       const rate = (player.specialActive && currentShipName==="Vengeance")
         ? VENGEANCE_LIFESTEAL_REVENGE : VENGEANCE_LIFESTEAL;
       const dealt = Math.min(hullDmg * hullFactor, Math.max(0, _hpBefore));
-      const healed = (isFinite(dealt) ? dealt : 0) * rate;
+      const healed = (isFinite(dealt) ? dealt : 0) * rate * (window.gameMode === "story" ? HX.heal() : 1);
       if(healed > 0 && player.hp < player.maxHp){
         player.hp = Math.min(player.maxHp, player.hp + healed);
         if(typeof spawnHitEffect==="function" && Math.random()<0.25)
@@ -3582,10 +3582,11 @@ function updateEnemyCapitalAI() {
   capEnemies.forEach(cap => { if (_enemyCapRegen>1.0) regenShieldFaces(cap, 0.015*(_enemyCapRegen-1.0)); });
 }
 function updateEnemies() {
-  const pcx=player.x+player.w/2,pcy=player.y+player.h/2;
+  const _PX=player.x+player.w/2,_PY=player.y+player.h/2, _wing=window.gameMode==="story"&&allies.length>0;
   const smallList=enemies.filter(e=>isSmallEnemy(e.type)&&!e.dead);
   const totalSmall=smallList.length;
   enemies.forEach(e=>{
+    const _foe=_wing?WING.foeOf(e):null, pcx=_foe?_foe.x+_foe.w/2:_PX, pcy=_foe?_foe.y+_foe.h/2:_PY;   // Story Mode: an enemy may go for one of your allies instead
     if(CB.tick(e)) return;
     if(e.isShadowComet){ updateShadowCometAI(e); regenShieldFaces(e, 0.01); return; }
     if(e.isShadowVengance){ updateShadowVenganceAI(e); regenShieldFaces(e, 0.008); return; }
@@ -3820,7 +3821,7 @@ function checkCollisions() {
       if(capitalShipObj.hp<=0) { capitalDestroyed=true; capitalNoRespawn=2; spawnDeathEffect(capitalShipObj); playExplosion(8); capitalShipObj=null; isDeployed=false; showSpecialToast("CAPITAL DESTROYED — Ejected! Allies won't respawn for 2 waves."); }
     } });
   }
-  enemyBullets.forEach(b=>{ if(b.dead)return; if(overlaps(b,player)){b.dead=true;applyDamage(player,b);} allies.forEach(a=>{ if(!a.dead&&overlaps(b,a)){applyDamage(a,b);if(a.hp<=0){spawnDeathEffect(a);a.dead=true;window.recordAllyDeath?.(a.shipName||a.type);}} }); });
+  enemyBullets.forEach(b=>{ if(b.dead)return; if(overlaps(b,player)){b.dead=true;applyDamage(player,b);} allies.forEach(a=>{ if(!a.dead&&overlaps(b,a)){applyDamage(a,b);if(a.hp<=0){ if(window.gameMode==="story") WING.lose(a); else { spawnDeathEffect(a);a.dead=true;window.recordAllyDeath?.(a.shipName||a.type); } }} }); });
   // ── PDC interception (rewritten) ──────────────────────────────
   // OLD: rolled pdcCount*0.03 EVERY FRAME, PER BULLET, and only compared X.
   // A 10-PDC hull gave 0.7^30 = 0.002% survival -> effectively total immunity.
@@ -3967,7 +3968,7 @@ function render() {
   drawThrusterParticles(); if (_story) { enemies.forEach(LOOK.ship); allies.forEach(LOOK.ship); } else { enemies.forEach(drawEntity); allies.forEach(drawEntity); }
   if(isDeployed && capitalShipObj && !capitalDestroyed) drawEntity(capitalShipObj);
   try{ if(typeof descentDrawWorld==="function") descentDrawWorld(); }catch(e){}
-  if (_story) { LOOK.ship(player); LOOK.telegraphs(); LOOK.bullets(); GN.drawWorld(ctx); }
+  if (_story) { WING.draw(ctx); LOOK.ship(player); LOOK.telegraphs(); LOOK.bullets(); GN.drawWorld(ctx); }
   else { drawAffixAuras(); drawDistortMeters(); drawEntity(player); drawRailgunCharge(); drawTelegraphs(); drawDodgeAura(); drawTargetLock(); drawAimArrow(); drawAimCursor(); drawBullets(); }
   drawNukeRings(); drawBeamFlashes(); drawHitEffects(); drawDeathEffects(); drawBeamWarnings(); CB.drawOver(); SH.drawOver(); FX.draw();
 

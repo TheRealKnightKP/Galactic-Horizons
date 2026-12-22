@@ -57,6 +57,7 @@ const LV = (function () {
     if (lin()) { player.x = CUR.start.x - player.w / 2; player.y = CUR.start.y - player.h / 2; buildRocks(); S.rockHits = 0; }
     else rocks = [];
     S.start = { x: player.x, y: player.y };
+    for (const [t, x, y, o] of (lin() && CUR.allies) || []) WING.spawn(t, x, y, o); S.wing0 = WING.pack();
   }
   function close() {
     S.on = false; if (S.key) CUR = L; S.done = false; S.shown = false;
@@ -128,6 +129,7 @@ const LV = (function () {
       e.x = Math.max(20, Math.min(window.quadW - e.w - 20, x - e.w / 2)); e.y = Math.max(20, Math.min(window.quadH - e.h - 20, y - e.h / 2));
       e._lv = true; e._enc = en.id; if (o && o.boss) e._boss = true;
     }
+    for (const [t, x, y, o] of en.allies || []) WING.spawn(t, x, y, o);
     FX.label(pcx(), player.y - 30, en.name, en.boss ? "#ff4d6e" : "#9fb4c8", en.boss ? 16 : 12, en.boss ? 90 : 60);
     if (en.boss) ST.buzz(80, "boss");
   }
@@ -177,7 +179,7 @@ const LV = (function () {
       }
     }
     if (S.rockCd > 0) S.rockCd--;
-    for (const e of enemies) {
+    for (const e of enemies.concat(allies)) {
       if (e.dead || e.w > 400) continue;                       // only small and mid ships are shoved; a capital ship ignores rocks
       const ex = e.x + e.w / 2, ey = e.y + e.h / 2, er = Math.min(e.w, e.h) * 0.45;
       for (const k of nearRocks(ex, ey, er + 4)) { const dx = ex - k.x, dy = ey - k.y, d = Math.hypot(dx, dy) || 1, min = k.r * 0.9 + er; if (d < min) { e.x += dx / d * (min - d); e.y += dy / d * (min - d); } }
@@ -190,7 +192,7 @@ const LV = (function () {
   }
   function saveCheckpoint() {
     if (lin()) {
-      S.cps.push({ enc: Object.assign({}, S.enc), kills: S.kills, earned: STY.S.earned, x: player.x, y: player.y });
+      S.cps.push({ wing: WING.pack(), enc: Object.assign({}, S.enc), kills: S.kills, earned: STY.S.earned, x: player.x, y: player.y });
       S.cpCount++; S.cpFlash = 90;
       const c = { x: pcx(), y: pcy() };
       FX.ring("ring", c.x, c.y, player.w, player.w * 3, 22, "#7dff8a", 0.9, 3);
@@ -218,7 +220,7 @@ const LV = (function () {
       STY.restore(stl.earned);
       for (const e of enemies) if (e._lv) e.dead = true;
       enemies = enemies.filter(e => !e._lv);
-      enemyBullets.length = 0; playerBullets.length = 0; debris.length = 0; _debrisArea = 0;
+      enemyBullets.length = 0; playerBullets.length = 0; debris.length = 0; _debrisArea = 0; WING.unpack(stl.wing || S.wing0);      // allies come back as they were at the checkpoint
       return { x: stl.x, y: stl.y };
     }
     const cp = S.cps.length ? S.cps.pop() : null;      // used up: the next death goes one further back
