@@ -1,7 +1,7 @@
 // levels/l03.js - Kestrel 3 (R9, V1.13.3). Ice and crystals. Walls and medics: learn to go round, over or through. A crystal bends a hitscan like a ball does.
 window.GH_LEVELS = window.GH_LEVELS || {};
 GH_LEVELS.l03 = {
-  id: "l03", name: "GLASS REEF", kind: "linear", system: "Kestrel", heat: 1.2, order: 3,
+  id: "l03", act: 1, name: "GLASS REEF", kind: "linear", system: "Kestrel", heat: 1.3, bite: 1.4, order: 3,
   brief: "Crystals bend your shots to the nearest ship. Shield walls and medics, so pick what dies first.",
   world: { w: 11500, h: 3600 }, start: { x: 500, y: 1800 }, exit: { x: 10950, y: 1800, r: 150 },
   env: {
@@ -21,5 +21,7 @@ GH_LEVELS.l03 = {
     { id: "boss", name: "GATEKEEPERS", boss: true, at: { x: 8900, y: 1800 }, r: 1050, checkpoint: false, waves: [
       [["Bulwark", 10000, 1450, { boss: true, name: "GATEKEEPER", hp: 1.8 }], ["Bulwark", 10000, 2150, { boss: true, name: "GATEKEEPER", hp: 1.8 }], ["Healer", 10400, 1800]], [["Corsair", 10500, 1300], ["Rouge", 10500, 2300], ["Sprite", 8800, 1400], ["Sprite", 8800, 2200]] ], rush: 2 },
   ],
+  // something passes under you. You will meet it
+  events: [{ id: "under", when: { clear: "e3" }, steps: [{ wait: 70 }, { shade: { from: [5600, 3400], to: [10200, 500], t: 640, size: 1050 } }, { shake: 3 }] }],
   time:  { S: 11400, A: 15600, B: 21000, C: 28800 }, kills: { S: 0.95, A: 0.85, B: 0.70, C: 0.50 }, style: { S: 16000, A: 11000, B: 6500, C: 2800 },
 };

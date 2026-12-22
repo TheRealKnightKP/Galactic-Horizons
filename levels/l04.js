@@ -1,7 +1,7 @@
 // levels/l04.js - Kestrel 6 (R9, V1.13.3). You climb instead of crossing: the ring's rocks stream past from the side. A Tempest is parked on the way.
 window.GH_LEVELS = window.GH_LEVELS || {};
 GH_LEVELS.l04 = {
-  id: "l04", name: "LONG SHADOW", kind: "linear", system: "Kestrel", heat: 1.3, order: 6,
+  id: "l04", act: 1, name: "LONG SHADOW", kind: "linear", system: "Kestrel", heat: 1.45, bite: 1.5, order: 6,
   brief: "Straight up through the ring. The rocks move. There is an empty Tempest on the way, take it.",
   world: { w: 4400, h: 11500 }, start: { x: 2200, y: 11000 }, exit: { x: 2200, y: 520, r: 150 },
   env: {
@@ -18,7 +18,7 @@ GH_LEVELS.l04 = {
       [["Corsair", 1500, 6600], ["Sprite", 2300, 6700], ["Sprite", 2600, 6700], ["Sprite", 2000, 6700]], [["Corsair", 2900, 6500], ["Raptor", 1600, 6400], ["Raptor", 2200, 6400]] ] },
     { id: "e3", name: "RING GUARD", at: { x: 2200, y: 5400 }, r: 1000, checkpoint: true, waves: [
       [["Rouge", 1600, 4400], ["Rouge", 2800, 4400], ["Bulwark", 2200, 4300]], [["Healer", 2200, 3900], ["Corsair", 1600, 4100], ["Raptor", 2900, 4100]] ] },
-    { id: "boss", name: "THE SHADOW", boss: true, at: { x: 2200, y: 2700 }, r: 1050, checkpoint: false, waves: [
+    { id: "boss", name: "THE DOMINION", boss: true, at: { x: 2200, y: 2700 }, r: 1050, checkpoint: false, waves: [
       [["Dominion", 2200, 1500, { boss: true, name: "DOMINION" }], ["Raptor", 1500, 1700], ["Raptor", 2900, 1700]], [["Healer", 2200, 900], ["Rouge", 1500, 1100], ["Rouge", 2900, 1100]] ], rush: 1 },
   ],
   time:  { S: 13200, A: 17400, B: 23400, C: 31200 }, kills: { S: 0.95, A: 0.85, B: 0.70, C: 0.50 }, style: { S: 20000, A: 14000, B: 8500, C: 3500 },

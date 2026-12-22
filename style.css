@@ -123,6 +123,11 @@ button:disabled { opacity: 0.4; cursor: default; }
 #topMenu h1 { margin: 0 0 6px -8px; line-height: 0; } #topMenu h1 img { width: min(430px, 46vw, 104vh); height: auto; filter: drop-shadow(0 0 22px rgba(63,108,255,0.5)); }
 body.intro .menu, body.intro #loginOverlay, body.intro #gameNotif { visibility: hidden !important; }
 
+/* A question in the middle of a scene */
+.gh-ask { background: linear-gradient(0deg, rgba(3,7,15,0.75), rgba(3,7,15,0.25)); } .gh-askbox { width: min(760px, 92vw); text-align: center; font-family: var(--mono); } .gh-askbox h2 { color: #fff; font-style: italic; margin: 0 0 12px; font-size: clamp(16px, 4.6vh, 26px); } .gh-askbox > div { display: flex; gap: 14px; }
+.gh-endwrap.gh-ask button { flex: 1; margin: 0; padding: clamp(12px, 4vh, 26px) 18px; text-align: left; background: rgba(8,16,30,0.94); color: var(--tx); cursor: pointer; } .gh-ask button b { display: block; font-size: clamp(15px, 4vh, 21px); color: #fff; margin-bottom: 6px; } .gh-ask button span { font-size: 12.5px; line-height: 1.5; color: #b9cbe0; }
+.gh-endwrap.gh-ask button:hover, .gh-endwrap.gh-ask button:focus { border-color: var(--gold); background: rgba(34,58,92,0.95); }
+
 /* Log in: play first, account second */
 .gh-login { position: fixed; inset: 0; transform: none; width: 100vw !important; max-width: none !important; height: 100dvh; max-height: none; min-width: 0; border: none; border-radius: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; gap: clamp(20px, 6vw, 90px); overflow-y: auto; text-align: left;
   background: linear-gradient(90deg, rgba(3,7,15,0.72), rgba(3,7,15,0.35)); padding: max(12px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }

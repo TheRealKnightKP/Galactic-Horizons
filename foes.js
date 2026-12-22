@@ -13,25 +13,27 @@ const FOE = (function () {
     dmg: { bolt: 0.032, shell: 0.07, missile: 0.09, ram: 0.095, lance: 0.18, ring: 0.11, mortar: 0.10, claw: 0.15, sweep: 0.04 },
     sp: { bolt: 7.6, shell: 6.4, missile: 5.2 },
     tokens: { small: 4, mid: 2 }, view: 0.94,
-    hp: { Bulwark: [2600, 2200], Healer: [1700, 1300], Prometheus: [6500, 4500], Dreadnaught: [34000, 16000] },
+    hp: { Ghost: [1500, 900], Spectre: [26000, 16000], Bulwark: [2600, 2200], Healer: [1700, 1300], Prometheus: [6500, 4500], Dreadnaught: [34000, 16000] },
   };
-  const S = { rings: [], marks: [], beams: [], links: [], shots: 0, atk: {}, swats: 0, drones: 0, phase: 0 };
+  const ASC = { Ghost: 1, Spectre: 1 }, tone = (e) => (ASC[e.type] ? "#00ffc0" : "#ff5a3a");      // the Ascendants fight in their own colour
+  const S = { inv: 0, ate: 0, rings: [], marks: [], beams: [], links: [], shots: 0, atk: {}, swats: 0, drones: 0, phase: 0 };
   const ex = (e) => e.x + e.w / 2, ey = (e) => e.y + e.h / 2, px = () => player.x + player.w / 2, py = () => player.y + player.h / 2;
   const wrap = (a) => { while (a > Math.PI) a -= 6.283185; while (a < -Math.PI) a += 6.283185; return a; };
-  const pool = () => (player.maxHp || 0) + (player.maxShields || 0) + (player.maxArmor || 0);
+  const pool = () => ((player.maxHp || 0) + (player.maxShields || 0) + (player.maxArmor || 0)) * ((LV.on() && LV.cur() && LV.cur().bite) || 1);      // bite: a level can make every hit cost more
   const heat = () => { const c = LV.on() && LV.cur(); return (c && c.heat) || 1; };       // a level can turn everything up or down
   const rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const safe = () => player.dead || player.dodgeIFrames > 0;
   function seen(e) { const c = ST.S.cam, m = Math.min(e.w, e.h) * 0.3; return Math.abs(ex(e) - c.x) < GAME_W / c.zt / 2 * T.view + m && Math.abs(ey(e) - c.y) < GAME_H / c.zt / 2 * T.view + m; }
   const cls = (e) => (e.w < 110 ? "small" : e.w < 200 ? "mid" : "big");
-  function busy(k) { let n = 0; for (const e of enemies) if (!e.dead && e._fb && e._fb.a && cls(e) === k) n++; return n; }
-  function may(e) { const k = cls(e); return seen(e) && !(e.stunTimer > 0) && TER.clear(ex(e), ey(e), px(), py()) && (k === "big" || busy(k) < T.tokens[k] + (heat() > 1.2 ? 1 : 0)); }
+  function busy(k) { let n = 0; for (const e of enemies) if (!e.dead && e._fb && e._fb.a && cls(e) === k && !(e._foe && !e._foe.dead)) n++; return n; }      // the ones busy with an ally do not hold back the ones that want you
+  function may(e) { if (e._hunt) return !EV.on(); const k = cls(e); return seen(e) && !(e.stunTimer > 0) && TER.clear(ex(e), ey(e), px(), py()) && (k === "big" || busy(k) < T.tokens[k] + (heat() > 1.2 ? 1 : 0)); }
 
   // ── Shots ──────────────────────────────────────────────────
   function lead(x, y, sp, D, k) { const d = Math.hypot(D.x - x, D.y - y), t = Math.min(50, d / sp) * (k === undefined ? 0.8 : k); return Math.atan2(D.y + D.vy * t - y, D.x + D.vx * t - x); }
   function shot(e, x, y, a, kind, o) {
     o = o || {}; const sp = (o.sp || T.sp[kind]) * (0.9 + 0.1 * heat()), sh = kind === "shell", w = o.w || (sh ? 11 : 6);
     enemyBullets.push(Object.assign({ x: x - w / 2, y: y - w / 2, w, h: w, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, damage: (o.dmg || T.dmg[kind]) * pool() * (e._dmgK || 1), category: sh ? "ballistic" : "laser", weaponSize: sh ? 6 : 3, penetration: sh ? 14 : 6, color: sh ? "#ffa03a" : "#ff4a5a", maxRange: o.range || 1100, distTraveled: 0, _foe: e.type }, o.ex || {}));
+    if (ASC[e.type]) enemyBullets[enemyBullets.length - 1]._fc = sh ? "#7a5cff" : "#00ffc0";
     e._hasFired = true; S.shots++; return enemyBullets[enemyBullets.length - 1];
   }
   function missile(e, x, y, a, o) { const b = shot(e, x, y, a, "missile", Object.assign({ w: 13, range: 1500 }, o)); Object.assign(b, { missile: true, category: "missile", aoeRadius: 46, weaponSize: 4, _hm: (o && o.turn) || 0.036, _mhp: 1, _sp: T.sp.missile, color: "#ff7a4a" }); SND.play("foeMissile", { x }); return b; }
@@ -109,15 +111,33 @@ const FOE = (function () {
         rain: { wind: 40, len: 96, need: (e) => KIT.count(e, "missile") > 0, go(e, b) { if (b.t >= 40 && (b.t - 40) % 9 === 0 && b.t <= 40 + 9 * (b.ph >= 2 ? 5 : 3)) for (const q of KIT.live(e, "missile")) { const w = partAt(e, q.id); missile(e, w.x, w.y, (e.rotation || 0) + (q.cy < 0.5 ? 1 : -1) * rnd(0.8, 1.5), { turn: 0.03 }); } } },
         launch: { wind: 40, len: 56, cd: 520, need: (e) => KIT.count(e, "bay") > 0 && brood(e) < 6, go(e, b) { if (b.t === 40) { for (const q of KIT.live(e, "bay")) for (let i = 0; i < 2; i++) { const w = partAt(e, q.id); drone(e, w.x, w.y, (e.rotation || 0) + Math.PI + rnd(-0.6, 0.6)); } pew(e, "launch"); } } },
         howl: { wind: 56, len: 118, cd: 300, go(e, b) { e.vx *= 0.9; e.vy *= 0.9; const n = b.ph; if (b.t >= 56 && (b.t - 56) % 24 === 0 && b.t < 56 + 24 * n) { ring(e, ex(e), ey(e), 1100, 8.5); pew(e, "ring"); addShake(5); } } } } },
+    // ── The Ascendants ── INVERSION: their colours turn over and they are out of phase. Nothing you fire counts until they come back
+    // a Ghost flickers, inverts, and is suddenly behind you. The ring on the other side of you is where it will come out
+    Ghost: { cd: [55, 110], move(e, b, D) { b.o += 0.03 * b.side; toward(e, D.x + D.vx * 16 + Math.cos(b.o) * 250, D.y + D.vy * 16 + Math.sin(b.o) * 205, 1.9); if (D.d > 420) e._fast = 1.7; face(e, D.a, 1.8); if (--b.sw <= 0) { b.side = -b.side; b.sw = rnd(70, 170); } },
+      atks: { needles: { wind: 22, len: 52, need: (e) => KIT.count(e, "gun") > 0, go(e, b, D) { e.vx *= 0.95; e.vy *= 0.95; face(e, lead(ex(e), ey(e), 10.5, D), 2); if (b.t >= 22 && (b.t - 22) % 7 === 0 && b.t <= 43) { for (const q of KIT.live(e, "gun")) { const w = partAt(e, q.id); shot(e, w.x, w.y, lead(w.x, w.y, 10.5, D, 0.75) + rnd(-0.02, 0.02), "bolt", { sp: 10.5 }); } if (b.t % 14 === 8) pew(e, "ascend"); } } },
+        blink: { wind: 26, len: 74, cd: 170, go(e, b, D) { e.vx *= 0.9; e.vy *= 0.9; if (b.t === 1) pew(e, "phase"); if (b.t < 26) { e._flick = 2; b.bx = clamp(D.x + D.vx * 22 - Math.cos(D.a + Math.PI) * 235, 60, window.quadW - 60); b.by = clamp(D.y + D.vy * 22 - Math.sin(D.a + Math.PI) * 235, 60, window.quadH - 60); return; }
+            if (b.t === 26) { e._inv = 24; S.inv++; } if (b.t === 40) { FX.ring("ring", ex(e), ey(e), 40, 6, 12, "#00ffc0", 1, 4); if (TER.clear(D.x, D.y, b.bx, b.by)) { e.x = b.bx - e.w / 2; e.y = b.by - e.h / 2; } e.vx = e.vy = 0; e.rotation = Math.atan2(D.y - ey(e), D.x - ex(e)); FX.ring("ring", ex(e), ey(e), 6, 70, 14, "#00ffc0", 1, 4); }
+            if (b.t > 40) face(e, D.a, 2); if (b.t === 60) { const n = KIT.count(e, "gun") ? 2 : 1; for (let i = -n; i <= n; i++) shot(e, ex(e), ey(e), lead(ex(e), ey(e), 8, D, 0.5) + i * 0.2, "shell", { sp: 8, w: 9, dmg: 0.05 }); pew(e, "ascend"); flash(ex(e), ey(e), 0, "#7a5cff"); } } } } },
+    // a Spectre: as big as a Dominion. While it is inverted it EATS every shot and gives them all back. Stop firing, or break both phase pods and it can never invert again
+    Spectre: { cd: [44, 84], move(e, b, D) { keep(e, b, D, 560, 0.4); face(e, D.a, 1); const f = e.hp / e.maxHp, p = f > 0.66 ? 1 : f > 0.33 ? 2 : 3; if (p > b.ph) { b.ph = p; b.a = null; b.cd = 60; e.stunTimer = 60; e._flick = 60; FX.ring("ring", ex(e), ey(e), 30, 560, 34, "#00ffc0", 1, 8); addShake(8); pew(e, "phase"); if (p === 3) FX.label(ex(e), ey(e) - e.h * 0.3, "IT WILL NOT STAY IN PHASE", "#00ffc0", 17, 100); } if (b.ph === 3 && frameCount % 50 < 10) e._flick = 2; },
+      atks: {
+        lattice: { wind: 38, len: 104, need: (e) => KIT.count(e, "gun") > 0, go(e, b, D) { if (b.t >= 38 && (b.t - 38) % 10 === 0 && b.t <= 98) { const n = (b.t - 38) / 10; for (const q of KIT.live(e, "gun")) { const w = partAt(e, q.id), s = q.cy < 0.5 ? 1 : -1; for (const k of [-1, 0, 1]) shot(e, w.x, w.y, (e.rotation || 0) + s * (0.55 - n * 0.17) + k * 0.11, "bolt", { sp: 7.4 }); } if (n % 2 === 0) pew(e, "ascend"); } } },
+        spear: { wind: 56, len: 78, cd: 170, need: (e) => KIT.count(e, "core") > 0, go: lanceGo(0.4, 0, 13, 0.17) },
+        invert: { wind: 52, len: 226, cd: 420, need: (e) => KIT.count(e, "phase") > 0, go(e, b, D) { e.vx *= 0.94; e.vy *= 0.94; if (b.t < 52) { if (b.t % 17 < 7) e._flick = 2; if (b.t === 1) { pew(e, "phase"); FX.label(ex(e), ey(e) - e.h * 0.34, "HOLD YOUR FIRE", "#00ffc0", 15, 60); } b.eat = 0; return; }
+            if (b.t === 52) { S.inv++; addShake(4); pew(e, "phase"); } if (b.t < 190) { e._inv = 3; return; }
+            if (b.t === 190) { const n = Math.min(44, 14 + Math.round((e._ate || 0) * 1.1)); for (let i = 0; i < n; i++) shot(e, ex(e), ey(e), i / n * 6.2832 + b.o, i % 3 ? "bolt" : "shell", { sp: i % 3 ? 6.2 : 4.8, dmg: 0.05 }); if (e._ate > 12) ring(e, ex(e), ey(e), 900, 8); FX.ring("ring", ex(e), ey(e), 30, 420, 24, "#00ffc0", 1, 7); addShake(6); pew(e, "ring"); e._ate = 0; } } },
+        summon: { wind: 44, len: 60, cd: 900, need: (e) => e.hp < e.maxHp * 0.66 && brood(e) < 2, go(e, b) { if (b.t < 44) { e._flick = 2; return; } if (b.t === 44) { for (const s of [-1, 1]) { const w = mz(e, 0.55, 0.5 + s * 0.62); drone(e, w.x, w.y, (e.rotation || 0) + s * 1.3, "Ghost"); } pew(e, "launch"); } } } } },
   };
+  // something hit a ship that is out of phase: it takes nothing, and a Spectre keeps count
+  function absorb(e, b) { S.ate++; e._ate = (e._ate || 0) + (b._gn === "rapid" || b._sawCut || b._arc ? 0.25 : 1); if (frameCount - (e._abT || -99) > 26) { e._abT = frameCount; const x = (b.x || ex(e)), y = (b.y || ey(e)); FX.label(x, y - 8, e.type === "Spectre" ? "EATEN" : "OUT OF PHASE", "#00ffc0", 11, 30); } FX.burst(b.x || ex(e), b.y || ey(e), 2, 2, 12, 1.8, "#00ffc0"); return true; }
   const pair = (w) => [w.x, w.y];
   // a locked line, then an instant shot along it
   function lanceGo(u, off, w, share) {
     return function (e, b, D) { e.vx *= 0.9; e.vy *= 0.9; const o = mz(e, u, 0.5), LOCK = 40, FIRE = 56; if (b.t < LOCK) { face(e, lead(o.x, o.y, 40, D, 1), 1.6); b.la = e.rotation; } e.rotation = b.la; b.R = reach(o.x, o.y, b.la, 1300); b.line = { x: o.x, y: o.y, a: b.la, R: b.R, lock: b.t >= LOCK, k: b.t / FIRE }; if (b.t === LOCK) pew(e, "lock");
-      if (b.t === FIRE) { beamFlashes.push({ x1: o.x, y1: o.y, x2: o.x + Math.cos(b.la) * b.R, y2: o.y + Math.sin(b.la) * b.R, life: 16, maxLife: 16, color: "#ff5a3a", width: w * 2 }); lineHit(o.x, o.y, b.la, b.R, w, share); pew(e, "lance"); addShake(3); flash(o.x, o.y); } if (b.t >= FIRE) b.line = null; };
+      if (b.t === FIRE) { beamFlashes.push({ x1: o.x, y1: o.y, x2: o.x + Math.cos(b.la) * b.R, y2: o.y + Math.sin(b.la) * b.R, life: 16, maxLife: 16, color: tone(e), width: w * 2 }); lineHit(o.x, o.y, b.la, b.R, w, share); pew(e, "lance"); addShake(3); flash(o.x, o.y); } if (b.t >= FIRE) b.line = null; };
   }
   function brood(e) { let n = 0; for (const q of enemies) if (!q.dead && q._mom === e) n++; return n; }
-  function drone(e, x, y, a) { const q = createEnemyObject("Sprite", x, y); if (!q) return; q.x = x - q.w / 2; q.y = y - q.h / 2; q.vx = Math.cos(a) * 9; q.vy = Math.sin(a) * 9; q._mom = e; q._free = true; if (q._fb) q._fb.cd = rnd(70, 150); if (e._lv) q._add = true; enemies.push(q); S.drones++; FX.ring("ring", x, y, 3, 34, 12, "#ff9a5a", 0.8, 2); }
+  function drone(e, x, y, a, type) { const q = createEnemyObject(type || "Sprite", x, y); if (!q) return; q.x = x - q.w / 2; q.y = y - q.h / 2; q.vx = Math.cos(a) * 9; q.vy = Math.sin(a) * 9; q._mom = e; q._free = true; if (q._fb) q._fb.cd = rnd(70, 150); if (e._lv) q._add = true; enemies.push(q); S.drones++; FX.ring("ring", x, y, 3, 34, 12, "#ff9a5a", 0.8, 2); }
   function guard(e, D) { let best = null, bd = 520; for (const o of enemies) { if (o === e || o.dead || o.type === "Bulwark" || o.w < 90) continue; const d = Math.hypot(ex(o) - ex(e), ey(o) - ey(e)); if (d < bd) { bd = d; best = o; } } if (!best) return null; const a = Math.atan2(D.y - ey(best), D.x - ex(best)), R = Math.min(best.w * 0.5 + e.w * 0.5 + 10, 230); return { x: ex(best) + Math.cos(a) * R, y: ey(best) + Math.sin(a) * R }; }
   function healStep(e, b) {
     const n = KIT.count(e, "emitter"); if (!n || e.stunTimer > 0) { b.mate = null; return; }
@@ -164,6 +184,7 @@ const FOE = (function () {
     const b = e._fb, d = B[e.type]; if (e.corrosionTimer > 0) { e.corrosionTimer--; e.hp -= (e.corrosionDPS || e.maxHp * 0.0001); } if (e.staggerTimer > 0) e.staggerTimer--;
     if (e.gravityPullTimer > 0) { e.gravityPullTimer--; const gx = (e.gravityPullX || 0) - ex(e), gy = (e.gravityPullY || 0) - ey(e), gd = Math.hypot(gx, gy) || 1; e.vx = (e.vx || 0) + gx / gd * 1.8; e.vy = (e.vy || 0) + gy / gd * 1.8; }
     regenShieldFaces(e, 0.012 * (e._shieldRegenMult || 1)); for (const k in b.cds) if (b.cds[k] > 0) b.cds[k]--;
+    if (e._god) e.stunTimer = 0; if (e._inv > 0) e._inv--; if (e._flick > 0) e._flick--;
     if (e.stunTimer > 0) { e.stunTimer--; if (b.a && !(e.w > 400)) { b.a = null; b.cd = Math.max(b.cd, 40); } e._tgActive = 0; b.line = null; return; }
     e._acc = getEnemyAccel(e) * 2.1; e._fast = 1; const D = { x: tx, y: ty, vx: ally ? ally.vx || 0 : player.vx, vy: ally ? ally.vy || 0 : player.vy, me: !ally }; D.d = Math.hypot(tx - ex(e), ty - ey(e)); D.a = Math.atan2(ty - ey(e), tx - ex(e));
     if (b.a) {
@@ -171,6 +192,7 @@ const FOE = (function () {
       if (A.need && !A.need(e)) { end(e, b, A); FX.label(ex(e), e.y - 10, "INTERRUPTED", "#9fe8ff", 11, 34); STY.feed("stop", 40); } else { A.go(e, b, D); if (b.a && b.t >= A.len) end(e, b, A); }
       if (e.w > 180 && b.a !== "ram") d.move(e, b, D);           // the big ones keep drifting while they fire
     } else { d.move(e, b, D); if (--b.cd <= 0) { const k = pick(e, b, d, D); if (k && may(e)) { b.a = k; b.t = 0; b.last = k; S.atk[k] = (S.atk[k] || 0) + 1; } else b.cd = 8; } }
+    if (e._hunt) { ACT.drive(e); return; }
     apart(e); if (!e._free) { const fr = 0.93, m = e.speed * 1.12 * e._fast, v = Math.hypot(e.vx, e.vy); e.vx *= fr; e.vy *= fr; if (v > m) { const k = 1 - (1 - m / v) * 0.25; e.vx *= k; e.vy *= k; } } else if (!b.a) { e.vx *= 0.96; e.vy *= 0.96; if (Math.hypot(e.vx, e.vy) < e.speed * 1.5) e._free = false; } else if (b.a && b.t >= 48) e._free = false;
     e.x += e.vx; e.y += e.vy; const W = window.quadW, H = window.quadH; e.x = clamp(e.x, 0, W - e.w); e.y = clamp(e.y, 0, H - e.h); TER.push(e);
   }
@@ -188,11 +210,12 @@ const FOE = (function () {
       const b = e._fb; if (!b || e.dead) continue; if (e.type === "Prometheus" && b.gt % 34 > 18 && b.a !== "skull") { c.globalCompositeOperation = hot; for (const q of KIT.live(e, "gun")) { const w = partAt(e, q.id); LOOK.light(c, w.x, w.y, 6 + (b.gt % 34 - 18) * 1.6, "#ff5a4a", 0.8); } c.globalCompositeOperation = "source-over"; }
       if (!b.a) continue; const x = ex(e), y = ey(e);
       if (b.a === "ram" && b.t < 26 || b.a === "rush" && b.t < 34) { const k = b.t / 26, a = b.a === "rush" ? e.rotation : b.a === "ram" ? angOf(e, b) : 0; c.globalAlpha = 0.15 + 0.5 * k; c.strokeStyle = "#ff5a4a"; c.lineWidth = Math.min(e.w, e.h) * 0.5 * (1 - k * 0.6); c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * 250, y + Math.sin(a) * 250); c.stroke(); }
-      if (b.line) { const L = b.line, x2 = L.x + Math.cos(L.a) * L.R, y2 = L.y + Math.sin(L.a) * L.R; c.globalAlpha = L.lock ? 0.95 : 0.25 + 0.4 * L.k; c.strokeStyle = L.lock ? "#ffffff" : "#ff5a3a"; c.lineWidth = L.lock ? 2.4 : 1.2; if (!L.lock) c.setLineDash([14, 10]); c.beginPath(); c.moveTo(L.x, L.y); c.lineTo(x2, y2); c.stroke(); c.setLineDash([]); if (L.lock) { c.globalAlpha = 0.25; c.strokeStyle = "#ff3a2a"; c.lineWidth = 16; c.stroke(); } }
+      if (b.line) { const L = b.line, x2 = L.x + Math.cos(L.a) * L.R, y2 = L.y + Math.sin(L.a) * L.R; c.globalAlpha = L.lock ? 0.95 : 0.25 + 0.4 * L.k; c.strokeStyle = L.lock ? "#ffffff" : tone(e); c.lineWidth = L.lock ? 2.4 : 1.2; if (!L.lock) c.setLineDash([14, 10]); c.beginPath(); c.moveTo(L.x, L.y); c.lineTo(x2, y2); c.stroke(); c.setLineDash([]); if (L.lock) { c.globalAlpha = 0.25; c.strokeStyle = tone(e); c.lineWidth = 16; c.stroke(); } }
+      if (b.a === "blink" && b.t < 60 && b.bx) { const k = Math.min(1, b.t / 40); c.globalAlpha = 0.25 + 0.6 * k; c.strokeStyle = "#00ffc0"; c.lineWidth = 2; c.setLineDash([6, 7]); c.lineDashOffset = -t; c.beginPath(); c.arc(b.bx, b.by, 60 - 26 * k, 0, 6.2832); c.stroke(); c.setLineDash([]); }
       if ((b.a === "ring" || b.a === "howl") && b.t < 56) { const k = b.t / 56; c.globalAlpha = 0.2 + 0.5 * k; c.strokeStyle = "#ffe14a"; c.lineWidth = 2 + 3 * k; c.beginPath(); c.arc(x, y, e.w * (0.9 - 0.4 * k), 0, 6.2832); c.stroke(); }
       if (b.a === "claws" && b.t < 44) { const k = Math.min(1, b.t / 34), f = b.t >= 34, two = KIT.count(e, "claw") === 2, off = two ? 0 : KIT.has(e, "claw") ? 0.5 : -0.5, w = two ? 0.95 : 0.57; c.globalAlpha = f ? 0.5 : 0.1 + 0.16 * k; c.fillStyle = f ? "#fff0d0" : "#ff6a3a"; c.beginPath(); c.moveTo(x, y); c.arc(x, y, 275, e.rotation + off - w, e.rotation + off + w); c.closePath(); c.fill(); c.globalAlpha = 0.7 * k; c.strokeStyle = "#ffd27a"; c.lineWidth = 2; c.stroke(); }
     }
-    for (const q of S.rings) { const f = 1 - q.r / q.R; c.globalCompositeOperation = hot; for (const [w, a, col] of [[22, 0.22, "#ff9a2e"], [8, 0.55, "#ffc24a"], [2.4, 0.95, "#fff6d8"]]) { c.globalAlpha = a * Math.min(1, f * 3 + 0.15); c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.arc(q.x, q.y, q.r, 0, 6.2832); c.stroke(); } c.globalCompositeOperation = "source-over"; }
+    for (const q of S.rings) { const f = 1 - q.r / q.R; c.globalCompositeOperation = hot; for (const [w, a, col] of q.e && ASC[q.e.type] ? [[22, 0.22, "#00c49a"], [8, 0.55, "#00ffc0"], [2.4, 0.95, "#e0fff6"]] : [[22, 0.22, "#ff9a2e"], [8, 0.55, "#ffc24a"], [2.4, 0.95, "#fff6d8"]]) { c.globalAlpha = a * Math.min(1, f * 3 + 0.15); c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.arc(q.x, q.y, q.r, 0, 6.2832); c.stroke(); } c.globalCompositeOperation = "source-over"; }
     for (const m of S.marks) { const k = 1 - m.t / m.T, claw = m.kind === "claw", col = claw ? "#ffdf9a" : m.kind === "bolt" ? "#bfe0ff" : "#ff8a3a"; c.globalAlpha = 0.10 + 0.16 * k; c.fillStyle = col; c.beginPath(); c.arc(m.x, m.y, m.r * k, 0, 6.2832); c.fill(); c.globalAlpha = 0.85; c.strokeStyle = k > 0.75 ? "#fff" : col; c.lineWidth = 2; c.beginPath(); c.arc(m.x, m.y, m.r, 0, 6.2832); c.stroke();
       if (m.kind === "bolt") continue; const sx = m.x0 + (m.x - m.x0) * k, sy = m.y0 + (m.y - m.y0) * k - Math.sin(k * Math.PI) * 70; c.globalAlpha = 1; c.globalCompositeOperation = hot; LOOK.light(c, sx, sy, claw ? 34 : 18, col, 0.9); c.globalCompositeOperation = "source-over"; c.fillStyle = "#fff6e0"; c.beginPath(); c.arc(sx, sy, claw ? 10 : 5, 0, 6.2832); c.fill(); }
     for (const q of S.beams) { if (q.x === undefined) continue; const x2 = q.x + Math.cos(q.a) * q.L, y2 = q.y + Math.sin(q.a) * q.L, on = q.t >= q.wind; if (!on) { const k = q.t / q.wind; c.globalAlpha = 0.25 + 0.5 * k; c.strokeStyle = "#ff5a3a"; c.lineWidth = 1.5; c.setLineDash([16, 12]); for (const a of [q.a0, q.a1]) { c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(q.x + Math.cos(a) * 1300, q.y + Math.sin(a) * 1300); c.stroke(); } c.setLineDash([]); c.globalAlpha = 0.07 * k; c.fillStyle = "#ff5a3a"; c.beginPath(); c.moveTo(q.x, q.y); c.arc(q.x, q.y, 1300, Math.min(q.a0, q.a1), Math.max(q.a0, q.a1)); c.closePath(); c.fill(); c.globalCompositeOperation = hot; LOOK.light(c, q.x, q.y, 14 + 40 * k, "#ff5a2a", 0.9); c.globalCompositeOperation = "source-over"; }
@@ -201,7 +224,10 @@ const FOE = (function () {
   }
   const angOf = (e, b) => (typeof b.a2 === "number" ? b.a2 : e.rotation);
   // ships that only exist in Story Mode (createEnemyObject asks here). The turret is drawn in code, in the same hand as his ships: dark plates, orange, yellow scribbles
-  const EXTRA = { Turret: { hp: 520, shields: 0, armor: 120, speed: 0.6, score: 200, fireRate: 90, weaponType: "laser_repeater", weaponSize: 3, armorType: "medium", size: 2, image: "code:turret", color: "#ff8844" } };
+  const EXTRA = {
+    Ghost: { hp: 1500, shields: 900, armor: 100, speed: 3.1, score: 900, fireRate: 60, weaponType: "laser_repeater", weaponSize: 3, armorType: "medium", size: 2, image: "Ghost.png", color: "#00ffc0" },
+    Spectre: { hp: 26000, shields: 16000, armor: 200, speed: 0.55, score: 12000, fireRate: 60, weaponType: "laser_repeater", weaponSize: 5, armorType: "supercapital", size: 10, image: "Spectre.png", color: "#00ffc0" },
+    Turret: { hp: 520, shields: 0, armor: 120, speed: 0.6, score: 200, fireRate: 90, weaponType: "laser_repeater", weaponSize: 3, armorType: "medium", size: 2, image: "code:turret", color: "#ff8844" } };
   function paint() {
     if (imgCache["code:turret"]) return; const cv = document.createElement("canvas"); cv.width = 640; cv.height = 480; const c = cv.getContext("2d"); c.lineJoin = "round"; c.lineCap = "round"; let s = 9; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
     const poly = (P, f) => { c.beginPath(); P.forEach(([x, y], i) => c[i ? "lineTo" : "moveTo"](x, y)); c.closePath(); c.fillStyle = f; c.fill(); c.strokeStyle = "#060203"; c.lineWidth = 6; c.stroke(); };
@@ -211,5 +237,5 @@ const FOE = (function () {
     poly([[270, 120], [470, 140], [530, 240], [470, 340], [270, 360], [300, 240]], "#e7654a"); c.save(); c.beginPath(); c.moveTo(270, 120); c.lineTo(530, 240); c.lineTo(270, 360); c.closePath(); c.clip(); scr(9, 290, 140, 220, 200); c.restore(); c.beginPath(); c.arc(410, 240, 44, 0, 6.3); c.fillStyle = "#1a0a06"; c.fill(); c.lineWidth = 6; c.strokeStyle = "#060203"; c.stroke(); c.beginPath(); c.arc(410, 240, 20, 0, 6.3); c.fillStyle = "#ff5a2a"; c.fill();
     const im = new Image(); im.src = cv.toDataURL(); imgCache["code:turret"] = im;
   }
-  return { T, S, B, EXTRA, paint, wants, attach, tick, air, draw, onPart, snipe, reach, reset, sweep, seen, may, shot, missile, ring, mark, drone, end };
+  return { T, S, B, EXTRA, ASC, absorb, paint, wants, attach, tick, air, draw, onPart, snipe, reach, reset, sweep, seen, may, shot, missile, ring, mark, drone, end };
 })();

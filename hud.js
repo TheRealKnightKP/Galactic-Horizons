@@ -83,7 +83,7 @@ const HUD = (function () {
   }
   const CAST = { burst: "ball", missile: "mark", utility: "hook", beacon: "device", saw: "recall", precision: "snap" };
   function wing(c) {
-    if (!allies.length || touch()) return; const u = U(), x = GAME_W - 14; let y = 52; for (const a of allies.slice(0, 5)) { if (a.dead || a.wait) continue; text(c, a._name + (a.state !== "ESCORT" ? "  " + a.state : ""), x, y, "#7dffb0", 8.5 * u, "right", 0.85); c.globalAlpha = 0.4; c.fillStyle = "#0a1a12"; c.fillRect(x - 70 * u, y + 4, 70 * u, 3); c.globalAlpha = 0.9; c.fillStyle = "#57e08a"; c.fillRect(x - 70 * u, y + 4, 70 * u * clamp(a.hp / a.maxHp, 0, 1), 3); y += 19 * u; }
+    if (!allies.length || touch()) return; const u = U(), x = GAME_W - 14; let y = 52; for (const a of allies.slice(0, 5)) { if (a.dead || a.wait || a.type === "Hauler") continue; text(c, a._name + (a.state !== "ESCORT" ? "  " + a.state : ""), x, y, "#7dffb0", 8.5 * u, "right", 0.85); c.globalAlpha = 0.4; c.fillStyle = "#0a1a12"; c.fillRect(x - 70 * u, y + 4, 70 * u, 3); c.globalAlpha = 0.9; c.fillStyle = "#57e08a"; c.fillRect(x - 70 * u, y + 4, 70 * u * clamp(a.hp / a.maxHp, 0, 1), 3); y += 19 * u; }
   }
   function crosshair(c) {
     const x = aimCursor.sx, y = aimCursor.sy; if (x === undefined) return; const m = GN.MODES[GN.S.mode], G = GN.S, f = clamp(GN.fracOf(G.mode), 0, 1), pr = PRM.aimed(), R = 13, hot = m.res === "heat" && G.lock;
@@ -100,7 +100,7 @@ const HUD = (function () {
   function tick(c, x, y, g) { c.beginPath(); for (const [a, b] of [[1, 0], [-1, 0], [0, -1]]) { c.moveTo(x + a * g, y + b * g); c.lineTo(x + a * (g + 8), y + b * (g + 8)); } c.stroke(); }
   function draw(c) {
     if (!player) return; TER.clouds(c, true); c.save(); c.textBaseline = "alphabetic";
-    if (!(typeof EV !== "undefined" && EV.bars && EV.bars())) { threats(c); vitals(c); style(c); objective(c); motion(c); guns(c); wing(c); AIM.draw(c); crosshair(c); GN.drawWheel(c); }
+    if (!(typeof EV !== "undefined" && EV.bars && EV.bars())) { threats(c); vitals(c); style(c); objective(c); ACT.drawHUD(c); motion(c); guns(c); wing(c); AIM.draw(c); crosshair(c); GN.drawWheel(c); }
     EV.draw(c);
     if (ST.S.deadT > 0) { const k = 1 - ST.S.deadT / ST.T.deathFrames; c.globalAlpha = Math.min(0.75, k * 2); c.fillStyle = "#1a0206"; c.fillRect(0, 0, GAME_W, GAME_H); text(c, "DESTROYED", GAME_W / 2, GAME_H / 2, "#ff5a6a", 38, "center", Math.min(1, k * 3)); if (LV.on()) text(c, "back to the last checkpoint", GAME_W / 2, GAME_H / 2 + 24, "#c9d6e4", 12, "center", Math.min(1, k * 3)); }
     c.restore();

@@ -38,6 +38,9 @@ const SND = (function () {
     foeFan:  { len: 0.30, vol: 0.34, f: (t, s, n) => { s.p = (s.p || 0) + (220 + 520 * Math.exp(-t * 14)) / s.sr; return (tri(s.p) * 0.45 + tri(s.p * 1.5) * 0.3 + n() * 0.2 * Math.exp(-t * 40)) * env(t, 0.003, 0.3, 4); } },
     foeMissile: { len: 0.5, vol: 0.30, f: (t, s, n) => { const c = 0.03 + 0.2 * Math.exp(-t * 6); s.l = (s.l || 0) + (n() - (s.l || 0)) * c; return s.l * 1.9 * env(t, 0.02, 0.5, 3); } },
     ram:     { len: 0.34, vol: 0.30, f: (t, s, n) => { s.p = (s.p || 0) + (420 + 1500 * t / 0.34) / s.sr; return (tri(s.p) * 0.4 + tri(s.p * 1.01) * 0.3) * env(t, 0.02, 0.34, 1.6) * (0.6 + 0.4 * Math.sign(Math.sin(TAU * 34 * t))); } },
+    // the Ascendants: glass and something breathing in backwards
+    ascend:  { len: 0.32, vol: 0.30, f: (t, s, n) => { const w = TAU * t; return (Math.sin(w * 1870 + 2.4 * Math.sin(w * 2618) * Math.exp(-t * 9)) * 0.45 + Math.sin(w * 3021) * 0.16) * env(t, 0.002, 0.32, 5); } },
+    phase:   { len: 0.75, vol: 0.44, f: (t, s, n) => { const k = t / 0.75; s.p = (s.p || 0) + (180 + 900 * k * k) / s.sr; s.l = (s.l || 0) + (n() - (s.l || 0)) * (0.02 + 0.4 * k); return (Math.sin(TAU * s.p) * 0.4 + Math.sin(TAU * s.p * 1.414) * 0.3 + s.l * 0.7) * k * k * Math.min(1, (0.75 - t) / 0.02); } },
     lock:    { len: 0.16, vol: 0.38, f: (t) => Math.sin(TAU * 1320 * t) * 0.5 * ((t % 0.08) < 0.045 ? 1 : 0) },
     lance:   { len: 0.55, vol: 0.55, f: (t, s, n) => { s.p = (s.p || 0) + (90 + 1700 * Math.exp(-t * 15)) / s.sr; s.l = (s.l || 0) + (n() - (s.l || 0)) * 0.45; return (Math.sin(TAU * s.p + 1.3 * Math.sin(TAU * s.p * 0.5)) * 0.6 + s.l * 0.5 * Math.exp(-t * 10)) * env(t, 0.002, 0.55, 4.5); } },
     ring:    { len: 0.90, vol: 0.50, f: (t, s, n) => { s.p = (s.p || 0) + (52 + 120 * Math.exp(-t * 6)) / s.sr; return (Math.sin(TAU * s.p) * 0.8 + Math.sin(TAU * s.p * 3.01) * 0.2) * env(t, 0.004, 0.9, 3.6) + Math.sin(TAU * (300 + 500 * t) * t) * 0.12 * env(t, 0.2, 0.9, 2); } },

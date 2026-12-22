@@ -28,6 +28,7 @@ const ST = (function () {
       Comet: 32, Vengeance: 41, Retribution: 62,
       ShadowComet: 32, ShadowVengeance: 41,
       Raptor: 60, Sprite: 60, Turret: 118, Rouge: 96, Corsair: 172, Bulwark: 240, Healer: 240,
+      Ghost: 84, Spectre: 640,
       Prometheus: 460, Dominion: 620, Dreadnaught: 1260,
     },
     aspect: 0.75,
@@ -58,7 +59,7 @@ const ST = (function () {
     },
     wheelSlow: 0.22, wheelSlowMs: 1600,   // the weapon wheel slows time to this, for this long at most
     deathFrames: 90,
-    spawnList: ["Raptor", "Sprite", "Rouge", "Turret", "Corsair", "Bulwark", "Healer", "Prometheus", "Dominion", "Dreadnaught"],
+    spawnList: ["Raptor", "Sprite", "Rouge", "Turret", "Corsair", "Bulwark", "Healer", "Prometheus", "Dominion", "Dreadnaught", "Ghost", "Spectre"],
   };
 
   // ── State ──────────────────────────────────────────────────
@@ -274,7 +275,7 @@ const ST = (function () {
   }
   function death() {
     if (S.deadT > 0) return;
-    S.deadT = T.deathFrames; player.dead = false; S.boostOn = false; buzz(120, "death");
+    ACT.fell(); S.deadT = T.deathFrames; player.dead = false; S.boostOn = false; buzz(120, "death");
   }
   function respawn() {
     const p = player; if (WING.S.boarded) WING.eject(false);

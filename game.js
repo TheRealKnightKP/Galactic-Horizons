@@ -1913,6 +1913,8 @@ function endGame(won) {
 // ============================================================
 // FX reads what a hit changed (damage numbers, shield breaks, the chromatic hit flash) and never alters it.
 function applyDamage(target,bullet) {
+  if (target._god) { ACT.deaf(target, bullet); return; }
+  if (target._inv > 0 && window.gameMode === "story") { FOE.absorb(target, bullet); return; }      // V1.14: an Ascendant out of phase
   if (bullet._elec && window.gameMode === "story" && target !== player && !target.isAlly) GN.shock(target, bullet._elecF);   // R4b: electric drops the shield first, so this very hit gets through
   const _h0 = target.hp, _s0 = target.shields || 0;
   // Step 5: zones (weak point, subsystems), marks and the bastion aura change the damage; combat.js decides, the core stays untouched
@@ -4190,7 +4192,7 @@ function _updateDebugOverlay(now) {
 }
 function gameLoop(now) {
   try { _gameFrame(now); _errRun = 0; }
-  catch (err) { _frameError(err); requestAnimationFrame(gameLoop); return; }
+  catch (err) { _frameError(err); for (let i = 0; i < 30; i++) ctx.restore(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; requestAnimationFrame(gameLoop); return; }      // a frame that broke halfway must not leave its zoom behind for the next one
   _updateDebugOverlay(typeof now === "number" ? now : performance.now());
 }
 function _gameFrame(now) {

@@ -49,7 +49,10 @@ const LV = (function () {
   const rnd = (a, b) => a + Math.random() * (b - a);
   const active = () => S.on && window.gameMode === "story";
 
-  function totalEnemies() { if (lin()) { let n = 0; for (const en of CUR.encounters) for (const w of wavesOf(en)) n += w.length; return n; } let n = 1; for (const g of L.groups) for (const [, c] of g.list) n += c; for (const [, c] of L.boss.escort || []) n += c; return n; }
+  // which fights count right now: some belong to one side of a choice (on), some are only in the way (run), one is a scene (act)
+  const encs = () => CUR.encounters.filter(en => !en.on || en.on === ACT.S.branch), real = () => encs().filter(en => !en.run && !en.act);
+  function recount() { S.total = totalEnemies(); }
+  function totalEnemies() { if (lin()) { let n = 0; for (const en of real()) for (const w of wavesOf(en)) n += w.length; return n; } let n = 1; for (const g of L.groups) for (const [, c] of g.list) n += c; for (const [, c] of L.boss.escort || []) n += c; return n; }
   function begin(hero, key) {
     close();
     CUR = key && defs()[key] ? defs()[key] : L; S.key = CUR === L ? "level" : key;
@@ -57,10 +60,10 @@ const LV = (function () {
     if (lin()) { player.x = CUR.start.x - player.w / 2; player.y = CUR.start.y - player.h / 2; TER.load(CUR); buildRocks(); S.rockHits = 0; ART.bakeAll(rocks, CUR.start.x, CUR.start.y); for (const p of (CUR.env && CUR.env.planets) || []) { if (p.dim === undefined) p.dim = 0.5; ART.planet(p); } }      // paint everything now, not in the middle of a fight
     else { rocks = []; TER.load(null); }
     S.start = { x: player.x, y: player.y };
-    for (const [t, x, y, o] of (lin() && CUR.allies) || []) WING.spawn(t, x, y, o); HX.escort(); S.wing0 = WING.pack();
+    for (const [t, x, y, o] of (lin() && CUR.allies) || []) WING.spawn(t, x, y, o); HX.escort(); if (lin()) ACT.begin(S.key); S.wing0 = WING.pack();
   }
   function close() {
-    S.on = false; TER.load(null); if (S.key) CUR = L; S.done = false; S.shown = false;
+    S.on = false; ACT.close(); TER.load(null); if (S.key) CUR = L; S.done = false; S.shown = false;
     const el = document.getElementById("lvEnd"); if (el) el.remove();
     if (_key) { document.removeEventListener("keydown", _key, true); _key = null; }
   }
@@ -124,11 +127,11 @@ const LV = (function () {
   const pcx = () => player.x + player.w / 2, pcy = () => player.y + player.h / 2;
   const wavesOf = (en) => en.waves || [en.spawns];              // an encounter is one group (spawns) or several that come one after another (waves)
   function wake(en, n) {
-    const list = wavesOf(en)[n || 0]; S.enc[en.id] = 1; S.wave[en.id] = n || 0; S.calm = 0;
+    const list = wavesOf(en)[n || 0]; S.enc[en.id] = en.run ? 2 : 1; S.wave[en.id] = n || 0; S.calm = 0;
     for (const [type, x, y, o] of list) {
       const e = ST.spawnAt(type, x, y); if (!e) continue;
       e.x = Math.max(20, Math.min(window.quadW - e.w - 20, x - e.w / 2)); e.y = Math.max(20, Math.min(window.quadH - e.h - 20, y - e.h / 2));
-      e._lv = true; e._enc = en.id; if (o) { if (o.boss) e._boss = true; if (o.name) e._name = o.name; if (o.hp) { e.hp = e.maxHp = Math.round(e.maxHp * o.hp); } if (o.size) { e.w = Math.round(e.w * o.size); e.h = Math.round(e.h * o.size); e.x = x - e.w / 2; e.y = y - e.h / 2; } }
+      if (en.run) e._opt = true; else e._lv = true; e._enc = en.id; if (o) { if (o.boss) e._boss = true; if (o.name) e._name = o.name; if (o.hp) { e.hp = e.maxHp = Math.round(e.maxHp * o.hp); } if (o.size) { e.w = Math.round(e.w * o.size); e.h = Math.round(e.h * o.size); e.x = x - e.w / 2; e.y = y - e.h / 2; } }
       LOOK.warp(e);
     }
     if (n) { FX.label(pcx(), player.y - 30, "WAVE " + (n + 1) + " OF " + wavesOf(en).length, "#ffb04a", 13, 60); return; }
@@ -142,11 +145,12 @@ const LV = (function () {
     S.clock++;
     if (ST.S.deadT > 0) return;
     rockStep();
-    let allClear = true;
-    for (const en of CUR.encounters) {
+    ACT.tick(); let allClear = true;
+    for (const en of encs()) {
       const st = S.enc[en.id] || 0;
+      if (en.act) { if (st !== 2) allClear = false; continue; }      // act1.js says when
       if (st === 0) {
-        allClear = false;
+        if (!en.run) allClear = false;
         if (Math.hypot(pcx() - en.at.x, pcy() - en.at.y) <= en.r) wake(en);
       } else if (st === 1) {
         allClear = false;
@@ -155,7 +159,7 @@ const LV = (function () {
       }
     }
     if (allClear && !S.gate) { S.gate = true; FX.label(CUR.exit.x, CUR.exit.y - CUR.exit.r - 30, "GATE OPEN", "#7dff8a", 16, 90); ST.buzz(40, "gate"); }
-    if (S.gate && !S.done && Math.hypot(pcx() - CUR.exit.x, pcy() - CUR.exit.y) <= CUR.exit.r) finish();
+    if (S.gate && !S.done && Math.hypot(pcx() - CUR.exit.x, pcy() - CUR.exit.y) <= CUR.exit.r && !ACT.outro()) finish();
   }
   // asteroid fields: deterministic rocks from each field's seed, so a retry is the same level
   let rocks = [];
@@ -219,7 +223,7 @@ const LV = (function () {
   }
   function saveCheckpoint() {
     if (lin()) {
-      HX.escort(); S.cps.push({ ev: EV.pack(), wing: WING.pack(), enc: Object.assign({}, S.enc), kills: S.kills, earned: STY.S.earned, x: player.x, y: player.y });
+      HX.escort(); S.cps.push({ ev: EV.pack(), act: ACT.pack(), wing: WING.pack(), enc: Object.assign({}, S.enc), kills: S.kills, earned: STY.S.earned, x: player.x, y: player.y });
       S.cpCount++; S.cpFlash = 90;
       const c = { x: pcx(), y: pcy() };
       FX.ring("ring", c.x, c.y, player.w, player.w * 3, 22, "#7dff8a", 0.9, 3);
@@ -243,10 +247,10 @@ const LV = (function () {
       const cpl = S.cps.length ? S.cps.pop() : null;
       const stl = cpl || { enc: {}, kills: 0, earned: 0, x: S.start.x, y: S.start.y };
       S.enc = {}; for (const id of Object.keys(stl.enc)) if (stl.enc[id] === 2) S.enc[id] = 2;     // cleared ones stay cleared, the rest wake again when you come back
-      S.kills = 0; for (const en of CUR.encounters) if (S.enc[en.id] === 2) for (const w of wavesOf(en)) S.kills += w.length; S.wave = {}; S.calm = 0; S.gate = false;      // only what is really over counts: the rest you fight again
+      S.kills = 0; for (const en of real()) if (S.enc[en.id] === 2) for (const w of wavesOf(en)) S.kills += w.length; S.wave = {}; S.calm = 0; S.gate = false;      // only what is really over counts: the rest you fight again
       STY.restore(stl.earned);
       EV.unpack(stl.ev); FOE.sweep(); enemies = [];                                                    // drones, summoned ships, rings and falling shells go too
-      enemyBullets.length = 0; playerBullets.length = 0; debris.length = 0; _debrisArea = 0; WING.unpack(stl.wing || S.wing0);      // allies come back as they were at the checkpoint
+      enemyBullets.length = 0; playerBullets.length = 0; debris.length = 0; _debrisArea = 0; WING.unpack(stl.wing || S.wing0); ACT.unpack(stl.act); recount();      // allies come back as they were at the checkpoint
       return { x: stl.x, y: stl.y };
     }
     const cp = S.cps.length ? S.cps.pop() : null;      // used up: the next death goes one further back
@@ -288,7 +292,7 @@ const LV = (function () {
     const leave = () => { close(); ST.leave(); };
     document.getElementById("lvRetry").addEventListener("click", retry);
     document.getElementById("lvLeave").addEventListener("click", leave);
-    const next = () => { const h = S.hero; close(); UI.S.lv = nx.id; ST.start(h, nx.id); }, nb = document.getElementById("lvNext"); if (nb) nb.addEventListener("click", next);
+    const next = () => { const h = UI.heroFor(nx.id, S.hero); close(); UI.S.lv = nx.id; ST.start(h, nx.id); }, nb = document.getElementById("lvNext"); if (nb) nb.addEventListener("click", next);
     try { (nb || document.getElementById("lvRetry")).focus({ preventScroll: true }); } catch (e) {}
     const t0 = performance.now(), go = nx ? next : retry;
     _key = (ev) => { if (ev.code === "Enter" || ev.code === "Space") { ev.preventDefault(); ev.stopPropagation(); if (ev.repeat || ev.code === "Space" && performance.now() - t0 < 700) return; const f = document.activeElement; if (f && f.id === "lvRetry") retry(); else if (f && f.id === "lvLeave") leave(); else go(); } else if (ev.code === "KeyR") { ev.preventDefault(); ev.stopPropagation(); retry(); } else if (ev.code === "Escape") { ev.preventDefault(); ev.stopPropagation(); leave(); } };
@@ -303,7 +307,8 @@ const LV = (function () {
   // objective line and an arrow to the next thing to do (screen space)
   function target() {
     if (!lin()) { if (S.boss && !S.done) { const b = enemies.find(q => q._boss && !q.dead); return b ? { x: b.x + b.w / 2, y: b.y + b.h / 2, t: "KILL THE " + b.type.toUpperCase() } : null; } return null; }
-    for (const en of CUR.encounters) if (!S.enc[en.id] || S.enc[en.id] === 1) { if (S.enc[en.id] === 1) { const e = enemies.find(q => q._lv && !q.dead && q._enc === en.id); return e ? { x: e.x + e.w / 2, y: e.y + e.h / 2, t: "CLEAR " + en.name } : { x: en.at.x, y: en.at.y, t: en.name }; } return { x: en.at.x, y: en.at.y, t: "ADVANCE" }; }
+    const at = ACT.target(); if (at) return at;
+    for (const en of encs()) if (!en.run && !en.act && (!S.enc[en.id] || S.enc[en.id] === 1)) { if (S.enc[en.id] === 1) { const e = enemies.find(q => q._lv && !q.dead && q._enc === en.id); return e ? { x: e.x + e.w / 2, y: e.y + e.h / 2, t: "CLEAR " + en.name } : { x: en.at.x, y: en.at.y, t: en.name }; } return { x: en.at.x, y: en.at.y, t: "ADVANCE" }; }
     return { x: CUR.exit.x, y: CUR.exit.y, t: S.gate ? "REACH THE GATE" : "CLEAR THE AREA" };
   }
   // ── Backdrop and world drawing (linear levels) ─────────────
@@ -322,6 +327,7 @@ const LV = (function () {
       if (p.dim === undefined) p.dim = 0.5;      // the ships in front have to stand out
       ART.drawPlanet(c2, p, sx, sy, r);
     }
+    ACT.drawBack(c2);
   }
   function drawWorld(c2) {                            // inside the camera transform
     if (!active() || !lin()) return;
@@ -383,5 +389,5 @@ const LV = (function () {
 
   function info() { return { on: S.on, clock: S.clock, scriptT: S.scriptT, next: S.next, boss: S.boss, kills: S.kills, total: S.total, deaths: S.deaths, cps: S.cps.length, cpCount: S.cpCount, done: S.done, shown: S.shown, alive: alive(), result: S.result, key: S.key, enc: S.enc, gate: S.gate, rocks: rocks.length, drawn: S.drawn, rockHits: S.rockHits }; }
 
-  return { L, S, ORDER, begin, close, update, rollback, onKill, finish, gradeOf, result, drawHUD, frozen, info, showEnd, on: active, saveCheckpoint, alive, fmt, has, worldOf, drawBackdrop, drawWorld, loadSave, writeSave, nextOf, wavesOf, block, anchorAt, crystals, struck, shootLine, blow, recordRun, bestOf, wipeSave, target, defs, cur: () => CUR, rocks: () => rocks };
+  return { recount, L, S, ORDER, begin, close, update, rollback, onKill, finish, gradeOf, result, drawHUD, frozen, info, showEnd, on: active, saveCheckpoint, alive, fmt, has, worldOf, drawBackdrop, drawWorld, loadSave, writeSave, nextOf, wavesOf, block, anchorAt, crystals, struck, shootLine, blow, recordRun, bestOf, wipeSave, target, defs, cur: () => CUR, rocks: () => rocks };
 })();

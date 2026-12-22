@@ -1,7 +1,7 @@
-// levels/l02.js - Kestrel 2 (R9, V1.13.3). Lots of small ships and rocks full of fuel: one good shot clears a crowd. Ends with a carrier.
+// levels/l02.js - Kestrel 2 (R9, V1.13.3). Lots of small ships and rocks full of fuel: one good shot clears a crowd. Ends with a brawler someone kept welding armor onto.
 window.GH_LEVELS = window.GH_LEVELS || {};
 GH_LEVELS.l02 = {
-  id: "l02", name: "RED TIDE", kind: "linear", system: "Kestrel", heat: 1.1, order: 2,
+  id: "l02", act: 1, name: "RED TIDE", kind: "linear", system: "Kestrel", heat: 1.2, bite: 1.4, order: 2,
   brief: "Drones by the dozen. The glowing rocks are full of fuel, use them before they use you.",
   world: { w: 11000, h: 3400 }, start: { x: 500, y: 1700 }, exit: { x: 10450, y: 1700, r: 150 },
   env: {
@@ -20,10 +20,9 @@ GH_LEVELS.l02 = {
       [["Raptor", 5400, 1100], ["Raptor", 5500, 1700], ["Raptor", 5400, 2300], ["Sprite", 3400, 1400], ["Sprite", 3400, 2100]] ] },
     { id: "e3", name: "TWO LANCES", at: { x: 6000, y: 1700 }, r: 1000, checkpoint: true, waves: [
       [["Corsair", 7100, 1350], ["Corsair", 7100, 2100]], [["Raptor", 7300, 1700], ["Raptor", 7300, 1200], ["Sprite", 5200, 1500], ["Sprite", 5200, 1900], ["Sprite", 5100, 1700]] ] },
-    { id: "boss", name: "THE CARRIER", boss: true, at: { x: 8300, y: 1700 }, r: 1000, checkpoint: false, waves: [
-      [["Prometheus", 9500, 1700, { boss: true, name: "PROMETHEUS", hp: 1.5 }], ["Sprite", 9000, 1200], ["Sprite", 9000, 2200], ["Raptor", 9200, 1500]] ] },
+    { id: "boss", name: "THE BUTCHER", boss: true, at: { x: 8300, y: 1700 }, r: 1000, checkpoint: false, waves: [
+      [["Corsair", 9500, 1700, { boss: true, name: "THE BUTCHER", hp: 5, size: 1.4 }], ["Sprite", 9000, 1200], ["Sprite", 9000, 2200], ["Raptor", 9200, 1500]],
+      [["Sprite", 9600, 1000], ["Sprite", 9700, 1400], ["Sprite", 9700, 2000], ["Sprite", 9600, 2400], ["Raptor", 9900, 1700], ["Rouge", 9900, 1200]] ], rush: 2 },
   ],
-  // PLACEHOLDER event, see events.js
-  events: [{ id: "radio", when: { clear: "e1" }, steps: [{ wait: 50 }, { say: "[ placeholder radio line ]", who: "[ NAME ]", t: 170 }] }],
   time:  { S: 9600, A: 13200, B: 18600, C: 25800 }, kills: { S: 0.95, A: 0.85, B: 0.70, C: 0.50 }, style: { S: 10000, A: 7000, B: 4200, C: 1900 },
 };

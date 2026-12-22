@@ -54,7 +54,7 @@ const AIM = (function () {
     };
     for (const n of ownNodes()) consider(n.x, n.y, n.r, T.objCone[L], -14);
     if (hits.length && (best === null || bs > 0)) return a;                  // you are already on a ship: nothing to fix (one of your own things right on the line still wins)
-    if (!hits.length) for (const e of enemies) { if (e.dead || e.isAlly) continue; const p = e.w > 300 ? { x: e.x + e.w / 2, y: e.y + e.h / 2 } : spot(e); consider(p.x, p.y, edge(e) * 0.5, T.cone[L], 0); }
+    if (!hits.length) for (const e of enemies) { if (e.dead || e.isAlly || e._god) continue; const p = e.w > 300 ? { x: e.x + e.w / 2, y: e.y + e.h / 2 } : spot(e); consider(p.x, p.y, edge(e) * 0.5, T.cone[L], 0); }
     if (best === null) return a;
     S.bends++; return best;
   }
@@ -62,7 +62,7 @@ const AIM = (function () {
     const L = level(); if (!L || !player) return a;
     const c = c0(), k = wide(); let best = null, bd = T.lead[L] * k;
     for (const e of enemies) {
-      if (e.dead || e.isAlly) continue;
+      if (e.dead || e.isAlly || e._god) continue;
       const x = e.x + e.w / 2, y = e.y + e.h / 2, dc = Math.hypot(x - aimCursor.x, y - aimCursor.y) - edge(e);
       if (dc < bd) { bd = dc; best = e; }
     }
@@ -73,7 +73,7 @@ const AIM = (function () {
   }
   function pick(x, y, list) {                                                  // the nearest ship to a tap, with the assist's reach
     const L = level(); let best = null, bd = T.pad[L] * wide();
-    for (const e of list) { if (e.dead || e.isAlly) continue; const d = Math.hypot(e.x + e.w / 2 - x, e.y + e.h / 2 - y) - Math.min(e.w, e.h) * 0.5; if (d < bd) { bd = d; best = e; } }
+    for (const e of list) { if (e.dead || e.isAlly || e._god) continue; const d = Math.hypot(e.x + e.w / 2 - x, e.y + e.h / 2 - y) - Math.min(e.w, e.h) * 0.5; if (d < bd) { bd = d; best = e; } }
     return best;
   }
   function hookPick(x, y) { const e = pick(x, y, enemies); return e ? { kind: "enemy", ref: e } : null; }
@@ -91,7 +91,7 @@ const AIM = (function () {
   function stick(pad) {                                                        // once per logic step, before the crosshair is turned into a world point
     const L = level(); S.idle++;
     if (pad && S.idle <= 1 && L) {                                             // a pad stick sets the crosshair directly, so the help is a pull toward the ship it is near
-      let b = null, bd = T.grab * 1.7 * L / 2; for (const e of enemies) { if (e.dead || e.isAlly) continue; const p = toS(e.x + e.w / 2, e.y + e.h / 2), d = Math.hypot(p.x - aimCursor.sx, p.y - aimCursor.sy) - edge(e) * ST.S.cam.zt; if (d < bd) { bd = d; b = p; } }
+      let b = null, bd = T.grab * 1.7 * L / 2; for (const e of enemies) { if (e.dead || e.isAlly || e._god) continue; const p = toS(e.x + e.w / 2, e.y + e.h / 2), d = Math.hypot(p.x - aimCursor.sx, p.y - aimCursor.sy) - edge(e) * ST.S.cam.zt; if (d < bd) { bd = d; b = p; } }
       if (b) { aimCursor.sx += (b.x - aimCursor.sx) * 0.55 * L / 2; aimCursor.sy += (b.y - aimCursor.sy) * 0.55 * L / 2; }
     } if (S.lockT > 0) S.lockT--;
     if (!L || !byThumb() || !player || player.dead) { S.tgt = null; return; }
@@ -107,13 +107,13 @@ const AIM = (function () {
       }
     }
     let best = null, bd = T.grab * k * 1.2;
-    for (const e of enemies) { if (e.dead || e.isAlly) continue; const p = toS(e.x + e.w / 2, e.y + e.h / 2), d = Math.hypot(p.x - cx, p.y - cy) - edge(e) * ST.S.cam.zt; if (d < bd) { bd = d; best = e; } }
+    for (const e of enemies) { if (e.dead || e.isAlly || e._god) continue; const p = toS(e.x + e.w / 2, e.y + e.h / 2), d = Math.hypot(p.x - cx, p.y - cy) - edge(e) * ST.S.cam.zt; if (d < bd) { bd = d; best = e; } }
     if (best) lock(best), S.lockT = 0;
   }
   // tap: jump to the ship under the finger, or to the one nearest the crosshair
   function tapLock(sx, sy) {
     let best = null, bd = 130;
-    for (const e of enemies) { if (e.dead || e.isAlly) continue; const p = toS(e.x + e.w / 2, e.y + e.h / 2), d = Math.hypot(p.x - sx, p.y - sy) - edge(e) * ST.S.cam.zt; if (d < bd) { bd = d; best = e; } }
+    for (const e of enemies) { if (e.dead || e.isAlly || e._god) continue; const p = toS(e.x + e.w / 2, e.y + e.h / 2), d = Math.hypot(p.x - sx, p.y - sy) - edge(e) * ST.S.cam.zt; if (d < bd) { bd = d; best = e; } }
     if (!best) return false;
     const p = toS(best.x + best.w / 2, best.y + best.h / 2); aimCursor.sx = Math.max(16, Math.min(GAME_W - 16, p.x)); aimCursor.sy = Math.max(16, Math.min(GAME_H - 16, p.y)); lock(best);
     ST.buzz(12, "lock"); return true;

@@ -44,6 +44,17 @@ const KIT = (function () {
       { id: "engine", n: "Engine", f: 0.05, job: "engine", p: [[.885, .42], [.96, .40], [.96, .60], [.885, .58]] } ] },
     Turret: { parts: [
       { id: "gun", n: "Barrel", m: true, f: 0.4, job: "gun", p: [[0, .27], [.44, .25], [.44, .43], [0, .42]] } ] },
+    // the Ascendants (V1.14). Franco's rules for their art: pale magenta crystals push, deep blue and purple ones shoot, the green is the cockpit
+    Ghost: { parts: [
+      { id: "gun", n: "Crystal gun", m: true, f: 0.3, job: "gun", p: [[.36, .13], [.52, .13], [.50, .19], [.52, .27], [.40, .31], [.36, .27]] },
+      { id: "pod", n: "Pod", m: true, f: 0.35, job: "engine", p: [[.50, .14], [1, .12], [1, .24], [.82, .27], [.78, .33], [.62, .35], [.52, .28]] },
+      { id: "nose", n: "Cockpit", f: 0.5, job: "nose", p: [[0, .34], [.15, .34], [.22, .42], [.245, .5], [.22, .58], [.15, .66], [0, .66]] } ] },
+    Spectre: { parts: [
+      { id: "wing", n: "Outer pod", m: true, f: 0.07, job: "engine", p: [[.50, .06], [1, .06], [1, .235], [.80, .23], [.66, .255], [.52, .28]] },
+      { id: "pod", n: "Phase pod", m: true, f: 0.08, job: "phase", p: [[.58, .33], [.66, .265], [.80, .235], [1, .25], [1, .40], [.86, .43], [.70, .43], [.60, .39]] },
+      { id: "gun", n: "Crystal battery", m: true, f: 0.05, job: "gun", p: [[.20, .20], [.34, .20], [.34, .245], [.25, .29], [.20, .27]] },
+      { id: "core", n: "Spine crystal", f: 0.07, job: "core", p: [[.35, .42], [.52, .42], [.52, .58], [.35, .58]] },
+      { id: "nose", n: "Cockpit", f: 0.10, job: "nose", p: [[0, .27], [.22, .27], [.29, .36], [.322, .5], [.29, .64], [.22, .73], [0, .73]] } ] },
     Dreadnaught: { parts: [
       { id: "arm", n: "Arm", m: true, f: 0.06, job: "arm", p: [[0, 0], [.44, 0], [.44, .12], [.40, .26], [.36, .33], [.30, .315], [.14, .33], [0, .37]] },
       { id: "rib", n: "Rib battery", m: true, f: 0.05, job: "missile", p: [[.44, .05], [.675, .05], [.675, .295], [.52, .30], [.47, .24], [.44, .22]] },
@@ -121,6 +132,9 @@ const KIT = (function () {
     a = { cv, w: (b[2] - b[0]) * sp.dw, h: (b[3] - b[1]) * sp.dh }; art.set(k, a); return a;
   }
   function char(c, P, w, h) { c.globalCompositeOperation = "source-atop"; clipPath(c, P, w, h); c.lineJoin = "round"; const z = Math.max(1.1, Math.min(5, w / 110)); c.strokeStyle = "rgba(12,7,7,0.92)"; c.lineWidth = z * 3.4; c.stroke(); c.strokeStyle = "rgba(255,110,36,0.8)"; c.lineWidth = z * 0.8; c.stroke(); c.globalCompositeOperation = "source-over"; }
+  // the same ship with every colour turned over (the Ascendants do it when they slip out of phase)
+  const _inv = new WeakMap();
+  function flip(s) { let a = _inv.get(s.cv); if (a) return a; const w = s.cv.width, h = s.cv.height, cv = document.createElement("canvas"); cv.width = w; cv.height = h; const c = cv.getContext("2d"); c.drawImage(s.cv, 0, 0); c.globalCompositeOperation = "difference"; c.fillStyle = "#fff"; c.fillRect(0, 0, w, h); c.globalCompositeOperation = "destination-in"; c.drawImage(s.cv, 0, 0); a = { cv, dw: s.dw, dh: s.dh }; _inv.set(s.cv, a); return a; }
   function body(e) {
     const sp = LOOK.sprite(e.img, e.w, e.h, ""); if (!e.kit.gone) return sp; const k = e.img.src + "|" + e.kit.gone + "|" + sp.cv.width; let a = art.get(k); if (a) return a;
     const w = sp.cv.width, h = sp.cv.height, cv = document.createElement("canvas"); cv.width = w; cv.height = h; const c = cv.getContext("2d"); c.drawImage(sp.cv, 0, 0); const G = DEF[e.type].all.filter(q => e.kit.gone & q.bit);
@@ -128,7 +142,7 @@ const KIT = (function () {
     if (art.size > 90) art.clear(); a = { cv, dw: sp.dw, dh: sp.dh }; art.set(k, a); return a;
   }
   function drawBody(c, o) {                                      // called by look.js, already at the ship's centre and turned
-    if (!o.img || !o.img.complete || !o.img.naturalWidth) return false; const s = body(o); c.drawImage(s.cv, -s.dw / 2, -s.dh / 2, s.dw, s.dh);
+    if (!o.img || !o.img.complete || !o.img.naturalWidth) return false; const s = o._inv > 0 || o._flick > 0 && (frameCount >> 2) % 2 ? flip(body(o)) : body(o); c.drawImage(s.cv, -s.dw / 2, -s.dh / 2, s.dw, s.dh);
     for (const q of DEF[o.type].all) { const st = o.kit.p[q.id]; if (st.gone || !(st.fl > 0)) continue; st.fl--; if (!q.box || low()) continue; const a = piece(o, q); c.globalAlpha = 0.12 * st.fl; c.globalCompositeOperation = "lighter"; c.drawImage(a.cv, (q.box[0] - 0.5) * s.dw, (q.box[1] - 0.5) * s.dh, a.w, a.h); c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; }
     if (o._hitF > 0) { c.globalAlpha = 0.16 * o._hitF; c.drawImage(LOOK.whiteOf(s), -s.dw / 2, -s.dh / 2, s.dw, s.dh); c.globalAlpha = 1; } return true;
   }
@@ -153,11 +167,11 @@ const KIT = (function () {
     for (const g of S.gibs) { if (!LOOK.edgeOn(g.x, g.y, g.a.w)) continue; const k = g.t / g.T; c.save(); c.translate(g.x, g.y); c.rotate(g.rot); c.globalAlpha = Math.min(1, k * 1.6); c.drawImage(g.a.cv, -g.a.w / 2, -g.a.h / 2, g.a.w, g.a.h); c.restore(); if (k > 0.55 && !low()) { c.globalCompositeOperation = "lighter"; LOOK.light(c, g.x, g.y, Math.min(60, g.a.w * 0.5), "#ff7a2a", (k - 0.55) * 0.9); c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; } }
   }
   // the utility hook rips a part off: the closest loose one to where it holds
-  function tear(e, x, y) { let best = null, bd = 1e9; for (const q of DEF[e.type].all) { const st = e.kit.p[q.id]; if (st.gone || q.job === "plate" && st.hp > 0.35) continue; const w = pt(e, q.cx, q.cy), d = Math.hypot(w.x - x, w.y - y); if (d < bd) { bd = d; best = q.id; } } if (!best) return undefined; S.torn++; return breakPart(e, best, true); }
+  function tear(e, x, y) { if (e._god || e._inv > 0) return undefined; let best = null, bd = 1e9; for (const q of DEF[e.type].all) { const st = e.kit.p[q.id]; if (st.gone || q.job === "plate" && st.hp > 0.35) continue; const w = pt(e, q.cx, q.cy), d = Math.hypot(w.x - x, w.y - y); if (d < bd) { bd = d; best = q.id; } } if (!best) return undefined; S.torn++; return breakPart(e, best, true); }
   const has = (e, id) => !!(e.kit && e.kit.p[id] && !e.kit.p[id].gone);
   const count = (e, job) => !e.kit ? 1 : DEF[e.type].all.filter(q => q.job === job && !e.kit.p[q.id].gone).length;
   const live = (e, job) => DEF[e.type].all.filter(q => q.job === job && !e.kit.p[q.id].gone);
   const wants = (e) => window.gameMode === "story" && !!DEF[e.type] && !e.isAlly;
   function reset() { S.gibs.length = 0; }
-  return { DEF, S, wall, wants, attach, mapOf, pt, at, probe, hit, ray, after, plated, breakPart, tear, shatter, drawBody, drawGibs, tick, has, count, live, piece, body, small, reset, tf };
+  return { DEF, S, wall, wants, attach, mapOf, pt, at, probe, hit, ray, after, plated, breakPart, tear, shatter, drawBody, drawGibs, tick, has, count, live, piece, body, flip, small, reset, tf };
 })();

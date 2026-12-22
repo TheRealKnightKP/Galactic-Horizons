@@ -15,6 +15,9 @@ const WING = (function () {
   const T = { think: 24, coverHull: 0.35, retreat: 0.28, back: 0.7, chase: 1500, sight: 1300, dock: 42, ejectI: 100, tauntCover: 0.45, focusAlly: 0.55 };
   // size on screen, hull, shield, speed, how it fights and its gun (k = share of your gun's damage per shot)
   const DEF = {
+    // Act 1: he cannot die, he drops back (act1.js). And the people you may or may not save
+    Badger:    { img: "Badger.png", w: 34, hp: 900, sh: 500, sp: 6.8, ai: "pass", gun: { k: 0.2, n: 2, gap: 7, cd: 50, v: 16, cat: "laser", size: 2 }, tough: true },
+    Hauler:    { img: "Hauler.png", w: 210, hp: 5200, sh: 2800, sp: 0, ai: "hold", gun: null },
     Starlight: { img: "Starlight.png", w: 40, hp: 260, sh: 160, sp: 6.4, ai: "pass", gun: { k: 0.22, n: 2, gap: 7, cd: 52, v: 15, cat: "laser", size: 2 } },
     Falcon:    { img: "Galactic_Horizons_Falcon.png", w: 48, hp: 340, sh: 240, sp: 6.2, ai: "pass", gun: { k: 0.26, n: 3, gap: 6, cd: 58, v: 15, cat: "laser", size: 2 } },
     Raptor:    { img: "Galactic_Horizons_AllyRaptor.png", w: 56, hp: 380, sh: 260, sp: 6, ai: "pass", gun: { k: 0.24, n: 3, gap: 6, cd: 55, v: 14, cat: "laser", size: 2 } },
@@ -40,7 +43,8 @@ const WING = (function () {
   }
   // who does this enemy shoot at? mostly you, sometimes a closer ally, and an ally that covers you pulls fire
   function foeOf(e) {
-    if (!allies.length) return null; if (e._foeT > frameCount && (!e._foe || !e._foe.dead)) return e._foe || null;
+    if (!allies.length) return null; if (e._raid) { let h = null, hd = 1e9; for (const a of allies) if (a.type === "Hauler" && !a.dead) { const d = dist(a, e); if (d < hd) { hd = d; h = a; } } if (h && Math.hypot(mx(player) - mx(e), my(player) - my(e)) > 210) return h; }      // they came for the haulers, until you get in their face
+    if (e._foeT > frameCount && (!e._foe || !e._foe.dead)) return e._foe || null;
     e._foeT = frameCount + 80 + Math.random() * 60; let best = null, bd = Math.hypot(mx(player) - mx(e), my(player) - my(e)) * (ST.S.deadT > 0 ? 9 : 1);
     for (const a of allies) { if (a.dead || a.wait) continue; const d = dist(a, e) * (a.state === "COVER" ? T.tauntCover : 1 / T.focusAlly * (0.75 + Math.random() * 0.7)); if (d < bd) { bd = d; best = a; } }
     e._foe = best; return best;
@@ -57,6 +61,7 @@ const WING = (function () {
     return best ? { e: best, focus: false } : null;
   }
   function think(a) {
+    if (a.down > 0) { a.state = "RETREAT"; a.foe = null; return; }
     const list = foes(), hf = a.hp / a.maxHp, pf = player.hp / Math.max(1, player.maxHp);
     if (a.def.ai === "medic") {
       let who = pf < 0.98 && !S.boarded || pf < 0.98 ? player : null, w = who ? pf * 0.8 : 1; for (const o of allies) { if (o === a || o.dead) continue; const f = o.hp / o.maxHp; if (f < w && f < 0.97) { w = f; who = o; } }
@@ -68,7 +73,7 @@ const WING = (function () {
     const p = pickFoe(a, list); a.foe = p ? p.e : null; a.state = p ? (p.focus ? "FOCUS" : "ATTACK") : "ESCORT";
   }
   function goal(a) {                                             // where it wants to be, and how fast
-    const px = mx(player), py = my(player), pr = player.rotation || 0, f = a.foe;
+    const px = mx(player), py = my(player), pr = player.rotation || 0, f = a.foe; if (a.leaving > 0) return [mx(a) - 900, my(a), 2.4];
     if (a.state === "REPAIR" && a.pat) { const q = a.pat, r = q.w * 0.5 + a.w * 0.5 + 46; a.ph += 0.008; return [mx(q) + Math.cos(a.ph) * r, my(q) + Math.sin(a.ph) * r, 1.15]; }
     if (a.state === "RETREAT") { let nx = 0, ny = 0; for (const e of foes()) { const d = Math.max(60, dist(a, e)); nx += (mx(a) - mx(e)) / d / d; ny += (my(a) - my(e)) / d / d; } const m = Math.hypot(nx, ny) || 1; return [px + nx / m * 260, py + ny / m * 260, 1.1]; }
     if (a.state === "COVER" && f) { const an = Math.atan2(my(f) - py, mx(f) - px) + (a.slot % 2 ? 0.45 : -0.45) * (allies.length > 1 ? 1 : 0); return [px + Math.cos(an) * (90 + a.w * 0.6), py + Math.sin(an) * (90 + a.w * 0.6), 1.4]; }
@@ -95,6 +100,7 @@ const WING = (function () {
     for (let i = 0; i < n; i++) { if (--tc[i] > 0) continue; let best = null, bd = 720; for (const e of enemies) { if (e.dead || e.isAlly) continue; const d = dist(o, e) - edge(e); if (d < bd) { bd = d; best = e; } } if (!best) { tc[i] = 20; continue; } tc[i] = 26 + Math.random() * 14; const an = lead(o, best, 15) + (Math.random() - 0.5) * 0.06, f = o.foe; o.foe = best; shoot(o, an, k, "laser", 15, 3); o.foe = f; }
   }
   function step(a) {
+    if (a.def.ai === "hold") { a.vx = a.vy = 0; if (a.hp <= 0 && !a.dead) lose(a); return; }
     if (a.wait) {                                                // parked until you come near (a level can leave ships waiting)
       if (a.board) { if (!S.boarded) dock(a); a.vx *= 0.95; a.vy *= 0.95; a.x += a.vx; a.y += a.vy; return; }      // an empty ship: it needs a pilot
       if (dist(a, player) < 420 + a.w * 0.5) { a.wait = false; FX.label(mx(a), a.y - 24, a._name + " JOINS", "#7dffb0", 14, 70); ST.buzz(20, "ally"); SND.play("check"); } else return;
@@ -120,7 +126,7 @@ const WING = (function () {
     regenShieldFaces(a, 0.02); if (a.state === "RETREAT" || !foes().length) a.hp = Math.min(a.maxHp, a.hp + a.maxHp * 0.0006);
     if (a.hp <= 0 && !a.dead) lose(a);
   }
-  function lose(a) { a.dead = true; S.lost++; spawnDeathEffect({ x: a.x, y: a.y, w: a.w, h: a.h, type: a.w > 150 ? "Bulwark" : "Rouge" }); playExplosion(a.w > 150 ? 6 : 3); FX.label(mx(a), a.y - 14, a._name + " LOST", "#ff8a6a", 14, 70); ST.buzz(40, "allyLost"); }
+  function lose(a) { if (a.def.tough) { a.hp = a.maxHp * 0.3; a.down = 540; a.vanguardActive = true; a.state = "RETREAT"; a.foe = null; ACT.bark("down"); FX.burst(mx(a), my(a), 14, 4, 24, 2.4, "#ff9a3c"); return; } a.dead = true; S.lost++; spawnDeathEffect({ x: a.x, y: a.y, w: a.w, h: a.h, type: a.w > 150 ? "Bulwark" : "Rouge" }); playExplosion(a.w > 150 ? 6 : 3); FX.label(mx(a), a.y - 14, a._name + " LOST", "#ff8a6a", 14, 70); ST.buzz(40, "allyLost"); }
 
   // ── Boarding ───────────────────────────────────────────────
   const KEEP = ["w", "h", "hp", "maxHp", "shields", "maxShields", "armor", "maxArmor", "armorType", "img", "maxSpeed", "speed", "accel", "handling", "weaponStats", "shieldFaces", "maxShieldFaces", "turnSpeed", "color"];

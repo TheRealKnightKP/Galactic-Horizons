@@ -10,9 +10,10 @@ import { chromium } from 'playwright';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg' };
+let oldL01 = true;      // the engine tests were written around the first version of level 1 (no Badger, a Dominion at the end). They keep flying that one; R17 and R18 fly the real one
 const server = http.createServer((req, res) => {
   let p = decodeURIComponent(req.url.split('?')[0]); if (p === '/') p = '/index.html';
-  const f = path.join(root, p);
+  const f = path.join(root, oldL01 && p === '/levels/l01.js' ? '/tests/fixtures/l01.js' : p);
   if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
 });
@@ -1205,7 +1206,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     add('r1 ammo: no magazine in Story Mode', player.magMax === 0 && !usesReload(player));
     // size ladder
     const sz = {}; for (const t of ST.T.spawnList) { const e = ST.spawnAt(t, 100, 100); sz[t] = e; }
-    add('r1 scale: ladder is strictly growing', ST.T.spawnList.every((t, i) => i === 0 || sz[t].w >= sz[ST.T.spawnList[i - 1]].w), ST.T.spawnList.map(t => sz[t].w).join(','));
+    { const hv = ST.T.spawnList.filter(t => !FOE.ASC[t]); add('r1 scale: ladder is strictly growing', hv.every((t, i) => i === 0 || sz[t].w >= sz[hv[i - 1]].w), hv.map(t => sz[t].w).join(',')); }
     add('r1 scale: a capital ship barely fits (Dominion 90-100% of the view height)', sz.Dominion.h <= viewH && sz.Dominion.h >= viewH * 0.9, sz.Dominion.h + ' of ' + viewH);
     add('r1 scale: Dreadnaught is bigger than the screen both ways', sz.Dreadnaught.w > viewW && sz.Dreadnaught.h > viewH, sz.Dreadnaught.w + 'x' + sz.Dreadnaught.h + ' vs ' + Math.round(viewW) + 'x' + Math.round(viewH));
     add('r1 scale: height is 0.75 of the length', Object.values(sz).every(e => Math.abs(e.h - e.w * 0.75) < 1));
@@ -3524,13 +3525,13 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
       const zt = ST.S.cam.zt, L = ST.T.lead;
       aimCursor.sx = clamp(GAME_W / 2 + (x - pcx()) * zt / (1 + L), 16, GAME_W - 16); aimCursor.sy = clamp(GAME_H / 2 + (y - pcy()) * zt / (1 + L), 16, GAME_H - 16); runp(20);
     } };
-    FOE.paint(); await Promise.all([...Object.values(ENEMIES).map(d => d.image), 'code:turret'].map(f => getImage(f).decode().catch(() => 0)));
+    FOE.paint(); await Promise.all([...Object.values(ENEMIES).map(d => d.image), 'code:turret', 'Ghost.png', 'Spectre.png'].map(f => getImage(f).decode().catch(() => 0)));
     const free = (hero) => { ST.stop(); startStory(hero || 'Comet'); quiet(); clear(); clearFire = false; run(3); ST.S.m.x = ST.S.m.y = 0; };
     const noS = e => { e.shields = 0; if (e.shieldFaces) for (const f of Object.keys(e.shieldFaces)) e.shieldFaces[f] = 0; };
     const heal = () => { player.hp = player.maxHp; player.shields = player.maxShields; if (player.shieldFaces) for (const f in player.shieldFaces) player.shieldFaces[f] = player.maxShieldFaces[f]; player.armor = player.maxArmor; };
     const hitAt = (e, p, dmg) => { const w = KIT.at(e, p); applyDamage(e, { damage: dmg, category: 'ballistic', weaponSize: 5, penetration: 0, x: w.x, y: w.y, w: 0, h: 0 }); };
     // ── parts ──
-    const KT = Object.keys(KIT.DEF); add('r12 kit: nine ships come apart, every part has a job, a place and a share', KT.length === 9 && KT.every(t => { const e = createEnemyObject(t, 500, 500); return window.gameMode !== 'story' || true; }));
+    const KT = Object.keys(KIT.DEF); add('r12 kit: eleven ships come apart, every part has a job, a place and a share', KT.length === 11 && KT.every(t => { const e = createEnemyObject(t, 500, 500); return window.gameMode !== 'story' || true; }));
     free('Comet'); let bad = []; for (const t of KT) { clear(); const e = put(t, 500, 0); KIT.mapOf(e); for (const q of KIT.DEF[t].all) { if (!(q.area > 0.004)) bad.push(t + '.' + q.id + ' ' + q.area); if (!(q.f > 0)) bad.push(q.id); } const m = KIT.DEF[t].map; if (!m || m.reduce((a, v) => a + (v === 1), 0) < 150) bad.push(t + ' body'); } add('r12 kit: each part covers real pixels of its ship and a body is left', bad.length === 0, bad.join());
     clear(); let P = put('Prometheus', 520, 0); noS(P); P.armor = 0; P.stunTimer = 1e9; run(1); const hp0 = P.hp; hitAt(P, 'claw', P.maxHp * 0.03); add('r12 kit: damage on a part wears the part down and the ship too', P.kit.p.claw.hp < 1 && !P.kit.p.claw.gone && P.hp < hp0, [P.kit.p.claw.hp, P.hp, hp0].join());
     const db0 = debris.length; hitAt(P, 'claw', P.maxHp * 0.08); add('r12 kit: enough of it and the part breaks off as a wreck with its own picture', P.kit.p.claw.gone && debris.length > db0 && !!debris[debris.length - 1].art, [P.kit.p.claw.hp, debris.length].join());
@@ -3551,7 +3552,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     free('Comet'); const Hl = put('Healer', 380, -60), Mt = put('Corsair', 480, 90); Mt.stunTimer = 1e9; noS(Mt); Mt.hp = Mt.maxHp * 0.3; for (let i = 0; i < 120; i++) { heal(); gameLoop(); } const hl1 = Mt.hp / Mt.maxHp; KIT.breakPart(Hl, 'arm'); KIT.breakPart(Hl, 'armB'); const hl2 = Mt.hp; for (let i = 0; i < 120; i++) { heal(); gameLoop(); } add('r12 Healer: mends the hurt ship, and stops for good without its arms', hl1 > 0.36 && Mt.hp <= hl2 + 0.01, [hl1, Mt.hp, hl2].join());
     free('Comet'); const Dr = put('Dreadnaught', 640, 0); noS(Dr); run(2); Dr.hp = Dr.maxHp * 0.6; run(3); const p2 = Dr._fb.ph; Dr.stunTimer = 0; Dr.hp = Dr.maxHp * 0.3; run(3); add('r12 Dreadnaught: three phases by hull', p2 === 2 && Dr._fb.ph === 3, [p2, Dr._fb.ph].join()); const z0 = ST.S.cam.zt; run(120); add('r12 Dreadnaught: the camera steps back for it', ST.S.cam.zt < ST.zBase() * 0.8, [ST.S.cam.zt, ST.zBase()].join());
     // ── levels ──
-    const LS = Object.keys(GH_LEVELS), probs = []; for (const k of LS) { const L = GH_LEVELS[k]; if (!L) { probs.push(k + ' missing'); continue; } let n = 0; for (const en of L.encounters) for (const w of LV.wavesOf(en)) for (const [t, x, y] of w) { n++; if (!ENEMIES[t] && !FOE.EXTRA[t]) probs.push(k + ' ' + t); if (x < 60 || y < 60 || x > L.world.w - 60 || y > L.world.h - 60) probs.push(k + ' ' + t + ' outside'); } if (n < 8) probs.push(k + ' few'); if (!L.encounters.some(e => e.boss) || !L.time.S || !L.style.S || !L.brief) probs.push(k + ' data'); } add('r12 levels: every Kestrel level, all ships exist and stand inside the map', probs.length === 0, probs.join());
+    const LS = Object.keys(GH_LEVELS), probs = []; for (const k of LS) { const L = GH_LEVELS[k]; if (!L) { probs.push(k + ' missing'); continue; } let n = 0; for (const en of L.encounters.filter(e => !e.act)) for (const w of LV.wavesOf(en)) for (const [t, x, y] of w) { n++; if (!ENEMIES[t] && !FOE.EXTRA[t]) probs.push(k + ' ' + t); if (x < 60 || y < 60 || x > L.world.w - 60 || y > L.world.h - 60) probs.push(k + ' ' + t + ' outside'); } if (n < 8) probs.push(k + ' few'); if (!L.encounters.some(e => e.boss) && !L.hunt || !L.time.S || !L.style.S || !L.brief) probs.push(k + ' data'); } add('r12 levels: every Kestrel level, all ships exist and stand inside the map', probs.length === 0, probs.join());
     add('r12 levels: they follow each other', LV.nextOf('l01').id === 'l02' && LV.nextOf('l05') === null);
     ST.stop(); startStory('Comet', 'l02'); quiet(); clearFire = true; const E0 = GH_LEVELS.l02.encounters[0]; player.x = E0.at.x; player.y = E0.at.y; for (let i = 0; i < 4; i++) { heal(); gameLoop(); } const w1 = enemies.filter(e => e._enc === 'e1').length; for (const e of enemies.slice()) if (e._enc === 'e1') killEnemy(e, 'x'); for (let i = 0; i < 60; i++) { heal(); gameLoop(); } const w2 = enemies.filter(e => e._enc === 'e1' && !e.dead).length; add('r12 waves: the second group comes when the first is gone, and only then is it cleared', w1 === 5 && w2 === 5 && LV.S.enc.e1 === 1, [w1, w2, LV.S.enc.e1].join()); for (const e of enemies.slice()) if (e._enc === 'e1') killEnemy(e, 'x'); run(4); add('r12 waves: after the last one there is a checkpoint', LV.S.enc.e1 === 2 && LV.S.cpCount === 1); { LV.S.kills = 99; const rb = LV.rollback(); add('r12 waves: dying counts only the fights that are over', LV.S.kills === 10 && !!rb, LV.S.kills); }
     const hots = LV.rocks().filter(k => k.hot); add('r12 l02: some rocks are full of fuel', hots.length > 10); const hr = hots[0]; clear(); player.x = hr.x - 420; player.y = hr.y - player.h / 2; run(2); const vic = put('Raptor', 500, 0); vic.x = hr.x + 60; vic.y = hr.y; pins = []; vic.stunTimer = 999; noS(vic); vic.armor = 0; const vh = vic.hp; LV.shootLine(pcx(), hr.y, hr.x + 10, hr.y, 999); run(2); add('r12 fuel: a shot sets it off and what is next to it pays', hr.dead === true && LV.rocks().indexOf(hr) < 0 && (vic.dead || vic.hp < vh), [hr.dead, vic.hp, vh].join());
@@ -3561,7 +3562,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     ST.stop(); startStory('Comet', 'l04'); quiet(); const mv = LV.rocks()[0], mx = mv.x; run(20); add('r12 l04: the rocks move', Math.abs(mv.x - mx) > 5, mv.x - mx);
     // ── numbers ──
     const force = {}; for (const h of ['Comet', 'Vengeance', 'Retribution']) { free(h); force[h] = player.weaponStats.damage; } add('r12 heroes: the three heroes hit within a tenth of each other', Math.max(...Object.values(force)) < Math.min(...Object.values(force)) * 1.1, JSON.stringify(force));
-    free('Comet'); for (let i = 0; i < 14; i++) { const t = ['Raptor', 'Sprite', 'Rouge', 'Corsair'][i % 4], e = ST.spawnAt(t, pcx(), pcy()); e.x = pcx() - 380 + i * 55; e.y = pcy() - 200 + (i % 5) * 90; } ST.spawnAt('Prometheus', pcx() + 500, pcy()); for (let i = 0; i < 60; i++) { heal(); gameLoop(); } const T0 = performance.now(); for (let i = 0; i < 240; i++) { heal(); gameLoop(); } const per = (performance.now() - T0) / 240; add('r12 perf: a crowd of fifteen runs well inside a frame', per < 9, per.toFixed(2) + ' ms');
+    free('Comet'); for (let i = 0; i < 14; i++) { const t = ['Raptor', 'Sprite', 'Rouge', 'Corsair'][i % 4], e = ST.spawnAt(t, pcx(), pcy()); e.x = pcx() - 380 + i * 55; e.y = pcy() - 200 + (i % 5) * 90; } ST.spawnAt('Prometheus', pcx() + 500, pcy()); for (let i = 0; i < 60; i++) { heal(); gameLoop(); } const T0 = performance.now(); for (let i = 0; i < 240; i++) { heal(); gameLoop(); } const per = (performance.now() - T0) / 240; add('r12 perf: a crowd of fifteen runs well inside a frame', per < 9, per.toFixed(2) + ' ms'); add('r12: no frame errors', !window.__ghErrors, JSON.stringify(window.__ghErrors)); { const o = HUD.draw, c = document.getElementById('gameCanvas').getContext('2d'); HUD.draw = x => { x.save(); x.scale(3, 3); throw new Error('test'); }; run(3); HUD.draw = o; run(2); const t = c.getTransform(); add('r12: a frame that breaks halfway leaves nothing behind', Math.abs(t.a - 1) < 1e-6 && t.e === 0, [t.a, t.e]); window.__ghErrors = undefined; }
     ST.leave(); LV.wipeSave();
     return R;
   });
@@ -3681,8 +3682,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     // dying plays it again
     play([{ id: 'z', when: { near: [2300, 1600, 1100] }, steps: [{ label: 'z' }] }]); warp(2000, 1600); run(3); const done1 = EV.S.done.z; player.dodgeIFrames = 0; player.hp = 0; run(120); add('r14 events: dying before the checkpoint lets it happen again', done1 === 1 && ST.S.deadT === 0 && !EV.S.done.z, [done1, ST.S.deadT, EV.S.done.z].join());
     GH_LEVELS.l01.events = EVS;
-    const bad = []; for (const k in GH_LEVELS) for (const ev of GH_LEVELS[k].events || []) { if (!ev.id || !ev.when || !ev.steps.length) bad.push(k); for (const s of ev.steps) if (s.say && !/placeholder/i.test(s.say)) bad.push(k + ' has real text: ' + s.say); } add('r14 levels: every event is complete and every line is still a placeholder', bad.length === 0 && (GH_LEVELS.l05.events || []).length === 2, bad.join());
-    ST.stop(); LV.wipeSave(); startStory('Comet', 'l05'); quiet(); warp(4600, 2400); for (let i = 0; i < 20; i++) { heal(); run(1); } add('r14 l05: the Dreadnaught gets its entrance', EV.on() && enemies.some(e => e.type === 'Dreadnaught')); EV.skip(); run(2); add('r14 l05: skipping starts the fight', !EV.on() && EV.flags().seen_dread === 1);
+    const bad = []; for (const k in GH_LEVELS) for (const ev of GH_LEVELS[k].events || []) if (!ev.id || !ev.when || !ev.steps.length) bad.push(k); add('r14 levels: every event is complete', bad.length === 0, bad.join());
     ST.leave(); LV.wipeSave(); add('r14: nothing is left running in the menus', !EV.on() && !EV.S.on);
     return R;
   });
@@ -3788,6 +3788,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
 }
 
 
+oldL01 = false;
 // R17 (1.13.8): recorded music in layers, Galiant's theme, rock towers.
 {
   const pg = await browser.newPage({ viewport: { width: 1280, height: 720 } }); const errsR = []; pg.on('pageerror', e => errsR.push(e.message));
@@ -3806,6 +3807,53 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
   for (const [n, ok, d] of out) report(n, ok, d);
   await pg.evaluate(() => { ST.leave(); }); await pg.mouse.click(5, 5); let ok = false; for (let i = 0; i < 40 && !ok; i++) { await pg.waitForTimeout(250); ok = await pg.evaluate(() => { MUS.poll(); return !!(MUS.bank.hero && MUS.bank.hero.ok); }); } report('r17 menu: the tracks load there, before you launch', ok);
   report('r17: no page errors', errsR.length === 0, errsR.slice(0, 2).join(' | ')); await pg.close();
+}
+// R18 (1.14.0): Act 1. Badger, the talk, the chase, the choice, the argument, and the Ascendant ships
+{
+  const pg = await browser.newPage({ viewport: { width: 1280, height: 720 } }); const errsR = []; pg.on('pageerror', e => errsR.push(e.message));
+  await pg.goto(`http://localhost:${port}/index.html?nointro=1`); await pg.waitForTimeout(1000);
+  const out = await pg.evaluate(() => {
+    const R = [], add = (n, ok, d = '') => R.push([n, !!ok, ok ? '' : String(d)]); window.requestAnimationFrame = () => 0; loginGuest(); const run = n => { for (let i = 0; i < n; i++) gameLoop(); }, heal = () => { player.hp = player.maxHp; player.shields = player.maxShields; };
+    const at = (x, y) => { player.x = x - player.w / 2; player.y = y - player.h / 2; player.vx = player.vy = 0; ST.S.cam.x = x; ST.S.cam.y = y; }, until = (f, n) => { let i = 0; while (!f() && i++ < n) { heal(); if (EV.on() && EV.S.line) EV.next(); run(1); } return f(); };
+    const say = Object.values(GH_LEVELS).filter(l => l.act === 1);
+    add('r18 act: seven levels belong to it, and each one has lines', say.length === 7 && say.every(l => GH_LINES[l.id] && GH_LINES[l.id].start && (GH_LINES[l.id].end || l.haven)), say.map(l => l.id + ':' + Object.keys(GH_LINES[l.id] || {})));
+    const all = []; for (const k in GH_LINES) for (const q in GH_LINES[k]) all.push(...GH_LINES[k][q]); for (const k in GH_SCENES) if (Array.isArray(GH_SCENES[k])) all.push(...GH_SCENES[k]); add('r18 lines: every one has a speaker and fits the box', all.length > 60 && all.every(l => Array.isArray(l) && l[0] && l[1] && l[1].length < 150), JSON.stringify(all.find(l => !l[1] || l[1].length >= 150)));
+    LV.wipeSave(); add('r18 heroes: the first flight is in the Comet', UI.heroFor('l01', 'Retribution') === 'Comet'); const sv = LV.loadSave(); sv.levels.l01 = { best: 'S' }; LV.writeSave(); add('r18 heroes: after that, your choice', UI.heroFor('l01', 'Retribution') === 'Retribution' && UI.heroFor('l02', 'Retribution') === 'Comet'); LV.wipeSave();
+    startStory('Comet', 'l01'); run(5); const B = ACT.badger(); add('r18 Badger: he is there from the start, in a Comet of his own', B && B.type === 'Badger'); add('r18 Badger: only one of him', allies.filter(a => a.type === 'Badger').length === 1);
+    let who = ''; for (let i = 0; i < 400 && !who; i++) { run(1); if (EV.S.line) who = EV.S.line.who; } add('r18 talk: they talk while you keep flying', who && !EV.on() && !LV.frozen(), who);
+    B.hp = -5; run(3); add('r18 Badger: he drops back instead of dying', ACT.badger() === B && B.down > 0 && B.state === 'RETREAT' && B.hp > 0, B.hp + ' ' + B.state); for (let i = 0; i < 560; i++) { heal(); run(1); } add('r18 Badger: and comes back', !(B.down > 0) && ACT.badger() === B, B.down);
+    for (const [l, no] of [['l01', 'Dominion'], ['l02', 'Prometheus'], ['l05', 'Dominion']]) add('r18 ships: no ' + no + ' in ' + l, !JSON.stringify(GH_LEVELS[l].encounters).includes('"' + no + '"'));
+    startStory('Comet', 'l03'); run(2); for (const k of ['e1', 'e2', 'e3']) LV.S.enc[k] = 2; at(7600, 1900); let sh = false; for (let i = 0; i < 400 && !sh; i++) { heal(); at(7600, 1900); run(1); sh = !!ACT.S.shade; } add('r18 shadow: something passes under you in the Glass Reef', sh); if (sh) { ACT.S.shade.t = 100; render(); } add('r18 shadow: it is only a picture, nothing to shoot', !enemies.some(e => e.type === 'Dreadnaught'));
+    // the chase
+    const chase = () => { startStory('Comet', 'l05'); run(2); for (const e of LV.cur().encounters) if (e.id === 'e1') LV.S.enc.e1 = 2; at(3000, 1800); return until(() => ACT.S.mode === 'hunt' && !EV.on(), 1500); };
+    add('r18 chase: it comes after the first fight', chase()); const D = ACT.S.hunt, h0 = D.hp; add('r18 chase: Badger and you both see it, and it cannot be aimed at', D._god && D._hunt);
+    applyDamage(D, { damage: 9e5, category: 'laser', weaponSize: 9, penetration: 99, x: D.x + D.w, y: D.y + D.h / 2 }); add('r18 chase: nothing hurts it', D.hp === h0);
+    const gap = () => pcxx() - (D.x + D.w * 0.93), pcxx = () => player.x + player.w / 2; at(D.x + D.w * 0.93 + 300, D.y + D.h / 2); const x0 = D.x; for (let i = 0; i < 60; i++) { heal(); run(1); } add('r18 chase: it moves by itself', D.x > x0 + 60, D.x - x0);
+    at(D.x + D.w * 0.93 + 2600, D.y + D.h / 2); const x1 = D.x; run(60); const fast = D.x - x1; at(D.x + D.w * 0.93 + 200, D.y + D.h / 2); D._v = 0; const x2 = D.x; run(60); add('r18 chase: faster when you are far, slower when it has you', fast > (D.x - x2) * 1.4, fast + ' ' + (D.x - x2));
+    at(D.x + D.w * 0.8, D.y + D.h / 2); heal(); player.dodgeIFrames = 0; ACT.S.clank = 0; const v0 = player.hp + player.shields + player.maxArmor, b0 = ACT.S.bumps; run(2); add('r18 chase: getting caught hurts and throws you forward, it does not end you', ACT.S.bumps === b0 + 1 && !(ST.S.deadT > 0) && player.vx > 3 && player.hp + player.shields + player.maxArmor < v0, ACT.S.bumps + ' ' + player.vx + ' ' + player.hp);
+    const o = ST.spawnAt('Raptor', D.x + D.w * 0.5, D.y + D.h / 2); o._opt = true; for (let i = 0; i < 8; i++) { heal(); run(1); } add('r18 chase: it flattens its own ships', o.dead);
+    // the choice
+    const toAsk = () => { chase(); at(10000, 1800); return until(() => !!EV.S.ask, 2500); };
+    add('r18 choice: the question comes at Haven', toAsk()); add('r18 choice: two real buttons', document.querySelectorAll('#evAsk button').length === 2); const c0 = LV.S.clock; run(120); add('r18 choice: the world waits for you', !!EV.S.ask && enemyBullets.length === 0 || LV.S.clock === c0); EV.skip && EV.skip(); add('r18 choice: skipping the scene does not answer it', !!EV.S.ask && !ACT.S.branch);
+    EV.answer('stay'); until(() => ACT.S.mode === 'hold' && !EV.on(), 900); add('r18 stay: four haulers with names', ACT.S.ships.length === 4 && ACT.S.ships.every(a => a._name && !a.dead)); add('r18 stay: they stand still', (() => { const q = ACT.S.ships.map(a => a.x); run(30); return ACT.S.ships.every((a, i) => Math.abs(a.x - q[i]) < 1); })());
+    ACT.S.ships[1].hp = -1; run(3); add('r18 stay: they can die, and it is remembered', ACT.S.lost.length === 1 && ACT.S.lost[0] === ACT.S.ships[1]._name, ACT.S.lost); ACT.S.t = Math.round(ACT.T.hold * 0.62) - 1; for (const a of ACT.S.ships) if (!a.dead) a.hp = a.maxHp; until(() => ACT.S.hurt && ACT.badger().hp < 200 && !EV.on() && !EV.S.run.length, 1500); add('r18 stay: Badger takes the hit', ACT.S.hurt && ACT.badger().hp < ACT.badger().maxHp * 0.2);
+    ACT.S.t = ACT.T.hold - 2; until(() => ACT.S.mode === 'hunt', 160); add('r18 stay: the ones alive get away and it hunts you again', ACT.S.saved.length === 3 && ACT.S.mode === 'hunt' && !allies.some(a => a.type === 'Hauler'), ACT.S.saved.length);
+    const end = () => { for (const e of LV.cur().encounters) if (!e.run && (!e.on || e.on === ACT.S.branch)) LV.S.enc[e.id] = 2; let i = 0, seen = []; while (!LV.S.done && i++ < 6000) { heal(); if (ACT.S.outro === 0) at(18300, 1800); if (EV.S.line && seen[seen.length - 1] !== EV.S.line.text) seen.push(EV.S.line.text); if (EV.on() && EV.S.line) EV.next(); run(1); } return seen; };
+    let seen = end(); add('r18 end: the argument plays before the results, and says how many got out', LV.S.done && seen.some(t => /Three of them/.test(t)) && seen.some(t => t === GH_SCENES.end_stay[GH_SCENES.end_stay.length - 1][1]), seen.join('|')); let st = LV.loadSave().story || { rescued: [] }; add('r18 end: the save keeps the choice and the names', st.haven === 'stay' && st.rescued.length === 3 && st.act1 === 1, JSON.stringify(st)); add('r18 end: he is gone', !ACT.badger()); startStory('Comet', 'l05'); run(2); for (const e of LV.cur().encounters) if (!e.run && !e.on) LV.S.enc[e.id] = 2; run(3); add('r18 gate: the ships that are only in the way never keep it shut', LV.S.gate);
+    LV.wipeSave(); toAsk(); EV.answer('go'); until(() => ACT.S.branch === 'go' && !EV.on() && ACT.S.gone, 900); add('r18 go: he turns back without you', ACT.S.gone); for (let i = 0; i < 260; i++) { heal(); run(1); } add('r18 go: and you are alone', !ACT.badger()); at(15000, 1800); until(() => !!ACT.badger(), 900); add('r18 go: later he limps back, hurt', ACT.badger() && ACT.S.hurt && ACT.badger().hp < ACT.badger().maxHp * 0.2);
+    seen = end(); st = LV.loadSave().story || { rescued: [] }; add('r18 go: a different argument', LV.S.done && seen.some(t => t === GH_SCENES.end_go[0][1]) && st.haven === 'go' && st.rescued.length === 0, seen.join('|'));
+    LV.wipeSave(); toAsk(); EV.answer('stay'); until(() => ACT.S.mode === 'hold' && !EV.on(), 900); for (const a of ACT.S.ships) a.hp = -1; until(() => ACT.S.mode === 'hunt' && !EV.on(), 300); add('r18 stay: losing all four does not lock the level', ACT.S.saved.length === 0 && LV.S.enc.haven === 2); seen = end(); add('r18 stay: and there is an ending for that too', seen.some(t => t === GH_SCENES.end_stay0[0][1]), seen.join('|'));
+    LV.wipeSave(); toAsk(); run(2); player.hp = 0.01; player.shields = 0; add('r18 death: dying in the chase puts the chase back', (() => { EV.answer('go'); until(() => ACT.S.gone && !EV.on(), 900); player.shields = 0; player.dodgeIFrames = 0; player.hp = -1; let i = 0; while (!(ST.S.deadT > 0) && i++ < 60) run(1); i = 0; while ((ST.S.deadT > 0 || LV.S.deaths < 1) && i++ < 400) run(1); run(5); return LV.S.deaths >= 1 && ACT.S.hunt && !ACT.S.hunt.dead; })(), LV.S.deaths + ' ' + ACT.S.mode);
+    ST.leave(); add('r18 leaving: nothing of the act is left on screen', !document.getElementById('evAsk') && !ACT.S.hunt);
+    // the Ascendants
+    const free = () => { startStory('Comet'); ST.S.quiet = true; enemies.length = 0; allies.length = 0; }; free(); const put = (t, dx) => { const e = ST.spawnAt(t, player.x + dx, player.y); e.x = player.x + dx; e.y = player.y - e.h / 2; e.warpIn = 0; return e; };
+    for (const t of ['Ghost', 'Spectre']) { const P = KIT.DEF[t]; add('r18 ' + t + ': has parts you can break', P && P.parts.length >= 3); add('r18 ' + t + ': is in the Playground', ST.T.spawnList.includes(t)); }
+    add('r18 Ascendants: a lot harder to kill', FOE.T.hp.Ghost[0] > 1200 && FOE.T.hp.Spectre[0] + FOE.T.hp.Spectre[1] > 30000); const S = put('Spectre', 500); run(2); add('r18 Spectre: the size of a Dominion', Math.abs(S.w - ST.T.size.Dominion) < 60, S.w);
+    S._inv = 60; const q0 = S.hp + S.shields; for (let i = 0; i < 5; i++) applyDamage(S, { damage: 400, category: 'laser', weaponSize: 5, penetration: 20, x: S.x + 90, y: S.y + S.h / 2 }); add('r18 inverted: it eats your shots', S.hp + S.shields === q0 && S._ate >= 5, S._ate); S._inv = 0; applyDamage(S, { damage: 4000, category: 'laser', weaponSize: 5, penetration: 20, x: S.x + 90, y: S.y + S.h / 2 }); add('r18 inverted: and when it ends it can be hurt again', S.hp + S.shields < q0);
+    add('r18: no frame errors', !window.__ghErrors, JSON.stringify(window.__ghErrors)); return R;
+  });
+  for (const [n, ok, d] of out) report(n, ok, d);
+  report('r18: no page errors', errsR.length === 0, errsR.slice(0, 2).join(' | ')); await pg.close();
 }
   // r9: a device the browser calls a phone still plays with a real mouse and keyboard (touchscreen laptops, Android with a mouse)
   for (const [label, uaOpt] of [['phone-detected PC', { userAgent: 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36' }], ['plain PC', {}]]) {

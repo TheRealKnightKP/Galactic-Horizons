@@ -21,7 +21,7 @@ const UI = (function () {
   function load() { const s = LV.loadSave(); if (HEROES.some(h => h.id === s.hero)) S.hero = s.hero; if (s.last && (GH_LEVELS[s.last] || s.last === "level")) S.lv = s.last; }
   function keep() { const s = LV.loadSave(); s.hero = S.hero; s.last = S.lv; LV.writeSave(); }
 
-  function preload() { if (S.pre) return; S.pre = true; FOE.paint(); getImage("Retribution_Parts.png"); for (const t of [ENEMIES, SHIPS, ALLY_SHIP_DEFS]) for (const k in t) if (t && t[k] && t[k].image && !/Eldritch/.test(t[k].image)) getImage(t[k].image); }   // so nothing appears as a blank shape
+  function preload() { if (S.pre) return; S.pre = true; FOE.paint(); for (const f of ["Retribution_Parts.png", "Ghost.png", "Spectre.png", "Badger.png", "Hauler.png"]) getImage(f); for (const t of [ENEMIES, SHIPS, ALLY_SHIP_DEFS]) for (const k in t) if (t && t[k] && t[k].image && !/Eldritch/.test(t[k].image)) getImage(t[k].image); }   // so nothing appears as a blank shape
   function enter() { preload(); { const n = $("gameNotif"); if (n) n.style.opacity = "0"; } for (const id of ["topMenu", "armoryMenu", "helpMenu"]) { const e = $(id); if (e) e.style.display = "none"; } $("storyMenu").style.display = "flex"; hub(); }
   // ── Story hub ──────────────────────────────────────────────
   function hub() {
@@ -31,12 +31,12 @@ const UI = (function () {
     el.innerHTML = '<div class="gh-top"><button class="gh-ghost" onclick="backToTopMenu()">← Back</button><h2>Story Mode</h2><span class="gh-pts" title="P-points">' + VAR.points() + ' P</span><button class="gh-ghost" onclick="UI.open(\'armory\')">Armory</button><button class="gh-ghost" onclick="UI.open(\'help\')">How to play</button></div>'
       + '<div class="gh-hub"><div class="gh-heroes">' + HEROES.map(h => '<button class="gh-hero' + (h.id === S.hero ? " on" : "") + '" onclick="UI.pickHero(\'' + h.id + '\')"><canvas data-ship="' + h.id + '" width="220" height="150"></canvas><span class="gh-hn">' + h.id + '</span><span class="gh-hr">' + h.role + '</span><span class="gh-hs">' + ["SPEED", "HULL", "REACH"].map((n, i) => "<em>" + n + "</em>" + bar(h.s[i])).join("") + "</span></button>").join("") + '</div>'
       + '<div class="gh-pass"><b>' + HEROES.find(h => h.id === S.hero).pas + "</b> " + HEROES.find(h => h.id === S.hero).d + "</div>"
-      + Object.keys(sys).map(k => '<div class="gh-sys">' + esc(k) + ' system</div><div class="gh-levels">' + sys[k].map((l, i) => '<button class="gh-lv' + (l.id === S.lv ? " on" : "") + '" onclick="UI.pickLevel(\'' + l.id + '\')"><span class="gh-ln">' + (i + 1) + "</span>" + badge(LV.bestOf(l.id)) + '<span class="gh-lt">' + esc(l.name) + '</span><span class="gh-lk">' + kindOf(l) + "</span></button>").join("") + "</div>").join("")
+      + Object.keys(sys).map(k => '<div class="gh-sys">' + (sys[k][0].act ? "Act " + sys[k][0].act + ": Lab Rat · " : "") + esc(k) + ' system</div><div class="gh-levels">' + sys[k].map((l, i) => '<button class="gh-lv' + (l.id === S.lv ? " on" : "") + '" onclick="UI.pickLevel(\'' + l.id + '\')"><span class="gh-ln">' + (i + 1) + "</span>" + badge(LV.bestOf(l.id)) + '<span class="gh-lt">' + esc(l.name) + '</span><span class="gh-lk">' + kindOf(l) + "</span></button>").join("") + "</div>").join("")
       + '<div class="gh-sys">Practice</div><div class="gh-levels"><button class="gh-lv sm' + (S.lv === "level" ? " on" : "") + '" onclick="UI.pickLevel(\'level\')"><span class="gh-lt">Survival test</span><span class="gh-lk">3 minutes, then the Dominion</span></button><button class="gh-lv sm' + (S.lv === "free" ? " on" : "") + '" onclick="UI.pickLevel(\'free\')"><span class="gh-lt">Playground</span><span class="gh-lk">spawn what you want, no grading</span></button></div></div>'
       + '<div class="gh-foot"><p id="lvBest">' + bestLine() + '</p><button class="gh-go" data-gp-default="1" onclick="UI.launch()">Launch</button></div>';
     paint(el);
   }
-  function bestLine() { const c = GH_LEVELS[S.lv]; if (!c) return S.lv === "level" ? "Graded, but it pays no P-points." : "Try the guns, the allies and the empty Tempest."; const o = LV.loadSave().levels[S.lv]; return (c.brief ? esc(c.brief) + "<br>" : "") + (o ? "Best: " + o.rank + "   " + LV.fmt(o.time) + "   style " + o.style : "Not played yet") + "   ·   S time " + LV.fmt(c.time.S); }
+  function bestLine() { const c = GH_LEVELS[S.lv]; if (!c) return S.lv === "level" ? "Graded, but it pays no P-points." : "Try the guns, the allies and the empty Tempest."; const o = LV.loadSave().levels[S.lv]; return (c.brief ? esc(c.brief) + "<br>" : "") + (heroFor(S.lv, S.hero) !== S.hero ? '<b style="color:#ffe14a">First flight is in the Comet.</b> ' : "") + (o ? "Best: " + o.rank + "   " + LV.fmt(o.time) + "   style " + o.style : "Not played yet") + "   ·   S time " + LV.fmt(c.time.S); }
   function paint(root) {                                         // his ship art on the hero buttons
     root.querySelectorAll("canvas[data-ship]").forEach(cv => {
       const n = cv.getAttribute("data-ship"), img = getImage(SHIPS[n].image), go = () => { const c = cv.getContext("2d"); c.clearRect(0, 0, cv.width, cv.height); const k = LOOK.sprite(img, 190, 142, ""), s = Math.min(cv.width * 0.92 / k.dw, cv.height * 0.92 / k.dh); c.save(); c.translate(cv.width / 2, cv.height / 2); c.scale(-1, 1); c.drawImage(k.cv, -k.dw * s / 2, -k.dh * s / 2, k.dw * s, k.dh * s); c.restore(); };
@@ -46,7 +46,10 @@ const UI = (function () {
   const refocus = (sel) => { const e = document.querySelector(sel); if (e) { try { e.focus({ preventScroll: true }); } catch (er) {} } };
   function pickHero(h) { click(); S.hero = h; keep(); const y = $("storyMenu").querySelector(".gh-hub").scrollTop; hub(); $("storyMenu").querySelector(".gh-hub").scrollTop = y; refocus(".gh-hero.on"); }
   function pickLevel(l) { click(); if (S.lv === l) { launch(); return; } S.lv = l; keep(); const y = $("storyMenu").querySelector(".gh-hub").scrollTop; hub(); $("storyMenu").querySelector(".gh-hub").scrollTop = y; refocus(".gh-lv.on"); }
-  function launch() { initAudio(); keep(); startStory(S.hero, S.lv === "free" ? undefined : S.lv); }
+  // an act is flown for the first time in the ship it gives you. After that, any ship
+  const FIRST = { 1: "Comet" };
+  const heroFor = (lv, h) => { const c = GH_LEVELS[lv]; return c && FIRST[c.act] && !LV.loadSave().levels[lv] ? FIRST[c.act] : h; };
+  function launch() { initAudio(); keep(); startStory(heroFor(S.lv, S.hero), S.lv === "free" ? undefined : S.lv); }
 
   // ── Armory ─────────────────────────────────────────────────
   function ensure(id) { let el = $(id); if (!el) { el = document.createElement("div"); el.id = id; el.className = "menu gh-screen"; el.style.display = "none"; document.body.appendChild(el); } return el; }
@@ -135,5 +138,5 @@ const UI = (function () {
     i.textContent = !story ? "" : LV.on() ? LV.cur().name + "   " + LV.fmt(LV.S.clock) + "   " + LV.S.kills + "/" + LV.S.total + "   deaths " + LV.S.deaths : "Playground";
   }
 
-  return { S, HEROES, settings, tab, restart, pauseInfo, enter, hub, pickHero, pickLevel, launch, open, close, armory, gun, buy, fit, help, endCard, scene, levels };
+  return { S, heroFor, HEROES, settings, tab, restart, pauseInfo, enter, hub, pickHero, pickLevel, launch, open, close, armory, gun, buy, fit, help, endCard, scene, levels };
 })();

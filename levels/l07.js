@@ -2,7 +2,7 @@
 // glass = floor you can see space through, doors: open = the fight that unlocks it, lock = the fight that shuts it behind you.
 window.GH_LEVELS = window.GH_LEVELS || {};
 GH_LEVELS.l07 = {
-  id: "l07", name: "THE LONG HALL", kind: "linear", system: "Kestrel", heat: 1.2, order: 5,
+  id: "l07", act: 1, name: "THE LONG HALL", kind: "linear", system: "Kestrel", heat: 1.35, bite: 1.5, order: 5,
   brief: "Close quarters. Doors shut behind you. Blades bounce off the walls and come back hotter.",
   world: { w: 11520, h: 4640 }, start: { x: 640, y: 2240 }, exit: { x: 10000, y: 1100, r: 130 },
   map: { cell: 160, cols: 72, rows: 29,
@@ -20,8 +20,8 @@ GH_LEVELS.l07 = {
       [["Turret", 5450, 800], ["Turret", 6960, 800], ["Turret", 6960, 2200], ["Raptor", 6300, 1000]], [["Corsair", 6700, 1100], ["Sprite", 5600, 900], ["Sprite", 5600, 1200], ["Sprite", 6800, 1700]] ] },
     { id: "e3", name: "OBSERVATION DECK", at: { x: 6640, y: 3500 }, r: 420, checkpoint: true, waves: [
       [["Bulwark", 7400, 3760], ["Healer", 5800, 3800]], [["Rouge", 5700, 3500], ["Rouge", 7500, 4050], ["Raptor", 7500, 3400], ["Sprite", 5700, 4100]] ] },
-    { id: "boss", name: "THE WARDEN", boss: true, at: { x: 9040, y: 3760 }, r: 460, checkpoint: false, waves: [
-      [["Bulwark", 10000, 2960, { boss: true, name: "THE WARDEN", hp: 3.2, size: 1.45 }], ["Turret", 8860, 1780], ["Turret", 11000, 1780]], [["Sprite", 9000, 2000], ["Sprite", 10900, 2000], ["Sprite", 10900, 4000], ["Corsair", 10000, 1850]], [["Rouge", 9000, 2600], ["Rouge", 10900, 2600], ["Healer", 10000, 1800]] ], rush: 2 },
+    { id: "boss", name: "THE JAILER", boss: true, at: { x: 9040, y: 3760 }, r: 460, checkpoint: false, waves: [
+      [["Bulwark", 10000, 2960, { boss: true, name: "THE JAILER", hp: 3.2, size: 1.45 }], ["Turret", 8860, 1780], ["Turret", 11000, 1780]], [["Sprite", 9000, 2000], ["Sprite", 10900, 2000], ["Sprite", 10900, 4000], ["Corsair", 10000, 1850]], [["Rouge", 9000, 2600], ["Rouge", 10900, 2600], ["Healer", 10000, 1800]] ], rush: 2 },
   ],
   time:  { S: 12000, A: 16200, B: 22200, C: 30000 }, kills: { S: 0.95, A: 0.85, B: 0.70, C: 0.50 }, style: { S: 17000, A: 11500, B: 7000, C: 3000 },
 };

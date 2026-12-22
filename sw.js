@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.13.8";
+const CACHE = "galactic-horizons-v1.14.0";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -30,6 +30,7 @@ const ASSETS = [
   "./events.js",
   "./music.js",
   "./style.js",
+  "./levels/act1_lines.js",
   "./levels/l01.js",
   "./levels/l02.js",
   "./levels/l03.js",
@@ -38,6 +39,7 @@ const ASSETS = [
   "./levels/l06.js",
   "./levels/l07.js",
   "./level.js",
+  "./act1.js",
   "./controls.js",
   "./guns.js",
   "./game.js",
@@ -88,6 +90,10 @@ const ASSETS = [
   "./assets/Galactic_Horizons_Sprite.png",
   "./assets/Harvester_Drone.png",
   "./assets/Retribution.png",
+  "./assets/Badger.png",
+  "./assets/Hauler.png",
+  "./assets/Ghost.png",
+  "./assets/Spectre.png",
   "./assets/Retribution_Parts.png",
   "./assets/Leviathan.png",
   "./assets/Medic.png",
@@ -399,4 +405,10 @@ GALIANT'S THEME. Get your style to S or better, in any level, and his theme take
 Settings, Sound has Music style: Metal or Arcade. Arcade is the old synth music everywhere, it is not going anywhere.
 Music starts in the menus now, not only after the first launch, and the tracks load there so they are ready when you launch.
 Fixed: LOW SKY had asteroids floating over the ground. They are rock towers now, standing on the planet, with grass on top. You still hit the top, not the sides.
+-V1.14.0 - ACT 1. Badger flies with you now. Same Comet as you but with white stripes, in all seven Kestrel levels. He talks, he shoots, he shouts at you when you hit S, and he can't die, he just drops back, patches up and comes back mad. All the lines are in levels/act1_lines.js and they're a DRAFT, change whatever you want.
+The act is toned down in ships and turned up in danger. No Dominion in level 1 anymore, there's THE TOLLKEEPER, a Bulwark that blocks the way out. Red Tide ends with THE BUTCHER, a Corsair somebody kept welding armor onto, instead of a Prometheus. The Dominion is the big kill of level 6. Hits cost more the deeper you go, and the ships busy with Badger don't hold back the ones that want you.
+Something passes under you in the Glass Reef. Then in Bone Throne it finds you. You don't fight the Dreadnaught, you RUN. Nothing hurts it, it eats rocks and its own ships, and if it catches you it throws you forward and takes a chunk of your ship.
+Halfway there are four haulers with people on them, and Command says to leave them. Hold the line or follow orders. Hold, and you have 60 seconds to keep them alive, the ones that make it are remembered by name in your save. Go, and Badger turns around without you. Either way he gets hurt, and either way he lets you have it at the gate.
+Two Ascendant ships, straight from Franco's drawings, only in the Playground for now: GHOST, a small fighter that flickers, turns its colors inside out and shows up behind you, and SPECTRE, as big as a Dominion. When the Spectre is inverted, HOLD YOUR FIRE, it eats every shot and gives them all back.
+First flight of every Act 1 level is in the Comet, after you clear it you can take any ship. A frame that breaks halfway can't slow the game down anymore either.
 */
