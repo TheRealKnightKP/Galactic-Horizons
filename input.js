@@ -107,7 +107,10 @@ const Input = (function () {
   }
   function altHeld() { return held("alt") || !!mouse.altDown; }      // Story Mode alt fire: right mouse button, key, pad trigger or touch button
   function setVirtual(a, on) { if (on) virt[a] = true; else delete virt[a]; }
-  function noteMouse() { aimDevice = "mouse"; }
+  // The mouse wins until the aim stick actually moves away from where it rested when the mouse last moved,
+  // so a joystick, HOTAS or virtual pad whose stick rests off-centre cannot lock the mouse out.
+  let rawAx = 0, rawAy = 0, baseAx = 0, baseAy = 0;
+  function noteMouse() { aimDevice = "mouse"; baseAx = rawAx; baseAy = rawAy; }
   function releaseAll() {                // pause, resume, leaving a run
     for (const k in virt) delete virt[k];
     queue.length = 0; for (const k in until) delete until[k];
@@ -201,7 +204,7 @@ const Input = (function () {
   }
   function _pick() {
     const list = (typeof navigator !== "undefined" && navigator.getGamepads) ? navigator.getGamepads() : null;
-    if (!list) return null;
+    if (!list || /[?&]nopad=1/.test(location.search)) return null;
     for (let i = 0; i < list.length; i++) { const g = list[i]; if (g && g.connected && g.buttons && g.buttons.length >= 10 && g.axes && g.axes.length >= 4) return g; }
     return null;
   }
@@ -218,7 +221,8 @@ const Input = (function () {
     [pad.mx, pad.my] = _dz(pad.lx, pad.ly, dz);
     const [ax, ay] = _dz(g.axes[2] || 0, g.axes[3] || 0, dz);
     pad.ax = ax; pad.ay = ay;
-    if (Math.hypot(ax, ay) > tun("padAimThreshold")) { pad.angle = Math.atan2(ay, ax); aimDevice = "pad"; }
+    rawAx = g.axes[2] || 0; rawAy = g.axes[3] || 0;
+    if (Math.hypot(ax, ay) > tun("padAimThreshold") && (aimDevice === "pad" || Math.hypot(rawAx - baseAx, rawAy - baseAy) > 0.25)) { pad.angle = Math.atan2(ay, ax); aimDevice = "pad"; }
     let any = Math.hypot(pad.lx, pad.ly) > 0.5 || Math.hypot(ax, ay) > 0.5;
     for (let i = 0; i < GAMEPAD_BUTTONS.length; i++) {
       const bt = g.buttons[i], down = !!bt && (bt.pressed || bt.value > 0.5);

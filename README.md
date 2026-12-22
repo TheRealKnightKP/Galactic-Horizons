@@ -41,3 +41,5 @@ Missiles and balls (1.12.7): `T.msl` (circling, overcharge, chain, swarm crash b
 Beacon, Drill and the six-slot wheel (1.12.8): `T.bcn` (devices, beams, overcharge, nuke), `T.drill` (mining, depth, red hot, tearing), `WHEEL`/`WMID` for the six slices, `T.steer.msl*` for the hooked-missile speed match and `T.ball.seekHooked` for missiles that go to a held ball. Modes 5 and 6 are Beacon and Drill.
 
 PC detection (1.12.10): `IS_MOBILE` is false when a mouse or trackpad exists (`any-pointer: fine`), `?pc=1` forces PC, and `window.__realMouse` (set by the first real mouse pointer event) turns the touch buttons off and the mouse on even if the device was guessed as a phone.
+
+Aim device (1.12.11): a pad stick only takes aim from the mouse when it moves more than 0.25 away from where it rested at the last mouse move (`baseAx/baseAy` in input.js), so a resting-off-centre joystick cannot lock the mouse out. `?nopad=1` ignores controllers.

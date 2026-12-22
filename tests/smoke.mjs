@@ -1159,7 +1159,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
       add('drawing: zones, statuses, mines, cache and shrapnel draw on Low and High without frame errors', errs() === er);
       const fr = (await (await fetch('index.html')).text()), sw = await (await fetch('sw.js')).text();
       add('files: combat.js is loaded by the page and cached by the service worker', /<script src="combat.js"><\/script>/.test(fr) && /"\.\/combat\.js"/.test(sw));
-      add('files: version label and cache name say 1.12.6, and the SW and index carry guns.js, ships.js, style.js, level.js and the Dominion data', /v1\.12\.([6-9]|10)/.test(fr) && /galactic-horizons-v1\.12\.([6-9]|10)"/.test(sw) && /"\.\/controls\.js"/.test(sw) && /<script src="controls\.js"><\/script>/.test(fr) && /"\.\/style\.js"/.test(sw) && /"\.\/level\.js"/.test(sw) && /<script src="style\.js"><\/script>/.test(fr) && /<script src="level\.js"><\/script>/.test(fr) && fr.indexOf('ships.js') < fr.indexOf('style.js') && fr.indexOf('style.js') < fr.indexOf('level.js') && fr.indexOf('level.js') < fr.indexOf('guns.js') && /"\.\/guns\.js"/.test(sw) && /<script src="guns.js"><\/script>/.test(fr) && /"\.\/ships\.js"/.test(sw) && /"\.\/ships_dominion\.js"/.test(sw) && /<script src="ships\.js"><\/script>/.test(fr) && /<script src="ships_dominion\.js"><\/script>/.test(fr) && fr.indexOf('ships_dominion.js') < fr.indexOf('ships.js') && fr.indexOf('ships.js') < fr.indexOf('game.js'));
+      add('files: version label and cache name say 1.12.6, and the SW and index carry guns.js, ships.js, style.js, level.js and the Dominion data', /v1\.12\.([6-9]|1[01])/.test(fr) && /galactic-horizons-v1\.12\.([6-9]|1[01])"/.test(sw) && /"\.\/controls\.js"/.test(sw) && /<script src="controls\.js"><\/script>/.test(fr) && /"\.\/style\.js"/.test(sw) && /"\.\/level\.js"/.test(sw) && /<script src="style\.js"><\/script>/.test(fr) && /<script src="level\.js"><\/script>/.test(fr) && fr.indexOf('ships.js') < fr.indexOf('style.js') && fr.indexOf('style.js') < fr.indexOf('level.js') && fr.indexOf('level.js') < fr.indexOf('guns.js') && /"\.\/guns\.js"/.test(sw) && /<script src="guns.js"><\/script>/.test(fr) && /"\.\/ships\.js"/.test(sw) && /"\.\/ships_dominion\.js"/.test(sw) && /<script src="ships\.js"><\/script>/.test(fr) && /<script src="ships_dominion\.js"><\/script>/.test(fr) && fr.indexOf('ships_dominion.js') < fr.indexOf('ships.js') && fr.indexOf('ships.js') < fr.indexOf('game.js'));
     }
     add('combat: no frame errors anywhere in the combat tests', errs() === e0, window.__ghErrors && window.__ghErrors.last);
     return R;
@@ -2852,7 +2852,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     warp(2000, 1250); run(2); try { ST.drawBackdrop(cx2); ST.drawGrid(cx2); } catch (e) { derr5 = String(e); } const nearDrawn = LV.info().drawn;
     warp(10000, 3000); run(2); try { ST.drawBackdrop(cx2); ST.drawGrid(cx2); } catch (e) { derr5 += String(e); } const farDrawn = LV.info().drawn;
     add('r5 draw: the level draws without errors, and only the rocks on screen are drawn', derr5 === '' && nearDrawn > 3 && nearDrawn < LV.rocks().length / 2 && farDrawn < nearDrawn, JSON.stringify([derr5, nearDrawn, farDrawn, LV.rocks().length]));
-    add('r5 files: index and the service worker carry levels/l01.js before level.js and the version says 1.12.6', await (async () => { const fr = await (await fetch('index.html')).text(), sw = await (await fetch('sw.js')).text(); return /v1\.12\.([6-9]|10)</.test(fr) && /galactic-horizons-v1\.12\.([6-9]|10)"/.test(sw) && /"\.\/levels\/l01\.js"/.test(sw) && fr.indexOf('levels/l01.js') > 0 && fr.indexOf('levels/l01.js') < fr.indexOf('level.js"') && /startStory\('Comet','l01'\)/.test(fr); })());
+    add('r5 files: index and the service worker carry levels/l01.js before level.js and the version says 1.12.6', await (async () => { const fr = await (await fetch('index.html')).text(), sw = await (await fetch('sw.js')).text(); return /v1\.12\.([6-9]|1[01])</.test(fr) && /galactic-horizons-v1\.12\.([6-9]|1[01])"/.test(sw) && /"\.\/levels\/l01\.js"/.test(sw) && fr.indexOf('levels/l01.js') > 0 && fr.indexOf('levels/l01.js') < fr.indexOf('level.js"') && /startStory\('Comet','l01'\)/.test(fr); })());
     return R;
   });
   for (const [name, ok, detail] of out12) report(name, ok, detail);
@@ -2994,7 +2994,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     const hit = (a, b) => !(a.bottom <= b.top || b.bottom <= a.top || a.right <= b.left || b.right <= a.left);
     add('r6 touch: MEND and SURGE sit on nothing: not each other, the weapon button or the ball button', !hit(rm, rs) && !hit(rm, rw) && !hit(rs, rw) && !hit(rm, rb) && !hit(rs, rb), JSON.stringify([rm.top, rm.bottom, rm.left, rm.right, rs.top, rs.bottom, rs.left, rs.right, rw.top, rw.left, rw.right]));
     add('r6 controls: the controls screen lists both new actions', (() => { CTL.open(); const h = document.getElementById('controlsMenu').innerHTML; CTL.close(); document.getElementById('settingsMenu').style.display = 'none'; return /Mend/.test(h) && /Surge/.test(h); })());
-    add('r6 files: version 1.12.6 in the page and the service worker', await (async () => { const fr = await (await fetch('index.html')).text(), sw = await (await fetch('sw.js')).text(); return /v1\.12\.([6-9]|10)</.test(fr) && /galactic-horizons-v1\.12\.([6-9]|10)"/.test(sw); })());
+    add('r6 files: version 1.12.6 in the page and the service worker', await (async () => { const fr = await (await fetch('index.html')).text(), sw = await (await fetch('sw.js')).text(); return /v1\.12\.([6-9]|1[01])</.test(fr) && /galactic-horizons-v1\.12\.([6-9]|1[01])"/.test(sw); })());
     return R;
   });
   for (const [name, ok, detail] of out12) report(name, ok, detail);
@@ -3151,7 +3151,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
       add('r7 mend: no parry, no surge, no dash, no boost, no weapon swap', GN.parry() === false && GN.surge() === false && ST.dash() === false && (ST.boostToggle ? (ST.boostToggle(), ST.S.boostOn === false) : true) && GN.swap(1) === false, JSON.stringify([GN.parryReady(), ST.S.boostOn, GN.S.mode]));
       Input.setVirtual('mend', false); runp(2, true); add('r7 mend: let go and it all works again', GN.S.mend === false && GN.parryReady() && ST.dashReady()); }
 
-    add('r7 files: version 1.12.7 or later in the page and the service worker', await (async () => { const fr = await (await fetch('index.html')).text(), sw = await (await fetch('sw.js')).text(); return /v1\.12\.([7-9]|10)</.test(fr) && /galactic-horizons-v1\.12\.([7-9]|10)"/.test(sw) && /V1\.12\.7 - MISSILES/.test(sw); })());
+    add('r7 files: version 1.12.7 or later in the page and the service worker', await (async () => { const fr = await (await fetch('index.html')).text(), sw = await (await fetch('sw.js')).text(); return /v1\.12\.([7-9]|1[01])</.test(fr) && /galactic-horizons-v1\.12\.([7-9]|1[01])"/.test(sw) && /V1\.12\.7 - MISSILES/.test(sw); })());
     return R;
   });
   for (const [name, ok, detail] of out12) report(name, ok, detail);
@@ -3334,7 +3334,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     // HUD and draw do not throw
     free('Comet'); { for (let i = 0; i < 6; i++) { GN.pick(i); GN.S.swapCd = 0; runp(3); } const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720; const c2 = cv.getContext('2d'); let ok = true; try { devAt(100, -50); devAt(100, 50); GN.S.drill = { _drill: true, x: pcx() + 40, y: pcy(), w: 16, h: 16, vx: 0, vy: 0, st: 'free', depth: 2, hot: 100, life: 300 }; runp(2); GN.drawWorld(c2); GN.drawHUD(c2); GN.wheel.open = true; GN.wheel.t = 9; GN.wheel.ax = 400; GN.wheel.ay = 300; GN.wheel.sel = 3; GN.drawWheel(c2); GN.wheel.open = false; } catch (e) { ok = e.message; }
       add('r8 draw: world, HUD and the six-slot wheel draw without error', ok === true, ok); }
-    add('r8 files: version 1.12.8 in the page and the service worker', await (async () => { const fr = await (await fetch('index.html')).text(), sw = await (await fetch('sw.js')).text(); return /v1\.12\.([89]|10)/.test(fr) && /galactic-horizons-v1\.12\.([89]|10)/.test(sw) && /V1\.12\.8 - BEACON/.test(sw); })());
+    add('r8 files: version 1.12.8 in the page and the service worker', await (async () => { const fr = await (await fetch('index.html')).text(), sw = await (await fetch('sw.js')).text(); return /v1\.12\.([89]|1[01])/.test(fr) && /galactic-horizons-v1\.12\.([89]|1[01])/.test(sw) && /V1\.12\.8 - BEACON/.test(sw); })());
     add('r8 errors: no frame errors from the game loop', !(window.__ghErrors && window.__ghErrors.length), JSON.stringify(window.__ghErrors && window.__ghErrors.slice(0, 2)));
     return R;
   });
@@ -3361,6 +3361,26 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     report('r9 ' + label + ': no page errors', e9.length === 0, e9.slice(0, 2).join(' | '));
     await ctx9.close();
   }
+
+  // r9b: a joystick whose aim axes rest off-centre must not lock the mouse out, and a real stick push still takes over
+  { const ctx9 = await browser.newContext({ viewport: { width: 1600, height: 900 } });
+    await ctx9.addInitScript(() => { window.__fg = { connected: true, id: 'Fake HOTAS', mapping: '', buttons: Array.from({ length: 16 }, () => ({ pressed: false, value: 0 })), axes: [0, 0, 0.8, -0.6, 0, 0] }; navigator.getGamepads = () => [window.__fg]; });
+    const pg9 = await ctx9.newPage(); const e9 = [];
+    pg9.on('pageerror', e => e9.push(e.message));
+    await pg9.goto(`http://localhost:${port}/index.html`); await pg9.waitForTimeout(1500);
+    await pg9.getByText('Play as guest').click(); await pg9.waitForTimeout(400);
+    await pg9.getByRole('button', { name: 'Story Mode' }).click(); await pg9.waitForTimeout(400);
+    await pg9.locator('#storyMenu button:visible', { hasText: 'Comet' }).first().click(); await pg9.waitForTimeout(1500);
+    await pg9.mouse.move(300, 200); await pg9.waitForTimeout(200); await pg9.mouse.move(1300, 700); await pg9.waitForTimeout(300);
+    const m = await pg9.evaluate(() => [aimCursor.sx, aimCursor.sy, Input.info().aim]);
+    report('r9b off-centre stick: the mouse still aims', m[2] === 'mouse' && m[0] > 900, JSON.stringify(m));
+    await pg9.evaluate(() => { window.__fg.axes[2] = -0.7; window.__fg.axes[3] = 0.7; }); await pg9.waitForTimeout(300);
+    const pd = await pg9.evaluate(() => Input.info().aim);
+    report('r9b a real push of the stick takes aim over from the mouse', pd === 'pad', pd);
+    await pg9.mouse.move(400, 300); await pg9.waitForTimeout(200);
+    report('r9b and moving the mouse takes it back', await pg9.evaluate(() => Input.info().aim) === 'mouse');
+    report('r9b: no page errors', e9.length === 0, e9.slice(0, 2).join(' | '));
+    await ctx9.close(); }
   report('no uncaught page errors', pageErrors.length === 0, pageErrors.slice(0, 2).join(' | '));
 await browser.close(); server.close();
 const failed = results.filter(x => !x).length;
