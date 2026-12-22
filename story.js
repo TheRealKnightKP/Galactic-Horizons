@@ -223,7 +223,7 @@ const ST = (function () {
     const lost = (h0 - target.hp) + (s0 - (target.shields || 0));
     if (lost <= 0) return;
     target._byAlly = !!(bullet && bullet._ally); if (target._byAlly) { LOOK.hurt(target); return; }      // an ally's hit is an ally's hit: no style, no momentum
-    GN.onLanded(bullet); PRM.hit(target, bullet, lost); LOOK.hurt(target);
+    GN.onLanded(bullet); PRM.hit(target, bullet, lost); LOOK.hurt(target); HUD.hit(target, target.hp <= 0); if (bullet._scorch) CB.addStatus(target, "burn", 110, { dps: GN.K.ws().damage * 0.55 });
     const f = Math.hypot(player.vx, player.vy) / Math.max(0.01, player.maxSpeed);
     if (f >= T.mom.hitFrac) addMomentum(T.mom.hit);
   }
@@ -306,7 +306,7 @@ const ST = (function () {
     S.mom = 0; S.tier = 0; S.deadT = 0; S.spawnIdx = 0; S.vibes = 0;
     player.x = window.quadW / 2 - player.w / 2; player.y = window.quadH / 2 - player.h / 2;
     S.spawnPoint = { x: player.x, y: player.y };
-    WING.reset(); HX.reset(); GN.reset();
+    WING.reset(); HX.reset(); GN.reset(); HUD.reset();
     aimCursor.sx = GAME_W * 0.7; aimCursor.sy = GAME_H * 0.5; aimCursor.initialised = true; aimCursor.active = true;
     S.cam.zt = zBase(); S.cam.x = player.x + player.w / 2; S.cam.y = player.y + player.h / 2; camUpdate(true);
     STY.reset(); LV.close();
@@ -332,7 +332,7 @@ const ST = (function () {
     enemies = []; playerBullets = []; enemyBullets = []; beamFlashes = []; nukeRings = []; hitEffects = []; deathEffects = []; debris = []; _debrisArea = 0; CB.reset();
     stop(); setState("menu");
     document.getElementById("hud").style.display = "none"; document.getElementById("inGameBack").style.display = "none";
-    document.getElementById("topMenu").style.display = "block";
+    UI.enter();                                              // back where you picked the level, not at the title
   }
   function frame() {   // one logic step (called from _gameFrame)
     if (LV.frozen()) return;                                 // the end screen is up
@@ -359,47 +359,7 @@ const ST = (function () {
     c2.restore();
     LV.drawWorld(c2);                                       // rocks and the exit gate
   }
-  function _bar(c2, x, y, w, h, f, col) { c2.fillStyle = "rgba(0,0,0,0.55)"; c2.fillRect(x, y, w, h); c2.fillStyle = col; c2.fillRect(x, y, Math.max(0, Math.min(1, f)) * w, h); }
-  function drawHUD(c2) {
-    const p = player; if (!p) return;
-    c2.save(); c2.textAlign = "left";
-    // top left: hull, shield, armor
-    const bx = 10, by = 10, bw = 130;
-    c2.font = "bold 10px monospace";
-    _bar(c2, bx, by, bw, 8, p.hp / Math.max(1, p.maxHp), "#3fdc6a"); c2.fillStyle = "#9fb"; c2.fillText("HULL", bx + bw + 6, by + 8);
-    _bar(c2, bx, by + 12, bw, 8, (p.shields || 0) / Math.max(1, p.maxShields), "#37b8ff"); c2.fillStyle = "#9cf"; c2.fillText("SHIELD", bx + bw + 6, by + 20);
-    { const hs = HX.status(); if (hs) { c2.fillStyle = hs.c; c2.fillText(hs.t, bx + bw + 60, by + 8); } if (WING.S.boarded) { c2.fillStyle = "#7dffb0"; c2.fillText("AT THE HELM: " + WING.S.boarded._name + "   (boost = leave)", bx + bw + 60, by + 20); } }
-    _bar(c2, bx, by + 24, bw, 8, p.armor / Math.max(1, p.maxArmor), "#e0a63a"); c2.fillStyle = "#eca"; c2.fillText("ARMOR", bx + bw + 6, by + 32);
-    // top centre: momentum
-    const col = T.mom.colors[S.tier] || "#9fb8d0";
-    c2.textAlign = "center"; c2.fillStyle = "rgba(0,0,0,0.45)"; c2.fillRect(GAME_W / 2 - 54, 6, 108, 38);
-    c2.fillStyle = col; c2.font = "bold 22px monospace"; c2.fillText(String(Math.round(S.mom)), GAME_W / 2, 30);
-    c2.font = "9px monospace"; c2.fillStyle = "#8fa4b8"; c2.fillText("MOMENTUM", GAME_W / 2, 41);
-    // bottom centre: dash pips and boost fuel
-    const px = GAME_W / 2, py = GAME_H - 62;   // sits above the gun strip (guns.js, GAME_H - 37)
-    for (let i = 0; i < S.maxCharges; i++) {
-      const x = px - (S.maxCharges - 1) * 11 + i * 22, full = i < S.charges;
-      c2.fillStyle = full ? "#cfefff" : "rgba(120,150,180,0.25)"; c2.fillRect(x - 8, py, 16, 6);
-      if (!full && i === S.charges && S.refill > 0) { c2.fillStyle = "rgba(160,210,255,0.75)"; c2.fillRect(x - 8, py, 16 * (1 - S.refill / T.dash.refill), 6); }
-    }
-    _bar(c2, px - 60, py + 10, 120, 5, S.fuel / S.maxFuel, S.fuelLock ? "#ff5a5a" : S.boostOn ? "#ffd24a" : "#4aa8ff");
-    c2.font = "9px monospace"; c2.fillStyle = "#8fa4b8"; c2.textAlign = "right"; c2.fillText(S.boostOn ? "BOOST ON" : S.fuelLock ? "BOOST EMPTY" : "BOOST", px - 66, py + 16); c2.textAlign = "center";
-    STY.drawHUD(c2); LV.drawHUD(c2);
-    AIM.draw(c2); GN.drawHUD(c2); GN.drawWheel(c2);
-    // crosshair, in screen space so it never lags the camera
-    const sx = aimCursor.sx, sy = aimCursor.sy;
-    if (sx !== undefined) {
-      c2.strokeStyle = PRM.aimed() ? "#ffffff" : "#ffe08a"; c2.lineWidth = 2; c2.globalAlpha = 0.95;
-      c2.beginPath(); c2.arc(sx, sy, 10, 0, 6.2832);
-      c2.moveTo(sx - 18, sy); c2.lineTo(sx - 6, sy); c2.moveTo(sx + 6, sy); c2.lineTo(sx + 18, sy);
-      c2.moveTo(sx, sy - 18); c2.lineTo(sx, sy - 6); c2.moveTo(sx, sy + 6); c2.lineTo(sx, sy + 18); c2.stroke();
-    }
-    if (S.deadT > 0) {
-      c2.globalAlpha = 1; c2.fillStyle = "rgba(60,0,0,0.55)"; c2.fillRect(0, 0, GAME_W, GAME_H);
-      c2.fillStyle = "#ff6a6a"; c2.font = "bold 34px monospace"; c2.textAlign = "center"; c2.fillText("DESTROYED", GAME_W / 2, GAME_H / 2);
-    }
-    c2.restore();
-  }
+  function drawHUD(c2) { HUD.draw(c2); }      // hud.js
 
   // ── Frame-level helpers used by game.js hooks ──────────────
   function updatePlayerTail() { /* reserved for R2 (parry) */ }
@@ -417,8 +377,7 @@ const ST = (function () {
 
 // ── Menu entry points (called from index.html) ────────────────
 function enterStoryMenu() {
-  document.getElementById("topMenu").style.display = "none";
-  document.getElementById("storyMenu").style.display = "block";
+  UI.enter();
 }
 function startStory(hero, kind) { ST.start(hero, kind); }
 // backToTopMenu lives in universe_menu.js and does not know about the Story menu.

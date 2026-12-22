@@ -1,0 +1,134 @@
+// ui.js - Story Mode screens (R8, V1.13.2). Module UI.
+//
+// The story hub (hero, level, launch), the Armory (weapon variants for P-points), How to play, the level end card, and the moving scene behind the
+// menus. Everything is plain buttons in .menu panels, so mouse, touch, pad and the arrow keys (Input.menuKey) all work on every screen.
+// Looks live in style.css under .gh-*.
+const UI = (function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id), esc = (s) => String(s).replace(/[<>&"]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" }[c]));
+  const HEROES = [
+    { id: "Comet", role: "Fast and light", pas: "SLIPSTREAM", d: "After a dash your guns hit harder and fire faster. Near misses feed momentum.", s: [10, 3, 5] },
+    { id: "Vengeance", role: "Hits harder when hurt", pas: "RAGE", d: "Low hull means more damage. Red rounds and kills heal you.", s: [7, 6, 8] },
+    { id: "Retribution", role: "A ram with guns", pas: "RAM", d: "Your dash smashes through ships. Your hangar repairs allies.", s: [4, 10, 10] },
+  ];
+  const S = { hero: "Comet", lv: "l01", gun: 0, from: "hub", t: 0, tab: "play" };
+  const COL = { D: "#8a97a6", C: "#9fe8ff", B: "#7dff8a", A: "#ffe14a", S: "#ff9a2e", P: "#ff3df0" };
+  const KIND = { linear: "OPEN SPACE", atmo: "ATMOSPHERE", mega: "MEGASTRUCTURE" };
+  const levels = () => Object.values(window.GH_LEVELS || {}).sort((a, b) => (a.order || 99) - (b.order || 99));
+  const click = () => { if (typeof SND !== "undefined") SND.play("ui", { ui: true }); };
+  const badge = (r) => '<span class="gh-rank" style="color:' + (COL[r] || "#3a4a5e") + '">' + (r || "-") + "</span>";
+  const bar = (v) => '<i class="gh-bar"><b style="width:' + v * 10 + '%"></b></i>';
+  function load() { const s = LV.loadSave(); if (HEROES.some(h => h.id === s.hero)) S.hero = s.hero; if (s.last && (GH_LEVELS[s.last] || s.last === "level")) S.lv = s.last; }
+  function keep() { const s = LV.loadSave(); s.hero = S.hero; s.last = S.lv; LV.writeSave(); }
+
+  function preload() { if (S.pre) return; S.pre = true; for (const t of [ENEMIES, SHIPS, ALLY_SHIP_DEFS]) for (const k in t) if (t && t[k] && t[k].image && !/Eldritch/.test(t[k].image)) getImage(t[k].image); }   // so nothing appears as a blank shape
+  function enter() { preload(); for (const id of ["topMenu", "armoryMenu", "helpMenu"]) { const e = $(id); if (e) e.style.display = "none"; } $("storyMenu").style.display = "flex"; hub(); }
+  // ── Story hub ──────────────────────────────────────────────
+  function hub() {
+    const el = $("storyMenu"); if (!el) return; if (!S.loaded) { S.loaded = true; load(); }
+    const ls = levels(), cur = GH_LEVELS[S.lv], sys = {}; for (const l of ls) (sys[l.system || "Space"] = sys[l.system || "Space"] || []).push(l);
+    el.className = "menu gh-screen";
+    el.innerHTML = '<div class="gh-top"><button class="gh-ghost" onclick="backToTopMenu()">← Back</button><h2>Story Mode</h2><span class="gh-pts" title="P-points">' + VAR.points() + ' P</span><button class="gh-ghost" onclick="UI.open(\'armory\')">Armory</button><button class="gh-ghost" onclick="UI.open(\'help\')">How to play</button></div>'
+      + '<div class="gh-hub"><div class="gh-heroes">' + HEROES.map(h => '<button class="gh-hero' + (h.id === S.hero ? " on" : "") + '" onclick="UI.pickHero(\'' + h.id + '\')"><canvas data-ship="' + h.id + '" width="220" height="150"></canvas><span class="gh-hn">' + h.id + '</span><span class="gh-hr">' + h.role + '</span><span class="gh-hs">' + ["SPEED", "HULL", "FORCE"].map((n, i) => "<em>" + n + "</em>" + bar(h.s[i])).join("") + "</span></button>").join("") + '</div>'
+      + '<div class="gh-pass"><b>' + HEROES.find(h => h.id === S.hero).pas + "</b> " + HEROES.find(h => h.id === S.hero).d + "</div>"
+      + Object.keys(sys).map(k => '<div class="gh-sys">' + esc(k) + ' system</div><div class="gh-levels">' + sys[k].map((l, i) => '<button class="gh-lv' + (l.id === S.lv ? " on" : "") + '" onclick="UI.pickLevel(\'' + l.id + '\')"><span class="gh-ln">' + (l.order || i + 1) + "</span>" + badge(LV.bestOf(l.id)) + '<span class="gh-lt">' + esc(l.name) + '</span><span class="gh-lk">' + (KIND[l.map || "linear"] || "OPEN SPACE") + "</span></button>").join("") + "</div>").join("")
+      + '<div class="gh-sys">Practice</div><div class="gh-levels"><button class="gh-lv sm' + (S.lv === "level" ? " on" : "") + '" onclick="UI.pickLevel(\'level\')"><span class="gh-lt">Survival test</span><span class="gh-lk">3 minutes, then the Dominion</span></button><button class="gh-lv sm' + (S.lv === "free" ? " on" : "") + '" onclick="UI.pickLevel(\'free\')"><span class="gh-lt">Playground</span><span class="gh-lk">spawn what you want, no grading</span></button></div></div>'
+      + '<div class="gh-foot"><p id="lvBest">' + bestLine() + '</p><button class="gh-go" data-gp-default="1" onclick="UI.launch()">Launch</button></div>';
+    paint(el);
+  }
+  function bestLine() { const c = GH_LEVELS[S.lv]; if (!c) return S.lv === "level" ? "Graded, but it pays no P-points." : "Try the guns, the allies and the empty Nemesis."; const o = LV.loadSave().levels[S.lv]; return (c.brief ? esc(c.brief) + "<br>" : "") + (o ? "Best: " + o.rank + "   " + LV.fmt(o.time) + "   style " + o.style : "Not played yet") + "   ·   S time " + LV.fmt(c.time.S); }
+  function paint(root) {                                         // his ship art on the hero buttons
+    root.querySelectorAll("canvas[data-ship]").forEach(cv => {
+      const n = cv.getAttribute("data-ship"), img = getImage(SHIPS[n].image), go = () => { const c = cv.getContext("2d"); c.clearRect(0, 0, cv.width, cv.height); const k = LOOK.sprite(img, 190, 142, n === "Retribution" ? "ret" : ""), s = Math.min(cv.width * 0.92 / k.dw, cv.height * 0.92 / k.dh); c.save(); c.translate(cv.width / 2, cv.height / 2); c.scale(-1, 1); c.drawImage(k.cv, -k.dw * s / 2, -k.dh * s / 2, k.dw * s, k.dh * s); c.restore(); };
+      if (img.complete && img.naturalWidth) go(); else img.addEventListener("load", go, { once: true });
+    });
+  }
+  const refocus = (sel) => { const e = document.querySelector(sel); if (e) { try { e.focus({ preventScroll: true }); } catch (er) {} } };
+  function pickHero(h) { click(); S.hero = h; keep(); const y = $("storyMenu").querySelector(".gh-hub").scrollTop; hub(); $("storyMenu").querySelector(".gh-hub").scrollTop = y; refocus(".gh-hero.on"); }
+  function pickLevel(l) { click(); if (S.lv === l) { launch(); return; } S.lv = l; keep(); const y = $("storyMenu").querySelector(".gh-hub").scrollTop; hub(); $("storyMenu").querySelector(".gh-hub").scrollTop = y; refocus(".gh-lv.on"); }
+  function launch() { initAudio(); keep(); startStory(S.hero, S.lv === "free" ? undefined : S.lv); }
+
+  // ── Armory ─────────────────────────────────────────────────
+  function ensure(id) { let el = $(id); if (!el) { el = document.createElement("div"); el.id = id; el.className = "menu gh-screen"; el.style.display = "none"; document.body.appendChild(el); } return el; }
+  function open(what, from) {
+    click(); S.from = from || "hub"; for (const id of ["storyMenu", "pauseMenu", "topMenu", "settingsMenu"]) { const e = $(id); if (e && e.style.display !== "none") { e.style.display = "none"; if (!from) S.from = id; } }
+    const el = ensure(what + "Menu"); el.style.display = "flex"; if (what === "armory") armory(); else help();
+  }
+  function close() { click(); for (const id of ["armoryMenu", "helpMenu"]) { const e = $(id); if (e) e.style.display = "none"; } const b = $(S.from) || $("storyMenu"); if (b.id === "storyMenu") { b.style.display = "flex"; hub(); } else b.style.display = "block"; }
+  function armory() {
+    const el = ensure("armoryMenu"), m = GN.MODES[S.gun], L = VAR.LIST[m.id], pts = VAR.points();
+    el.innerHTML = '<div class="gh-top"><button class="gh-ghost" onclick="UI.close()">← Back</button><h2>Armory</h2><span class="gh-pts">' + pts + ' P</span></div><div class="gh-guns">' + GN.MODES.map((q, i) => '<button class="gh-gun' + (i === S.gun ? " on" : "") + '" style="--c:' + q.color + '" onclick="UI.gun(' + i + ')"><canvas data-gun="' + q.id + '" width="64" height="64"></canvas><span>' + q.name + "</span></button>").join("") + '</div><div class="gh-vars">'
+      + L.map((v, i) => { const own = VAR.owns(m.id, i), on = VAR.fitted(m.id) === i, can = pts >= VAR.COST[i]; return '<div class="gh-var' + (on ? " on" : "") + '" style="--c:' + m.color + '"><h3>' + v.n + "</h3><p>" + v.d + "</p>" + VAR.STAT.map((s, q) => "<em>" + s + "</em>" + bar(v.s[q])).join("") + '<button ' + (on || !own && !can ? "disabled" : "") + ' onclick="UI.' + (own ? "fit" : "buy") + "(" + i + ')">' + (on ? "Fitted" : own ? "Fit" : can ? "Buy for " + VAR.COST[i] + " P" : VAR.COST[i] + " P (you have " + pts + ")") + "</button></div>"; }).join("") + '</div><p class="gh-note">Ranks pay P-points: C 1, B 2, A 4, S 7, P 12, once per level for each better rank. A bought variant stays yours on every hero.</p>';
+    el.querySelectorAll("canvas[data-gun]").forEach(cv => { const c = cv.getContext("2d"), q = GN.MODES.find(z => z.id === cv.getAttribute("data-gun")); GN.icon(c, q.id, 32, 34, 21, q.color); });
+  }
+  function gun(i) { click(); S.gun = i; armory(); refocus(".gh-gun.on"); }
+  function buy(i) { if (VAR.buy(GN.MODES[S.gun].id, i)) SND.play("check", { ui: true }); armory(); refocus(".gh-gun.on"); }
+  function fit(i) { click(); VAR.fit(GN.MODES[S.gun].id, i); armory(); refocus(".gh-gun.on"); }
+
+  // ── How to play ────────────────────────────────────────────
+  function help() {
+    const el = ensure("helpMenu"), k = (a) => "<kbd>" + (Input.label("keyboard", a) || "none") + "</kbd>", p = (a) => "<kbd>" + (Input.label("gamepad", a) || "none") + "</kbd>", touch = ST.isTouch(), pad = Input.info().on && !touch;
+    const row = (a, b) => "<tr><td>" + a + "</td><td>" + b + "</td></tr>", g = (i, t) => '<b style="color:' + GN.MODES[i].color + '">' + t + "</b>";
+    const keys = touch ? [["Move", "left thumb, anywhere on the left half. Two quick taps dash"], ["Aim", "drag anywhere on the right half. Tap a ship to jump to it, the crosshair holds on"], ["FIRE", "hold to shoot. Slide while holding to change gun"], ["ALT", "tap for this gun's alt. Slide to use any other gun's alt without swapping"], ["DASH", "tap to dash, hold for boost"], ["PARRY", "just before a shot lands"], ["POWER", "tap is Surge (reload, cool, one dash back), hold is Mend (momentum into hull)"]]
+      : pad ? [["Aim, fire, alt", "right stick, " + p("fire") + ", " + p("alt")], ["Wheel", p("swapMode") + " tap for the last gun, hold for the wheel"], ["Dash, parry", p("dash") + " " + p("parry")], ["Ball, hook, device, mark, blade", p("ball") + " " + p("hook") + " " + p("device") + " " + p("mark") + " " + p("recall")], ["Mend, Surge, boost", p("mend") + " " + p("surge") + " " + p("boostToggle")]]
+      : [["Move, aim", k("moveUp") + " " + k("moveLeft") + " " + k("moveDown") + " " + k("moveRight") + ", mouse"], ["Fire, alt", "left click, right click"], ["Guns", "<kbd>1</kbd> to <kbd>6</kbd>, or " + k("swapMode") + ": tap for the last gun, hold for the wheel (time slows)"], ["Any gun's alt, any time", "ball " + k("ball") + ", hook " + k("hook") + " or middle click, device " + k("device") + ", mark " + k("mark") + ", blade " + k("recall") + ", snap shot " + k("snap")], ["Dash, parry, boost", k("dash") + " " + k("parry") + " " + k("boostToggle")], ["Mend (hold), Surge", k("mend") + " " + k("surge")]];
+    const pops = ["jumps on through three more ships", "a blast that eats armor", "four small missiles burst out", "gives you momentum, cooling and hull", "shields off and a stun, all around", "it bleeds, and your blades run hot"];
+    el.innerHTML = '<div class="gh-top"><button class="gh-ghost" data-gp-default="1" onclick="UI.close()">← Back</button><h2>How to play</h2></div><div class="gh-help"><h3>Controls</h3><table>' + keys.map(r => row(r[0], r[1])).join("") + "</table>"
+      + "<h3>Prime and pop</h3><p>Any gun fills the ring round a ship. When it is full, one hit from a <b>different</b> gun pops it:</p><table>" + GN.MODES.map((m, i) => row(g(i, m.name), "<b>" + PRM.NAMES[i] + "</b> " + pops[i])).join("") + "</table>"
+      + "<h3>The blade</h3><table>" + [["shoot it", "the shot splits to three ships"], ["burst shell on it", "it flies off and every cut explodes"], ["utility bullets or missiles on it", "it carries them and lets them go inside what it cuts"], ["parry it coming home, or dash into it", "straight back out, hotter each time"], ["the Beacon's beam on it", "a cutting beam between you and the blade"], ["hook it", "it follows your crosshair"]].map(r => row(r[0], r[1])).join("") + "</table>"
+      + "<h3>The ball and the devices</h3><table>" + [["shoot a ball", "the shot bends to the next ball or the nearest ship, harder each time"], ["utility bullets round a ball, then hook it", "a wrecking ball"], ["parry a ball", "it flies off and blows up where it lands"], ["the Beacon's beam on a ball", "a tesla coil"], ["two devices", "a beam between them. Shots through it come out stronger, a missile through three is a nuke"], ["mark a ship", "missiles and balls go for it. Mark again to set everything off"]].map(r => row(r[0], r[1])).join("") + "</table>"
+      + "<h3>Staying alive</h3><p>Keep moving: speed, near misses and parries build momentum. Parries heal, perfect ones heal more. Hook a small ship and crash it into another. Standing still makes the style meter drop twice as fast.</p></div>";
+  }
+
+  // ── Level end ──────────────────────────────────────────────
+  function endCard(r, saved, name, next) {
+    const row = (k, v, g) => '<div class="gh-er"><span>' + k + "</span><b>" + v + '</b><i style="color:' + COL[g] + '">' + g + "</i></div>", big = r.p ? "P" : r.overall;
+    return '<div class="gh-end' + (r.p ? " p" : "") + '"><div class="gh-en">' + esc(name) + ' COMPLETE</div><div class="gh-eh"><div id="lvOverall" style="color:' + COL[big] + '">' + big + '</div><div>' + (r.p ? "PERFECT<br>S in everything, no deaths" : "OVERALL RANK") + (r.deaths ? '<br><span class="bad">DEATHS ' + r.deaths + " (P rank lost)</span>" : '<br><span class="ok">DEATHS 0</span>') + "</div></div>"
+      + row("TIME", LV.fmt(r.time), r.grades.time) + row("KILLS", r.kills + " / " + r.total, r.grades.kills) + row("STYLE", Math.round(r.style) + " pts", r.grades.style)
+      + (saved ? '<div class="gh-es">BEST ' + saved.best.rank + (saved.isBest ? " (NEW BEST)" : "") + (saved.gain ? " &nbsp; +" + saved.gain + " P-POINTS" : "") + " &nbsp; TOTAL " + saved.pts + "</div>" : "")
+      + '<div class="gh-eb">' + (next ? '<button id="lvNext" class="gh-go">Next: ' + esc(next.name) + "</button>" : "") + '<button id="lvRetry"' + (next ? "" : ' class="gh-go"') + '>Retry</button><button id="lvLeave">Leave</button></div><div class="gh-note">Enter = ' + (next ? "next" : "retry") + ", R = retry, Esc = leave</div></div>";
+  }
+
+  // ── The scene behind the menus ─────────────────────────────
+  const scn = { x: 0, sh: null, n: 0 };
+  function scene(c) {                                            // a slow flight past a planet, drawn with the same pieces as the game
+    S.t++; const W = GAME_W, H = GAME_H, t = S.t, cam = ST.S.cam; cam.zt = GAME_H / 480; cam.x = 1500 + t * 0.6; cam.y = 1500 + Math.sin(t * 0.002) * 60; const qw = window.quadW, qh = window.quadH; window.quadW = 9000; window.quadH = 3000; LOOK.backdrop(c); window.quadW = qw; window.quadH = qh;
+    const px = W * 0.8 - (t * 0.02) % (W * 0.4), py = H * 0.42, r = H * 0.42; c.save(); ART.drawPlanet(c, { c1: "#8fb4dc", c2: "#1d3f6e", c3: "#7d8a63", kind: "ocean", seed: 5, ring: false }, px, py, r);
+    HEROES.forEach((h, i) => { const img = getImage(SHIPS[h.id].image); if (!img.complete || !img.naturalWidth) return; const w = [92, 112, 134][i], x = W * (0.62 + i * 0.1) + Math.sin(t * 0.008 + i * 2) * 14, y = H * (0.36 + i * 0.17) + Math.cos(t * 0.011 + i) * 9, s = LOOK.sprite(img, w, w * 0.75, h.id === "Retribution" ? "ret" : ""); c.save(); c.translate(x, y); c.rotate(-0.12 + Math.sin(t * 0.01 + i) * 0.03); c.globalCompositeOperation = "lighter"; c.globalAlpha = 0.55; c.drawImage(LOOK.glow("#6fb4ff"), -w * 0.95 - 8 * Math.sin(t * 0.7), -w * 0.2, w * 0.8, w * 0.4); c.globalAlpha = 1; c.globalCompositeOperation = "source-over"; c.rotate(Math.PI); c.drawImage(s.cv, -s.dw / 2, -s.dh / 2, s.dw, s.dh); c.restore(); });
+    LOOK.dust(c); c.globalAlpha = 1; const g = c.createLinearGradient(0, 0, W * 0.6, 0); g.addColorStop(0, "rgba(2,6,14,0.8)"); g.addColorStop(1, "rgba(2,6,14,0)"); c.fillStyle = g; c.fillRect(0, 0, W, H); c.restore();
+  }
+  // ── Settings ───────────────────────────────────────────────
+  const TABS = [["play", "Play"], ["controls", "Controls"], ["screen", "Screen"], ["sound", "Sound"]];
+  function settings(el) {                                        // called by renderSettings (game.js). All tabs are in the page, one shows
+    const g = gameSettings, tch = IS_MOBILE || ST.isTouch(), pi = Input.info(), cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+    const seg = (cur, list, fn) => '<div class="gh-seg">' + list.map(([k, l]) => '<button class="' + (cur === k ? "on" : "") + '" onclick="' + fn + "('" + k + "')\">" + l + "</button>").join("") + "</div>";
+    const row = (t, body, d) => '<div class="gh-set"><label>' + t + "</label>" + body + (d ? "<small>" + d + "</small>" : "") + "</div>";
+    const rng = (id, v, a, b, fn, extra) => '<div class="gh-rng"><input type="range" min="' + a + '" max="' + b + '" value="' + v + '" oninput="' + fn + '(this.value/100)"' + (extra || "") + '><span id="' + id + '">' + v + "%</span></div>";
+    const sw = (on, fn) => '<div class="gh-seg"><button class="' + (on ? "on" : "") + '" onclick="' + fn + '(true)">On</button><button class="' + (on ? "" : "on") + '" onclick="' + fn + '(false)">Off</button></div>', P = (v) => Math.round(v * 100);
+    const qd = { low: "No glow, fastest.", medium: "Glow on you and on effects.", high: "Glow on everything, sharpest picture." };
+    const body = {
+      play: row("Aim assist", seg(g.aimAssist, ["auto", "off", "low", "high"].map(k => [k, cap(k)]), "setAimAssist"), "Shots bend a little onto what you point near, more the faster you fly. Auto is low for the mouse and high for touch and controller, where the crosshair also holds on to ships.")
+        + (tch ? row("Aim speed", rng("sensLabel", P(g.touchSens), 40, 250, "setTouchSens")) + row("Auto fire on a held target", sw(g.autoFire, "setAutoFire")) : "")
+        + (tch && ST.legacyVisible() ? row("Aim mode (Arena)", '<div class="gh-seg">' + [["stick", "Stick"], ["touch", "Touch"], ["crosshair", "Crosshair"], ["target", "Target"]].map(([k, l]) => '<button class="' + (aimMode === k ? "on" : "") + '" onclick="setAimMode(\'' + k + "\',true);renderSettings()\">" + l + "</button>").join("") + "</div>") : "")
+        + row("Vibration", sw(g.vibration, "setVibration"), "Phone buzz and controller rumble. Android and controllers only."),
+      controls: '<button class="gh-wide" onclick="CTL.open()">Controls and button layout</button><button class="gh-wide" onclick="UI.open(\'help\')">How to play</button>'
+        + '<div class="gh-set"><label>Controller: <span style="color:' + (pi.on ? "#4f9" : "#7a8a9a") + '">' + (pi.on ? "connected" : "not detected, press any button") + "</span></label></div>" + row("Stick deadzone", rng("dzLabel", P(g.padDeadzone), 5, 50, "setPadDeadzone")),
+      screen: row("Quality", seg(g.quality, QUALITY_LEVELS.map(l => [l, cap(l)]), "setQuality"), qd[g.quality]) + row("Damage numbers", seg(g.dmgNumbers, [["off", "Off"], ["big", "Big hits"], ["all", "All hits"]], "setDmgNumbers"))
+        + row("Screen shake", rng("shakeLabel", P(g.shake), 0, 100, "setShake")) + row("Reduce flashes", sw(g.reduceFlash, "setReduceFlash"), "No bright bursts, no hit flash at the screen edge, a steady low hull warning."),
+      sound: row("Volume", rng("volLabel", P(g.volume), 0, 100, "setVolume", " onchange=\"playSound('hit_balistic',{volume:0.5,ui:true})\"")) + row("Music", rng("musLabel", P(typeof g.music === "number" ? g.music : 0.7), 0, 100, "setMusicVolume")) + row("Sound", '<div class="gh-seg"><button class="' + (g.mute ? "" : "on") + '" onclick="setMute(false)">On</button><button class="' + (g.mute ? "on" : "") + '" onclick="setMute(true)">Muted</button></div>'),
+    };
+    const FQ = "button,input", at = [...el.querySelectorAll(FQ)].indexOf(document.activeElement);
+    el.innerHTML = '<div class="gh-tabs">' + TABS.map(([k, l]) => '<button class="' + (S.tab === k ? "on" : "") + '" onclick="UI.tab(\'' + k + "\')\">" + l + "</button>").join("") + "</div>" + TABS.map(([k]) => '<section style="display:' + (S.tab === k ? "block" : "none") + '">' + body[k] + "</section>").join("");
+    if (at >= 0) { const f = el.querySelectorAll(FQ)[at]; if (f) try { f.focus({ preventScroll: true }); } catch (e) {} }      // a redraw keeps your place
+  }
+  function tab(k) { click(); S.tab = k; renderSettings(); refocus(".gh-tabs .on"); }
+
+  // ── Pause ──────────────────────────────────────────────────
+  function restart() { const h = ST.S.hero, k = LV.on() ? LV.S.key || "level" : undefined; resumeGame(); startStory(h, k); }
+  function pauseInfo() {                                         // the line under "Paused", and which buttons make sense
+    const story = window.gameMode === "story", i = $("pauseInfo"), r = $("pauseRestart"), h = $("pauseHelp"); if (r) r.style.display = story ? "" : "none"; if (h) h.style.display = story ? "" : "none"; if (!i) return;
+    i.textContent = !story ? "" : LV.on() ? LV.cur().name + "   " + LV.fmt(LV.S.clock) + "   " + LV.S.kills + "/" + LV.S.total + "   deaths " + LV.S.deaths : "Playground";
+  }
+
+  return { S, HEROES, settings, tab, restart, pauseInfo, enter, hub, pickHero, pickLevel, launch, open, close, armory, gun, buy, fit, help, endCard, scene, levels };
+})();

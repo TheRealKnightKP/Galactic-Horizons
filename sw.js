@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.13.1";
+const CACHE = "galactic-horizons-v1.13.2";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -16,6 +16,10 @@ const ASSETS = [
   "./prime.js",
   "./touch.js",
   "./look.js",
+  "./hud.js",
+  "./variants.js",
+  "./art.js",
+  "./ui.js",
   "./ships_dominion.js",
   "./ships.js",
   "./style.js",
@@ -327,4 +331,11 @@ Versions:
 -V1.12.11 - CROSSHAIR AND CONTROLLERS. If the PC had a joystick, HOTAS, wheel or virtual controller plugged in or running (Steam Input and similar count), and its aim stick rested a little off center, the game thought you were aiming with the controller every single frame, so the crosshair ignored the mouse. Fixed: the mouse keeps the aim until the stick really moves, and moving the mouse takes it back. Adding ?nopad=1 to the address ignores all controllers if you ever need that. Next up: your playtest notes, then the next roadmap step.
 -V1.13.0 - FLOW. This one is about never having to stop. 1) Every gun's alt works from ANY gun now, on its own key: F ball, R or middle click hook, G beacon device, V mark and detonate, T blade. So a combo is two presses, not three trips through the wheel. Q tap flips to your last gun, Q hold is the wheel and time slows while it's open, and right click on a slice casts that gun's alt without swapping. Swapping costs 2 frames instead of 8, pressing fire a bit early still counts, and the guns never wait for the ship to turn. 2) Aim help: at full speed stuff slides across the screen at like 540 px a second, that's why you had to stop to hit anything. Shots bend a bit onto what you point near, more the faster you fly. Off, low or high in settings. 3) PRIME AND POP: any gun fills the ring around a ship, and when it's full a hit from a DIFFERENT gun pops it, and each gun pops differently (ARC, SHATTER, SWARM, SIPHON, SHORT, REND). No ball needed. 4) The Drill is gone. The sixth gun is the RIPSAW: you throw a blade, it cuts through stuff and comes back by itself. Shoot it and the shot splits, kick it with a burst shell and it explodes on every cut, feed it bullets or missiles, hook it, parry it back out and it gets hotter each time. 5) Beacon's fire is a beam that grabs what you point at and stays on it while you fly around. Point it at your ball and it's a tesla coil, at your blade and there's a cutting beam between you. 6) New phone controls: the stick shows up wherever your left thumb lands, aim anywhere on the right side, the crosshair holds on to ships, and you change guns by SLIDING on the fire button without letting go. ALT works the same way. Two taps on the left is a dash. 7) It looks way better: new backgrounds, engine flames, real shots instead of red rectangles, way fewer circles and bars, sharp on every screen, and it draws several times faster. Slow phones no longer play in slow motion. 8) New sounds for all the new stuff. Next up: the heroes feeling different from each other, and allies.
 -V1.13.1 - HEROES AND ALLIES. The three heroes finally play differently. COMET has SLIPSTREAM: right after a dash your guns hit 35% harder and fire faster, and shots that barely miss you give momentum. VENGEANCE has RAGE: the lower your hull the harder you hit, the red bullets heal more, and kills give hull back. RETRIBUTION's dash is a RAM: it smashes through ships and throws the small ones, and its hangar repairs any ally close to it. (It still uses the Comet drawing because there's no Retribution art yet, so I recolored it to steel and ember for now.) And the old ships are back as ALLIES. Nobody gives orders: each one looks at the fight and decides. Fighters do passes, gunships circle, big ones hold range, they all go for whatever you mark, they cover you when your hull is low, they back off when theirs is, and the Medic follows whoever needs it most. Enemies shoot at them too. Some big ships are sitting empty: stay inside the ring for a moment and YOU fly it, with its hull and its turrets, and if it blows up you get thrown out in your own ship and the blast hits everything around. Boost gives the ship back. There's a Nemesis to try in the playground and a Wasp waiting for you in the Belt. Next up: a real UI, an armory with weapon variants, and stuff to spend P-points on.
+-V1.13.2 - Every screen is new. Pick hero, pick level, Launch. There is a How to play page now with every combo in it, open it from the pause menu whenever.
+The HUD got redone: hull and style on the left, dash and momentum right above the guns, and your gun's heat, shells and reload window are on the crosshair so you never have to look away. Arrows at the edge show ships you can't see, white means it is about to shoot.
+New ARMORY. Every gun has two other versions you buy with P-points, so ranks finally pay for something. Twin Rail, Longbow, Scatter, Mortar, Hornets, Torpedo, Needler, Scorch, Lance, Storm, Buzzsaw and Shurikens.
+Planets are real planets now and asteroids look like rocks and not like grey stop signs. Settings are in tabs, there is a music slider (music comes later). Arrow keys, Enter and Esc work in every menu.
+Balance: burst shells hit 60% harder, the Ripsaw and missiles hit less, they were doing three times everything else.
+Fixed: the controller losing its place in a menu after pressing something, and the guest message saying story progress isn't saved. It is.
+Next up: enemies that come apart, and the rest of the Kestrel system.
 */

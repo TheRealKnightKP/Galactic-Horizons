@@ -59,7 +59,7 @@ const STY = (function () {
     const hist = (S.h[kind] || []).filter(t => S.f - t < T.repWin), n = hist.length;
     const k = Math.max(T.repMin, 1 - (T.rep[kind] === undefined ? 0.2 : T.rep[kind]) * n);
     hist.push(S.f); S.h[kind] = hist;
-    const pts = base * k; S.last = kind; S.lastPts = pts; S.feeds++;
+    const pts = base * k; if (typeof HUD !== "undefined") HUD.event(kind, pts); S.last = kind; S.lastPts = pts; S.feeds++;
     add(pts); return pts;
   }
   function onHit(lost) {   // the player took damage
@@ -86,24 +86,7 @@ const STY = (function () {
   // Boost multipliers from the rank held right now. k is "dmg", "rel", "mom" or "dash".
   function mul(k) { return S.on ? 1 + T.boost[k] * S.rank : 1; }
 
-  // ── HUD ────────────────────────────────────────────────────
-  function drawHUD(c2) {
-    if (!S.on) return;
-    const r = RANKS[S.rank], nx = RANKS[S.rank + 1], x = 10, y = 56;
-    c2.save(); c2.textAlign = "left";
-    c2.fillStyle = "rgba(0,0,0,0.45)"; c2.fillRect(x - 4, y - 4, 150, 54);
-    const pop = S.popT > 0 ? 1 + 0.35 * (S.popT / 50) : 1;
-    c2.font = "bold " + Math.round(30 * pop) + "px monospace"; c2.fillStyle = r.c; c2.fillText(r.n, x, y + 24);
-    const bx = x + 62, bw = 78, f = nx ? (S.meter - r.at) / (nx.at - r.at) : 1;
-    c2.fillStyle = "rgba(255,255,255,0.12)"; c2.fillRect(bx, y + 10, bw, 7); c2.fillStyle = r.c; c2.fillRect(bx, y + 10, bw * Math.max(0, Math.min(1, f)), 7);
-    c2.font = "8px monospace"; c2.fillStyle = "#8fa4b8"; c2.fillText("STYLE", bx, y + 7);
-    if (S.rank > 0) {
-      c2.fillStyle = r.c; c2.font = "bold 8px monospace";
-      c2.fillText("DMG +" + Math.round(T.boost.dmg * S.rank * 100) + "%", x, y + 36);
-      c2.fillText("RLD +" + Math.round(T.boost.rel * S.rank * 100) + "%  DASH +" + Math.round(T.boost.dash * S.rank * 100) + "%", x, y + 46);
-    } else { c2.fillStyle = "#6a7a8a"; c2.font = "8px monospace"; c2.fillText("keep it moving", x, y + 40); }
-    c2.restore();
-  }
+  const drawHUD = (c2) => HUD.style(c2);
 
   function info() { return { meter: S.meter, rank: S.rank, rankName: RANKS[S.rank].n, peak: S.peak, earned: S.earned, last: S.last, lastPts: S.lastPts, feeds: S.feeds, drains: S.drains, f: S.f, on: S.on }; }
   // The level checkpoint puts the earned score back, but the live meter is not kept (a death costs it).

@@ -19,7 +19,7 @@ const SAW = (function () {
   const T = {
     r: { Comet: 13, Vengeance: 15, Retribution: 19 },
     speed: 15, back: 19, recall: 25, range: 430, drag: 0.975, turnHome: 0.16, home: 0.035, homeR: 210,
-    grind: 0.28, grindMax: 34, tick: 4, dmg: 0.5, pen: 0.5, backMul: 1, recallMul: 1.35, catchR: 16,
+    grind: 0.28, grindMax: 34, tick: 4, dmg: 0.32, pen: 0.5, backMul: 1, recallMul: 1.35, catchR: 16,
     hot: 0.4, hotSpeed: 0.1, hotMax: 4, hotLife: 420,
     kick: 150, kickSpeed: 1.5, kickAoe: 80, kickDmg: 0.7, load: 14, spit: 3, riders: 4, riderGap: 8, zap: 240, split: 2, splitDmg: 0.6, splitR: 620,
     hover: 180, life: 900, eat: 8, steer: 17,
@@ -27,7 +27,7 @@ const SAW = (function () {
   const list = [], S = { have: 2, max: 2, throws: 0, catches: 0, volleys: 0, slips: 0, kicks: 0, splits: 0, loads: 0, rides: 0, zaps: 0, ate: 0, banks: 0, cuts: 0, recalls: 0, ties: 0, best: 0 };
   const K = () => GN.K;
   const cx = (w) => w.x + w.w / 2, cy = (w) => w.y + w.h / 2;
-  const radius = () => T.r[currentShipName] || 14;
+  const radius = () => Math.round((T.r[currentShipName] || 14) * (T.rk || 1));
   const sty = (k, n) => { if (typeof STY !== "undefined") STY.feed(k, n); };
   const say = (w, txt, col, size) => FX.label(cx(w), cy(w) - w.r - 10, txt, col, size || 12, 38);
   function reset(n) { list.length = 0; for (const k in S) S[k] = 0; S.max = S.have = n || 2; }

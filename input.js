@@ -307,11 +307,11 @@ const Input = (function () {
   function _move(dir, root) {
     const list = _cands(root);
     if (!list.length) return;
+    if (!list.includes(nav.el) && list.includes(document.activeElement)) nav.el = document.activeElement;      // the screen was redrawn under the focus
     if (!nav.el || !list.includes(nav.el)) { _focus(_start(root, list)); return; }
     // A focused slider uses left and right for its value.
     if (nav.el.type === "range" && (dir === "left" || dir === "right")) { _slide(nav.el, dir === "right" ? 1 : -1); return; }
-    const [cx, cy] = _center(nav.el);
-    let best = null, bs = 1e12;
+    const [cx, cy] = _center(nav.el), R0 = nav.el.getBoundingClientRect(); let best = null, bs = 1e12;
     for (const el of list) {
       if (el === nav.el) continue;
       const [x, y] = _center(el), dx = x - cx, dy = y - cy;
@@ -319,7 +319,7 @@ const Input = (function () {
       if (dir === "down") { main = dy; cross = Math.abs(dx); } else if (dir === "up") { main = -dy; cross = Math.abs(dx); }
       else if (dir === "right") { main = dx; cross = Math.abs(dy); } else { main = -dx; cross = Math.abs(dy); }
       if (main <= 2) continue;
-      const s = main + cross * 2.5;
+      const R1 = el.getBoundingClientRect(), half = dir === "up" || dir === "down" ? (R0.width + R1.width) / 2 : (R0.height + R1.height) / 2, s = main + Math.max(0, cross - half) * 2.5 + cross * 0.12;   // a wide slider is right below you even if its middle is not
       if (s < bs) { bs = s; best = el; }
     }
     if (best) _focus(best);
@@ -333,6 +333,8 @@ const Input = (function () {
   function _back(root) {
     const s = document.getElementById("settingsMenu");
     if (s && _visible(s) && typeof closeSettings === "function") { closeSettings(); return; }
+    if (root.id === "armoryMenu" || root.id === "helpMenu") { UI.close(); return; }
+    if (root.id === "controlsMenu") { CTL.close(); return; }
     if (typeof gamePaused !== "undefined" && gamePaused && typeof resumeGame === "function") { resumeGame(); return; }
     const list = _cands(root);
     const re = /^\s*(←|✕|×|back\b|close\b|cancel\b|return\b|no\b)/i;
@@ -352,6 +354,7 @@ const Input = (function () {
       if (nav.el) { nav.el.classList.remove("gpfocus"); nav.el = null; }
       if (t - pad.lastUse < tun("navFocusWindowMs")) _focus(_start(root, _cands(root)));
     }
+    if (nav.el && !root.contains(nav.el)) { nav.el = null; if (root.contains(document.activeElement)) _focus(document.activeElement); }
     const dir = _navDir();
     if (dir) {
       if (dir !== nav.dir) { nav.dir = dir; nav.next = t + tun("navFirstRepeatMs"); _move(dir, root); }
@@ -364,6 +367,18 @@ const Input = (function () {
     }
     if (pad.b[1] && !pad.pb[1]) _back(root);            // B
     if (pad.b[9] && !pad.pb[9] && typeof gamePaused !== "undefined" && gamePaused) _pause();   // Start resumes
+  }
+
+  // Arrow keys (and WASD) walk any open menu, Esc goes back. Enter and Space press the focused button by themselves.
+  const MENU_DIR = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
+  function menuKey(e) {
+    const dir = MENU_DIR[e.code]; if (!dir && e.code !== "Escape") return false;
+    const t = e.target; if (t && (t.tagName === "INPUT" && t.type !== "range" || t.tagName === "TEXTAREA" || t.tagName === "SELECT")) return false;
+    if (typeof state !== "undefined" && state === "playing" && !gamePaused) return false;
+    const root = _layer(); if (!root) return false;
+    if (!dir) { if (typeof gamePaused !== "undefined" && gamePaused && root.id !== "armoryMenu" && root.id !== "helpMenu" && root.id !== "controlsMenu") return false; _back(root); e.preventDefault(); return true; }   // the pause key closes the pause menu itself
+    const a = document.activeElement; if (a && root.contains(a) && a !== document.body) nav.el = a;
+    nav.layer = root; _move(dir, root); e.preventDefault(); return true;
   }
 
   // Called every animation frame.
@@ -391,7 +406,7 @@ const Input = (function () {
   function padState() { return pad; }
   function setAimDevice(d) { aimDevice = d; }
 
-  return { init, rebuild, poll, step, press, tap, onKeyDown, held, fire, altHeld, tapAlt, move, setVirtual, noteMouse, releaseAll,
+  return { init, rebuild, poll, step, press, tap, onKeyDown, menuKey, held, fire, altHeld, tapAlt, move, setVirtual, noteMouse, releaseAll,
            boostWanted, boostConsumed, padAim, buffered, getBinding, setBinding, resetBindings, conflicts, label,
            info, padState, setAimDevice, applyAim };
 })();

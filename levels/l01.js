@@ -6,7 +6,8 @@
 //   An encounter that is cleared saves a checkpoint (if `checkpoint`). The gate opens when all are cleared.
 window.GH_LEVELS = window.GH_LEVELS || {};
 GH_LEVELS.l01 = {
-  id: "l01", name: "THE BROKEN BELT", kind: "linear", system: "Kestrel",
+  id: "l01", name: "THE BROKEN BELT", kind: "linear", system: "Kestrel", order: 1,
+  brief: "Fly the length of the belt, clear the patrols, kill the Dominion, reach the gate.",
   world: { w: 12000, h: 3200 },
   start: { x: 500, y: 1600 },
   exit: { x: 11400, y: 1600, r: 150 },
@@ -18,8 +19,8 @@ GH_LEVELS.l01 = {
       { x: 10800, y: 1000, r: 1300, c: "200,70,120", a: 0.12, par: 0.07 },
     ],
     planets: [
-      { x: 3200, y: 700, r: 520, c1: "#c98a4b", c2: "#4a2a1a", par: 0.2, ring: false },
-      { x: 9300, y: 2500, r: 760, c1: "#6fa8d8", c2: "#14283f", par: 0.16, ring: true },
+      { x: 3200, y: 700, r: 520, c1: "#d79a5c", c2: "#5a3420", c3: "#f0cf9c", kind: "gas", par: 0.2, ring: false },
+      { x: 9300, y: 2500, r: 760, c1: "#7fb4e0", c2: "#27486e", c3: "#dcecfa", kind: "ice", par: 0.16, ring: true },
     ],
     // asteroid fields: they stop bullets (yours too) and scrape you; a rock is a place to hide from the Dominion's guns
     fields: [

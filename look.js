@@ -116,6 +116,7 @@ const LOOK = (function () {
       if (b._gn && b._gn !== "reflect" || b.dead) continue; if (b._gn) continue;
       const x = b.x + (b.w || 4) / 2, y = b.y + (b.h || 4) / 2; if (!edgeOn(x, y, Z)) continue;
       const foe = list === enemyBullets, a = Math.atan2(b.vy || 0, b.vx || 1), ca = Math.cos(a), sa = Math.sin(a), sz = Math.max(2.4, Math.min(11, Math.min(b.w || 4, b.h || 4) * 0.62 + (b.weaponSize || 1) * 0.3)), cat = b.category || "laser";
+      if (b._mortar) { c.globalAlpha = 0.5; c.strokeStyle = b.color; c.lineWidth = 1; c.setLineDash([4, 5]); c.beginPath(); c.arc(x + b.vx * b._mortar, y + b.vy * b._mortar, b._maoe, 0, 6.2832); c.stroke(); c.setLineDash([]); }
       const col = b.vengeanceShot ? "#ff2a3a" : b._ally ? "#7dffb0" : foe ? (cat === "ballistic" ? "#ffa03a" : cat === "distortion" ? "#c070ff" : "#ff4a5a") : (b.color || "#9fe8ff");
       if (b.missile) { c.globalAlpha = 1; c.save(); c.translate(x, y); c.rotate(a); c.globalCompositeOperation = "lighter"; light(c, -12, 0, 13 + (frameCount % 3) * 2, "#ff8a3a", 0.8); c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; c.fillStyle = "#d8dee6"; c.fillRect(-9, -3, 14, 6); c.fillStyle = col; c.fillRect(-5, -3, 3, 6); c.fillStyle = "#ff3a2a"; c.beginPath(); c.moveTo(5, -3); c.lineTo(11, 0); c.lineTo(5, 3); c.closePath(); c.fill(); c.restore(); continue; }
       c.globalCompositeOperation = "lighter"; light(c, x, y, sz * (foe ? 3.4 : 3.8), col, foe ? 0.62 : 0.7); c.globalCompositeOperation = "source-over";

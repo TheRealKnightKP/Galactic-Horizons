@@ -434,7 +434,7 @@ function loginGuest() {
   const overlay = document.getElementById("loginOverlay");
   if (overlay) overlay.remove();
   document.getElementById("topMenu").style.display = "block";
-  showNotification?.("Playing as guest — progress won't be saved. Log in from the Shop to save.", "#888", true);
+  showNotification?.("Playing as guest. Story progress is saved on this device.", "#888", true);
 }
 
 // Call this to show the login UI from the shop/menu

@@ -237,6 +237,7 @@ let mobileAim = { active: false, touchId: null, startX: 0, startY: 0, dx: 0, dy:
   document.addEventListener("keydown", e => {
     keys[e.code] = true;
     // Action map (input.js): reload, special, ping, formation, missile type, deploy, pause, and buffered boost.
+    if (Input.menuKey(e)) return;      // arrows and Esc on any menu
     Input.onKeyDown(e);
     if(e.code==="F3"){ e.preventDefault(); toggleDebugOverlay(); }
     const tag = document.activeElement?.tagName;
@@ -800,7 +801,7 @@ function _glowFor(obj){ return _shadowsEnabled && (obj === player || !(_shadowsC
 
 // ── Settings (saved on this device; moves into the profile in Step 7) ──
 const QUALITY_LEVELS = ["low", "medium", "high"];
-let gameSettings = { volume: 1, mute: false, quality: IS_MOBILE ? "medium" : "high", padDeadzone: INPUT_TUNING.padDeadzone, bindings: {}, shake: 1, reduceFlash: false, dmgNumbers: "big", vibration: true, aimAssist: "auto", autoFire: false, touchSens: 1 };
+let gameSettings = { volume: 1, mute: false, quality: IS_MOBILE ? "medium" : "high", padDeadzone: INPUT_TUNING.padDeadzone, bindings: {}, shake: 1, reduceFlash: false, dmgNumbers: "big", vibration: true, aimAssist: "auto", autoFire: false, touchSens: 1, music: 0.7 };
 try {
   const _gs = JSON.parse(localStorage.getItem("gh_settings") || "null");
   if (_gs) {
@@ -813,6 +814,7 @@ try {
     if (typeof _gs.vibration === "boolean") gameSettings.vibration = _gs.vibration;
     if (["auto", "off", "low", "high"].includes(_gs.aimAssist)) gameSettings.aimAssist = _gs.aimAssist;
     if (typeof _gs.autoFire === "boolean") gameSettings.autoFire = _gs.autoFire;
+    if (typeof _gs.music === "number" && isFinite(_gs.music)) gameSettings.music = Math.max(0, Math.min(1, _gs.music));
     if (typeof _gs.touchSens === "number" && isFinite(_gs.touchSens)) gameSettings.touchSens = Math.max(0.4, Math.min(2.5, _gs.touchSens));
     if (["off", "big", "all"].includes(_gs.dmgNumbers)) gameSettings.dmgNumbers = _gs.dmgNumbers;
     if (_gs.touchLayout && typeof _gs.touchLayout === "object") gameSettings.touchLayout = _gs.touchLayout;   // checked again by ST.layoutState
@@ -849,6 +851,7 @@ function setMute(b) { gameSettings.mute = !!b; saveSettings(); renderSettings();
 function setShake(v) { gameSettings.shake = Math.max(0, Math.min(1, +v || 0)); saveSettings(); const l = document.getElementById("shakeLabel"); if (l) l.textContent = Math.round(gameSettings.shake * 100) + "%"; }
 function setVibration(b) { gameSettings.vibration = !!b; saveSettings(); renderSettings(); if (b && navigator.vibrate) { try { navigator.vibrate(30); } catch (e) {} } }
 function setAimAssist(m) { if (!["auto", "off", "low", "high"].includes(m)) return; gameSettings.aimAssist = m; saveSettings(); renderSettings(); }
+function setMusicVolume(v) { gameSettings.music = Math.max(0, Math.min(1, +v || 0)); saveSettings(); const l = document.getElementById("musLabel"); if (l) l.textContent = Math.round(gameSettings.music * 100) + "%"; if (typeof MUS !== "undefined") MUS.volume(); }
 function setAutoFire(b) { gameSettings.autoFire = !!b; saveSettings(); renderSettings(); }
 function setTouchSens(v) { gameSettings.touchSens = Math.max(0.4, Math.min(2.5, +v || 1)); saveSettings(); const l = document.getElementById("sensLabel"); if (l) l.textContent = Math.round(gameSettings.touchSens * 100) + "%"; }
 function setReduceFlash(b) { gameSettings.reduceFlash = !!b; saveSettings(); renderSettings(); }
@@ -3940,6 +3943,7 @@ function render() {
     return;
   }
 
+  if (state === "menu" && typeof UI !== "undefined") { UI.scene(ctx); return; }   // the moving scene behind the menus
   _shadowsCrowd = (enemies.length + allies.length) > 12;
   if (window.gameMode === "story") ST.drawBackdrop(ctx);
   else { if (!_starCanvas) _buildStarBg(); ctx.drawImage(_starCanvas, 0, 0); }
@@ -4101,6 +4105,7 @@ function pauseGame() {
   if (gamePaused || !canPause()) return;
   gamePaused = true; mouse.down = false; for (const k in keys) keys[k] = false; Input.releaseAll();
   _showPauseUI(true);
+  if (typeof UI !== "undefined") UI.pauseInfo();
 }
 function resumeGame() {
   if (!gamePaused) return;
@@ -4133,48 +4138,7 @@ function closeSettings() {
 }
 function renderSettings() {
   const el = document.getElementById("settingsBody"); if (!el) return;
-  const q = gameSettings.quality;
-  const opt = (on, label, fn) => '<button onclick="' + fn + '" style="flex:1;margin:0;border-color:' + (on ? "#ffcc00" : "#0af") + ';color:' + (on ? "#ffcc00" : "#fff") + '">' + label + '</button>';
-  const qDesc = { low: "No glow. Fastest. Also off: damage numbers, muzzle flashes, thruster trails, special and dodge ghosts.", medium: "Glow on your ship and effects, not on crowds. All effects on.", high: "Glow on everything. All effects on." };
-  let h = '<div style="font:13px monospace;color:#9cf;text-align:left;margin:8px 0 4px">Volume: <span id="volLabel">' + Math.round(gameSettings.volume * 100) + '%</span></div>'
-    + '<input type="range" min="0" max="100" value="' + Math.round(gameSettings.volume * 100) + '" style="width:100%" oninput="setVolume(this.value/100)" onchange="playSound(\'hit_balistic\',{volume:0.5,ui:true})">'
-    + '<button onclick="setMute(' + !gameSettings.mute + ')">Sound: ' + (gameSettings.mute ? "MUTED" : "ON") + '</button>'
-    + '<div style="font:13px monospace;color:#9cf;text-align:left;margin:14px 0 4px">Graphics quality</div>'
-    + '<div style="display:flex;gap:6px">' + QUALITY_LEVELS.map(l => opt(q === l, l.charAt(0).toUpperCase() + l.slice(1), "setQuality(\'" + l + "\')")).join("") + '</div>'
-    + '<div style="font:11px monospace;color:#888;text-align:left;margin-top:4px">' + qDesc[q] + '</div>';
-  const dn = gameSettings.dmgNumbers;
-  h += '<div style="font:13px monospace;color:#9cf;text-align:left;margin:14px 0 4px">Screen shake: <span id="shakeLabel">' + Math.round(gameSettings.shake * 100) + '%</span></div>'
-    + '<input type="range" min="0" max="100" value="' + Math.round(gameSettings.shake * 100) + '" style="width:100%" oninput="setShake(this.value/100)">'
-    + '<div style="font:13px monospace;color:#9cf;text-align:left;margin:12px 0 4px">Damage numbers</div>'
-    + '<div style="display:flex;gap:6px">' + opt(dn === "off", "Off", "setDmgNumbers(\'off\')") + opt(dn === "big", "Big hits", "setDmgNumbers(\'big\')") + opt(dn === "all", "All hits", "setDmgNumbers(\'all\')") + '</div>'
-    + '<button onclick="setReduceFlash(' + !gameSettings.reduceFlash + ')" style="margin-top:10px">Reduce flashes: ' + (gameSettings.reduceFlash ? "ON" : "OFF") + '</button>'
-    + '<div style="font:11px monospace;color:#888;text-align:left;margin-top:2px">Reduce flashes: no bright bursts, no screen-edge hit flash, steady low-hull warning.</div>'
-    + '<button onclick="setVibration(' + !gameSettings.vibration + ')" style="margin-top:10px">Vibration: ' + (gameSettings.vibration ? "ON" : "OFF") + '</button>'
-    + '<div style="font:11px monospace;color:#888;text-align:left;margin-top:2px">Vibration: phone buzz and controller rumble in Story Mode (dash, boost, hits). Android and controllers only.</div>';
-  const aa = gameSettings.aimAssist;
-  h += '<div style="font:13px monospace;color:#9cf;text-align:left;margin:14px 0 4px">Aim assist</div>'
-    + '<div style="display:flex;gap:6px">' + ["auto", "off", "low", "high"].map(k => opt(aa === k, k.charAt(0).toUpperCase() + k.slice(1), "setAimAssist(\'" + k + "\')")).join("") + '</div>'
-    + '<div style="font:11px monospace;color:#888;text-align:left;margin-top:4px">Shots bend a little onto what you point near, more the faster you fly. Auto: low for the mouse, high for touch and controller (there the crosshair also holds on to ships).</div>';
-  if (IS_MOBILE || ST.isTouch()) h += '<div style="font:13px monospace;color:#9cf;text-align:left;margin:12px 0 4px">Aim speed: <span id="sensLabel">' + Math.round(gameSettings.touchSens * 100) + '%</span></div>'
-    + '<input type="range" min="40" max="250" value="' + Math.round(gameSettings.touchSens * 100) + '" style="width:100%" oninput="setTouchSens(this.value/100)">'
-    + '<button onclick="setAutoFire(' + !gameSettings.autoFire + ')" style="margin-top:10px">Auto fire on a held target: ' + (gameSettings.autoFire ? "ON" : "OFF") + '</button>';
-  {
-    const pi = Input.info(), L = (d, a) => Input.label(d, a);
-    h += '<div style="font:13px monospace;color:#9cf;text-align:left;margin:14px 0 4px">Controller: <span style="color:' + (pi.on ? "#4f9" : "#888") + '">' + (pi.on ? "connected" : "not detected (press any button)") + '</span></div>'
-      + '<div style="font:13px monospace;color:#9cf;text-align:left;margin:6px 0 4px">Stick deadzone: <span id="dzLabel">' + Math.round(gameSettings.padDeadzone * 100) + '%</span></div>'
-      + '<input type="range" min="5" max="50" value="' + Math.round(gameSettings.padDeadzone * 100) + '" style="width:100%" oninput="setPadDeadzone(this.value/100)">'
-      + '<div style="font:11px monospace;color:#888;text-align:left;margin-top:6px;line-height:1.5">Pad: left stick moves, right stick aims, ' + L("gamepad", "fire") + ' fire, ' + L("gamepad", "missile") + ' missile, ' + L("gamepad", "boost") + ' boost, '
-      + L("gamepad", "reload") + ' reload, ' + L("gamepad", "special") + ' special, ' + L("gamepad", "ping") + ' ping, ' + L("gamepad", "cycleMissile") + ' missile type, ' + L("gamepad", "formation") + ' formation, ' + L("gamepad", "deploy") + ' deploy, ' + L("gamepad", "pause") + ' pause. D-pad and A walk the menus, B goes back.</div>';
-    if (!IS_MOBILE) h += '<div style="font:11px monospace;color:#888;text-align:left;margin-top:6px;line-height:1.5">Keys: move ' + L("keyboard", "moveUp") + ' / ' + L("keyboard", "moveLeft") + ' / ' + L("keyboard", "moveDown") + ' / ' + L("keyboard", "moveRight") + ', mouse aims, ' + L("keyboard", "fire") + ' fire, ' + L("keyboard", "missile") + ' missile, ' + L("keyboard", "boost") + ' boost, '
-      + L("keyboard", "reload") + ' reload, ' + L("keyboard", "special") + ' special, ' + L("keyboard", "ping") + ' ping, ' + L("keyboard", "cycleMissile") + ' missile type, ' + L("keyboard", "formation") + ' formation, ' + L("keyboard", "deploy") + ' deploy, ' + L("keyboard", "pause") + ' pause.</div>';
-  }
-  if (IS_MOBILE) {
-    const modes = [["stick", "Stick"], ["touch", "Touch"], ["crosshair", "Crosshair"], ["target", "Target"]];
-    h += '<div style="font:13px monospace;color:#9cf;text-align:left;margin:14px 0 4px">Aim mode</div>'
-      + '<div style="display:flex;gap:6px;flex-wrap:wrap">' + modes.map(([k, l]) => opt(aimMode === k, l, "setAimMode(\'" + k + "\',true);renderSettings()")).join("") + '</div>';
-  }
-  h += '<button onclick="CTL.open()" style="margin-top:16px">Controls and button layout</button>';
-  el.innerHTML = h;
+  UI.settings(el);      // ui.js
 }
 
 // One thrown error used to stop requestAnimationFrame for good (frozen game).

@@ -54,14 +54,16 @@
 </div>
 
 <!-- ═══ PAUSE + SETTINGS ═══ -->
-<div id="pauseMenu" class="menu" style="display:none;z-index:1100;min-width:300px">
+<div id="pauseMenu" class="menu gh-card" style="display:none;z-index:1100">
   <h2>Paused</h2>
-  <button onclick="resumeGame()">Resume</button>
+  <p id="pauseInfo" class="gh-note"></p>
+  <button data-gp-default="1" class="gh-go" onclick="resumeGame()">Resume</button>
+  <button id="pauseHelp" onclick="UI.open('help')">How to play</button>
   <button onclick="openSettings('pause')">Settings</button>
+  <button id="pauseRestart" onclick="UI.restart()">Restart</button>
   <button onclick="confirmLeaveGame()">Leave to menu</button>
-  <p style="color:#666;font-size:11px;margin:10px 0 0">Esc or P also resumes</p>
 </div>
-<div id="settingsMenu" class="menu" style="display:none;z-index:1100;min-width:340px">
+<div id="settingsMenu" class="menu gh-card wide" style="display:none;z-index:1100">
   <h2>Settings</h2>
   <div id="settingsBody"></div>
   <button onclick="closeSettings()" style="margin-top:14px">← Back</button>
@@ -69,37 +71,18 @@
 
 <!-- ═══ TOP-LEVEL MENU (shown after login) ═══ -->
 <div id="topMenu" class="menu" style="display:none">
-  <h1>Galactic Horizons</h1>
-  <p style="color:#555;font-size:11px;margin-top:-10px">v1.13.1</p>
-  <button onclick="openAccountPanel()">Account</button>
-  <button onclick="enterStoryMenu()">Story Mode</button>
+  <h1>Galactic<br>Horizons</h1>
+  <p class="gh-note">v1.13.2</p>
+  <button data-gp-default="1" class="gh-go" onclick="enterStoryMenu()">Story Mode</button>
   <button class="legacyBtn" style="display:none" onclick="enterArenaMenu()">Arena</button>
   <button class="legacyBtn" style="display:none" onclick="enterUniverseMenu()">Universe</button>
   <button class="legacyBtn" style="display:none" onclick="openBasePanel()">Base</button>
   <button onclick="openSettings('top')">Settings</button>
+  <button onclick="openAccountPanel()">Account</button>
 </div>
 
 <!-- ═══ STORY MENU (sub-menu of top level) ═══ -->
-<div id="storyMenu" class="menu" style="display:none">
-  <h2>Story Mode</h2>
-  <p style="color:#789;font-size:12px;margin-bottom:2px">Level 1: The Broken Belt. Fly the length of the belt, clear every patrol, kill the Dominion, reach the gate.</p>
-  <p id="lvBest" style="color:#ffe14a;font-size:11px;margin:0 0 4px">Not played yet</p>
-  <button onclick="startStory('Comet','l01')">Comet</button>
-  <button onclick="startStory('Vengeance','l01')">Vengeance</button>
-  <button onclick="startStory('Retribution','l01')">Retribution</button>
-  <br>
-  <p style="color:#789;font-size:11px;margin:10px 0 2px">Survival test: three minutes of ships, then the Dominion.</p>
-  <button onclick="startStory('Comet','level')">Comet</button>
-  <button onclick="startStory('Vengeance','level')">Vengeance</button>
-  <button onclick="startStory('Retribution','level')">Retribution</button>
-  <br>
-  <p style="color:#789;font-size:11px;margin:10px 0 2px">Free playground (spawn button, no grading)</p>
-  <button onclick="startStory('Comet')" style="font-size:11px">Comet</button>
-  <button onclick="startStory('Vengeance')" style="font-size:11px">Vengeance</button>
-  <button onclick="startStory('Retribution')" style="font-size:11px">Retribution</button>
-  <br>
-  <button onclick="backToTopMenu()" style="margin-top:8px">← Back</button>
-</div>
+<div id="storyMenu" class="menu gh-screen" style="display:none"></div>
 
 <!-- ═══ ACCOUNT PANEL (top-level, shared across modes) ═══ -->
 <div id="accountPanel" class="menu" style="display:none; min-width:400px">
@@ -192,6 +175,10 @@
 <script src="prime.js"></script>
 <script src="touch.js"></script>
 <script src="look.js"></script>
+<script src="hud.js"></script>
+<script src="variants.js"></script>
+<script src="art.js"></script>
+<script src="ui.js"></script>
 <script src="game.js"></script>
 <script src="cards.js"></script>
 <script src="descent.js"></script>

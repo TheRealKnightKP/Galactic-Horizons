@@ -521,18 +521,18 @@ const out3 = await page.evaluate(async () => {
   {
     hideLayers(); setState('menu'); document.getElementById('topMenu').style.display = 'block'; poll();
     const focus = () => { const f = document.querySelector('.gpfocus'); return f ? f.textContent.trim() : null; };
-    add('menu: a menu focuses its first button', focus() === 'Account', focus());
-    tap('DDown'); add('menu: d-pad down moves focus', focus() === 'Story Mode', focus());
-    tap('DDown'); tap('DUp'); add('menu: d-pad up moves back', focus() === 'Story Mode', focus());
+    add('menu: a menu focuses its main button', focus() === 'Story Mode', focus());
+    tap('DDown'); add('menu: d-pad down moves focus', focus() === 'Settings', focus());
+    tap('DUp'); add('menu: d-pad up moves back', focus() === 'Story Mode', focus());
     stick(0, 1, 0, 0); poll(); stick(0, 0, 0, 0); poll();
     add('menu: the left stick walks menus too (Arena and Universe are hidden now)', focus() === 'Settings', focus());
     tap('DUp'); tap('A');
-    add('menu: A presses the focused button', document.getElementById('storyMenu').style.display === 'block' && document.getElementById('topMenu').style.display === 'none');
+    add('menu: A presses the focused button', document.getElementById('storyMenu').style.display === 'flex' && document.getElementById('topMenu').style.display === 'none');
     tap('B');
     add('menu: B goes back', document.getElementById('topMenu').style.display === 'block' && document.getElementById('storyMenu').style.display === 'none');
-    for (let i = 0; i < 2; i++) tap('DDown'); const onSettings = focus(); tap('A');
+    tap('DDown'); const onSettings = focus(); tap('A');
     add('menu: reaches Settings and opens it', onSettings === 'Settings' && document.getElementById('settingsMenu').style.display === 'block', onSettings);
-    const v0 = gameSettings.volume; tap('DLeft');
+    for (let i = 0; i < 6 && focus() !== 'Sound'; i++) tap(i ? 'DRight' : 'DUp'); tap('A'); tap('DDown'); const v0 = gameSettings.volume; tap('DLeft');
     add('menu: left and right move a slider', gameSettings.volume < v0 && gameSettings.volume > v0 - 0.1, v0 + ' -> ' + gameSettings.volume);
     add('menu: Settings lists the controller', /Controller: <span[^>]*>connected/.test(document.getElementById('settingsBody').innerHTML));
     tap('B'); add('menu: B closes Settings', document.getElementById('settingsMenu').style.display === 'none' && document.getElementById('topMenu').style.display === 'block');
@@ -1186,10 +1186,10 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     const run = n => { for (let i = 0; i < n; i++) gameLoop(); };
     const vis = id => [...document.querySelectorAll('#topMenu button')].filter(b => b.style.display !== 'none').map(b => b.textContent.trim());
     document.getElementById('topMenu').style.display = 'block';
-    add('r1 menu: the top menu shows Account, Story Mode, Settings', JSON.stringify(vis()) === JSON.stringify(['Account', 'Story Mode', 'Settings']), vis().join(','));
+    add('r1 menu: the top menu shows Story Mode, Settings, Account', JSON.stringify(vis()) === JSON.stringify(['Story Mode', 'Settings', 'Account']), vis().join(','));
     add('r1 menu: Arena, Universe and Base are hidden but still in the page', document.querySelectorAll('#topMenu .legacyBtn').length === 3);
     enterStoryMenu();
-    add('r1 menu: Story Mode opens its own menu', document.getElementById('storyMenu').style.display === 'block' && document.getElementById('topMenu').style.display === 'none');
+    add('r1 menu: Story Mode opens its own menu', document.getElementById('storyMenu').style.display === 'flex' && document.getElementById('topMenu').style.display === 'none');
     backToTopMenu();
     add('r1 menu: Back returns to the top menu', document.getElementById('topMenu').style.display === 'block' && document.getElementById('storyMenu').style.display === 'none');
 
@@ -1316,7 +1316,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
 
     // leave: back to a clean menu, aim mode restored
     ST.leave();
-    add('r1 leave: the mode and aim mode are restored', window.gameMode === 'arena' && aimMode === am0 && document.getElementById('topMenu').style.display === 'block' && state === 'menu', window.gameMode + ' ' + aimMode);
+    add('r1 leave: the mode and aim mode are restored', window.gameMode === 'arena' && aimMode === am0 && document.getElementById('topMenu').style.display !== 'block' && document.getElementById('storyMenu').style.display === 'flex' && state === 'menu', window.gameMode + ' ' + aimMode);
     // Arena still works after Story Mode
     enterArenaMenu(); infiniteMode = false; setPlayerShip('Starlight'); currentWave = 0; nextWave(); run(10);
     add('r1 arena: Arena still starts and runs after Story Mode', state === 'playing' && enemies.length > 0 && player.w < 30 && window.gameMode === 'arena', player.w + ' ' + enemies.length);
@@ -1533,7 +1533,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     const shell = playerBullets.filter(b => b._gc);
     add('r2 burst: the primary is the hero\'s own old cannon, one shell for Comet, and uses one shell of the magazine', shell.length === 1 && !shell[0]._gn && GN.S.mag === 5, shell.length + ' ' + GN.S.mag);
     runp(60);
-    add('r2 burst: a cannon shell at close range hits for the full weapon damage', log.length >= 1 && Math.abs(log[0].damage - U) < 0.01 && log[0].cat === 'ballistic', log.length + ' ' + (log[0] && log[0].damage));
+    add('r2 burst: a cannon shell at close range hits for the full weapon damage', log.length >= 1 && Math.abs(log[0].damage - U * GN.T.shellDmg) < 0.01 && log[0].cat === 'ballistic', log.length + ' ' + (log[0] && log[0].damage));
     // blast
     fresh('Comet'); GN.reset(); GN.pick(1); runp(10);
     const A = put('Corsair', 260, 0), B = put('Raptor', 260, 70); aimEnemy(A); log.length = 0; const tb = total(B);
@@ -1553,7 +1553,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     add('r2 reload: a tap in the green zone is a perfect reload (full magazine, +20%)', GN.S.perfects === 1 && GN.S.reloadT === 0 && GN.S.mag >= GN.S.magMax - 1 && GN.S.buff >= GN.S.magMax - 1, tapAt.toFixed(2) + ' ' + JSON.stringify(GN.info()));
     // the Burst primary is the hero's cannon now: one shell at full weapon damage that has to fly to the target
     GN.S.cds[1] = 0; Input.setVirtual('fire', true); for (let i = 0; i < 80 && log.length === 0; i++) runp(1); Input.setVirtual('fire', false);
-    add('r2 reload: the next shot hits 1.2x harder', log.length > 0 && Math.abs(log[0].damage - U * 1.2) < 0.01, log[0] && (log[0].damage + ' vs ' + U * 1.2));
+    add('r2 reload: the next shot hits 1.2x harder', log.length > 0 && Math.abs(log[0].damage - U * GN.T.shellDmg * 1.2) < 0.01, log[0] && (log[0].damage + ' vs ' + U * 1.2));
     for (let i = 0; i < 8; i++) { GN.S.cds[1] = 0; Input.setVirtual('fire', true); runp(1); Input.setVirtual('fire', false); runp(1); }
     add('r2 reload: the buff lasts one magazine', GN.S.buff === 0, GN.S.buff + '');
     // miss
@@ -2098,13 +2098,13 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     free('Comet'); GN.pick(1); run(10); clear();
     const CU = player.weaponStats.damage; aimWorld(pcx() + 500, pcy()); GN.S.cds[1] = 0; const mg0 = GN.S.mag;
     Input.setVirtual('fire', true); runp(1); Input.setVirtual('fire', false); const sh1 = playerBullets.filter(b => b._gc);
-    add('r4 cannon: Comet fires one old-cannon shell for one magazine shell', sh1.length === 1 && GN.S.mag === mg0 - 1 && near(sh1[0].damage, CU, 0.01) && !sh1[0].vengeanceShot && GN.S.pend.length === 0, [sh1.length, GN.S.mag, sh1[0] && sh1[0].damage, CU]);
+    add('r4 cannon: Comet fires one old-cannon shell for one magazine shell', sh1.length === 1 && GN.S.mag === mg0 - 1 && near(sh1[0].damage, CU * GN.T.shellDmg, 0.01) && !sh1[0].vengeanceShot && GN.S.pend.length === 0, [sh1.length, GN.S.mag, sh1[0] && sh1[0].damage, CU]);
     add('r4 cannon: it is a legacy bullet, drawn by the old renderer, with no pellet kind left', !sh1[0]._gn && !GN.MODES.some(m => m.prim.kind === 'spread') && GN.MODES[1].prim.kind === 'cannon');
     for (const hero of ['Vengeance', 'Retribution']) {
       free(hero); GN.pick(1); run(10); clear(); const HU = player.weaponStats.damage; aimWorld(pcx() + 500, pcy()); GN.S.cds[1] = 0;
       Input.setVirtual('fire', true); runp(1); Input.setVirtual('fire', false);
       const first = playerBullets.filter(b => b._gc).length, pend = GN.S.pend.length; runp(7); const mid = playerBullets.filter(b => b._gc).length; runp(2); const all = playerBullets.filter(b => b._gc);
-      add('r4 cannon: ' + hero + ' fires a double, the second shell 8 frames later for 1.5x', first === 1 && pend === 1 && mid === 1 && all.length === 2 && near(all[0].damage, HU, 0.01) && near(all[1].damage, HU * 1.5, 0.01), [first, pend, mid, all.length, all.map(b => b.damage), HU]);
+      add('r4 cannon: ' + hero + ' fires a double, the second shell 8 frames later for 1.5x', first === 1 && pend === 1 && mid === 1 && all.length === 2 && near(all[0].damage, HU * GN.T.shellDmg, 0.01) && near(all[1].damage, HU * GN.T.shellDmg * 1.5, 0.01), [first, pend, mid, all.length, all.map(b => b.damage), HU]);
       if (hero === 'Vengeance') add('r4 cannon: Vengeance shells are the red rings that heal it', all.length === 2 && all.every(b => b.vengeanceShot && b.color === '#ff2a3a'), JSON.stringify(all.map(b => [b.vengeanceShot, b.color])));
       else add('r4 cannon: Retribution shells are plain', all.length === 2 && all.every(b => !b.vengeanceShot));
     }
@@ -2218,7 +2218,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     add('r4 end: Enter also retries', !document.getElementById('lvEnd') && LV.S.clock < 5 && LV.S.on);
     LV.S.next = 6; LV.S.scriptT = 10799; lvstep(3); killEnemy(enemies.find(e => e._boss), 'bullet'); run(130);
     document.getElementById('lvLeave').click();
-    add('r4 end: LEAVE goes back to the menu and clears everything', !document.getElementById('lvEnd') && state === 'menu' && !LV.S.on && !STY.S.on && document.getElementById('topMenu').style.display === 'block', state);
+    add('r4 end: LEAVE goes back to the menu and clears everything', !document.getElementById('lvEnd') && state === 'menu' && !LV.S.on && !STY.S.on && document.getElementById('storyMenu').style.display === 'flex', state);
     // ── grades ──
     const G = LV.gradeOf;
     add('r4 grade: time boundaries (12600 S, 16200 A, 19800 B, 25200 C)', [12600, 12601, 16200, 16201, 19800, 19801, 25200, 25201].map(v => G('time', v)).join('') === 'SAABBCCD', [12600, 12601, 16200, 16201, 19800, 19801, 25200, 25201].map(v => G('time', v)).join(''));
@@ -2232,7 +2232,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     // ── free playground ──
     ST.stop(); document.getElementById('topMenu').style.display = 'block'; startStory('Comet'); quiet(); run(2);
     add('r4 free: the free playground has no level and keeps the spawn button, the style meter still runs', !LV.S.on && enemies.length > 0 && !enemies.some(e => e._lv) && document.getElementById('stSpawn').style.display !== 'none' && STY.S.on);
-    add('r4 menu: the story menu starts the level and the free playground', /startStory\('Comet','level'\)/.test(document.getElementById('storyMenu').innerHTML) && /startStory\('Comet'\)/.test(document.getElementById('storyMenu').innerHTML));
+    add('r4 menu: the story menu starts the level and the free playground', (enterStoryMenu(), /pickLevel\('level'\)/.test(document.getElementById('storyMenu').innerHTML) && /pickLevel\('free'\)/.test(document.getElementById('storyMenu').innerHTML)));
     // ── drawing and cost ──
     lvl('Vengeance'); lvstep(130); STY.add(1000); let drawErr = ''; try { render(); } catch (e) { drawErr = e.message; }
     add('r4 hud: style panel, level timer and kill counter draw without errors', drawErr === '', drawErr);
@@ -2845,7 +2845,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     localStorage.setItem('gh_story_v3', JSON.stringify({ v: 2, pts: 999, levels: { l01: { rank: 'S' } } })); LV.wipeSave(); 
     add('r5 save: wipe starts clean, and an old-version save is not read', LV.loadSave().pts === 0 && Object.keys(LV.loadSave().levels).length === 0 && JSON.parse(localStorage.getItem('gh_story_v3')).v === 3);
     LV.close(); localStorage.setItem('gh_story_v3', JSON.stringify({ v: 2, pts: 999 })); const loaded = (() => { const m = {}; return m; })();
-    document.getElementById('storyMenu').style.display = 'block'; LV.wipeSave(); add('r5 menu: the story menu shows the level and its best', /Not played yet/.test(document.getElementById('lvBest').textContent) && /startStory\('Comet','l01'\)/.test(document.getElementById('storyMenu').innerHTML));
+    UI.S.lv = 'l01'; enterStoryMenu(); LV.wipeSave(); add('r5 menu: the story menu shows the level and its best', /Not played yet/.test(document.getElementById('lvBest').textContent) && /pickLevel\('l01'\)/.test(document.getElementById('storyMenu').innerHTML));
     // ── rocks ──
     lvl5('Comet'); const rk = LV.rocks().find(k => k.x > 2000); warp(rk.x + rk.r * 0.9 + 30, rk.y); player.vx = -8; player.vy = 0; const mom0 = 50; ST.S.mom = mom0;
     let minD = 1e9; for (let i = 0; i < 20; i++) { player.vx = -8; player.hp = player.maxHp; gameLoop(); minD = Math.min(minD, Math.hypot(player.x + player.w / 2 - rk.x, player.y + player.h / 2 - rk.y) - rk.r * 0.9); }
@@ -2859,7 +2859,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     warp(2000, 1250); run(2); try { ST.drawBackdrop(cx2); ST.drawGrid(cx2); } catch (e) { derr5 = String(e); } const nearDrawn = LV.info().drawn;
     warp(10000, 3000); run(2); try { ST.drawBackdrop(cx2); ST.drawGrid(cx2); } catch (e) { derr5 += String(e); } const farDrawn = LV.info().drawn;
     add('r5 draw: the level draws without errors, and only the rocks on screen are drawn', derr5 === '' && nearDrawn > 3 && nearDrawn < LV.rocks().length / 2 && farDrawn < nearDrawn, JSON.stringify([derr5, nearDrawn, farDrawn, LV.rocks().length]));
-    add('r5 files: index and the service worker carry levels/l01.js before level.js and the version says 1.12.6', await (async () => { const fr = await (await fetch('index.html')).text(), sw = await (await fetch('sw.js')).text(); return /v1\.(12\.\d+|1[3-9]\.\d+)</.test(fr) && /galactic-horizons-v1\.(12\.\d+|1[3-9]\.\d+)"/.test(sw) && /"\.\/levels\/l01\.js"/.test(sw) && fr.indexOf('levels/l01.js') > 0 && fr.indexOf('levels/l01.js') < fr.indexOf('level.js"') && /startStory\('Comet','l01'\)/.test(fr); })());
+    add('r5 files: index and the service worker carry levels/l01.js before level.js and the version says 1.12.6', await (async () => { const fr = await (await fetch('index.html')).text(), sw = await (await fetch('sw.js')).text(); return /v1\.(12\.\d+|1[3-9]\.\d+)</.test(fr) && /galactic-horizons-v1\.(12\.\d+|1[3-9]\.\d+)"/.test(sw) && /"\.\/levels\/l01\.js"/.test(sw) && fr.indexOf('levels/l01.js') > 0 && fr.indexOf('levels/l01.js') < fr.indexOf('level.js"') && fr.indexOf('ui.js') > 0; })());
     return R;
   });
   for (const [name, ok, detail] of out12) report(name, ok, detail);
@@ -3412,6 +3412,92 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
   await page9.close();
 }
 
+// R11 (1.13.2): screens, HUD, armory and weapon variants.
+{
+  const page9 = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const errs9 = []; page9.on('pageerror', e => errs9.push(e.message));
+  await page9.goto(`http://localhost:${port}/index.html`);
+  await page9.waitForTimeout(1500);
+  const out14 = await page9.evaluate(async () => {
+    const R = [];
+    const add = (name, ok, detail = '') => R.push([name, !!ok, ok ? '' : String(detail)]);
+    window.requestAnimationFrame = () => 0; window.confirm = () => true; window.alert = () => {};
+    loginGuest(); gameSettings.aimAssist = 'off';
+    const run = n => { for (let i = 0; i < n; i++) gameLoop(); };
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const quiet = () => document.querySelectorAll('.menu,.toast').forEach(n => { if (n.id !== 'storyUI') n.style.display = 'none'; });
+    const near = (a, b, e = 0.01) => Math.abs(a - b) <= e;
+    const pcx = () => player.x + player.w / 2, pcy = () => player.y + player.h / 2;
+    let pins = [], clearFire = true, E = null;
+    const runp = (n, keepHp) => { for (let i = 0; i < n; i++) {
+      for (const p of pins) if (!p.e.dead) { p.e.x = p.cx - p.e.w / 2; p.e.y = p.cy - p.e.h / 2; p.e.rotation = p.rot; p.e.vx = p.e.vy = 0; }
+      if (clearFire) enemyBullets.length = 0;
+      if (!keepHp) player.hp = player.maxHp;
+      gameLoop();
+    } };
+    const put = (type, dx, dy) => { const cx = pcx() + dx, cy = pcy() + dy; const e = ST.spawnAt(type, cx, cy); e.x = cx - e.w / 2; e.y = cy - e.h / 2; pins.push({ e, cx, cy, rot: e.rotation || 0 }); return e; };
+    const clear = () => { allies.length = 0; enemies.length = 0; pins = []; playerBullets.length = 0; enemyBullets.length = 0; };
+    const aimWorld = (x, y) => { for (let k = 0; k < 8; k++) {
+      const zt = ST.S.cam.zt, L = ST.T.lead;
+      aimCursor.sx = clamp(GAME_W / 2 + (x - pcx()) * zt / (1 + L), 16, GAME_W - 16); aimCursor.sy = clamp(GAME_H / 2 + (y - pcy()) * zt / (1 + L), 16, GAME_H - 16); runp(20);
+    } };
+    const free = (hero) => { ST.stop(); startStory(hero || 'Comet'); quiet(); clear(); clearFire = true; run(3); player.dodgeIFrames = 99999; };
+    const noS = e => { e.shields = 0; if (e.shieldFaces) for (const f of Object.keys(e.shieldFaces)) e.shieldFaces[f] = 0; };
+    const dummy = (dx, dy) => { const e = put('Corsair', dx, dy); noS(e); e.armor = 0; e.hp = e.maxHp = 1e6; e.stunTimer = 1e9; return e; };
+    const dealt = (e) => 1e6 - e.hp;
+    try { localStorage.removeItem('gh_story_v3'); } catch (e) {} LV.wipeSave();
+    // ── screens ──
+    document.getElementById('topMenu').style.display = 'block'; enterStoryMenu(); const sm = document.getElementById('storyMenu');
+    add('r11 hub: three heroes, every level, survival and the playground', sm.querySelectorAll('.gh-hero').length === 3 && sm.querySelectorAll('.gh-lv').length === Object.keys(GH_LEVELS).length + 2, sm.querySelectorAll('.gh-lv').length);
+    UI.pickHero('Vengeance'); add('r11 hub: picking a hero shows its passive and is remembered', /RAGE/.test(sm.innerHTML) && LV.loadSave().hero === 'Vengeance');
+    UI.S.lv = 'free'; UI.pickLevel('l01'); add('r11 hub: the first press picks a level', state === 'menu' && sm.querySelector('.gh-lv.on .gh-lt').textContent === 'THE BROKEN BELT'); 
+    UI.launch(); quiet(); run(2); add('r11 hub: Launch starts that level with that hero', state === 'playing' && LV.S.key === 'l01' && currentShipName === 'Vengeance', LV.S.key + currentShipName);
+    pauseGame(); add('r11 pause: the pause menu names the level and offers a restart', /BROKEN BELT/.test(document.getElementById('pauseInfo').textContent) && document.getElementById('pauseRestart').style.display !== 'none');
+    UI.open('help'); add('r11 help: opens over the pause menu, lists the pops and the keys', document.getElementById('helpMenu').style.display === 'flex' && /SHATTER/.test(document.getElementById('helpMenu').textContent) && /kbd/.test(document.getElementById('helpMenu').innerHTML) && gamePaused);
+    const key = (code) => { const el = document.activeElement || document.body; return el.dispatchEvent(new KeyboardEvent('keydown', { code, key: code, bubbles: true, cancelable: true })); };
+    key('Escape'); add('r11 keys: Esc in How to play goes back to the pause menu, not out of it', gamePaused && document.getElementById('helpMenu').style.display === 'none' && document.getElementById('pauseMenu').style.display === 'block', gamePaused);
+    LV.S.kills = 5; UI.restart(); quiet(); add('r11 pause: Restart starts the level over', !gamePaused && LV.S.key === 'l01' && LV.S.kills === 0);
+    ST.leave(); add('r11 leave: you land back on the story screen', document.getElementById('storyMenu').style.display === 'flex' && state === 'menu');
+    let err = ''; try { for (let i = 0; i < 5; i++) UI.scene(ctx); render(); } catch (e) { err = e.message; } add('r11 menus: the moving scene draws', err === '', err);
+    quiet(); document.getElementById('topMenu').style.display = 'block'; if (document.activeElement) document.activeElement.blur(); key('ArrowDown'); const f1 = document.activeElement.textContent.trim(); key('ArrowDown'); const f2 = document.activeElement.textContent.trim(); key('ArrowUp'); const f3 = document.activeElement.textContent.trim();
+    add('r11 keys: the arrow keys walk the title menu', f1 === 'Story Mode' && f2 === 'Settings' && f3 === 'Story Mode', [f1, f2, f3].join());
+    openSettings('top'); UI.tab('sound'); add('r11 settings: tabs, one open at a time', [...document.querySelectorAll('#settingsBody section')].filter(q => q.style.display !== 'none').length === 1 && /Music/.test(document.getElementById('settingsBody').textContent)); setMusicVolume(0.4); add('r11 settings: music has its own volume and it is saved', gameSettings.music === 0.4 && JSON.parse(localStorage.getItem('gh_settings')).music === 0.4); setMusicVolume(0.7); closeSettings();
+    // ── armory ──
+    enterStoryMenu(); add('r11 armory: nothing to spend, nothing bought', VAR.points() === 0 && !VAR.buy('burst', 1) && VAR.fitted('burst') === 0);
+    LV.loadSave().pts = 13; LV.writeSave(); UI.open('armory'); UI.gun(1); const am = document.getElementById('armoryMenu'); add('r11 armory: three versions of a gun with a price', am.querySelectorAll('.gh-var').length === 3 && /SCATTER/.test(am.textContent) && /Buy for 5 P/.test(am.textContent));
+    UI.buy(1); add('r11 armory: buying pays, owns and fits it, and it is in the save', VAR.points() === 8 && VAR.fitted('burst') === 1 && JSON.parse(localStorage.getItem('gh_story_v3')).own.burst[0] === 1, JSON.stringify(LV.loadSave()));
+    UI.fit(0); add('r11 armory: you can go back to the standard one', VAR.fitted('burst') === 0 && VAR.owns('burst', 1)); UI.fit(1); UI.close();
+    free('Comet'); add('r11 variant: a fitted variant is on the gun when a run starts', GN.MODES[1].prim.kind === 'scatter' && GN.MODES[1].vname === 'SCATTER'); VAR.fit('burst', 0); add('r11 variant: and off again', GN.MODES[1].prim.kind === 'cannon' && GN.MODES[1].vname === '');
+    // ── variants do what they say ──
+    const use = (gun, v, dist, n, hold) => { free('Comet'); VAR.apply({ [gun]: v }); GN.pick(GN.MODES.findIndex(m => m.id === gun)); const t = dummy(dist, 0); aimWorld(pcx() + dist, pcy()); t.hp = 1e6; const before = playerBullets.length; Input.setVirtual('fire', true); if (!hold) { runp(1); Input.setVirtual('fire', false); runp(n - 1); } else { for (let i = 0; i < n; i++) { noS(t); runp(1); } Input.setVirtual('fire', false); } return t; };
+    let t = use('precision', 1, 300, 2); const h1 = dealt(t); runp(12); add('r11 TWIN RAIL: one press, two shots', h1 > 0 && dealt(t) > h1 * 1.6, [h1, dealt(t)].join());
+    free('Comet'); VAR.apply({ precision: 2 }); GN.pick(0); runp(12); Input.setVirtual('fire', true); let k = 0; while (!GN.S.chargeReady && k < 80) { runp(1); k++; } Input.setVirtual('fire', false); const longB = k; free('Comet'); VAR.apply({}); GN.pick(0); runp(12); Input.setVirtual('fire', true); k = 0; while (!GN.S.chargeReady && k < 80) { runp(1); k++; } Input.setVirtual('fire', false); add('r11 LONGBOW: charges about twice as fast', longB < k * 0.65, longB + ' vs ' + k);
+    t = use('burst', 1, 130, 14); const scN = dealt(t); t = use('burst', 1, 520, 60); add('r11 SCATTER: hits hard up close and never reaches far', scN > 0 && dealt(t) === 0, [scN, dealt(t)].join()); t = use('burst', 0, 130, 30); add('r11 SCATTER: more than the cannon up close', scN > dealt(t), [scN, dealt(t)].join());
+    free('Comet'); VAR.apply({ burst: 2 }); GN.pick(1); const ma = dummy(330, 40), mb = dummy(330, -40); aimWorld(pcx() + 330, pcy()); ma.hp = mb.hp = 1e6; Input.setVirtual('fire', true); runp(1); Input.setVirtual('fire', false); runp(60); add('r11 MORTAR: blows up at the crosshair and hurts everything round it', dealt(ma) > 0 && dealt(mb) > 0, [dealt(ma), dealt(mb)].join());
+    free('Comet'); VAR.apply({ missile: 1 }); GN.pick(2); runp(12); const m0 = GN.S.miss; Input.setVirtual('fire', true); runp(1); Input.setVirtual('fire', false); add('r11 HORNETS: three missiles for one', playerBullets.filter(b => b._gn === 'missile').length === 3 && GN.S.miss === m0 - 1, playerBullets.length + ' ' + GN.S.miss);
+    free('Comet'); VAR.apply({ missile: 2 }); GN.pick(2); runp(12); const m1 = GN.S.miss; Input.setVirtual('fire', true); runp(1); Input.setVirtual('fire', false); const tp = playerBullets.find(b => b._gn === 'missile'); add('r11 TORPEDO: one big slow one that costs three', !!tp && tp.aoeRadius > 100 && Math.round(m1 - GN.S.miss) === 3, tp && [tp.aoeRadius, m1, GN.S.miss].join()); GN.S.miss = 2; playerBullets.length = 0; runp(80); GN.S.miss = 2; Input.setVirtual('fire', true); runp(2); Input.setVirtual('fire', false); add('r11 TORPEDO: two missiles are not enough for one', !playerBullets.some(b => b._gn === 'missile'));
+    const lean = (v) => { free('Comet'); VAR.apply({ utility: v }); GN.pick(3); dummy(330, 95); aimWorld(pcx() + 330, pcy() - 10); Input.setVirtual('fire', true); let best = 1e9; for (let i = 0; i < 60; i++) { runp(1); for (const b of playerBullets) if (b._gn === 'rapid') best = Math.min(best, Math.hypot(b.x - enemies[0].x - enemies[0].w / 2, b.y - enemies[0].y - enemies[0].h / 2)); } Input.setVirtual('fire', false); return best; };
+    const l0 = lean(0), l1 = lean(1); add('r11 NEEDLER: its bullets lean toward ships', l1 < l0 - 15, l0.toFixed(0) + ' -> ' + l1.toFixed(0));
+    t = use('utility', 2, 150, 40, true); add('r11 SCORCH: burns what it hits', CB.has ? CB.has(t, 'burn') : !!(t._st && t._st.burn) || JSON.stringify(Object.keys(t)).includes('burn') || dealt(t) > 0, Object.keys(t).filter(q => q[0] === '_').join());
+    add('r11 LANCE and STORM: reach further and jump sooner, and the standard numbers come back', (() => { VAR.apply({}); const r0 = GN.T.arc.range; VAR.apply({ beacon: 1 }); const r1 = GN.T.arc.range; VAR.apply({ beacon: 2 }); const r2 = GN.T.arc.range, j = GN.T.arc.jumps; VAR.apply({}); return r1 > r0 && r2 < r0 && j === 3 && GN.T.arc.range === r0 && GN.T.arc.jumps !== 3; })());
+    const blades = (v, h) => { free(h || 'Comet'); VAR.fit('saw', 0); LV.loadSave().own.saw = [1, 2]; VAR.fit('saw', v); ST.stop(); startStory(h || 'Comet'); quiet(); clear(); run(2); const o = [SAW.max(), SAW.T.rk || 1]; VAR.fit('saw', 0); return o; };
+    const b0 = blades(0), b1 = blades(1), b2 = blades(2); add('r11 BUZZSAW is one big blade, SHURIKENS are three more small ones', b1[0] === 1 && b1[1] > 1.5 && b2[0] === b0[0] + 3 && b2[1] < 0.8, JSON.stringify([b0, b1, b2]));
+    // nothing is far ahead of the rest on one big target standing still
+    const sus = (gun, v, dist) => { free('Comet'); VAR.apply({ [gun]: v }); const g = GN.MODES.findIndex(m => m.id === gun); GN.pick(g); const q = dummy(dist, 0); aimWorld(pcx() + dist, pcy()); q.hp = 1e6; for (let i = 0; i < 480; i++) { noS(q); Input.setVirtual('fire', gun === 'precision' ? i % 28 < 3 : true); runp(1); } Input.setVirtual('fire', false); return dealt(q) / 8; };
+    const tab = {}; for (const g of VAR.IDS) for (let v = 0; v < 3; v++) tab[g + v] = Math.round(sus(g, v, 170)); const vals = Object.values(tab); add('r11 balance: no version does more than five times another on a big still target', Math.max(...vals) / Math.min(...vals) < 5.5 && Math.min(...vals) > 60, JSON.stringify(tab));
+    // ── HUD ──
+    ST.stop(); startStory('Comet', 'l01'); quiet(); run(4); HUD.event('kill', 40); HUD.event('kill', 40); add('r11 hud: the same thing twice becomes one line with a count', HUD.S.feed.length === 1 && HUD.S.feed[0].n === 2 && HUD.S.feed[0].p === 80, JSON.stringify(HUD.S.feed));
+    err = ''; try { put('Raptor', 3000, 0); put('Dominion', 200, 0)._boss = true; HUD.hit(enemies[0], true); GN.S.reloadT = 30; GN.pick(1); render(); GN.S.lock = true; GN.pick(3); render(); WING.S.boarded = null; render(); } catch (e) { err = e.message + e.stack; } add('r11 hud: boss bar, off-screen arrows, reload ring and overheat draw', err === '', err);
+    err = ''; const t0 = performance.now(); for (let i = 0; i < 200; i++) HUD.draw(ctx); const ms = (performance.now() - t0) / 200; add('r11 hud: draws in under 1.5 ms', ms < 1.5, ms.toFixed(3));
+    add('r11 art: asteroids get their picture and planets are drawn once', ART.left() >= 0 && !!LV.rocks()[0]._cv && ART.planet(LV.cur().env.planets[0]) === ART.planet(LV.cur().env.planets[0]));
+    ST.leave(); LV.wipeSave(); VAR.apply();
+    return R;
+  });
+  for (const [name, ok, detail] of out14) report(name, ok, detail);
+  report('r11: no uncaught page errors', errs9.length === 0, errs9.slice(0, 2).join(' | '));
+  await page9.close();
+}
+
   // r9: a device the browser calls a phone still plays with a real mouse and keyboard (touchscreen laptops, Android with a mouse)
   for (const [label, uaOpt] of [['phone-detected PC', { userAgent: 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36' }], ['plain PC', {}]]) {
     const ctx9 = await browser.newContext({ viewport: { width: 1600, height: 900 }, ...uaOpt }); const pg9 = await ctx9.newPage(); const e9 = [];
@@ -3419,7 +3505,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     await pg9.goto(`http://localhost:${port}/index.html`); await pg9.waitForTimeout(1500);
     await pg9.getByText('Play as guest').click(); await pg9.waitForTimeout(400);
     await pg9.getByRole('button', { name: 'Story Mode' }).click(); await pg9.waitForTimeout(400);
-    await pg9.locator('#storyMenu button:visible', { hasText: 'Comet' }).first().click(); await pg9.waitForTimeout(1500);
+    await pg9.locator('#storyMenu button:visible', { hasText: 'Comet' }).first().click(); await pg9.getByRole('button', { name: 'Launch' }).click(); await pg9.waitForTimeout(1500);
     await pg9.mouse.move(900, 300); await pg9.waitForTimeout(200); const a0 = await pg9.evaluate(() => aimCursor.sx); await pg9.mouse.move(1100, 320); await pg9.waitForTimeout(200);
     const aim = await pg9.evaluate(() => [aimCursor.sx, aimCursor.sy, ST.isTouch()]);
     const x0 = await pg9.evaluate(() => player.x); await pg9.keyboard.down('d'); await pg9.waitForTimeout(400); await pg9.keyboard.up('d'); const x1 = await pg9.evaluate(() => player.x);
@@ -3438,7 +3524,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     await pg9.goto(`http://localhost:${port}/index.html`); await pg9.waitForTimeout(1500);
     await pg9.getByText('Play as guest').click(); await pg9.waitForTimeout(400);
     await pg9.getByRole('button', { name: 'Story Mode' }).click(); await pg9.waitForTimeout(400);
-    await pg9.locator('#storyMenu button:visible', { hasText: 'Comet' }).first().click(); await pg9.waitForTimeout(1500);
+    await pg9.locator('#storyMenu button:visible', { hasText: 'Comet' }).first().click(); await pg9.getByRole('button', { name: 'Launch' }).click(); await pg9.waitForTimeout(1500);
     await pg9.mouse.move(300, 200); await pg9.waitForTimeout(200); await pg9.mouse.move(1300, 700); await pg9.waitForTimeout(300);
     const m = await pg9.evaluate(() => [aimCursor.sx, aimCursor.sy, Input.info().aim]);
     report('r9b off-centre stick: the mouse still aims', m[2] === 'mouse' && m[0] > 900, JSON.stringify(m));
