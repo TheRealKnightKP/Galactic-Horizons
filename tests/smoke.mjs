@@ -3919,6 +3919,38 @@ oldL01 = false;
   for (const [n, ok, d] of out) report(n, ok, d);
   report('r20: no page errors', errsR.length === 0, errsR.slice(0, 2).join(' | ')); await pg.close();
 }
+// R21 (1.17.0): the Comet and the Badger come from a 3D model, photographed beforehand
+{
+  const pg = await browser.newPage({ viewport: { width: 1280, height: 720 } }); const errsR = []; pg.on('pageerror', e => errsR.push(e.message));
+  await pg.goto(`http://localhost:${port}/index.html?nointro=1`); await pg.waitForTimeout(1000);
+  const out = await pg.evaluate(async () => {
+    const R = [], add = (n, ok, d = '') => R.push([n, !!ok, ok ? '' : String(d)]); window.requestAnimationFrame = () => 0; loginGuest(); enterStoryMenu(); const run = n => { for (let i = 0; i < n; i++) gameLoop(); };
+    await Promise.all(['Comet.png', 'Badger.png', MDL.DEF.Comet.f, MDL.DEF.Badger.f, MDL.BIG.f, MDL.GUN.f].map(f => getImage(f).decode()));
+    const size = (d, r, c) => { const im = getImage(d.f); return im.naturalWidth === d.w * c && im.naturalHeight === d.h * r; };
+    add('r21 sheets have the size the code expects', size(MDL.DEF.Comet, 18, 9) && size(MDL.DEF.Badger, 12, 7) && size(MDL.BIG, 2, 9) && size(MDL.GUN, 8, 4));
+    await MDL.load(); const pre = Object.keys(MDL.small).length, keep = MDL.small[MDL.DEF.Comet.f]; startStory('Comet'); ST.S.quiet = true; enemies.length = 0; allies.length = 0; run(3); add('r21 the menu prepares the sheets, so the first frame of a level does not wait', pre === 3 && MDL.small[MDL.DEF.Comet.f] === keep, pre);
+    const snap = (o, isP, name, th) => { const c = document.createElement('canvas'); c.width = 128; c.height = 128; const q = c.getContext('2d'); q.translate(64, 64); q.scale(2.4, 2.4); MDL.draw(q, o, th || 0, isP, name || 'Comet'); return q.getImageData(0, 0, 128, 128).data; };
+    const box = d => { let a = 128, b = -1, l = 128, n = 0; for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) if (d[(y * 128 + x) * 4 + 3] > 100) { a = Math.min(a, y); b = Math.max(b, y); l = Math.min(l, x); n++; } return { a, b, l, h: b - a + 1, n }; }, diff = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s; };
+    const mk = (bank, fold) => ({ w: 32, h: 24, _bank: bank, _fold: fold, vx: 0, vy: 0, maxSpeed: 3 });
+    ST.S.boostOn = false; const flat = box(snap(mk(0, 0), false)), R1 = box(snap(mk(1, 0), false)), L1 = box(snap(mk(-1, 0), false)), tight = box(snap(Object.assign(mk(0, 1), { vx: 9 }), false));
+    add('r21 lean: the ship gets narrower when it leans, to either side', R1.h < flat.h * 0.92 && L1.h < flat.h * 0.95, JSON.stringify([flat, R1, L1])); add('r21 lean: left and right are not the same picture', diff(snap(mk(1, 0), false), snap(mk(-1, 0), false)) > 1e5);
+    add('r21 boost: the wings fold in', tight.h < flat.h * 0.8, JSON.stringify([flat, tight])); add('r21 light: it changes as the ship turns', diff(snap(mk(0, 0), false), snap(mk(0, 0), false, 'Comet', 2)) > 1e5);
+    const upright = (() => { const d = snap(mk(0, 0), false), e = snap(mk(0, 0), false, 'Comet', 0.0001); return diff(d, e); })(); add('r21 light: a tiny turn is a tiny change, no jumps', upright < 1e4, upright);
+    { const d = diff(snap(mk(0, 0), false), snap(mk(0, 0), false, 'Badger')), z = diff(snap(mk(0, 0), false), snap(mk(0, 0), false)); add('r21 Badger: his own paint, not the Comet with another name', d > 5e4 && z === 0, [d, z]); }
+    // the gun
+    const gunOf = (m) => { GN.S.mode = m; const o = mk(0, 0); return [snap(o, true), o]; }, seen = [0, 1, 2, 3, 4, 5].map(m => gunOf(m)[0]); let same = 0; for (let i = 0; i < 6; i++) for (let j = 0; j < i; j++) if (diff(seen[i], seen[j]) < 3000) same++; add('r21 gun: six modes, six different guns', same === 0, same);
+    { GN.S.mode = 1; const o = mk(0, 0); snap(o, true); GN.S.shots++; frameCount++; snap(o, true); const k = o._gun.kick; for (let i = 0; i < 40; i++) { frameCount++; snap(o, true); } add('r21 gun: a shot kicks it back and it returns', k > 0.5 && o._gun.kick < 0.02, [k, o._gun.kick]);
+      GN.S.mode = 2; const t = []; for (let i = 0; i < 24; i++) { frameCount++; snap(o, true); t.push([o._gun.m, o._gun.t]); } add('r21 gun: a swap pulls one in before the next comes out', t[0][0] === 1 && t.some(q => q[1] < 0.1) && t[23][0] === 2 && t[23][1] === 1, JSON.stringify(t.slice(0, 8))); GN.S.mode = 0; }
+    // in the game
+    const n0 = MDL.S.drawn; run(3); add('r21 the player is drawn this way in a level', MDL.S.drawn >= n0 + 3, MDL.S.drawn - n0);
+    MDL.S.on = false; const n1 = MDL.S.drawn; run(3); add('r21 without the pictures the drawing is still there', MDL.S.drawn === n1 && !window.__ghErrors); MDL.S.on = true;
+    player.hp = player.maxHp * 0.3; run(3); add('r21 damage draws on it', !window.__ghErrors, JSON.stringify(window.__ghErrors));
+    ST.leave(); startStory('Vengeance'); ST.S.quiet = true; enemies.length = 0; allies.length = 0; const n2 = MDL.S.drawn; run(3); add('r21 the Vengeance is not touched', MDL.S.drawn === n2);
+    add('r21: no frame errors', !window.__ghErrors, JSON.stringify(window.__ghErrors)); ST.leave(); return R;
+  });
+  for (const [n, ok, d] of out) report(n, ok, d);
+  report('r21: no page errors', errsR.length === 0, errsR.slice(0, 2).join(' | ')); await pg.close();
+}
   // r9: a device the browser calls a phone still plays with a real mouse and keyboard (touchscreen laptops, Android with a mouse)
   for (const [label, uaOpt] of [['phone-detected PC', { userAgent: 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36' }], ['plain PC', {}]]) {
     const ctx9 = await browser.newContext({ viewport: { width: 1600, height: 900 }, ...uaOpt }); const pg9 = await ctx9.newPage(); const e9 = [];

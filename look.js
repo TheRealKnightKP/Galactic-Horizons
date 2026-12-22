@@ -80,12 +80,14 @@ const LOOK = (function () {
     const P = o === player; if (o._lookT > 0) o._lookT--; if (!P && !o.isAlly && (AIM.S.tgt === o || Math.hypot(cx - aimCursor.x, cy - aimCursor.y) < Math.max(o.w, o.h) * 0.6)) o._lookT = Math.max(o._lookT || 0, 26);
     if (o.isAlly) o._lookT = Math.max(o._lookT || 0, o.hp < o.maxHp ? 30 : 0);
     if (o.animFrames && o.animPattern) { o._animTick = (o._animTick || 0) + 1; o.img = getImage(o.animFrames[o.animPattern[Math.floor(o._animTick / (o.animSpeed || 20)) % o.animPattern.length]]); }
-    const bank = o.w > 700 ? 0 : SKIN.lean(o), th = (o.rotation || 0) + (o.spriteAngleOffset || 0);
+    const nm = jetName(o, P), m3 = !(o._inv > 0) && MDL.has(nm), bank = o.w > 700 ? 0 : SKIN.lean(o), th = (o.rotation || 0) + (o.spriteAngleOffset || 0);
     c.save(); c.translate(cx, cy); c.rotate(o.rotation || 0);
     if (!o._noFlame && !(o.stunTimer > 0)) flame(c, o, P);
-    c.rotate(o.spriteAngleOffset || 0); c.scale(1, 1 - SKIN.T.bank * Math.abs(bank)); if (o._warp > 0) { o._warp--; const k = 1 - o._warp / 16; c.scale(0.3 + 0.7 * k, 1.6 - 0.6 * k); }      // it arrives stretched
+    c.rotate(o.spriteAngleOffset || 0); if (!m3) c.scale(1, 1 - SKIN.T.bank * Math.abs(bank)); if (o._warp > 0) { o._warp--; const k = 1 - o._warp / 16; c.scale(0.3 + 0.7 * k, 1.6 - 0.6 * k); }      // it arrives stretched
     const dodge = P && o.dodgeIFrames > 0; c.globalAlpha = dodge ? 0.55 : o._cloak ? o._cloak : 1;
-    if (o.mod && SH.drawBody(o)) { /* drawn in parts */ }
+    if (m3) {                                                    // modelled in 3D (model.js)
+      const s = MDL.outline(nm, o.w); if (P) aura(c, s); MDL.draw(c, o, th, P, nm); if (o.hp < o.maxHp * 0.8) SKIN.wear(c, o.w, o.w * 0.75, o, SKIN.get(o.img, o.w)); if (o._hitF > 0) { const g = c.globalAlpha; c.globalAlpha = 0.16 * o._hitF; c.drawImage(whiteOf(s), -s.dw / 2, -s.dh / 2, s.dw, s.dh); c.globalAlpha = g; }
+    } else if (o.mod && SH.drawBody(o)) { /* drawn in parts */ }
     else if (o.kit && typeof KIT !== "undefined" && KIT.drawBody(c, o)) { /* a sliced ship draws the pieces it has left */ }
     else if (o.img && o.img.complete && o.img.naturalWidth > 0) {
       const s = sprite(P && RIG.on() ? RIG.picture() : o.img, o.w, o.h, ""); if (P) aura(c, s); SKIN.show(c, s, o, SKIN.get(P && RIG.on() ? RIG.picture() : o.img, o.w), th, jetName(o, P));

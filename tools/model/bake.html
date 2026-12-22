@@ -1,0 +1,20 @@
+<!DOCTYPE html><canvas id="c"></canvas><script src="comet.js"></script><script src="badger.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three'; import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'; import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const cv=document.getElementById('c'), R=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true}); R.toneMapping=T.ACESFilmicToneMapping; R.toneMappingExposure=1.5; R.shadowMap.enabled=true; R.shadowMap.type=T.PCFSoftShadowMap; R.setClearColor(0,0);
+const S=new T.Scene(), C=new T.OrthographicCamera(-2.3,2.3,1.95,-1.95,.1,30); C.position.set(0,10,0); C.up.set(0,0,-1); C.lookAt(0,0,0); S.environment=new T.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture; S.environmentIntensity=.75;
+const sun=new T.DirectionalLight('#fff1d6',3.6); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-3,right:3,top:3,bottom:-3}); sun.shadow.bias=-.0015; sun.shadow.normalBias=.045; S.add(sun);
+const ship=new T.Group(); S.add(ship); const p={}, GX=(.076-.5)*4, GY=.035*1.55, tools=[0,1,2,3,4,5].map(()=>new T.Group()); let maps;
+new GLTFLoader().parse(Uint8Array.from(atob(self.COMET),c=>c.charCodeAt(0)).buffer,'',async g=>{ g.scene.traverse(o=>{p[o.name]=o; if(o.isMesh){o.castShadow=o.receiveShadow=true; const m=o.material; if(m.map) m.map.anisotropy=8; m.userData.e=m.emissiveMap?1.5:/glow|Core/.test(o.name)&&!/T3/.test(o.name)?2.4:1; m.emissiveIntensity=m.userData.e}}); ship.add(g.scene);
+ tools.forEach((t,i)=>{t.position.set(GX,GY,0); ship.add(t); t.updateMatrixWorld(); for(const n of Object.keys(p)) if(n.startsWith('T'+(i+1))) t.attach(p[n])});
+ for(const n of ['Top','Bottom']) for(let i=0;i<8;i++){const q=p['Petal'+n+i]; q.userData.a=2*Math.PI*(i+.5)/8; q.userData.x=new T.Vector3(0,-Math.sin(q.userData.a),Math.cos(q.userData.a))}
+ const t=await new T.TextureLoader().loadAsync(self.BADGER); t.flipY=false; t.colorSpace=T.SRGBColorSpace; t.anisotropy=8; maps=[p.Hull.material.map,t]; self.ready=1 },e=>console.error(e));
+// lean: right is positive, like _bank. fold: 0 wide, 1 tight. phi: where the light is, in the drawing (x right, y down)
+self.shot=(w,h,{lean=0,fold=0,phi=0,paint=0,tool=-1,spin=0,box=null})=>{ R.setSize(w,h,false); const b=box||[-2.3,2.3,-1.95,1.95]; C.left=b[0];C.right=b[1];C.top=-b[2];C.bottom=-b[3];C.updateProjectionMatrix();
+ sun.position.set(Math.cos(phi)*6,6.5,Math.sin(phi)*6); ship.rotation.x=-lean*.68; const base=-.105+.26*fold, wy=.085*(1-.5*fold), l=-lean; p.WingBottom.rotation.y=base+l*wy; p.WingTop.rotation.y=-(base-l*wy); p.WingTop.rotation.x=p.WingBottom.rotation.x=-l*.13;
+ p.Drive.position.x=.05*fold; for(const n of ['Top','Bottom']) for(let k=0;k<8;k++){const q=p['Petal'+n+k]; q.quaternion.setFromAxisAngle(q.userData.x,.30-.42*fold)}
+ ship.traverse(o=>{const m=o.material; if(!m) return; if(m.map&&maps) m.map=maps[paint]; m.emissiveIntensity=m.userData.e*(m.emissiveMap?1+.45*fold:1); o.visible=true});
+ const body=['Hull','Sleeve','Breech','Clamps','Drive','WingTop','WingBottom','Pipes','Slats','Brass']; tools.forEach((t,i)=>{t.visible=i===tool; t.rotation.x=i===3?spin:0}); if(tool>=0) for(const n in p){ if(!/^T\d/.test(n)&&p[n].isMesh) p[n].visible=false }
+ R.toneMappingExposure=tool>=0?.8:1.35; S.environmentIntensity=tool>=0?.45:.62; if(tool>=0) ship.traverse(o=>{const m=o.material; if(m) m.emissiveIntensity=.75}); R.render(S,C); return cv.toDataURL('image/png').slice(22) };
+</script>

@@ -112,6 +112,8 @@ const SKIN = (function () {
     const p = b.pad; c.globalAlpha = ga * sick * (0.42 * beat + 0.5 * hot); c.drawImage(b.halo, x - p * w, y - p * w, w + 2 * p * w, h + 2 * p * w);
     if (wound > 0.25) { c.globalAlpha = ga * Math.min(1, (wound - 0.25) * 1.8) * (0.7 + 0.35 * Math.sin(now(o) * 0.17 + id)); c.drawImage(b.ember, x, y, w, h); } c.globalCompositeOperation = "source-over"; c.globalAlpha = ga;
   }
+  // only the damage, for the ships that bring their own light (model.js)
+  function wear(c, w, h, o, b) { if (!b || o._god) return; const wound = Math.max(0, Math.min(1, (0.8 - o.hp / o.maxHp) / 0.62)), ga = c.globalAlpha; if (!(wound > 0)) return; h *= 1 - 0.18 * Math.abs(o._bank || 0); c.globalAlpha = ga * wound * 0.9; c.drawImage(b.burn, -w / 2, -h / 2, w, h); if (wound > 0.25 && !low()) { c.globalCompositeOperation = "lighter"; c.globalAlpha = ga * Math.min(1, (wound - 0.25) * 1.8) * (0.7 + 0.35 * Math.sin(frameCount * 0.17)); c.drawImage(b.ember, -w / 2, -h / 2, w, h); c.globalCompositeOperation = "source-over"; } c.globalAlpha = ga; }
   // the ship: the drawing, its light, and its moving parts. Everything is put together on a scratch picture first, so a wing takes its light with it
   const turn = (j, o, th) => { const t = now(o), id = o._skS || 0, hot = o._skH || 0, sp = o === player ? (ST.S.boostOn || ST.S.dashT > 0 ? 1 : 0) : Math.min(1, Math.hypot(o.vx || 0, o.vy || 0) / Math.max(0.6, o.maxSpeed || o.speed || 3)); o._skV = (o._skV === undefined ? sp : o._skV) + (sp - (o._skV || 0)) * 0.02; const reach = o._hunt ? 0.5 + 0.5 * Math.sin(t * 0.035) : hot; return ((j.rest || 0) + j.a * Math.sin(t * j.f + id + (j.late || 0) + (j.m ? 0.5 : 0)) + (j.h || 0) * reach + (j.s || 0) * o._skV) * (j.m || 1) * Math.PI / 180 + (j.b || 0) * (o._bank || 0) * Math.PI / 180; };
   function show(c, s, o, b, th, name, lite) {
@@ -134,7 +136,7 @@ const SKIN = (function () {
   // for the title and the film: a ship that is not in a fight. a: where its nose points, t: seconds
   const dolls = {}; function doll(c, id, img, name, x, y, w, a, t, f) {
     if (!img.complete || !img.naturalWidth) return false; const o = dolls[id] || (dolls[id] = { _skS: 1 + Object.keys(dolls).length * 2.3 }); o.w = w; o.h = w * 0.75; o._clk = t * 60; o._skP = (t * 0.4 + o._skS) % 1; o._bank = f.bank || 0; o._skV = f.speed === undefined ? 0.5 : f.speed; o._skH = f.hot || 0; o._tgActive = f.hot > 0 ? 1 : 0; o.maxSpeed = 1; o.vx = o._skV; const s = LOOK.sprite(img, w, w * 0.75, "");
-    c.save(); c.globalAlpha = f.alpha === undefined ? 1 : f.alpha; c.translate(x, y); c.rotate(a); if (f.fire) { const g = c.globalAlpha; fire(c, o, false, f.col || "#6fb4ff", f.fire, f.fire > 1, name); c.globalAlpha = g; } c.rotate(Math.PI); c.scale(1, 1 - T.bank * Math.abs(o._bank)); show(c, s, o, get(img, Math.max(w, 60)), a + Math.PI, name); c.restore(); return true;
+    c.save(); c.globalAlpha = f.alpha === undefined ? 1 : f.alpha; c.translate(x, y); c.rotate(a); if (f.fire) { const g = c.globalAlpha; fire(c, o, false, f.col || "#6fb4ff", f.fire, f.fire > 1, name); c.globalAlpha = g; } c.rotate(Math.PI); if (name === "Comet" && MDL.big(c, w, o._bank, o._skV)) { c.restore(); return true; } c.scale(1, 1 - T.bank * Math.abs(o._bank)); show(c, s, o, get(img, Math.max(w, 60)), a + Math.PI, name); c.restore(); return true;
   }
   // one flame for every engine. Turned with the ship, nose to the right
   function fire(c, o, isP, col, k, boost, name) {
@@ -145,5 +147,5 @@ const SKIN = (function () {
       if (boost && !low()) { c.globalAlpha = 0.8; for (let d = 0; d < 3; d++) { const X = x - L * (0.28 + d * 0.2), q = W * (0.5 - d * 0.12); c.beginPath(); c.moveTo(X + q * 1.3, y); c.lineTo(X, y - q); c.lineTo(X - q * 1.3, y); c.lineTo(X, y + q); c.closePath(); c.fill(); } } });
     c.restore(); return true;
   }
-  return { show, doll, JOINT, turn, warm, needs, T, S, JET, get, cut, bake, lean, over, fire, clear: () => { sets.clear(); cuts.clear(); } };
+  return { wear, show, doll, JOINT, turn, warm, needs, T, S, JET, get, cut, bake, lean, over, fire, clear: () => { sets.clear(); cuts.clear(); } };
 })();
