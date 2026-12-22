@@ -6,7 +6,7 @@ const HUD = (function () {
   "use strict";
   const S = { hm: 0, kill: 0, hp: 1, sh: 1, feed: [], pop: 0, bossS: 1 };
   const NAMES = { swap: "SWAP", parry: "PARRY", part: "PART OFF", heart: "HEART", combo: "COMBO", overload: "DODGED BLAST", kill: "KILL", chain: "CHAIN", strip: "STRIPPED", shock: "SHIELD DOWN", mark: "MARK", detonate: "DETONATE", hook: "HOOK", crash: "CRASH", ram: "RAM", graze: "CLOSE ONE",
-    pop0: "ARC", pop1: "SHATTER", pop2: "SWARM", pop3: "SIPHON", pop4: "SHORT", pop5: "REND", volley: "VOLLEY", split: "SPLIT", slip: "SLIP", kick: "KICK", bank: "BANK", live: "LIVE BLADE", load: "LOADED", ride: "RIDER", swarm: "SWARM CRASH", tear: "TORN OFF", stop: "INTERRUPTED" };
+    pop0: "ARC", pop1: "SHATTER", pop2: "SWARM", pop3: "SIPHON", pop4: "SHORT", pop5: "REND", volley: "VOLLEY", split: "SPLIT", slip: "SLIP", kick: "KICK", bank: "BANK", live: "LIVE BLADE", load: "LOADED", ride: "RIDER", swarm: "SWARM CRASH", tear: "TORN OFF", stop: "INTERRUPTED", ricochet: "RICOCHET" };
   const F = (n, b) => (b === false ? "" : "bold ") + n + "px ui-monospace, Menlo, Consolas, monospace";
   const touch = () => ST.S.touch, U = () => (touch() ? 1.08 : 1.2);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -98,7 +98,7 @@ const HUD = (function () {
   }
   function tick(c, x, y, g) { c.beginPath(); for (const [a, b] of [[1, 0], [-1, 0], [0, -1]]) { c.moveTo(x + a * g, y + b * g); c.lineTo(x + a * (g + 8), y + b * (g + 8)); } c.stroke(); }
   function draw(c) {
-    if (!player) return; c.save(); c.textBaseline = "alphabetic";
+    if (!player) return; TER.clouds(c, true); c.save(); c.textBaseline = "alphabetic";
     if (!(typeof EV !== "undefined" && EV.bars && EV.bars())) { threats(c); vitals(c); style(c); objective(c); motion(c); guns(c); wing(c); AIM.draw(c); crosshair(c); GN.drawWheel(c); }
     if (ST.S.deadT > 0) { const k = 1 - ST.S.deadT / ST.T.deathFrames; c.globalAlpha = Math.min(0.75, k * 2); c.fillStyle = "#1a0206"; c.fillRect(0, 0, GAME_W, GAME_H); text(c, "DESTROYED", GAME_W / 2, GAME_H / 2, "#ff5a6a", 38, "center", Math.min(1, k * 3)); if (LV.on()) text(c, "back to the last checkpoint", GAME_W / 2, GAME_H / 2 + 24, "#c9d6e4", 12, "center", Math.min(1, k * 3)); }
     c.restore();

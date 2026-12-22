@@ -54,13 +54,13 @@ const LV = (function () {
     close();
     CUR = key && defs()[key] ? defs()[key] : L; S.key = CUR === L ? "level" : key;
     Object.assign(S, { on: true, hero, clock: 0, scriptT: 0, next: 0, boss: false, kills: 0, total: totalEnemies(), deaths: 0, cps: [], cpCount: 0, cpFlash: 0, done: false, endT: 0, shown: false, result: null, spawnedSinceCp: 0, enc: {}, wave: {}, calm: 0, gate: false, saved: null });
-    if (lin()) { player.x = CUR.start.x - player.w / 2; player.y = CUR.start.y - player.h / 2; buildRocks(); S.rockHits = 0; ART.bakeAll(rocks, CUR.start.x, CUR.start.y); for (const p of (CUR.env && CUR.env.planets) || []) { if (p.dim === undefined) p.dim = 0.5; ART.planet(p); } }      // paint everything now, not in the middle of a fight
-    else rocks = [];
+    if (lin()) { player.x = CUR.start.x - player.w / 2; player.y = CUR.start.y - player.h / 2; TER.load(CUR); buildRocks(); S.rockHits = 0; ART.bakeAll(rocks, CUR.start.x, CUR.start.y); for (const p of (CUR.env && CUR.env.planets) || []) { if (p.dim === undefined) p.dim = 0.5; ART.planet(p); } }      // paint everything now, not in the middle of a fight
+    else { rocks = []; TER.load(null); }
     S.start = { x: player.x, y: player.y };
     for (const [t, x, y, o] of (lin() && CUR.allies) || []) WING.spawn(t, x, y, o); S.wing0 = WING.pack();
   }
   function close() {
-    S.on = false; if (S.key) CUR = L; S.done = false; S.shown = false;
+    S.on = false; TER.load(null); if (S.key) CUR = L; S.done = false; S.shown = false;
     const el = document.getElementById("lvEnd"); if (el) el.remove();
     if (_key) { document.removeEventListener("keydown", _key, true); _key = null; }
   }
@@ -128,7 +128,7 @@ const LV = (function () {
     for (const [type, x, y, o] of list) {
       const e = ST.spawnAt(type, x, y); if (!e) continue;
       e.x = Math.max(20, Math.min(window.quadW - e.w - 20, x - e.w / 2)); e.y = Math.max(20, Math.min(window.quadH - e.h - 20, y - e.h / 2));
-      e._lv = true; e._enc = en.id; if (o) { if (o.boss) e._boss = true; if (o.name) e._name = o.name; if (o.hp) { e.hp = e.maxHp = Math.round(e.maxHp * o.hp); } }
+      e._lv = true; e._enc = en.id; if (o) { if (o.boss) e._boss = true; if (o.name) e._name = o.name; if (o.hp) { e.hp = e.maxHp = Math.round(e.maxHp * o.hp); } if (o.size) { e.w = Math.round(e.w * o.size); e.h = Math.round(e.h * o.size); e.x = x - e.w / 2; e.y = y - e.h / 2; } }
       LOOK.warp(e);
     }
     if (n) { FX.label(pcx(), player.y - 30, "WAVE " + (n + 1) + " OF " + wavesOf(en).length, "#ffb04a", 13, 60); return; }
@@ -167,7 +167,7 @@ const LV = (function () {
         const a = rnd() * 6.2832, d = Math.sqrt(rnd()) * f.r, rad = 28 + rnd() * 70, pts = [];
         const nv = 8 + Math.floor(rnd() * 4); for (let k = 0; k < nv; k++) pts.push((0.78 + rnd() * 0.3) * rad);
         const q = rnd(), hot = q < (f.hot || 0), cry = !hot && q < (f.hot || 0) + (f.crystal || 0); if (cry) for (let k = 0; k < pts.length; k++) pts[k] *= 0.62;
-        rocks.push({ x: f.x + Math.cos(a) * d, y: f.y + Math.sin(a) * d, r: cry ? rad * 0.62 : rad, pts, rot: rnd() * 6.28, pal: hot ? "hot" : cry ? "crystal" : f.pal || (CUR.env && CUR.env.rock), hot, cry, hp: 60 + rad * 1.2, drift: f.drift, f, cd: 0 });
+        rocks.push({ x: f.x + Math.cos(a) * d, y: f.y + Math.sin(a) * d, r: cry ? rad * 0.62 : rad, pts, rot: rnd() * 6.28, pal: hot ? "hot" : cry ? "crystal" : f.pal || (CUR.env && CUR.env.rock), hot, cry, hp: 60 + rad * 1.2, drift: f.drift, tall: f.tall, f, cd: 0 });
       }
     }
   }
@@ -189,12 +189,12 @@ const LV = (function () {
   // a hitscan line sets off the hot rocks it crosses
   function shootLine(x1, y1, x2, y2, dmg) { if (!active() || !rocks.length) return; const L = Math.hypot(x2 - x1, y2 - y1) || 1, c = (x2 - x1) / L, s = (y2 - y1) / L; for (const k of rocks.slice()) { if (!k.hot) continue; const dx = k.x - x1, dy = k.y - y1, p = dx * c + dy * s; if (p > 0 && p < L + k.r && Math.abs(-dx * s + dy * c) < k.r) heatRock(k, dmg, true); } }
   // how far a straight line goes before a rock (not a crystal) or a wall stops it. soft = rocks do not stop it
-  function block(x, y, a, R, soft) { if (!active() || !lin()) return R; const c = Math.cos(a), s = Math.sin(a); if (!soft) for (const k of rocks) { if (k.cry) continue; const dx = k.x - x, dy = k.y - y, p = dx * c + dy * s; if (p < 0 || p > R + k.r) continue; const q = Math.abs(-dx * s + dy * c), r = k.r * 0.86; if (q < r) { const h = p - Math.sqrt(r * r - q * q); if (h > 0) R = Math.min(R, h); } } if (typeof TER !== "undefined") R = Math.min(R, TER.ray(x, y, a, R)); return R; }
+  function block(x, y, a, R, soft) { if (!active() || !lin()) return R; const c = Math.cos(a), s = Math.sin(a); if (!soft) for (const k of rocks) { if (k.cry) continue; const dx = k.x - x, dy = k.y - y, p = dx * c + dy * s; if (p < 0 || p > R + k.r) continue; const q = Math.abs(-dx * s + dy * c), r = k.r * 0.86; if (q < r) { const h = p - Math.sqrt(r * r - q * q); if (h > 0) R = Math.min(R, h); } } return Math.min(R, TER.ray(x, y, a, R)); }
   // something solid for the hook to hold on to
-  function anchorAt(x, y, pad) { if (!active() || !lin()) return null; let b = null, bd = pad; for (const k of rocks) { const d = Math.hypot(k.x - x, k.y - y) - k.r; if (d < bd) { bd = d; b = k; } } if (b) { b.ref = b.ref || { _anchor: true, k: b, dead: false }; const r = b.ref; r.dead = !!b.dead; r.x = b.x - b.r; r.y = b.y - b.r; r.w = r.h = b.r * 2; r.vx = r.vy = 0; return r; } return typeof TER !== "undefined" ? TER.anchorAt(x, y, pad) : null; }
+  function anchorAt(x, y, pad) { if (!active() || !lin()) return null; let b = null, bd = pad; for (const k of rocks) { const d = Math.hypot(k.x - x, k.y - y) - k.r; if (d < bd) { bd = d; b = k; } } if (b) { b.ref = b.ref || { _anchor: true, k: b, dead: false }; const r = b.ref; r.dead = !!b.dead; r.x = b.x - b.r; r.y = b.y - b.r; r.w = r.h = b.r * 2; r.vx = r.vy = 0; return r; } return TER.anchorAt(x, y, pad); }
   function nearRocks(x, y, pad) { const out = []; for (const k of rocks) if (Math.abs(k.x - x) < k.r + pad && Math.abs(k.y - y) < k.r + pad) out.push(k); return out; }
   function rockStep() {
-    if (typeof TER !== "undefined") TER.step();
+    TER.step();
     if (!rocks.length) return; toysStep();
     const px = pcx(), py = pcy(), pr = Math.min(player.w, player.h) * 0.5;
     for (const k of nearRocks(px, py, pr + 4)) {
@@ -326,18 +326,17 @@ const LV = (function () {
   }
   function drawWorld(c2) {                            // inside the camera transform
     if (!active() || !lin()) return;
-    const cam = ST.S.cam, vw = GAME_W / cam.zt / 2 + 150, vh = GAME_H / cam.zt / 2 + 150; S.drawn = 0; ART.step();
+    const cam = ST.S.cam, vw = GAME_W / cam.zt / 2 + 150, vh = GAME_H / cam.zt / 2 + 150; S.drawn = 0; ART.step(); TER.draw(c2);
     c2.save();
     for (const k of rocks) {
       if (Math.abs(k.x - cam.x) > vw + k.r || Math.abs(k.y - cam.y) > vh + k.r) continue;
-      S.drawn++;
+      S.drawn++; if (k.tall) { TER.spire(c2, k); continue; }
       c2.save(); c2.translate(k.x, k.y); c2.rotate(k.rot); const cv = ART.rock(k);
       if (cv) c2.drawImage(cv, -k._q / 2, -k._q / 2, k._q, k._q);
       else { c2.beginPath(); for (let i = 0; i < k.pts.length; i++) { const a = i / k.pts.length * 6.2832; c2[i ? "lineTo" : "moveTo"](Math.cos(a) * k.pts[i], Math.sin(a) * k.pts[i]); } c2.closePath(); c2.fillStyle = "#4a4640"; c2.fill(); }
       c2.restore();
       if (k.hot || k.cry) { const on = k.lit > 0, p = 0.5 + 0.5 * Math.sin(frameCount * 0.07 + k.x); c2.globalCompositeOperation = "lighter"; LOOK.light(c2, k.x, k.y, k.r * (on ? 2 : 1.35), k.hot ? "#ff5a1a" : "#7fd8ff", k.hot ? 0.3 + 0.2 * p + (on ? 0.4 : 0) : k.cd > 0 ? 0.08 : 0.35 + 0.15 * p); c2.globalCompositeOperation = "source-over"; c2.globalAlpha = 1; }
     }
-    if (typeof TER !== "undefined") TER.draw(c2);
     const g = CUR.exit;
     if (Math.abs(g.x - cam.x) < vw + g.r && Math.abs(g.y - cam.y) < vh + g.r) {
       const pulse = 0.5 + 0.5 * Math.sin(frameCount * 0.08), col = S.gate ? "125,255,138" : "255,77,110";

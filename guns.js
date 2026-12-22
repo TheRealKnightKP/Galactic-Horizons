@@ -1348,7 +1348,7 @@ const GN = (function () {
     const add = (kind, ref, rad, obj) => {
       const x = ref.x + ref.w / 2, y = ref.y + ref.h / 2, dx = x - c.x, dy = y - c.y, d = Math.hypot(dx, dy) || 1, dc = Math.max(0, Math.hypot(x - ax, y - ay) - rad);
       const da = Math.max(0, Math.abs(angleDelta(a, Math.atan2(dy, dx))) - Math.atan2(rad, d));
-      if (d - rad > A.range || (da > (obj ? A.objCone : A.cone) && dc > (obj ? A.objNear : A.near))) return;
+      if (d - rad > A.range || !TER.clear(c.x, c.y, x, y) || (da > (obj ? A.objCone : A.cone) && dc > (obj ? A.objNear : A.near))) return;
       out.push({ kind, ref, dc, s: da * 300 + (d - rad) * 0.15 + Math.min(dc, A.near) * 0.3 + (obj ? (dc <= A.objNear ? -40 : 60) : 0) });
     };
     for (const e of enemies) if (!e.dead && !e.isAlly) add("enemy", e, edge(e));

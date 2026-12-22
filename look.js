@@ -156,6 +156,7 @@ const LOOK = (function () {
   }
   const PAL0 = { bg: "#04070f", c1: "#3a2f8a", c2: "#14607a", k: 0.42 };
   function backdrop(c) {
+    if (TER.backdrop(c)) return;
     const lv = LV.on() && LV.cur() && LV.cur().env, pal = (lv && lv.sky) || PAL0, key = ((LV.S && LV.S.key) || "free") + pal.bg + pal.c1 + pal.c2 + (pal.k || "") + renderScale + GAME_W; if (key !== _bgKey) { _bgKey = key; build(key, pal); }
     const cam = ST.S.cam, W = GAME_W, H = GAME_H, qw = window.quadW || 6000, qh = window.quadH || 3600;
     c.globalAlpha = 1; c.drawImage(_bg.cv, Math.round(-70 - (cam.x / qw - 0.5) * 112), Math.round(-46 - (cam.y / qh - 0.5) * 74), _bg.W, _bg.H);      // it hangs far back: over a whole map it only drifts a little

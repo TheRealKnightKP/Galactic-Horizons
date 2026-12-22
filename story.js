@@ -27,7 +27,7 @@ const ST = (function () {
     size: {
       Comet: 32, Vengeance: 41, Retribution: 50,
       ShadowComet: 32, ShadowVengeance: 41,
-      Raptor: 60, Sprite: 60, Rouge: 96, Corsair: 172, Bulwark: 240, Healer: 240,
+      Raptor: 60, Sprite: 60, Turret: 118, Rouge: 96, Corsair: 172, Bulwark: 240, Healer: 240,
       Prometheus: 460, Dominion: 620, Dreadnaught: 1260,
     },
     aspect: 0.75,
@@ -58,7 +58,7 @@ const ST = (function () {
     },
     wheelSlow: 0.22, wheelSlowMs: 1600,   // the weapon wheel slows time to this, for this long at most
     deathFrames: 90,
-    spawnList: ["Raptor", "Sprite", "Rouge", "Corsair", "Bulwark", "Healer", "Prometheus", "Dominion", "Dreadnaught"],
+    spawnList: ["Raptor", "Sprite", "Rouge", "Turret", "Corsair", "Bulwark", "Healer", "Prometheus", "Dominion", "Dreadnaught"],
   };
 
   // ── State ──────────────────────────────────────────────────
@@ -353,7 +353,7 @@ const ST = (function () {
   function drawBackdrop(c2) { LOOK.backdrop(c2); LV.drawBackdrop(c2); }      // sky, then the planets of a handcrafted level
   // Faint grid and the world edge, drawn inside the camera transform so movement reads in empty space.
   function drawGrid(c2) {
-    const c = S.cam, vw = GAME_W / c.zt, vh = GAME_H / c.zt, step = 400;
+    const c = S.cam, vw = GAME_W / c.zt, vh = GAME_H / c.zt, step = 400; if (TER.on()) { LV.drawWorld(c2); return; }
     const x0 = c.x - vw / 2, y0 = c.y - vh / 2;
     c2.save(); c2.lineWidth = 1 / c.zt; c2.strokeStyle = "rgba(90,140,200,0.055)"; c2.beginPath();
     for (let x = Math.ceil(x0 / step) * step; x < x0 + vw; x += step) { c2.moveTo(x, y0); c2.lineTo(x, y0 + vh); }

@@ -13,7 +13,7 @@ const UI = (function () {
   ];
   const S = { hero: "Comet", lv: "l01", gun: 0, from: "hub", t: 0, tab: "play" };
   const COL = { D: "#8a97a6", C: "#9fe8ff", B: "#7dff8a", A: "#ffe14a", S: "#ff9a2e", P: "#ff3df0" };
-  const KIND = { linear: "OPEN SPACE", atmo: "ATMOSPHERE", mega: "MEGASTRUCTURE" };
+  const kindOf = (l) => !l.map ? "OPEN SPACE" : l.map.carve ? "MEGASTRUCTURE" : "ATMOSPHERE";
   const levels = () => Object.values(window.GH_LEVELS || {}).sort((a, b) => (a.order || 99) - (b.order || 99));
   const click = () => { if (typeof SND !== "undefined") SND.play("ui", { ui: true }); };
   const badge = (r) => '<span class="gh-rank" style="color:' + (COL[r] || "#3a4a5e") + '">' + (r || "-") + "</span>";
@@ -21,7 +21,7 @@ const UI = (function () {
   function load() { const s = LV.loadSave(); if (HEROES.some(h => h.id === s.hero)) S.hero = s.hero; if (s.last && (GH_LEVELS[s.last] || s.last === "level")) S.lv = s.last; }
   function keep() { const s = LV.loadSave(); s.hero = S.hero; s.last = S.lv; LV.writeSave(); }
 
-  function preload() { if (S.pre) return; S.pre = true; for (const t of [ENEMIES, SHIPS, ALLY_SHIP_DEFS]) for (const k in t) if (t && t[k] && t[k].image && !/Eldritch/.test(t[k].image)) getImage(t[k].image); }   // so nothing appears as a blank shape
+  function preload() { if (S.pre) return; S.pre = true; FOE.paint(); for (const t of [ENEMIES, SHIPS, ALLY_SHIP_DEFS]) for (const k in t) if (t && t[k] && t[k].image && !/Eldritch/.test(t[k].image)) getImage(t[k].image); }   // so nothing appears as a blank shape
   function enter() { preload(); for (const id of ["topMenu", "armoryMenu", "helpMenu"]) { const e = $(id); if (e) e.style.display = "none"; } $("storyMenu").style.display = "flex"; hub(); }
   // ── Story hub ──────────────────────────────────────────────
   function hub() {
@@ -31,7 +31,7 @@ const UI = (function () {
     el.innerHTML = '<div class="gh-top"><button class="gh-ghost" onclick="backToTopMenu()">← Back</button><h2>Story Mode</h2><span class="gh-pts" title="P-points">' + VAR.points() + ' P</span><button class="gh-ghost" onclick="UI.open(\'armory\')">Armory</button><button class="gh-ghost" onclick="UI.open(\'help\')">How to play</button></div>'
       + '<div class="gh-hub"><div class="gh-heroes">' + HEROES.map(h => '<button class="gh-hero' + (h.id === S.hero ? " on" : "") + '" onclick="UI.pickHero(\'' + h.id + '\')"><canvas data-ship="' + h.id + '" width="220" height="150"></canvas><span class="gh-hn">' + h.id + '</span><span class="gh-hr">' + h.role + '</span><span class="gh-hs">' + ["SPEED", "HULL", "FORCE"].map((n, i) => "<em>" + n + "</em>" + bar(h.s[i])).join("") + "</span></button>").join("") + '</div>'
       + '<div class="gh-pass"><b>' + HEROES.find(h => h.id === S.hero).pas + "</b> " + HEROES.find(h => h.id === S.hero).d + "</div>"
-      + Object.keys(sys).map(k => '<div class="gh-sys">' + esc(k) + ' system</div><div class="gh-levels">' + sys[k].map((l, i) => '<button class="gh-lv' + (l.id === S.lv ? " on" : "") + '" onclick="UI.pickLevel(\'' + l.id + '\')"><span class="gh-ln">' + (i + 1) + "</span>" + badge(LV.bestOf(l.id)) + '<span class="gh-lt">' + esc(l.name) + '</span><span class="gh-lk">' + (KIND[l.map || "linear"] || "OPEN SPACE") + "</span></button>").join("") + "</div>").join("")
+      + Object.keys(sys).map(k => '<div class="gh-sys">' + esc(k) + ' system</div><div class="gh-levels">' + sys[k].map((l, i) => '<button class="gh-lv' + (l.id === S.lv ? " on" : "") + '" onclick="UI.pickLevel(\'' + l.id + '\')"><span class="gh-ln">' + (i + 1) + "</span>" + badge(LV.bestOf(l.id)) + '<span class="gh-lt">' + esc(l.name) + '</span><span class="gh-lk">' + kindOf(l) + "</span></button>").join("") + "</div>").join("")
       + '<div class="gh-sys">Practice</div><div class="gh-levels"><button class="gh-lv sm' + (S.lv === "level" ? " on" : "") + '" onclick="UI.pickLevel(\'level\')"><span class="gh-lt">Survival test</span><span class="gh-lk">3 minutes, then the Dominion</span></button><button class="gh-lv sm' + (S.lv === "free" ? " on" : "") + '" onclick="UI.pickLevel(\'free\')"><span class="gh-lt">Playground</span><span class="gh-lk">spawn what you want, no grading</span></button></div></div>'
       + '<div class="gh-foot"><p id="lvBest">' + bestLine() + '</p><button class="gh-go" data-gp-default="1" onclick="UI.launch()">Launch</button></div>';
     paint(el);

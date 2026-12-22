@@ -1729,6 +1729,7 @@ function createEnemyObject(name, spawnX, spawnY) {
       turrets: [],
     };
   }
+  if (!d && window.gameMode === "story") { d = FOE.EXTRA[name]; if (d) FOE.paint(); }
   if (!d) return null;
   const sizeNum = d.size || 2;
   const ew = Math.round((32 + sizeNum*18)*SIZE_SCALE);

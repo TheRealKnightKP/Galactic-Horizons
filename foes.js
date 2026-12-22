@@ -25,7 +25,7 @@ const FOE = (function () {
   function seen(e) { const c = ST.S.cam, m = Math.min(e.w, e.h) * 0.3; return Math.abs(ex(e) - c.x) < GAME_W / c.zt / 2 * T.view + m && Math.abs(ey(e) - c.y) < GAME_H / c.zt / 2 * T.view + m; }
   const cls = (e) => (e.w < 110 ? "small" : e.w < 200 ? "mid" : "big");
   function busy(k) { let n = 0; for (const e of enemies) if (!e.dead && e._fb && e._fb.a && cls(e) === k) n++; return n; }
-  function may(e) { const k = cls(e); return seen(e) && !(e.stunTimer > 0) && (k === "big" || busy(k) < T.tokens[k] + (heat() > 1.2 ? 1 : 0)); }
+  function may(e) { const k = cls(e); return seen(e) && !(e.stunTimer > 0) && TER.clear(ex(e), ey(e), px(), py()) && (k === "big" || busy(k) < T.tokens[k] + (heat() > 1.2 ? 1 : 0)); }
 
   // ── Shots ──────────────────────────────────────────────────
   function lead(x, y, sp, D, k) { const d = Math.hypot(D.x - x, D.y - y), t = Math.min(50, d / sp) * (k === undefined ? 0.8 : k); return Math.atan2(D.y + D.vy * t - y, D.x + D.vx * t - x); }
@@ -60,6 +60,10 @@ const FOE = (function () {
 
   // ── The ships ──────────────────────────────────────────────
   const B = {
+    // a gun on a tower. It cannot move, so it is always where you left it. Rip it off with the hook if you like
+    Turret: { cd: [60, 120], move(e, b, D) { if (!(e.stunTimer > 0)) e.vx = e.vy = 0; face(e, D.a, 0.9); },
+      atks: { burst: { wind: 30, len: 58, need: (e) => KIT.count(e, "gun") > 0, go(e, b, D) { e.vx = e.vy = 0; face(e, lead(ex(e), ey(e), T.sp.bolt, D), b.t < 30 ? 1 : 0.25); if (b.t >= 30 && (b.t - 30) % 6 === 0 && b.t <= 54) { const g = KIT.live(e, "gun"), q = g[((b.t - 30) / 6) % g.length], w = mz(e, 0.02, q.cy); shot(e, w.x, w.y, e.rotation, "bolt"); flash(w.x, w.y); pew(e); } } },
+        flak: { wind: 30, len: 46, cd: 190, need: (e) => KIT.count(e, "gun") > 0, go(e, b, D) { e.vx = e.vy = 0; face(e, D.a); if (b.t === 30 || b.t === 40) { const w = mz(e, 0.02, 0.5); mark(e, w.x, w.y, D.x + D.vx * 40 + rnd(-40, 40), D.y + D.vy * 40 + rnd(-40, 40), 52, 80); pew(e, "foeShell"); } } } } },
     // a drone: one of many. It circles, blinks, then throws itself at you in a straight line. Parry it and it becomes your bullet
     Sprite: { cd: [130, 260], move(e, b, D) { b.o += 0.021 * b.side; toward(e, D.x + D.vx * 14 + Math.cos(b.o) * b.R, D.y + D.vy * 14 + Math.sin(b.o) * b.R * 0.8, 1.5); if (D.d > 460) e._fast = 1.5; face(e, D.a); }, R: [150, 215],
       atks: { ram: { wind: 26, len: 54, go(e, b, D) {
@@ -135,7 +139,8 @@ const FOE = (function () {
     S.links.length = 0;
     for (let i = S.rings.length - 1; i >= 0; i--) { const q = S.rings[i]; q.r += q.sp; if (q.r > q.R) { S.rings.splice(i, 1); continue; } const d = Math.hypot(px() - q.x, py() - q.y); if (!q.hit && Math.abs(d - q.r) < q.sp + 9) { if (GN.S.parryT > 0) { q.hit = true; swat(null, "PARRIED"); } else if (player.dodgeIFrames > 0) { q.hit = true; STY.feed("graze", 25); } else if (reach(q.x, q.y, Math.atan2(py() - q.y, px() - q.x), d) >= d - 20) { q.hit = true; if (hurtPlayer(T.dmg.ring, "laser")) shove(q.x, q.y, 9); } } }
     for (let i = S.marks.length - 1; i >= 0; i--) {
-      const m = S.marks[i]; if (--m.t > 0) continue; S.marks.splice(i, 1); const claw = m.kind === "claw", col = claw ? "#f0d8a8" : "#ff9a3c"; if (claw && m.e.dead) continue;
+      const m = S.marks[i]; if (--m.t > 0) continue; S.marks.splice(i, 1); const claw = m.kind === "claw", bolt = m.kind === "bolt", col = claw ? "#f0d8a8" : bolt ? "#cfe6ff" : "#ff9a3c"; if (claw && m.e.dead) continue;
+      if (bolt) { let x = m.x + rnd(-120, 120), y = m.y - 620; for (let k = 0; k < 9; k++) { const nx = m.x + (x - m.x) * 0.7 + rnd(-50, 50) * (k < 8 ? 1 : 0), ny = k < 8 ? y + 620 / 9 : m.y; beamFlashes.push({ x1: x, y1: y, x2: nx, y2: ny, life: 14, maxLife: 14, color: "#dff0ff", width: 7 }); x = nx; y = ny; } for (const q of enemies.slice()) { const d = Math.hypot(ex(q) - m.x, ey(q) - m.y) - Math.min(q.w, q.h) * 0.4; if (!q.dead && d < m.r) { GN.shock(q, 0.6); GN.K.strike(q, ex(q), ey(q), 0, (player.weaponStats || {}).damage * 5 || 300, 30, "ballistic", 6, "#dff0ff", { _gn: "ray", _boom: true }); } } }      // lightning does not pick sides
       FX.ring("ring", m.x, m.y, 8, m.r, 14, col, 1, 4); FX.ring("disc", m.x, m.y, 6, m.r * 0.7, 9, "#fff0d0", 0.8); FX.burst(m.x, m.y, 14, 5, 20, 2.6, col); SND.play(claw ? "claw" : "boom", { x: m.x }); addShake(claw ? 4 : 1.6);
       const d = Math.hypot(px() - m.x, py() - m.y); if (d < m.r + player.w * 0.3) { if (claw && GN.S.parryT > 0) swat(null, "PARRIED"); else if (hurtPlayer(claw ? T.dmg.claw : T.dmg.mortar)) shove(m.x, m.y, 8); } for (const q of allies) if (!q.dead && !q.wait && Math.hypot(ex(q) - m.x, ey(q) - m.y) < m.r + q.w * 0.3) applyDamage(q, { damage: q.maxHp * 0.12, category: "ballistic", weaponSize: 5, penetration: 10, x: ex(q), y: ey(q) });
     }
@@ -167,7 +172,7 @@ const FOE = (function () {
       if (e.w > 180 && b.a !== "ram") d.move(e, b, D);           // the big ones keep drifting while they fire
     } else { d.move(e, b, D); if (--b.cd <= 0) { const k = pick(e, b, d, D); if (k && may(e)) { b.a = k; b.t = 0; b.last = k; S.atk[k] = (S.atk[k] || 0) + 1; } else b.cd = 8; } }
     apart(e); if (!e._free) { const fr = 0.93, m = e.speed * 1.12 * e._fast, v = Math.hypot(e.vx, e.vy); e.vx *= fr; e.vy *= fr; if (v > m) { const k = 1 - (1 - m / v) * 0.25; e.vx *= k; e.vy *= k; } } else if (!b.a) { e.vx *= 0.96; e.vy *= 0.96; if (Math.hypot(e.vx, e.vy) < e.speed * 1.5) e._free = false; } else if (b.a && b.t >= 48) e._free = false;
-    e.x += e.vx; e.y += e.vy; const W = window.quadW, H = window.quadH; e.x = clamp(e.x, 0, W - e.w); e.y = clamp(e.y, 0, H - e.h); if (typeof TER !== "undefined") TER.push(e);
+    e.x += e.vx; e.y += e.vy; const W = window.quadW, H = window.quadH; e.x = clamp(e.x, 0, W - e.w); e.y = clamp(e.y, 0, H - e.h); TER.push(e);
   }
   function end(e, b, A) { b.cds[b.a] = A.cd || 0; b.a = null; b.line = null; e._tgActive = 0; const c = B[e.type].cd; b.cd = rnd(c[0], c[1]) / heat() * (e._boss ? 0.9 : 1); }
   function pick(e, b, d, D) { const o = Object.keys(d.atks).filter(k => { const A = d.atks[k]; return !(b.cds[k] > 0) && (!A.need || A.need(e)) && (!A.near || D.d < A.near); }); if (!o.length) return null; const near = o.filter(k => d.atks[k].near && d.atks[k].near < 400); if (near.length) return near[0]; const n = o.filter(k => k !== b.last), l = n.length ? n : o; return l[Math.random() * l.length | 0]; }
@@ -187,12 +192,23 @@ const FOE = (function () {
       if (b.a === "claws" && b.t < 44) { const k = Math.min(1, b.t / 34), f = b.t >= 34, two = KIT.count(e, "claw") === 2, off = two ? 0 : KIT.has(e, "claw") ? 0.5 : -0.5, w = two ? 0.95 : 0.57; c.globalAlpha = f ? 0.5 : 0.1 + 0.16 * k; c.fillStyle = f ? "#fff0d0" : "#ff6a3a"; c.beginPath(); c.moveTo(x, y); c.arc(x, y, 275, e.rotation + off - w, e.rotation + off + w); c.closePath(); c.fill(); c.globalAlpha = 0.7 * k; c.strokeStyle = "#ffd27a"; c.lineWidth = 2; c.stroke(); }
     }
     for (const q of S.rings) { const f = 1 - q.r / q.R; c.globalCompositeOperation = hot; for (const [w, a, col] of [[22, 0.22, "#ff9a2e"], [8, 0.55, "#ffc24a"], [2.4, 0.95, "#fff6d8"]]) { c.globalAlpha = a * Math.min(1, f * 3 + 0.15); c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.arc(q.x, q.y, q.r, 0, 6.2832); c.stroke(); } c.globalCompositeOperation = "source-over"; }
-    for (const m of S.marks) { const k = 1 - m.t / m.T, claw = m.kind === "claw", col = claw ? "#ffdf9a" : "#ff8a3a"; c.globalAlpha = 0.10 + 0.16 * k; c.fillStyle = col; c.beginPath(); c.arc(m.x, m.y, m.r * k, 0, 6.2832); c.fill(); c.globalAlpha = 0.85; c.strokeStyle = k > 0.75 ? "#fff" : col; c.lineWidth = 2; c.beginPath(); c.arc(m.x, m.y, m.r, 0, 6.2832); c.stroke();
-      const sx = m.x0 + (m.x - m.x0) * k, sy = m.y0 + (m.y - m.y0) * k - Math.sin(k * Math.PI) * 70; c.globalAlpha = 1; c.globalCompositeOperation = hot; LOOK.light(c, sx, sy, claw ? 34 : 18, col, 0.9); c.globalCompositeOperation = "source-over"; c.fillStyle = "#fff6e0"; c.beginPath(); c.arc(sx, sy, claw ? 10 : 5, 0, 6.2832); c.fill(); }
+    for (const m of S.marks) { const k = 1 - m.t / m.T, claw = m.kind === "claw", col = claw ? "#ffdf9a" : m.kind === "bolt" ? "#bfe0ff" : "#ff8a3a"; c.globalAlpha = 0.10 + 0.16 * k; c.fillStyle = col; c.beginPath(); c.arc(m.x, m.y, m.r * k, 0, 6.2832); c.fill(); c.globalAlpha = 0.85; c.strokeStyle = k > 0.75 ? "#fff" : col; c.lineWidth = 2; c.beginPath(); c.arc(m.x, m.y, m.r, 0, 6.2832); c.stroke();
+      if (m.kind === "bolt") continue; const sx = m.x0 + (m.x - m.x0) * k, sy = m.y0 + (m.y - m.y0) * k - Math.sin(k * Math.PI) * 70; c.globalAlpha = 1; c.globalCompositeOperation = hot; LOOK.light(c, sx, sy, claw ? 34 : 18, col, 0.9); c.globalCompositeOperation = "source-over"; c.fillStyle = "#fff6e0"; c.beginPath(); c.arc(sx, sy, claw ? 10 : 5, 0, 6.2832); c.fill(); }
     for (const q of S.beams) { if (q.x === undefined) continue; const x2 = q.x + Math.cos(q.a) * q.L, y2 = q.y + Math.sin(q.a) * q.L, on = q.t >= q.wind; if (!on) { const k = q.t / q.wind; c.globalAlpha = 0.25 + 0.5 * k; c.strokeStyle = "#ff5a3a"; c.lineWidth = 1.5; c.setLineDash([16, 12]); for (const a of [q.a0, q.a1]) { c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(q.x + Math.cos(a) * 1300, q.y + Math.sin(a) * 1300); c.stroke(); } c.setLineDash([]); c.globalAlpha = 0.07 * k; c.fillStyle = "#ff5a3a"; c.beginPath(); c.moveTo(q.x, q.y); c.arc(q.x, q.y, 1300, Math.min(q.a0, q.a1), Math.max(q.a0, q.a1)); c.closePath(); c.fill(); c.globalCompositeOperation = hot; LOOK.light(c, q.x, q.y, 14 + 40 * k, "#ff5a2a", 0.9); c.globalCompositeOperation = "source-over"; }
       else { c.globalCompositeOperation = hot; const p = 1 + 0.15 * Math.sin(t * 0.9); for (const [w, a, col] of [[q.w * 5, 0.22, "#ff2a1a"], [q.w * 2.4, 0.6, "#ff6a3a"], [q.w * 0.9, 1, "#fff0e0"]]) { c.globalAlpha = a; c.strokeStyle = col; c.lineWidth = w * p; c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(x2, y2); c.stroke(); } LOOK.light(c, x2, y2, 46, "#ff7a3a", 0.9); c.globalCompositeOperation = "source-over"; } }
     c.restore(); KIT.drawGibs(c);
   }
   const angOf = (e, b) => (typeof b.a2 === "number" ? b.a2 : e.rotation);
-  return { T, S, B, wants, attach, tick, air, draw, onPart, snipe, reach, reset, seen, may, shot, missile, ring, mark, drone, end };
+  // ships that only exist in Story Mode (createEnemyObject asks here). The turret is drawn in code, in the same hand as his ships: dark plates, orange, yellow scribbles
+  const EXTRA = { Turret: { hp: 520, shields: 0, armor: 120, speed: 0.6, score: 200, fireRate: 90, weaponType: "laser_repeater", weaponSize: 3, armorType: "medium", size: 2, image: "code:turret", color: "#ff8844" } };
+  function paint() {
+    if (imgCache["code:turret"]) return; const cv = document.createElement("canvas"); cv.width = 640; cv.height = 480; const c = cv.getContext("2d"); c.lineJoin = "round"; c.lineCap = "round"; let s = 9; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+    const poly = (P, f) => { c.beginPath(); P.forEach(([x, y], i) => c[i ? "lineTo" : "moveTo"](x, y)); c.closePath(); c.fillStyle = f; c.fill(); c.strokeStyle = "#060203"; c.lineWidth = 6; c.stroke(); };
+    const oct = (R, f) => poly([...Array(8)].map((_, i) => { const a = i * 0.7854 + 0.3927; return [390 + Math.cos(a) * R, 240 + Math.sin(a) * R]; }), f), scr = (n, x0, y0, w, h) => { c.strokeStyle = "#fef451"; c.lineWidth = 3.5; for (let i = 0; i < n; i++) { let x = x0 + r() * w, y = y0 + r() * h; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 3; k++) { const nx = x + (r() - 0.5) * 60, ny = y + (r() - 0.5) * 34; c.quadraticCurveTo(x + (r() - 0.5) * 30, y + (r() - 0.5) * 30, nx, ny); x = nx; y = ny; } c.stroke(); } };
+    oct(215, "#25252a"); c.save(); c.beginPath(); c.arc(390, 240, 200, 0, 6.3); c.clip(); scr(10, 230, 70, 320, 340); c.restore(); oct(150, "#ef4a06");
+    for (const y of [168, 312]) { poly([[10, y - 20], [330, y - 34], [330, y + 34], [10, y + 20]], "#46464f"); poly([[10, y - 28], [52, y - 28], [52, y + 28], [10, y + 28]], "#1c0303"); poly([[150, y - 34], [210, y - 38], [210, y + 38], [150, y + 34]], "#ef4a06"); }
+    poly([[270, 120], [470, 140], [530, 240], [470, 340], [270, 360], [300, 240]], "#e7654a"); c.save(); c.beginPath(); c.moveTo(270, 120); c.lineTo(530, 240); c.lineTo(270, 360); c.closePath(); c.clip(); scr(9, 290, 140, 220, 200); c.restore(); c.beginPath(); c.arc(410, 240, 44, 0, 6.3); c.fillStyle = "#1a0a06"; c.fill(); c.lineWidth = 6; c.strokeStyle = "#060203"; c.stroke(); c.beginPath(); c.arc(410, 240, 20, 0, 6.3); c.fillStyle = "#ff5a2a"; c.fill();
+    const im = new Image(); im.src = cv.toDataURL(); imgCache["code:turret"] = im;
+  }
+  return { T, S, B, EXTRA, paint, wants, attach, tick, air, draw, onPart, snipe, reach, reset, seen, may, shot, missile, ring, mark, drone, end };
 })();

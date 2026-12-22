@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.13.3";
+const CACHE = "galactic-horizons-v1.13.4";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -24,12 +24,15 @@ const ASSETS = [
   "./ships.js",
   "./kit.js",
   "./foes.js",
+  "./terrain.js",
   "./style.js",
   "./levels/l01.js",
   "./levels/l02.js",
   "./levels/l03.js",
   "./levels/l04.js",
   "./levels/l05.js",
+  "./levels/l06.js",
+  "./levels/l07.js",
   "./level.js",
   "./controls.js",
   "./guns.js",
@@ -351,4 +354,9 @@ FOUR NEW LEVELS: Red Tide, Glass Reef, Long Shadow and Bone Throne. Names are pl
 New explosions, enemy sounds come from where the enemy is, the camera steps back for the Dreadnaught.
 Balance: Vengeance hit 3.5 times harder than the Comet and Retribution 8 times, so nothing survived long enough to do anything. Now it is 1.4 and 1.9. The Ripsaw bites less every cut into the same ship until you throw it again.
 Next up: a level inside a planet's atmosphere and one inside a megastructure.
+-V1.13.4 - Two new kinds of map.
+LOW SKY is inside a planet's atmosphere: you fly low over the ground, ships throw shadows on it, clouds go over and under you. Jet streams carry you and build momentum. There is a storm, the circles are where lightning lands, and it hits them too so drag people into it. New enemy: the turret. It can't move. You can rip it off.
+THE LONG HALL is inside a megastructure. Walls stop everything, doors shut behind you until the room is clear, and you bounce. Blades bounce off the walls and come out hotter. You can hook the walls and swing.
+They are levels 4 and 5, so the Kestrel system has seven now.
+Next up: scripted events, so things can happen in the middle of a level.
 */

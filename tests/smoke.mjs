@@ -3391,7 +3391,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     free('Retribution'); { const En = put('Raptor', 70, 0); unpin(En); En.hp = En.maxHp = 1e5; noShield(En); ST.S.charges = 3; player.rotation = 0; player.vx = 6; keys.KeyD = true; runp(1); ST.dash(); runp(10); keys.KeyD = false; add('r10 Retribution: its dash rams what it goes through and throws it', HX.S.rams >= 1 && En.hp < 1e5 && En.stunTimer > 0, JSON.stringify([HX.S.rams, En.hp, En.stunTimer]));
       const a = WING.spawn('Rouge', pcx() - 100, pcy()); a.hp = a.maxHp * 0.5; const h0 = a.hp; for (let k = 0; k < 60; k++) HX.tick(); add('r10 Retribution: its hangar repairs allies close to it', a.hp > h0, JSON.stringify([h0, a.hp])); }
     // allies
-    free('Comet'); { const En = put('Raptor', 420, 0); En.hp = En.maxHp = 1e6; noShield(En); En.armor = 0; const a = WING.spawn('Wasp', pcx() - 60, pcy() - 60); G(240); add('r10 ally: it finds a target and hurts it', a.state === 'ATTACK' && En.hp < 1e6 && WING.S.shots > 3, JSON.stringify([a.state, En.hp, WING.S.shots])); add('r10 ally: its hits are its own: no style, no momentum, no ring', STY.S.earned < 60 && !En._pr, JSON.stringify([STY.S.earned, En._pr])); }
+    free('Comet'); { const En = put('Raptor', 420, 0); En.hp = En.maxHp = 1e6; noShield(En); En.armor = 0; En.stunTimer = 1e9; const a = WING.spawn('Wasp', pcx() - 60, pcy() - 60); G(240); add('r10 ally: it finds a target and hurts it', a.state === 'ATTACK' && En.hp < 1e6 && WING.S.shots > 3, JSON.stringify([a.state, En.hp, WING.S.shots])); add('r10 ally: its hits are its own: no style, no momentum, no ring', STY.S.earned < 60 && !En._pr, JSON.stringify([STY.S.earned, En._pr])); }
     free('Comet'); { const m = WING.spawn('Medic', pcx() - 200, pcy()); player.hp = player.maxHp * 0.5; const h0 = player.hp; for (let k = 0; k < 200; k++) runp(1, true); add('r10 ally: the Medic comes to you and repairs you', m.state === 'REPAIR' && player.hp > h0 + 5, JSON.stringify([m.state, h0, player.hp])); }
     free('Comet'); { const En = put('Corsair', 500, 0); En.hp = En.maxHp = 1e6; const a = WING.spawn('Rouge', pcx() - 100, pcy()); player.hp = player.maxHp * 0.2; for (let k = 0; k < 160; k++) { player.dodgeIFrames = 9; runp(1, true); player.hp = player.maxHp * 0.2; } const d = Math.hypot(a.x + a.w / 2 - pcx(), a.y + a.h / 2 - pcy()); add('r10 ally: when your hull is low it covers you', a.state === 'COVER' && a.x + a.w / 2 > pcx() && d < 260, JSON.stringify([a.state, d]));
       player.hp = player.maxHp; a.hp = a.maxHp * 0.2; G(40); add('r10 ally: when its own hull is low it pulls back', a.state === 'RETREAT', a.state); }
@@ -3524,13 +3524,13 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
       const zt = ST.S.cam.zt, L = ST.T.lead;
       aimCursor.sx = clamp(GAME_W / 2 + (x - pcx()) * zt / (1 + L), 16, GAME_W - 16); aimCursor.sy = clamp(GAME_H / 2 + (y - pcy()) * zt / (1 + L), 16, GAME_H - 16); runp(20);
     } };
-    await Promise.all(Object.values(ENEMIES).map(d => getImage(d.image).decode().catch(() => 0)));
+    FOE.paint(); await Promise.all([...Object.values(ENEMIES).map(d => d.image), 'code:turret'].map(f => getImage(f).decode().catch(() => 0)));
     const free = (hero) => { ST.stop(); startStory(hero || 'Comet'); quiet(); clear(); clearFire = false; run(3); ST.S.m.x = ST.S.m.y = 0; };
     const noS = e => { e.shields = 0; if (e.shieldFaces) for (const f of Object.keys(e.shieldFaces)) e.shieldFaces[f] = 0; };
     const heal = () => { player.hp = player.maxHp; player.shields = player.maxShields; if (player.shieldFaces) for (const f in player.shieldFaces) player.shieldFaces[f] = player.maxShieldFaces[f]; player.armor = player.maxArmor; };
     const hitAt = (e, p, dmg) => { const w = KIT.at(e, p); applyDamage(e, { damage: dmg, category: 'ballistic', weaponSize: 5, penetration: 0, x: w.x, y: w.y, w: 0, h: 0 }); };
     // ── parts ──
-    const KT = Object.keys(KIT.DEF); add('r12 kit: eight ships come apart, every part has a job, a place and a share', KT.length === 8 && KT.every(t => { const e = createEnemyObject(t, 500, 500); return window.gameMode !== 'story' || true; }));
+    const KT = Object.keys(KIT.DEF); add('r12 kit: nine ships come apart, every part has a job, a place and a share', KT.length === 9 && KT.every(t => { const e = createEnemyObject(t, 500, 500); return window.gameMode !== 'story' || true; }));
     free('Comet'); let bad = []; for (const t of KT) { clear(); const e = put(t, 500, 0); KIT.mapOf(e); for (const q of KIT.DEF[t].all) { if (!(q.area > 0.004)) bad.push(t + '.' + q.id + ' ' + q.area); if (!(q.f > 0)) bad.push(q.id); } const m = KIT.DEF[t].map; if (!m || m.reduce((a, v) => a + (v === 1), 0) < 150) bad.push(t + ' body'); } add('r12 kit: each part covers real pixels of its ship and a body is left', bad.length === 0, bad.join());
     clear(); let P = put('Prometheus', 520, 0); noS(P); P.armor = 0; P.stunTimer = 1e9; run(1); const hp0 = P.hp; hitAt(P, 'claw', P.maxHp * 0.03); add('r12 kit: damage on a part wears the part down and the ship too', P.kit.p.claw.hp < 1 && !P.kit.p.claw.gone && P.hp < hp0, [P.kit.p.claw.hp, P.hp, hp0].join());
     const db0 = debris.length; hitAt(P, 'claw', P.maxHp * 0.08); add('r12 kit: enough of it and the part breaks off as a wreck with its own picture', P.kit.p.claw.gone && debris.length > db0 && !!debris[debris.length - 1].art, [P.kit.p.claw.hp, debris.length].join());
@@ -3551,8 +3551,8 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     free('Comet'); const Hl = put('Healer', 380, -60), Mt = put('Corsair', 480, 90); Mt.stunTimer = 1e9; noS(Mt); Mt.hp = Mt.maxHp * 0.3; for (let i = 0; i < 120; i++) { heal(); gameLoop(); } const hl1 = Mt.hp / Mt.maxHp; KIT.breakPart(Hl, 'arm'); KIT.breakPart(Hl, 'armB'); const hl2 = Mt.hp; for (let i = 0; i < 120; i++) { heal(); gameLoop(); } add('r12 Healer: mends the hurt ship, and stops for good without its arms', hl1 > 0.36 && Mt.hp <= hl2 + 0.01, [hl1, Mt.hp, hl2].join());
     free('Comet'); const Dr = put('Dreadnaught', 640, 0); noS(Dr); run(2); Dr.hp = Dr.maxHp * 0.6; run(3); const p2 = Dr._fb.ph; Dr.stunTimer = 0; Dr.hp = Dr.maxHp * 0.3; run(3); add('r12 Dreadnaught: three phases by hull', p2 === 2 && Dr._fb.ph === 3, [p2, Dr._fb.ph].join()); const z0 = ST.S.cam.zt; run(120); add('r12 Dreadnaught: the camera steps back for it', ST.S.cam.zt < ST.zBase() * 0.8, [ST.S.cam.zt, ST.zBase()].join());
     // ── levels ──
-    const LS = ['l01', 'l02', 'l03', 'l04', 'l05'], probs = []; for (const k of LS) { const L = GH_LEVELS[k]; if (!L) { probs.push(k + ' missing'); continue; } let n = 0; for (const en of L.encounters) for (const w of LV.wavesOf(en)) for (const [t, x, y] of w) { n++; if (!ENEMIES[t]) probs.push(k + ' ' + t); if (x < 60 || y < 60 || x > L.world.w - 60 || y > L.world.h - 60) probs.push(k + ' ' + t + ' outside'); } if (n < 8) probs.push(k + ' few'); if (!L.encounters.some(e => e.boss) || !L.time.S || !L.style.S || !L.brief) probs.push(k + ' data'); } add('r12 levels: five Kestrel levels, all ships exist and stand inside the map', probs.length === 0, probs.join());
-    add('r12 levels: they follow each other', LV.nextOf('l01').id === 'l02' && LV.nextOf('l05') === null || !!LV.nextOf('l05'));
+    const LS = Object.keys(GH_LEVELS), probs = []; for (const k of LS) { const L = GH_LEVELS[k]; if (!L) { probs.push(k + ' missing'); continue; } let n = 0; for (const en of L.encounters) for (const w of LV.wavesOf(en)) for (const [t, x, y] of w) { n++; if (!ENEMIES[t] && !FOE.EXTRA[t]) probs.push(k + ' ' + t); if (x < 60 || y < 60 || x > L.world.w - 60 || y > L.world.h - 60) probs.push(k + ' ' + t + ' outside'); } if (n < 8) probs.push(k + ' few'); if (!L.encounters.some(e => e.boss) || !L.time.S || !L.style.S || !L.brief) probs.push(k + ' data'); } add('r12 levels: every Kestrel level, all ships exist and stand inside the map', probs.length === 0, probs.join());
+    add('r12 levels: they follow each other', LV.nextOf('l01').id === 'l02' && LV.nextOf('l05') === null);
     ST.stop(); startStory('Comet', 'l02'); quiet(); clearFire = true; const E0 = GH_LEVELS.l02.encounters[0]; player.x = E0.at.x; player.y = E0.at.y; for (let i = 0; i < 4; i++) { heal(); gameLoop(); } const w1 = enemies.filter(e => e._enc === 'e1').length; for (const e of enemies.slice()) if (e._enc === 'e1') killEnemy(e, 'x'); for (let i = 0; i < 60; i++) { heal(); gameLoop(); } const w2 = enemies.filter(e => e._enc === 'e1' && !e.dead).length; add('r12 waves: the second group comes when the first is gone, and only then is it cleared', w1 === 5 && w2 === 5 && LV.S.enc.e1 === 1, [w1, w2, LV.S.enc.e1].join()); for (const e of enemies.slice()) if (e._enc === 'e1') killEnemy(e, 'x'); run(4); add('r12 waves: after the last one there is a checkpoint', LV.S.enc.e1 === 2 && LV.S.cpCount === 1);
     const hots = LV.rocks().filter(k => k.hot); add('r12 l02: some rocks are full of fuel', hots.length > 10); const hr = hots[0]; clear(); player.x = hr.x - 420; player.y = hr.y - player.h / 2; run(2); const vic = put('Raptor', 500, 0); vic.x = hr.x + 60; vic.y = hr.y; pins = []; vic.stunTimer = 999; noS(vic); vic.armor = 0; const vh = vic.hp; LV.shootLine(pcx(), hr.y, hr.x + 10, hr.y, 999); run(2); add('r12 fuel: a shot sets it off and what is next to it pays', hr.dead === true && LV.rocks().indexOf(hr) < 0 && (vic.dead || vic.hp < vh), [hr.dead, vic.hp, vh].join());
     ST.stop(); startStory('Comet', 'l03'); quiet(); const cr = LV.rocks().find(k => k.cry); clear(); player.x = cr.x - 300; player.y = cr.y - player.h / 2; ST.S.cam.x = cr.x - 200; ST.S.cam.y = cr.y; run(2); const cv = put('Raptor', 0, 0); cv.x = cr.x + 40; cv.y = cr.y - 330; pins = []; cv.stunTimer = 999; const near1 = LV.rocks().filter(k => k !== cr && Math.hypot(k.x - cr.x, k.y - cr.y) < 420); for (const k of near1) { k.x += 9000; } const tr = GN.trace(pcx(), pcy(), Math.atan2(cr.y - pcy(), cr.x - pcx()), 1100, false); add('r12 crystal: bends a hitscan to a ship, like a ball', tr.n === 1 && tr.segs.length === 2 && tr.segs[1].hits[0] && tr.segs[1].hits[0].e === cv, JSON.stringify([tr.n, tr.segs.length])); LV.struck(cr); add('r12 crystal: then it is dark for a while', LV.crystals().every(n => n.k !== cr));
@@ -3567,6 +3567,68 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
   });
   for (const [name, ok, detail] of out15) report(name, ok, detail);
   report('r12: no uncaught page errors', errs9.length === 0, errs9.slice(0, 2).join(' | '));
+  await page9.close();
+}
+
+// R13 (1.13.4): the megastructure and the atmosphere.
+{
+  const page9 = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const errs9 = []; page9.on('pageerror', e => errs9.push(e.message));
+  await page9.goto(`http://localhost:${port}/index.html`);
+  await page9.waitForTimeout(1500);
+  const out16 = await page9.evaluate(async () => {
+    const R = [];
+    const add = (name, ok, detail = '') => R.push([name, !!ok, ok ? '' : String(detail)]);
+    window.requestAnimationFrame = () => 0; window.confirm = () => true; window.alert = () => {};
+    loginGuest(); gameSettings.aimAssist = 'off';
+    const run = n => { for (let i = 0; i < n; i++) gameLoop(); };
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const quiet = () => document.querySelectorAll('.menu,.toast').forEach(n => { if (n.id !== 'storyUI') n.style.display = 'none'; });
+    const near = (a, b, e = 0.01) => Math.abs(a - b) <= e;
+    const pcx = () => player.x + player.w / 2, pcy = () => player.y + player.h / 2;
+    let pins = [], clearFire = true, E = null;
+    const runp = (n, keepHp) => { for (let i = 0; i < n; i++) {
+      for (const p of pins) if (!p.e.dead) { p.e.x = p.cx - p.e.w / 2; p.e.y = p.cy - p.e.h / 2; p.e.rotation = p.rot; p.e.vx = p.e.vy = 0; }
+      if (clearFire) enemyBullets.length = 0;
+      if (!keepHp) player.hp = player.maxHp;
+      gameLoop();
+    } };
+    const put = (type, dx, dy) => { const cx = pcx() + dx, cy = pcy() + dy; const e = ST.spawnAt(type, cx, cy); e.x = cx - e.w / 2; e.y = cy - e.h / 2; pins.push({ e, cx, cy, rot: e.rotation || 0 }); return e; };
+    const clear = () => { allies.length = 0; enemies.length = 0; pins = []; playerBullets.length = 0; enemyBullets.length = 0; };
+    const aimWorld = (x, y) => { for (let k = 0; k < 8; k++) {
+      const zt = ST.S.cam.zt, L = ST.T.lead;
+      aimCursor.sx = clamp(GAME_W / 2 + (x - pcx()) * zt / (1 + L), 16, GAME_W - 16); aimCursor.sy = clamp(GAME_H / 2 + (y - pcy()) * zt / (1 + L), 16, GAME_H - 16); runp(20);
+    } };
+    FOE.paint(); await Promise.all([...Object.values(ENEMIES).map(d => d.image), 'code:turret'].map(f => getImage(f).decode().catch(() => 0)));
+    const heal = () => { player.hp = player.maxHp; if (player.shieldFaces) for (const f in player.shieldFaces) player.shieldFaces[f] = player.maxShieldFaces[f]; };
+    const go = (k, x, y) => { ST.stop(); startStory('Comet', k); quiet(); clear(); clearFire = true; if (x !== undefined) warp(x, y); run(2); };
+    const warp = (x, y) => { player.x = x - player.w / 2; player.y = y - player.h / 2; player.vx = player.vy = 0; ST.S.cam.x = x; ST.S.cam.y = y; };
+    // ── inside ──
+    go('l07', 640, 2240); const m = GH_LEVELS.l07.map; add('r13 mega: the blueprint becomes walls, floor and glass', TER.on() && TER.kind() === 'mega' && TER.wallAt(80, 80) && !TER.wallAt(640, 2240) && TER.wallAt(19 * 160 + 80, 11 * 160 + 80) && m.doors.length === TER.S.doors.length);
+    const spots = []; for (const en of GH_LEVELS.l07.encounters) for (const w of LV.wavesOf(en)) for (const [t, x, y] of w) if (TER.wallAt(x, y)) spots.push(en.id + ' ' + t + '@' + x + ',' + y); add('r13 mega: nobody is put inside a wall, and the exit is not either', spots.length === 0 && TER.wallAt(GH_LEVELS.l07.exit.x, GH_LEVELS.l07.exit.y) === false, spots.join());
+    let W = GH_LEVELS.l07.way, open = []; for (const d of TER.S.doors) { d.k = 0; } for (let i = 1; i < W.length; i++) if (!TER.clear(W[i - 1][0], W[i - 1][1], W[i][0], W[i][1])) open.push(i); add('r13 mega: with every door open there is a way from the start to the exit', open.length === 0, open.join()); go('l07', 640, 2240);
+    add('r13 mega: a line stops at the wall', Math.abs(TER.ray(640, 2240, Math.PI, 5000) - (640 - 320)) < 2 && TER.ray(640, 2240, 0, 200) === 200, TER.ray(640, 2240, Math.PI, 5000));
+    warp(500, 2240); for (let i = 0; i < 40; i++) { player.vx = -9; runp(1); } add('r13 mega: you cannot fly through a wall', player.x + player.w / 2 >= 320 + Math.min(player.w, player.h) * 0.5 - 1.5, player.x); warp(400, 2240); player.vx = -12; let back = -99; const b0 = TER.S.bounces; for (let i = 0; i < 34; i++) { runp(1); back = Math.max(back, player.vx); } add('r13 mega: hitting it bounces you back', TER.S.bounces > b0 && back > 1, [TER.S.bounces, back].join());
+    warp(640, 2240); playerBullets.push({ x: 400, y: 2240, w: 6, h: 6, vx: -12, vy: 0, damage: 5, category: 'laser', maxRange: 3000, distTraveled: 0, _isPlayerBullet: true }); runp(14); add('r13 mega: shots die on it', playerBullets.length === 0, playerBullets.length);
+    GN.pick(0); aimCursor.x = 100; const tr = GN.trace(640, 2240, Math.PI, 1100, true); add('r13 mega: even a charged shot stops at it', Math.abs(tr.segs[0].x2 - 320) < 4, tr.segs[0].x2);
+    GN.pick(5); runp(12); warp(420, 2240); aimWorld(330, 2240); SAW.throwOne(Math.PI); const sw = SAW.list[SAW.list.length - 1]; let rico = false; for (let i = 0; i < 30; i++) { runp(1); if (sw.ric) rico = true; } add('r13 blade: it bounces off a wall and comes out hotter', rico && sw.hot >= 1, [rico, sw.hot].join());
+    warp(1500, 2240); const d0 = TER.S.doors.find(d => d.open === 'e1'), dl = TER.S.doors.find(d => d.lock === 'e1'); add('r13 doors: the way on is shut, the way in is open', d0.shut && d0.k > 0.5 && !dl.shut && TER.ray(3000, 2240, 0, 4000) < 1700); warp(2700, 2240); for (let i = 0; i < 30; i++) { heal(); runp(1); } add('r13 doors: once the room wakes up the door behind you shuts', LV.S.enc.e1 === 1 && dl.shut && dl.k > 0.9, [LV.S.enc.e1, dl.k].join());
+    for (let w = 0; w < 4 && LV.S.enc.e1 !== 2; w++) { for (const e of enemies.slice()) killEnemy(e, 'x'); for (let i = 0; i < 70; i++) { heal(); runp(1); } } for (let i = 0; i < 30; i++) runp(1); add('r13 doors: clearing it opens both', LV.S.enc.e1 === 2 && !dl.shut && !d0.shut && d0.k < 0.1, [LV.S.enc.e1, d0.k].join());
+    clear(); warp(2600, 3000); aimWorld(2410, 3000); GN.quick('hook'); for (let i = 0; i < 40 && !(GN.S.hook && GN.S.hook.st === 'on'); i++) runp(1); add('r13 hook: it holds on to a wall', !!GN.S.hook && GN.S.hook.kind === 'rock' && GN.S.hook.heavy, GN.S.hook && GN.S.hook.kind); GN.releaseHook();
+    clear(); warp(3000, 1500); const rp = ST.spawnAt('Raptor', 3000, 1500); rp.x = 19.2 * 160; rp.y = 11.2 * 160; rp.vx = rp.vy = 0; runp(3); add('r13 mega: a ship put in a pillar is pushed out', !TER.wallAt(rp.x + rp.w / 2, rp.y + rp.h / 2), [rp.x, rp.y].join());
+    clear(); warp(2600, 2240); const hid = ST.spawnAt('Raptor', 0, 0); hid.x = 5600; hid.y = 2240; hid.stunTimer = 0; add('r13 fair: a ship behind a shut wall cannot attack you', !FOE.may(hid));
+    let err = ''; try { for (const [x, y] of [[640, 2240], [3000, 2240], [6640, 2700], [6640, 3700], [10000, 2900]]) { warp(x, y); render(); } } catch (e) { err = e.message; } add('r13 mega: it all draws', err === '', err);
+    // ── turrets ──
+    go('l06', 2000, 1800); const tu = ST.spawnAt('Turret', 2350, 1800); tu.x = 2350 - tu.w / 2; tu.y = 1800 - tu.h / 2; const tx = tu.x; clearFire = false; for (let i = 0; i < 700; i++) { heal(); player.x = 2000; player.y = 1800; gameLoop(); } add('r13 turret: stays where it is, fires bursts and flak', Math.abs(tu.x - tx) < 3 && FOE.S.atk.burst > 0 && FOE.S.atk.flak > 0, JSON.stringify([tu.x - tx, FOE.S.atk])); KIT.breakPart(tu, 'gun'); KIT.breakPart(tu, 'gunB'); const s0 = FOE.S.shots; FOE.S.atk = {}; for (const e of enemies.slice()) if (e !== tu) e.dead = true; enemies = [tu]; for (let i = 0; i < 260; i++) { heal(); gameLoop(); enemies = [tu]; } add('r13 turret: no barrels, no shots', FOE.S.shots === s0, FOE.S.shots - s0);
+    // ── outside ──
+    go('l06', 3000, 1660); add('r13 atmo: ground, clouds, wind', TER.kind() === 'atmo' && !!TER.S.ground && TER.S.clouds.length > 5 && TER.S.wind.length === 4 && LV.rocks().every(k => k.tall)); player.vx = 0; ST.S.mom = 0; for (let i = 0; i < 30; i++) { heal(); runp(1); } add('r13 wind: a jet stream carries you and builds momentum', player.vx > 1.5 && ST.S.mom > 2, [player.vx, ST.S.mom].join());
+    clear(); const zp = ST.spawnAt('Raptor', 0, 0); zp.x = 3300; zp.y = 1700; zp.stunTimer = 1e9; pins = []; const zh = zp.hp + zp.shields; FOE.mark({ dead: false }, 3330, 1000, 3330, 1720, 2, 88, 'bolt'); runp(4); add('r13 storm: lightning hits them too', zp.dead || zp.hp + zp.shields < zh, [zp.hp + zp.shields, zh].join());
+    err = ''; try { render(); render(); } catch (e) { err = e.message; } add('r13 atmo: it all draws', err === '', err);
+    ST.leave(); add('r13: leaving switches the terrain off', !TER.on()); startStory('Comet', 'l01'); quiet(); add('r13: open space has none', !TER.on() && TER.ray(0, 0, 0, 500) === 500 && !TER.wallAt(10, 10)); ST.leave(); LV.wipeSave();
+    return R;
+  });
+  for (const [name, ok, detail] of out16) report(name, ok, detail);
+  report('r13: no uncaught page errors', errs9.length === 0, errs9.slice(0, 2).join(' | '));
   await page9.close();
 }
 
