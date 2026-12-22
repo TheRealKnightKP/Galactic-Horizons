@@ -134,6 +134,10 @@ const SH = (function () {
     return out;
   }
   // the plate as it looks at this fraction: whole, bare, or the art with holes punched through it
+  // the whole ship as one picture, for skin.js. State 0 is the ship as it was built; the others have holes where parts are gone (and no lights where the plates are)
+  const SPACE = { dw: SPR_W, dh: SPR_H }; let whole = null;
+  function picture(ok) { const cv = document.createElement("canvas"); cv.width = SPR_W; cv.height = SPR_H; const c = cv.getContext("2d"); for (const id of Z) if (ok(id)) { const P = parts[id]; c.drawImage(P.cv, P.x0, P.y0, P.bw, P.bh); } return cv; }
+  function skinOf(e) { if (!whole) { whole = picture(() => true); whole.src = "sh:dominion"; } const m = e.mod; let k = ""; for (const id of Z) k += m.parts[id].gone ? "x" : m.parts[id].plate < 0.5 ? "p" : "o"; return /[xp]/.test(k) ? SKIN.cut(whole, 620, k.includes("x") ? () => picture(id => !m.parts[id].gone) : whole, k, () => picture(id => !m.parts[id].gone && m.parts[id].plate >= 0.5), e) : (e._skB = SKIN.get(whole, 620)); }
   function layerOf(P, plate) {
     if (!P.under || plate >= 0.999) return P.cv;
     if (plate <= 0) return P.under;
@@ -344,6 +348,7 @@ const SH = (function () {
         ctx.fillStyle = "rgba(255,120,60," + (0.35 + 0.35 * pulse) + ")"; ctx.beginPath(); ctx.arc(HEART.x, HEART.y, 11, 0, 6.2832); ctx.fill();
       }
     }
+    ctx.save(); ctx.translate(SPR_W / 2, SPR_H / 2); SKIN.over(ctx, SPACE, e, skinOf(e), (e.rotation || 0) + (e.spriteAngleOffset || 0)); ctx.restore();
     // thruster glow, the nose gun, the beam lens and the four turrets
     ctx.globalCompositeOperation = "lighter";
     for (const gi of THR) { const g = gunPts[gi]; ctx.fillStyle = "rgba(255,150,60," + (0.35 + 0.25 * pulse) + ")"; ctx.beginPath(); ctx.arc(g.x, g.y, 4.5, 0, 6.2832); ctx.fill(); }

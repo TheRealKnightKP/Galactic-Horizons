@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.15.0";
+const CACHE = "galactic-horizons-v1.16.0";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -17,6 +17,7 @@ const ASSETS = [
   "./prime.js",
   "./touch.js",
   "./look.js",
+  "./skin.js",
   "./hud.js",
   "./variants.js",
   "./art.js",
@@ -430,4 +431,7 @@ The arcade song is gone unless you pick it in Settings. The menu and every level
 -V1.15.0 - THE LEVELS THAT MATTER HAVE THEIR OWN SONG. Bone Throne is a fast one: it starts warm, Galiant's half of the tune and Badger's half answering each other, then together. When the Dreadnaught shows up it turns into a gallop with the thing's steps under it, holding the line puts a horn as big as a ship on top, and on the run for the gate the brass asks Galiant's half again and again and nobody answers. The argument has its own music too.
 Long Shadow, where the Dominion waits, is slow and heavy, half the speed and twice the weight, with five notes hidden everywhere that you'll hear again much later. When the Dominion is breaking, everything doubles its speed.
 The normal levels keep The Broken Belt. Galiant's theme joins every song in its own key.
+-V1.16.0 - THE SHIPS FIT THE WORLD NOW. Every one of Franco's drawings is still exactly the same file, but the game lights them while they fly. The sun stays in one place, so the light slides over a ship as it turns, and every panel has an edge and a belly.
+The yellow veins of the Harvesters, the blue strips of the Wardens, crystals and drives are lamps, with a pulse running through them from the drive to the nose. It gets faster and brighter right before something shoots at you.
+Every engine has its own flame, ships lean into their turns, and a hurt ship gets scorched and cracked with embers in the cracks. That goes for you too. The Dreadnaught is... yeah. Go look.
 */

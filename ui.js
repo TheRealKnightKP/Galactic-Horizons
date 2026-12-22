@@ -39,13 +39,14 @@ const UI = (function () {
   function bestLine() { const c = GH_LEVELS[S.lv]; if (!c) return S.lv === "level" ? "Graded, but it pays no P-points." : "Try the guns, the allies and the empty Tempest."; const o = LV.loadSave().levels[S.lv]; return (c.brief ? esc(c.brief) + "<br>" : "") + (heroFor(S.lv, S.hero) !== S.hero ? '<b style="color:#ffe14a">First flight is in the Comet.</b> ' : "") + (o ? "Best: " + o.rank + "   " + LV.fmt(o.time) + "   style " + o.style : "Not played yet") + "   ·   S time " + LV.fmt(c.time.S); }
   function paint(root) {                                         // his ship art on the hero buttons
     root.querySelectorAll("canvas[data-ship]").forEach(cv => {
-      const n = cv.getAttribute("data-ship"), img = getImage(SHIPS[n].image), go = () => { const c = cv.getContext("2d"); c.clearRect(0, 0, cv.width, cv.height); const k = LOOK.sprite(img, 190, 142, ""), s = Math.min(cv.width * 0.92 / k.dw, cv.height * 0.92 / k.dh); c.save(); c.translate(cv.width / 2, cv.height / 2); c.scale(-1, 1); c.drawImage(k.cv, -k.dw * s / 2, -k.dh * s / 2, k.dw * s, k.dh * s); c.restore(); };
+      const n = cv.getAttribute("data-ship"), img = getImage(SHIPS[n].image), go = () => { const c = cv.getContext("2d"); c.clearRect(0, 0, cv.width, cv.height); const k = LOOK.sprite(img, 190, 142, ""), s = Math.min(cv.width * 0.92 / k.dw, cv.height * 0.92 / k.dh); c.save(); c.translate(cv.width / 2, cv.height / 2); c.scale(-1, 1); c.drawImage(k.cv, -k.dw * s / 2, -k.dh * s / 2, k.dw * s, k.dh * s); SKIN.over(c, { dw: k.dw * s, dh: k.dh * s }, { _mir: true, w: 190, h: 142 }, SKIN.get(img, 40), 0); c.restore(); };
       if (img.complete && img.naturalWidth) go(); else img.addEventListener("load", go, { once: true });
     });
   }
   const refocus = (sel) => { const e = document.querySelector(sel); if (e) { try { e.focus({ preventScroll: true }); } catch (er) {} } };
-  function pickHero(h) { click(); S.hero = h; keep(); const y = $("storyMenu").querySelector(".gh-hub").scrollTop; hub(); $("storyMenu").querySelector(".gh-hub").scrollTop = y; refocus(".gh-hero.on"); }
-  function pickLevel(l) { click(); if (S.lv === l) { launch(); return; } S.lv = l; keep(); const y = $("storyMenu").querySelector(".gh-hub").scrollTop; hub(); $("storyMenu").querySelector(".gh-hub").scrollTop = y; refocus(".gh-lv.on"); }
+  const warm = () => { if (typeof SKIN !== "undefined") SKIN.warm(S.lv, heroFor(S.lv, S.hero)); };
+  function pickHero(h) { click(); S.hero = h; keep(); warm(); const y = $("storyMenu").querySelector(".gh-hub").scrollTop; hub(); $("storyMenu").querySelector(".gh-hub").scrollTop = y; refocus(".gh-hero.on"); }
+  function pickLevel(l) { click(); if (S.lv === l) { launch(); return; } S.lv = l; keep(); warm(); const y = $("storyMenu").querySelector(".gh-hub").scrollTop; hub(); $("storyMenu").querySelector(".gh-hub").scrollTop = y; refocus(".gh-lv.on"); }
   // an act is flown for the first time in the ship it gives you. After that, any ship
   const FIRST = { 1: "Comet" };
   const heroFor = (lv, h) => { const c = GH_LEVELS[lv]; return c && FIRST[c.act] && !LV.loadSave().levels[lv] ? FIRST[c.act] : h; };

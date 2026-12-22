@@ -301,6 +301,7 @@ const ST = (function () {
     aimMode = "crosshair";                                  // not saved: Settings keeps the choice for Arena
     try { window.runCreditsEarned = 0; CB.newRun(); if (typeof resetRunState === "function") resetRunState(); } catch (e) {}
     infiniteMode = true; currentWave = 0;
+    SKIN.warm(lvKey, hero, true);
     document.getElementById("topMenu").style.display = "none";
     document.getElementById("storyMenu").style.display = "none";
     enemies = []; playerBullets = []; enemyBullets = []; beamFlashes = []; nukeRings = []; hitEffects = []; deathEffects = []; debris = []; _debrisArea = 0; allies = []; CB.reset();

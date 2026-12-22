@@ -33,9 +33,11 @@ const LOOK = (function () {
   function whiteOf(s) { let w = _white.get(s); if (w) return w; w = document.createElement("canvas"); w.width = s.cv.width; w.height = s.cv.height; const c = w.getContext("2d"); c.drawImage(s.cv, 0, 0); c.globalCompositeOperation = "source-in"; c.fillStyle = "#fff"; c.fillRect(0, 0, w.width, w.height); if (_white.size > 80) _white.clear(); _white.set(s, w); return w; }
 
   // ── Ships ──────────────────────────────────────────────────
+  const jetName = (o, isP) => isP ? currentShipName : o.type === "CometAlly" ? "Comet" : o.type === "VenganceAlly" ? "Vengeance" : o.type;
   function flame(c, o, isP) {                                    // engine fire behind the ship, as long as it is pushing
     const sp = Math.hypot(o.vx || 0, o.vy || 0), k = Math.min(1.5, sp / Math.max(0.6, o.maxSpeed || o.speed || 3)), boost = isP && (ST.S.boostOn || ST.S.dashT > 0); if (k < 0.08) return;
     const fl = 0.85 + 0.15 * Math.sin(frameCount * 1.3 + o.x), L = o.w * (0.18 + 0.5 * k) * (boost ? 1.8 : 1) * (o.w > 140 ? 0.55 : 1) * fl, col = isP ? (o._flameColor || (typeof getThrusterColor === "function" ? getThrusterColor(currentShipName) : "#8084ff")) : o.isAlly ? "#7fd0ff" : "#ffb04a", W = o.h * 0.15, x0 = -o.w * 0.43;
+    if (SKIN.fire(c, o, isP, SKIN.JET[o.type] && !isP && FOE.ASC[o.type] ? "#ff9af0" : col, k, boost, jetName(o, isP))) return;
     c.globalCompositeOperation = "lighter"; light(c, x0 - L * 0.25, 0, W * 2.6 + L * 0.3, col, 0.4 * Math.min(1, k));
     c.globalAlpha = 0.65; c.fillStyle = col; c.beginPath(); c.moveTo(x0, -W); c.quadraticCurveTo(x0 - L * 0.5, -W * 0.8, x0 - L, 0); c.quadraticCurveTo(x0 - L * 0.5, W * 0.8, x0, W); c.closePath(); c.fill();
     c.globalAlpha = 0.9; c.fillStyle = "#fff"; c.beginPath(); c.moveTo(x0, -W * 0.45); c.lineTo(x0 - L * 0.5, 0); c.lineTo(x0, W * 0.45); c.closePath(); c.fill();
@@ -78,14 +80,15 @@ const LOOK = (function () {
     const P = o === player; if (o._lookT > 0) o._lookT--; if (!P && !o.isAlly && (AIM.S.tgt === o || Math.hypot(cx - aimCursor.x, cy - aimCursor.y) < Math.max(o.w, o.h) * 0.6)) o._lookT = Math.max(o._lookT || 0, 26);
     if (o.isAlly) o._lookT = Math.max(o._lookT || 0, o.hp < o.maxHp ? 30 : 0);
     if (o.animFrames && o.animPattern) { o._animTick = (o._animTick || 0) + 1; o.img = getImage(o.animFrames[o.animPattern[Math.floor(o._animTick / (o.animSpeed || 20)) % o.animPattern.length]]); }
+    const bank = o.w > 700 ? 0 : SKIN.lean(o), th = (o.rotation || 0) + (o.spriteAngleOffset || 0);
     c.save(); c.translate(cx, cy); c.rotate(o.rotation || 0);
     if (!o._noFlame && !(o.stunTimer > 0)) flame(c, o, P);
-    c.rotate(o.spriteAngleOffset || 0); if (o._warp > 0) { o._warp--; const k = 1 - o._warp / 16; c.scale(0.3 + 0.7 * k, 1.6 - 0.6 * k); }      // it arrives stretched
+    c.rotate(o.spriteAngleOffset || 0); c.scale(1, 1 - SKIN.T.bank * Math.abs(bank)); if (o._warp > 0) { o._warp--; const k = 1 - o._warp / 16; c.scale(0.3 + 0.7 * k, 1.6 - 0.6 * k); }      // it arrives stretched
     const dodge = P && o.dodgeIFrames > 0; c.globalAlpha = dodge ? 0.55 : o._cloak ? o._cloak : 1;
     if (o.mod && SH.drawBody(o)) { /* drawn in parts */ }
     else if (o.kit && typeof KIT !== "undefined" && KIT.drawBody(c, o)) { /* a sliced ship draws the pieces it has left */ }
     else if (o.img && o.img.complete && o.img.naturalWidth > 0) {
-      const s = sprite(P && RIG.on() ? RIG.picture() : o.img, o.w, o.h, ""); if (P) aura(c, s); c.drawImage(s.cv, -s.dw / 2, -s.dh / 2, s.dw, s.dh);
+      const s = sprite(P && RIG.on() ? RIG.picture() : o.img, o.w, o.h, ""); if (P) aura(c, s); c.drawImage(s.cv, -s.dw / 2, -s.dh / 2, s.dw, s.dh); SKIN.over(c, s, o, SKIN.get(P && RIG.on() ? RIG.picture() : o.img, o.w), th);
       if (o._hitF > 0) { c.globalAlpha = 0.16 * o._hitF; c.drawImage(whiteOf(s), -s.dw / 2, -s.dh / 2, s.dw, s.dh); }
     } else light(c, 0, 0, o.w * 0.5, o.isAlly ? "#7dffb0" : "#ff8a4a", 0.6);      // the picture is still loading
     c.restore(); if (o._hitF > 0) o._hitF--;

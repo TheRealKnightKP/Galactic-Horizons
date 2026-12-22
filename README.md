@@ -75,3 +75,5 @@ events: [{ id: "radio", when: { clear: "e1" }, steps: [{ wait: 50 }, { say: "you
 **V1.14.3** replaces the machine layer of V1.14.2 (gone, with its file) with the heavy loop in ordinary fights: `RIFF` in `music.js` says from which bar of the sixteen the guitars take over.
 
 **V1.15.0** gives `l05` and `l04` their own recordings (`python3 comp.py throne` and `shadow`). A set in `REC` with a level's id is that level's song; it is recorded in the key and speed `KEY` names, so Galiant's theme can join it. The heat `scene` only plays when a level asks for it, and `ACT.tune()` picks the music of the chase.
+
+**V1.16.0** adds `skin.js` (module `SKIN`). `bake()` works out everything from a drawing once: panels from the black lines, a height map, four light pictures (two are blended for any angle), lamps from the brightest saturated colours, a pulse, wear. `SKIN.over()` draws it on top of a ship, `SKIN.cut()` keeps it to the parts a ship still has, `JET` lists where the engines are, `T.sun` is where the light comes from. `SKIN.warm()` prepares the ships of a level before it starts.
