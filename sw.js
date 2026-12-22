@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.16.0";
+const CACHE = "galactic-horizons-v1.16.1";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -434,4 +434,7 @@ The normal levels keep The Broken Belt. Galiant's theme joins every song in its 
 -V1.16.0 - THE SHIPS FIT THE WORLD NOW. Every one of Franco's drawings is still exactly the same file, but the game lights them while they fly. The sun stays in one place, so the light slides over a ship as it turns, and every panel has an edge and a belly.
 The yellow veins of the Harvesters, the blue strips of the Wardens, crystals and drives are lamps, with a pulse running through them from the drive to the nose. It gets faster and brighter right before something shoots at you.
 Every engine has its own flame, ships lean into their turns, and a hurt ship gets scorched and cracked with embers in the cracks. That goes for you too. The Dreadnaught is... yeah. Go look.
+-V1.16.1 - THE SHIPS MOVE. The Dreadnaught's arms reach, its hands close and its jaw opens. The Prometheus spreads its claws before it shoots, drones flap their fins, the Medic squeezes its prongs, Raptors flex their wings and Rouges turn their engine pods into a turn. Your Comet folds its wings back when you boost, and the Vengeance closes its blades.
+The opening film and the home screen use the same ships as the game now: same light, same glow, same flames, same moving parts.
+Every ship paints its light every few frames instead of all of them, and if your device still struggles they simplify themselves.
 */

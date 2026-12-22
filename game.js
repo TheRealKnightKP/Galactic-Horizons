@@ -842,6 +842,7 @@ function perfWatch(dt) {
   _perf.t += dt; _perf.n++; if (_perf.t < 3000) return;
   const avg = _perf.t / _perf.n; _perf.t = 0; _perf.n = 0; _perf.avg = avg;
   if (avg > 22 && renderScale > 1.01) { renderCap = Math.max(1, renderScale - 0.35); _perf.drops++; resizeCanvas(); }
+  else if (avg > 22 && SKIN.S.slow < 2) { SKIN.S.slow++; _perf.drops++; }      // still slow: the ships paint their light less often, then only the light and no moving parts
 }
 applyQuality();
 function setVolume(v) {

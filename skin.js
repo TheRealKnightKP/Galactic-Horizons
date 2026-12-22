@@ -15,8 +15,25 @@ const SKIN = (function () {
     Raptor: [[0.94, 0.5, 0.15]], Rouge: [[0.85, 0.27, 0.09], [0.85, 0.73, 0.09], [0.79, 0.5, 0.09]], Sprite: [[0.98, 0.39, 0.07], [0.98, 0.6, 0.07]], Corsair: [[0.93, 0.5, 0.16]], Bulwark: [[0.98, 0.2, 0.09], [0.98, 0.8, 0.09], [0.89, 0.5, 0.08]], Healer: [[0.87, 0.5, 0.09], [0.86, 0.24, 0.06], [0.86, 0.76, 0.06]],
     Prometheus: [[0.98, 0.21, 0.07], [0.98, 0.79, 0.07], [0.94, 0.5, 0.08]], Dreadnaught: [[0.94, 0.22, 0.08], [0.94, 0.78, 0.08], [0.94, 0.5, 0.06]], Dominion: [[0.985, 0.5, 0.11]], Ghost: [[0.97, 0.5, 0.07], [0.95, 0.2, 0.05], [0.95, 0.8, 0.05]], Spectre: [[0.98, 0.31, 0.05], [0.98, 0.69, 0.05], [0.97, 0.5, 0.05]],
   };
-  const S = { baked: 0, ms: 0, on: true }, sets = new Map(), cuts = new Map();
-  const low = () => gameSettings.quality === "low", mk = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+  // MOVING PARTS (V1.16.1). Every joint: the outline it cuts out of the drawing, the point it turns around, and what moves it, in degrees:
+  //   a, f  breathing: how far and how fast     h  when it is about to attack     s  with speed or boost     b  with the turn     under  drawn below the hull
+  // Only the top half is listed, the other side is the mirror of it. kid: a joint on a joint (a hand on an arm)
+  const HALF = {
+    Dreadnaught: [
+      { p: [[0, 0.02], [0.37, 0.02], [0.43, 0.17], [0.44, 0.25], [0.40, 0.315], [0.33, 0.27], [0.25, 0.165], [0.135, 0.36], [0, 0.385]], c: [0.41, 0.245], a: 2.2, f: 0.017, h: -9, kid: { p: [[0, 0.16], [0.085, 0.165], [0.13, 0.235], [0.125, 0.37], [0, 0.385]], c: [0.112, 0.225], a: 5, f: 0.031, h: -16 } },
+      { p: [[0.03, 0.36], [0.275, 0.345], [0.29, 0.5], [0.03, 0.5]], c: [0.285, 0.44], a: 0.9, f: 0.023, h: 7 } ],
+    Prometheus: [{ p: [[0.20, 0.30], [0.235, 0.17], [0.40, 0.05], [0.51, 0.09], [0.51, 0.25], [0.42, 0.268], [0.36, 0.285], [0.29, 0.30]], c: [0.265, 0.315], a: 2.4, f: 0.026, h: -20 }],
+    Raptor: [{ p: [[0.22, 0.04], [1, 0.04], [1, 0.31], [0.885, 0.345], [0.60, 0.30], [0.635, 0.17], [0.33, 0.128], [0.22, 0.125]], c: [0.78, 0.315], a: 2, f: 0.05, h: -5, s: 3, b: 3 }],
+    Sprite: [{ p: [[0.17, 0.41], [0.27, 0.24], [0.46, 0.16], [0.37, 0.285], [0.37, 0.38]], c: [0.27, 0.395], a: 6, f: 0.11, h: 8, b: 6 }, { p: [[0.50, 0.32], [0.62, 0.13], [0.84, 0.03], [0.99, 0.05], [0.865, 0.165], [0.815, 0.29], [0.70, 0.305], [0.645, 0.345], [0.64, 0.39], [0.545, 0.39]], c: [0.61, 0.375], a: 7, f: 0.11, h: -8, s: -5, b: 5, late: 0.9 }],
+    Rouge: [{ p: [[0.24, 0.29], [0.45, 0.01], [0.53, 0.27], [0.38, 0.26]], c: [0.40, 0.28], a: 1.6, f: 0.04, h: 6, b: 5, under: true }, { p: [[0.53, 0.115], [0.87, 0.21], [0.845, 0.335], [0.78, 0.325], [0.53, 0.25]], c: [0.71, 0.235], a: 0.8, f: 0.03, b: 9 }],
+    Healer: [{ p: [[0.04, 0.24], [0.57, 0.23], [0.575, 0.335], [0.42, 0.325], [0.10, 0.385], [0.04, 0.41]], c: [0.555, 0.28], a: 2.2, f: 0.022, h: -5 }, { p: [[0.655, 0.18], [0.74, 0.10], [0.92, 0.015], [0.81, 0.11], [0.795, 0.185]], c: [0.735, 0.185], a: 5, f: 0.03, b: 8, under: true }],
+    Comet: [{ p: [[0.30, 0.25], [0.985, -0.02], [0.93, 0.115], [0.865, 0.185], [0.83, 0.155], [0.67, 0.12], [0.615, 0.195], [0.56, 0.225]], c: [0.32, 0.262], a: 0.7, f: 0.035, h: 0, s: 8, b: 3, under: true }],
+    Vengeance: [{ p: [[0.01, 0.335], [0.675, 0.045], [0.625, 0.205], [0.52, 0.235], [0.48, 0.31]], c: [0.575, 0.225], a: 0.8, f: 0.035, h: 0, s: 4, b: 3 }],
+  };
+  HALF.Badger = HALF.Comet;
+  const flipV = (j) => Object.assign({}, j, { p: j.p.map(([u, v]) => [u, 1 - v]), c: [j.c[0], 1 - j.c[1]], m: -1, kid: j.kid && flipV(j.kid) }), JOINT = {}; for (const k in HALF) JOINT[k] = HALF[k].concat(HALF[k].map(flipV));
+  const S = { slow: 0, paints: 0, baked: 0, ms: 0, on: true }, sets = new Map(), cuts = new Map();
+  const low = () => gameSettings.quality === "low" || S.slow > 1, mk = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 
   // how far every pixel is from the nearest one that is not `on`
   function dist(on, w, h) {
@@ -30,7 +47,7 @@ const SKIN = (function () {
   function vn(x, y) { const X = Math.floor(x), Y = Math.floor(y), f = x - X, g = y - Y, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (hash(X, Y) * (1 - u) + hash(X + 1, Y) * u) * (1 - v) + (hash(X, Y + 1) * (1 - u) + hash(X + 1, Y + 1) * u) * v; }
 
   function bake(img, w) {
-    const t0 = performance.now(), nw = img.naturalWidth || img.width, nh = img.naturalHeight || img.height, W = Math.round(Math.min((w > 300 ? T.big : T.max) * (IS_MOBILE ? T.phone : 1), nw, Math.max(150, w * (typeof renderScale === "number" ? Math.max(1, renderScale) : 1) * 2.6))), H = Math.round(W * nh / nw), src = mk(W, H), g = src.getContext("2d", { willReadFrequently: true });
+    const t0 = performance.now(), nw = img.naturalWidth || img.width, nh = img.naturalHeight || img.height, W = Math.round(Math.min((w > 300 ? T.big : T.max) * (IS_MOBILE ? T.phone : 1), nw, Math.max(IS_MOBILE ? 190 : 280, w * (typeof renderScale === "number" ? Math.max(1, renderScale) : 1) * 2.6))), H = Math.round(W * nh / nw), src = mk(W, H), g = src.getContext("2d", { willReadFrequently: true });
     g.imageSmoothingQuality = "high"; let im = img, iw = nw, ih = nh; while (iw > W * 2.2) { const t = mk(iw >> 1, ih >> 1), q = t.getContext("2d"); q.imageSmoothingQuality = "high"; q.drawImage(im, 0, 0, t.width, t.height); im = t; iw = t.width; ih = t.height; } g.drawImage(im, 0, 0, W, H); let px; try { px = g.getImageData(0, 0, W, H).data; } catch (e) { return null; }
     const N = W * H, solid = new Uint8Array(N), panel = new Uint8Array(N), lum = new Float32Array(N), em = new Float32Array(N);
     for (let i = 0; i < N; i++) {
@@ -55,21 +72,22 @@ const SKIN = (function () {
     const DW = W >> 1, DH = H >> 1, dc = mk(DW, DH), dq = dc.getContext("2d"), dd = dq.createImageData(DW, DH), bc = mk(DW, DH), bq = bc.getContext("2d"), bd = bq.createImageData(DW, DH), k1 = 9 / DH, k2 = 13 / DH;
     for (let y = 0; y < DH; y++) for (let x = 0; x < DW; x++) { if (!solid[y * 2 * W + x * 2]) continue; const j = (y * DW + x) * 4, a = vn(x * k1 * 0.7 + 3, y * k1 * 0.7) * 0.65 + vn(x * k1 * 2 + 9, y * k1 * 2) * 0.35, v = Math.abs(vn(x * k2 + 40, y * k2) * 0.7 + vn(x * k2 * 2.3, y * k2 * 2.3 + 17) * 0.3 - 0.5), s = Math.max(0, a - 0.42) * 4.2, cr = Math.max(0, 1 - v / 0.034) * (a > 0.4 ? 1 : 0); dd.data[j] = 8; dd.data[j + 1] = 5; dd.data[j + 2] = 8; dd.data[j + 3] = Math.min(225, Math.max(s, cr) * 235); if (cr > 0.25) { bd.data[j] = 255; bd.data[j + 1] = 120 + 90 * cr; bd.data[j + 2] = 40; bd.data[j + 3] = cr * 255; } }
     dq.putImageData(dd, 0, 0); bq.putImageData(bd, 0, 0); S.baked++; S.ms += performance.now() - t0;
-    return { w: W, h: H, lx: [L[0].c, L[1].c], ly: [L[2].c, L[3].c], lamp: ec, halo, pad: pad / W, pulse, burn: dc, ember: bc };
+    return { w: W, h: H, lx: [L[0].c, L[1].c], ly: [L[2].c, L[3].c], any, lamp: ec, halo, pad: pad / W, pulse, burn: dc, ember: bc };
   }
   const key = (img) => (img.src || "?").replace(/Dreadnaught[123]/, "Dreadnaught");
   function get(img, w) { const k = key(img); let b = sets.get(k); if (b === undefined) { b = bake(img, w); if (sets.size > 40) sets.clear(); sets.set(k, b); } return b; }
   // a ship that has lost parts: the same pictures, cut to what is left
+  const spare = [];                                              // pictures of a state the ship has left behind, used again for the next one (only the Dominion's: nobody else looks at them)
   const val = (v) => typeof v === "function" ? v() : v;
   // (a few pictures a frame when it is told whose they are: the ship keeps the old ones for those frames, and the explosion covers it)
   function cut(img, w, body, id, lampBody, o) {
     const b = get(img, w); if (!b) return b; if (!id) return o ? (o._skB = b) : b; const k = key(img) + "|" + id; let a = cuts.get(k);
     if (!a) {
-      const f = (c, p, m) => { const n = mk(c.width, c.height), q = n.getContext("2d"); q.drawImage(c, 0, 0); q.globalCompositeOperation = "destination-in"; const e = p ? c.width * b.pad / (1 + 2 * b.pad) : 0; q.drawImage(m, e, e, c.width - e * 2, c.height - e * 2); return n; };
+      const f = (c, p, m) => { const i = spare.findIndex(z => z.width === c.width && z.height === c.height), n = i < 0 ? mk(c.width, c.height) : spare.splice(i, 1)[0], q = n.getContext("2d"); q.globalCompositeOperation = "copy"; q.drawImage(c, 0, 0); q.globalCompositeOperation = "destination-in"; const e = p ? c.width * b.pad / (1 + 2 * b.pad) : 0; q.drawImage(m, e, e, c.width - e * 2, c.height - e * 2); return n; };
       a = { w: b.w, h: b.h, pad: b.pad, lx: [], ly: [], pulse: [], todo: [() => { body = val(body); }, () => { lampBody = val(lampBody) || body; }] }; const t = a.todo; for (const n of [0, 1]) { t.push(() => { a.lx[n] = f(b.lx[n], 0, body); }); t.push(() => { a.ly[n] = f(b.ly[n], 0, body); }); } t.push(() => { a.lamp = f(b.lamp, 0, lampBody); }, () => { a.halo = f(b.halo, 1, lampBody); }, () => { a.burn = f(b.burn, 0, body); a.ember = f(b.ember, 0, body); }); b.pulse.forEach((c, n) => t.push(() => { a.pulse[n] = f(c, 0, lampBody); }));
       if (cuts.size > 60) cuts.clear(); cuts.set(k, a); a.f = -1;
     }
-    if (a.todo.length && (!o || a.f !== frameCount)) { a.f = frameCount; for (let n = 0; a.todo.length && (!o || n < 2); n++) a.todo.shift()(); } return a.todo.length ? (o && o._skB) || b : o ? (o._skB = a) : a;
+    if (a.todo.length && (!o || a.f !== frameCount)) { a.f = frameCount; for (let n = 0; a.todo.length && (!o || n < 1); n++) a.todo.shift()(); if (!a.todo.length && o && o.mod && o._skB && o._skB !== b && o._skB !== a) { const z = o._skB; for (const [q, v] of cuts) if (v === z) cuts.delete(q); spare.push(...z.lx, ...z.ly, z.lamp, z.halo, z.burn, z.ember, ...z.pulse); if (spare.length > 40) spare.length = 40; } } return a.todo.length ? (o && o._skB) || b : o ? (o._skB = a) : a;
   }
 
   // everything a level will need, worked out before it starts: in the menu a little at a time, at the start whatever is missing
@@ -79,6 +97,7 @@ const SKIN = (function () {
   function warm(lv, hero, now) { const keep = needs(lv, hero); if (now && sets.size > 12) for (const k of [...sets.keys()]) if (![...keep.keys()].some(f => k.endsWith(f) || k.includes("Dreadnaught") && f.includes("Dreadnaught"))) sets.delete(k); todo = [...keep].filter(([f]) => !sets.has(key(getImage(f)))); clearTimeout(timer); if (now) { while (todo.length) one(); return; } const step = () => { if (!todo.length) return; try { one(); } catch (e) {} timer = setTimeout(step, 140); }; timer = setTimeout(step, 500); }
 
   // ── While it flies ─────────────────────────────────────────
+  const now = (o) => o._clk === undefined ? frameCount : o._clk;      // the menus and the film have their own clock
   function lean(o) {                                             // how far it is rolled over, -1 to 1
     if (o._skF === frameCount) return o._bank || 0; o._skF = frameCount; const r = o.rotation || 0, d = o._skR === undefined ? 0 : Math.atan2(Math.sin(r - o._skR), Math.cos(r - o._skR)); o._skR = r;
     const v = (-(o.vx || 0) * Math.sin(r) + (o.vy || 0) * Math.cos(r)) / Math.max(1, o.maxSpeed || o.speed || 3), want = Math.max(-1, Math.min(1, v * 0.8 + d * (o.w > 200 ? 30 : 9))); return (o._bank = (o._bank || 0) + (want - (o._bank || 0)) * 0.11);
@@ -88,19 +107,43 @@ const SKIN = (function () {
     if (!b) return; const w = s.dw, h = s.dh, x = -w / 2, y = -h / 2, ga = c.globalAlpha, sun = T.sun, cs = Math.cos(-th), sn = Math.sin(-th), bank = o._bank || 0; let lx = sun[0] * cs - sun[1] * sn, ly = sun[0] * sn + sun[1] * cs; if (o._mir) lx = -lx; ly += bank * 0.55; const wound = o.maxHp > 0 && !o._god ? Math.max(0, Math.min(1, (0.8 - o.hp / o.maxHp) / 0.62)) : 0;
     if (wound > 0) { c.globalAlpha = ga * wound * 0.9; c.drawImage(b.burn, x, y, w, h); }
     c.globalAlpha = ga * Math.min(1, Math.abs(lx) * T.light); c.drawImage(b.lx[lx > 0 ? 0 : 1], x, y, w, h); c.globalAlpha = ga * Math.min(1, Math.abs(ly) * T.light); c.drawImage(b.ly[ly > 0 ? 0 : 1], x, y, w, h); if (low() || lite) { c.globalAlpha = ga; return; }
-    const id = o._skS || (o._skS = 1 + Math.random() * 97), wind = o._tgActive > 0 || o._fb && o._fb.a ? 1 : 0, sick = wound > 0.5 && ((frameCount * 0.31 + id) | 0) % 7 < 2 ? 0.35 : 1, hot = o._skH = (o._skH || 0) + ((wind || o === player && ST.S.boostOn ? 1 : 0) - (o._skH || 0)) * 0.12; o._skP = ((o._skP || id) + (0.006 + 0.02 * hot) * sick) % 1; const beat = gameSettings.reduceFlash ? 0.6 : 0.6 + 0.12 * Math.sin(frameCount * 0.05 + id);
-    c.globalCompositeOperation = "lighter"; c.globalAlpha = ga * sick * (beat * 0.2 + hot * 0.4); c.drawImage(b.lamp, x, y, w, h); if (b.pulse.length) { const f = o._skP * T.frames, i = f | 0, k = f - i; c.globalAlpha = ga * sick * (0.75 + 0.25 * hot) * (1 - k); c.drawImage(b.pulse[i % T.frames], x, y, w, h); c.globalAlpha = ga * sick * (0.75 + 0.25 * hot) * k; c.drawImage(b.pulse[(i + 1) % T.frames], x, y, w, h); }
+    const id = o._skS || (o._skS = 1 + Math.random() * 97), wind = o._tgActive > 0 || o._fb && o._fb.a ? 1 : 0, sick = wound > 0.5 && ((now(o) * 0.31 + id) | 0) % 7 < 2 ? 0.35 : 1, hot = o._skH = (o._skH || 0) + ((wind || o === player && ST.S.boostOn ? 1 : 0) - (o._skH || 0)) * Math.min(1, 0.12 * (o._padK || 1)); o._skP = ((o._skP || id) + (0.006 + 0.02 * hot) * sick * (o._padK || 1)) % 1; const beat = gameSettings.reduceFlash ? 0.6 : 0.6 + 0.12 * Math.sin(now(o) * 0.05 + id);
+    if (b.any === 0) { c.globalAlpha = ga; return; } c.globalCompositeOperation = "lighter"; c.globalAlpha = ga * sick * (beat * 0.2 + hot * 0.4); c.drawImage(b.lamp, x, y, w, h); if (b.pulse.length) { const f = o._skP * T.frames, i = f | 0, k = f - i; c.globalAlpha = ga * sick * (0.75 + 0.25 * hot) * (1 - k); c.drawImage(b.pulse[i % T.frames], x, y, w, h); c.globalAlpha = ga * sick * (0.75 + 0.25 * hot) * k; c.drawImage(b.pulse[(i + 1) % T.frames], x, y, w, h); }
     const p = b.pad; c.globalAlpha = ga * sick * (0.42 * beat + 0.5 * hot); c.drawImage(b.halo, x - p * w, y - p * w, w + 2 * p * w, h + 2 * p * w);
-    if (wound > 0.25) { c.globalAlpha = ga * Math.min(1, (wound - 0.25) * 1.8) * (0.7 + 0.35 * Math.sin(frameCount * 0.17 + id)); c.drawImage(b.ember, x, y, w, h); } c.globalCompositeOperation = "source-over"; c.globalAlpha = ga;
+    if (wound > 0.25) { c.globalAlpha = ga * Math.min(1, (wound - 0.25) * 1.8) * (0.7 + 0.35 * Math.sin(now(o) * 0.17 + id)); c.drawImage(b.ember, x, y, w, h); } c.globalCompositeOperation = "source-over"; c.globalAlpha = ga;
+  }
+  // the ship: the drawing, its light, and its moving parts. Everything is put together on a scratch picture first, so a wing takes its light with it
+  const turn = (j, o, th) => { const t = now(o), id = o._skS || 0, hot = o._skH || 0, sp = o === player ? (ST.S.boostOn || ST.S.dashT > 0 ? 1 : 0) : Math.min(1, Math.hypot(o.vx || 0, o.vy || 0) / Math.max(0.6, o.maxSpeed || o.speed || 3)); o._skV = (o._skV === undefined ? sp : o._skV) + (sp - (o._skV || 0)) * 0.02; const reach = o._hunt ? 0.5 + 0.5 * Math.sin(t * 0.035) : hot; return ((j.rest || 0) + j.a * Math.sin(t * j.f + id + (j.late || 0) + (j.m ? 0.5 : 0)) + (j.h || 0) * reach + (j.s || 0) * o._skV) * (j.m || 1) * Math.PI / 180 + (j.b || 0) * (o._bank || 0) * Math.PI / 180; };
+  function show(c, s, o, b, th, name, lite) {
+    const J = !low() && o.w * (ST.S.cam.zt || 1) > 24 ? JOINT[name] : null; if (low()) { c.drawImage(s.cv, -s.dw / 2, -s.dh / 2, s.dw, s.dh); over(c, s, o, b, th, lite); return; }
+    // every ship keeps its lit picture and paints it again every fourth frame (you: every second, big ones: every sixth), not all on the same one. The parts still move on every frame
+    const k = Math.min(s.cv.width / s.dw, 720 / s.dw), P = s.dw * 0.06, W = Math.ceil((s.dw + P * 2) * k), H = Math.ceil((s.dh + P * 2) * k), every = (o === player ? 2 : o.w > 200 ? 6 : 4) * (S.slow ? 2 : 1); let pad = o._pad; o._padN = (o._padN === undefined ? 9 : o._padN) + 1;
+    if (!pad || pad.width !== W || pad.height !== H) { pad = o._pad = mk(W, H); o._padN = 9; }
+    if (o._padN >= every || o._padS !== s || o._padB !== b || o._padL !== lite || o._padJ !== J) { o._padK = Math.min(6, o._padN); o._padN = o._padS ? 0 : (S.paints * 7) % every; o._padS = s; o._padB = b; o._padL = lite; o._padJ = J; S.paints++; const q = pad.getContext("2d"); q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = "source-over"; q.clearRect(0, 0, W, H); q.setTransform(k, 0, 0, k, W / 2, H / 2); q.drawImage(s.cv, -s.dw / 2, -s.dh / 2, s.dw, s.dh); over(q, s, o, b, th, lite); if (J) dissect(o, J, pad, s, k); }
+    const all = () => c.drawImage(pad, 0, 0, W, H, -W / k / 2, -H / k / 2, W / k, H / k); if (!J) { all(); return; }
+    const part = (j) => { const p = o._cut.get(j), x = (j.c[0] - 0.5) * s.dw, y = (j.c[1] - 0.5) * s.dh; c.save(); c.translate(x, y); c.rotate(turn(j, o)); c.translate(-x, -y); c.drawImage(p.cv, p.x, p.y, p.w, p.h); if (j.kid) { knob(j.kid); part(j.kid); } c.restore(); }, knob = (j) => { const p = o._cut.get(j).knob; c.drawImage(p.cv, p.x, p.y, p.w, p.h); };
+    for (const j of J) if (j.under) part(j); all(); for (const j of J) if (!j.under) { knob(j); part(j); }
+  }
+  // takes the moving parts out of a freshly painted ship: one small picture for each, one for the joint itself (so it never shows a gap), and what is left is the hull
+  function dissect(o, J, pad, s, k) {
+    const W = pad.width, H = pad.height, X = (u) => (u - 0.5) * s.dw * k + W / 2, Y = (v) => (v - 0.5) * s.dh * k + H / 2, old = o._cut && o._cutJ === J ? o._cut : null, M = new Map(), trace = (q, p) => { p.forEach(([u, v], i) => q[i ? "lineTo" : "moveTo"](X(u), Y(v))); q.closePath(); };
+    const piece = (b, was, shape) => { const x = Math.max(0, Math.floor(X(b[0]))), y = Math.max(0, Math.floor(Y(b[1]))), w = Math.max(1, Math.min(W, Math.ceil(X(b[2]))) - x), h = Math.max(1, Math.min(H, Math.ceil(Y(b[3]))) - y), cv = was && was.width === w && was.height === h ? was : mk(w, h), q = cv.getContext("2d"); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = "source-over"; q.clearRect(0, 0, w, h); q.setTransform(1, 0, 0, 1, -x, -y); q.beginPath(); shape(q); q.fill("evenodd"); q.globalCompositeOperation = "source-in"; q.drawImage(pad, 0, 0); return { cv, x: (x - W / 2) / k, y: (y - H / 2) / k, w: w / k, h: h / k }; };
+    const take = (j) => { const u = j.p.map(q => q[0]), v = j.p.map(q => q[1]), was = old && old.get(j), r = 0.022; const p = piece([Math.min(...u), Math.min(...v), Math.max(...u), Math.max(...v)], was && was.cv, q => { trace(q, j.p); if (j.kid) trace(q, j.kid.p); }); p.knob = piece([j.c[0] - r, j.c[1] - r * s.dw / s.dh, j.c[0] + r, j.c[1] + r * s.dw / s.dh], was && was.knob.cv, q => q.arc(X(j.c[0]), Y(j.c[1]), r * s.dw * k, 0, 6.2832)); M.set(j, p); if (j.kid) take(j.kid); };
+    J.forEach(take); const q = pad.getContext("2d"); q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = "destination-out"; q.beginPath(); for (const j of J) trace(q, j.p); q.fill(); q.globalCompositeOperation = "source-over"; o._cut = M; o._cutJ = J;
+  }
+  // for the title and the film: a ship that is not in a fight. a: where its nose points, t: seconds
+  const dolls = {}; function doll(c, id, img, name, x, y, w, a, t, f) {
+    if (!img.complete || !img.naturalWidth) return false; const o = dolls[id] || (dolls[id] = { _skS: 1 + Object.keys(dolls).length * 2.3 }); o.w = w; o.h = w * 0.75; o._clk = t * 60; o._skP = (t * 0.4 + o._skS) % 1; o._bank = f.bank || 0; o._skV = f.speed === undefined ? 0.5 : f.speed; o._skH = f.hot || 0; o._tgActive = f.hot > 0 ? 1 : 0; o.maxSpeed = 1; o.vx = o._skV; const s = LOOK.sprite(img, w, w * 0.75, "");
+    c.save(); c.globalAlpha = f.alpha === undefined ? 1 : f.alpha; c.translate(x, y); c.rotate(a); if (f.fire) { const g = c.globalAlpha; fire(c, o, false, f.col || "#6fb4ff", f.fire, f.fire > 1, name); c.globalAlpha = g; } c.rotate(Math.PI); c.scale(1, 1 - T.bank * Math.abs(o._bank)); show(c, s, o, get(img, Math.max(w, 60)), a + Math.PI, name); c.restore(); return true;
   }
   // one flame for every engine. Turned with the ship, nose to the right
   function fire(c, o, isP, col, k, boost, name) {
     const J = JET[name]; if (!J) return false; const w = o.w, h = o.h * (1 - T.bank * Math.abs(o._bank || 0)), big = o.w > 140 ? 0.6 : 1; c.save(); c.globalCompositeOperation = "lighter";
-    J.forEach(([u, v, z], i) => { if (o.kit && o._engOut && i === J.length - 1) return; const x = (0.5 - u) * w, y = (0.5 - v) * h * (o.w && o.h ? 1 : 1), W = z * w * 0.5, fl = 0.82 + 0.18 * Math.sin(frameCount * (1.1 + i * 0.23) + i * 2 + (o._skS || 0)), L = (W * 2.2 + w * 0.36 * k * z * 8) * big * fl * (boost ? 1.75 : 1);
+    J.forEach(([u, v, z], i) => { if (o.kit && o._engOut && i === J.length - 1) return; const x = (0.5 - u) * w, y = (0.5 - v) * h * (o.w && o.h ? 1 : 1), W = z * w * 0.5, fl = 0.82 + 0.18 * Math.sin(now(o) * (1.1 + i * 0.23) + i * 2 + (o._skS || 0)), L = (W * 2.2 + w * 0.36 * k * z * 8) * big * fl * (boost ? 1.75 : 1);
       LOOK.light(c, x - L * 0.18, y, W * 2.4 + L * 0.22, col, 0.42 * Math.min(1, k)); c.globalAlpha = 0.7; c.fillStyle = col; c.beginPath(); c.moveTo(x + W * 0.4, y - W); c.quadraticCurveTo(x - L * 0.45, y - W * 0.85, x - L, y); c.quadraticCurveTo(x - L * 0.45, y + W * 0.85, x + W * 0.4, y + W); c.closePath(); c.fill();
       c.globalAlpha = 0.95; c.fillStyle = "#fff"; c.beginPath(); c.moveTo(x + W * 0.3, y - W * 0.5); c.quadraticCurveTo(x - L * 0.3, y - W * 0.4, x - L * 0.55, y); c.quadraticCurveTo(x - L * 0.3, y + W * 0.4, x + W * 0.3, y + W * 0.5); c.closePath(); c.fill();
       if (boost && !low()) { c.globalAlpha = 0.8; for (let d = 0; d < 3; d++) { const X = x - L * (0.28 + d * 0.2), q = W * (0.5 - d * 0.12); c.beginPath(); c.moveTo(X + q * 1.3, y); c.lineTo(X, y - q); c.lineTo(X - q * 1.3, y); c.lineTo(X, y + q); c.closePath(); c.fill(); } } });
     c.restore(); return true;
   }
-  return { warm, needs, T, S, JET, get, cut, bake, lean, over, fire, clear: () => { sets.clear(); cuts.clear(); } };
+  return { show, doll, JOINT, turn, warm, needs, T, S, JET, get, cut, bake, lean, over, fire, clear: () => { sets.clear(); cuts.clear(); } };
 })();

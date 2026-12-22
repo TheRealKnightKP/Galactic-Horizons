@@ -33,7 +33,7 @@ const LOOK = (function () {
   function whiteOf(s) { let w = _white.get(s); if (w) return w; w = document.createElement("canvas"); w.width = s.cv.width; w.height = s.cv.height; const c = w.getContext("2d"); c.drawImage(s.cv, 0, 0); c.globalCompositeOperation = "source-in"; c.fillStyle = "#fff"; c.fillRect(0, 0, w.width, w.height); if (_white.size > 80) _white.clear(); _white.set(s, w); return w; }
 
   // ── Ships ──────────────────────────────────────────────────
-  const jetName = (o, isP) => isP ? currentShipName : o.type === "CometAlly" ? "Comet" : o.type === "VenganceAlly" ? "Vengeance" : o.type;
+  const jetName = (o, isP) => isP && WING.S.boarded ? WING.S.boarded.type : isP ? currentShipName : o.type === "CometAlly" ? "Comet" : o.type === "VenganceAlly" ? "Vengeance" : o.type;
   function flame(c, o, isP) {                                    // engine fire behind the ship, as long as it is pushing
     const sp = Math.hypot(o.vx || 0, o.vy || 0), k = Math.min(1.5, sp / Math.max(0.6, o.maxSpeed || o.speed || 3)), boost = isP && (ST.S.boostOn || ST.S.dashT > 0); if (k < 0.08) return;
     const fl = 0.85 + 0.15 * Math.sin(frameCount * 1.3 + o.x), L = o.w * (0.18 + 0.5 * k) * (boost ? 1.8 : 1) * (o.w > 140 ? 0.55 : 1) * fl, col = isP ? (o._flameColor || (typeof getThrusterColor === "function" ? getThrusterColor(currentShipName) : "#8084ff")) : o.isAlly ? "#7fd0ff" : "#ffb04a", W = o.h * 0.15, x0 = -o.w * 0.43;
@@ -88,7 +88,7 @@ const LOOK = (function () {
     if (o.mod && SH.drawBody(o)) { /* drawn in parts */ }
     else if (o.kit && typeof KIT !== "undefined" && KIT.drawBody(c, o)) { /* a sliced ship draws the pieces it has left */ }
     else if (o.img && o.img.complete && o.img.naturalWidth > 0) {
-      const s = sprite(P && RIG.on() ? RIG.picture() : o.img, o.w, o.h, ""); if (P) aura(c, s); c.drawImage(s.cv, -s.dw / 2, -s.dh / 2, s.dw, s.dh); SKIN.over(c, s, o, SKIN.get(P && RIG.on() ? RIG.picture() : o.img, o.w), th);
+      const s = sprite(P && RIG.on() ? RIG.picture() : o.img, o.w, o.h, ""); if (P) aura(c, s); SKIN.show(c, s, o, SKIN.get(P && RIG.on() ? RIG.picture() : o.img, o.w), th, jetName(o, P));
       if (o._hitF > 0) { c.globalAlpha = 0.16 * o._hitF; c.drawImage(whiteOf(s), -s.dw / 2, -s.dh / 2, s.dw, s.dh); }
     } else light(c, 0, 0, o.w * 0.5, o.isAlly ? "#7dffb0" : "#ff8a4a", 0.6);      // the picture is still loading
     c.restore(); if (o._hitF > 0) o._hitF--;

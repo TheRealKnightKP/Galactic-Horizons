@@ -142,7 +142,7 @@ const KIT = (function () {
     if (art.size > 90) art.clear(); a = { cv, dw: sp.dw, dh: sp.dh }; art.set(k, a); return a;
   }
   function drawBody(c, o) {                                      // called by look.js, already at the ship's centre and turned
-    if (!o.img || !o.img.complete || !o.img.naturalWidth) return false; const s = o._inv > 0 || o._flick > 0 && (frameCount >> 2) % 2 ? flip(body(o)) : body(o); c.drawImage(s.cv, -s.dw / 2, -s.dh / 2, s.dw, s.dh); SKIN.over(c, s, o, SKIN.cut(o.img, o.w, o.kit.gone ? body(o).cv : null, o.kit.gone, null, o), (o.rotation || 0) + (o.spriteAngleOffset || 0), s !== body(o));
+    if (!o.img || !o.img.complete || !o.img.naturalWidth) return false; const s = o._inv > 0 || o._flick > 0 && (frameCount >> 2) % 2 ? flip(body(o)) : body(o); SKIN.show(c, s, o, SKIN.cut(o.img, o.w, o.kit.gone ? body(o).cv : null, o.kit.gone, null, o), (o.rotation || 0) + (o.spriteAngleOffset || 0), o.type, s !== body(o));
     for (const q of DEF[o.type].all) { const st = o.kit.p[q.id]; if (st.gone || !(st.fl > 0)) continue; st.fl--; if (!q.box || low()) continue; const a = piece(o, q); c.globalAlpha = 0.12 * st.fl; c.globalCompositeOperation = "lighter"; c.drawImage(a.cv, (q.box[0] - 0.5) * s.dw, (q.box[1] - 0.5) * s.dh, a.w, a.h); c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; }
     if (o._hitF > 0) { c.globalAlpha = 0.16 * o._hitF; c.drawImage(LOOK.whiteOf(s), -s.dw / 2, -s.dh / 2, s.dw, s.dh); c.globalAlpha = 1; } return true;
   }

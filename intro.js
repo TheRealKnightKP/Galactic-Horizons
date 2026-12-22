@@ -11,13 +11,14 @@ const INTRO = (function () {
   const A = {}; let word = null;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k) => (k = clamp(k, 0, 1), k * k * (3 - 2 * k)), out = (k) => 1 - Math.pow(1 - clamp(k, 0, 1), 3), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
   const FILES = { com: "Comet.png", ven: "Galactic_Horizons_Vengeance.png", ret: "Retribution.png", drone: "Harvester_Drone.png" };
+  const JET = { com: "Comet", ven: "Vengeance", ret: "Retribution", drone: "Sprite" };
   const pic = (k) => A[k] || (A[k] = getImage(FILES[k] || ENEMIES[k].image));
   const NEED = ["com", "ven", "ret", "drone", "Raptor", "Dreadnaught", "Bulwark"], ok = (i) => i.complete && i.naturalWidth > 0;
   const noFlash = () => gameSettings.reduceFlash === true;
 
   function seen() { try { return localStorage.getItem(KEY) === "1"; } catch (e) { return true; } }
   function play(full) {
-    S.on = true; S.t = full ? 0 : LOGO - 0.5; S.wait = 0; S.last = 0; S.plays++; S.skipped = false; S.boom = 0; document.body.classList.add("intro"); NEED.forEach(pic); if (!word) { word = new Image(); word.src = "assets/Wordmark.svg"; }
+    S.on = true; S.t = full ? 0 : LOGO - 0.5; S.wait = 0; S.warm = 0; S.last = 0; S.plays++; S.skipped = false; S.boom = 0; document.body.classList.add("intro"); NEED.forEach(pic); if (!word) { word = new Image(); word.src = "assets/Wordmark.svg"; }
     addEventListener("keydown", skip, true); addEventListener("pointerdown", skip, true);
   }
   function boot() { if (/[?&]nointro=1/.test(location.search) || matchMedia("(prefers-reduced-motion: reduce)").matches) return; play(!seen()); }
@@ -31,9 +32,7 @@ const INTRO = (function () {
   // a ship: x, y in screen shares, w in screen heights, a = where its nose points
   function ship(c, k, x, y, w, a, o) {
     const im = pic(k); if (!ok(im)) return; o = o || {}; const W = GAME_W, H = GAME_H, px = w * H, X = x * W, Y = y * H; if (X < -px || X > W + px || Y < -px || Y > H + px) return;
-    c.save(); c.translate(X, Y); c.rotate(a);
-    if (o.fire) { c.globalCompositeOperation = "lighter"; const f = o.fire * (0.88 + 0.12 * Math.sin(S.t * 70 + x * 9)), L = px * f; c.globalAlpha = 0.5; c.drawImage(LOOK.glow(o.col || "#6fb4ff"), -px * 0.4 - L, -px * 0.2, L * 1.4, px * 0.4); c.globalAlpha = 0.85; c.fillStyle = "#eaf6ff"; c.beginPath(); c.moveTo(-px * 0.42, -px * 0.05); c.lineTo(-px * 0.42 - L * 0.5, 0); c.lineTo(-px * 0.42, px * 0.05); c.fill(); c.globalCompositeOperation = "source-over"; }
-    c.globalAlpha = o.alpha === undefined ? 1 : o.alpha; c.rotate(Math.PI); const h = px * 0.75; c.drawImage(im, -px / 2, -h / 2, px, h); if (o.dark) { /* shaded by the vignette below */ } c.restore();
+    SKIN.doll(c, "film" + (o.id || k), im, JET[k] || k, X, Y, px, a, S.t, { fire: o.fire ? 0.5 + o.fire * 0.6 : 0, col: o.col, hot: o.hot, bank: o.bank, speed: o.speed, alpha: o.alpha });
   }
   function blast(c, t, t0, x, y, r) {                             // an explosion is only a function of time, so a slow phone sees the same film
     const k = (t - t0) / 1.1; if (k < 0 || k > 1) return; const X = x * GAME_W, Y = y * GAME_H, R = r * GAME_H; c.save(); c.globalCompositeOperation = "lighter";
@@ -56,12 +55,12 @@ const INTRO = (function () {
     // far lights first: something is coming
     for (let i = 0; i < 7; i++) { const k = seg(t, 1.5 + i * 0.13, 2.5 + i * 0.13), fade = 1 - seg(t, 2.9, 3.6); if (k > 0 && fade > 0) { c.save(); c.globalCompositeOperation = "lighter"; c.globalAlpha = k * fade * 0.9; const q = H * 0.035 * (0.6 + (i % 3) * 0.4), X = W * (0.985 - (i * 7 % 5) * 0.012), Y = H * (0.16 + i * 0.085); c.drawImage(LOOK.glow("#ff7a2a"), X - q, Y - q, q * 2, q * 2); c.restore(); } }
     // the fleet comes in from the right, biggest at the back
-    for (const f of FLEET) { if (f[4] && t > f[4]) continue; const x = fx(f, t), hurt = !f[4] && t > 7.7; ship(c, f[0], x, fy(f, t), f[3], Math.PI + (hurt ? 0.05 : 0), { fire: f[0] === "Dreadnaught" ? 0 : 0.35, col: "#ffb04a" }); }
+    FLEET.forEach((f, n) => { if (f[4] && t > f[4]) return; const x = fx(f, t), hurt = !f[4] && t > 7.7; ship(c, f[0], x, fy(f, t), f[3], Math.PI + (hurt ? 0.05 : 0), { id: "f" + n, fire: 0.35, col: "#ffb04a", hot: seg(t, 4.6, 6.2), speed: 0.4 }); });
     // the heroes, from behind the camera
     const H3 = [["com", 5.35, 0.30, 0.155, 0.02], ["ven", 5.6, 0.62, 0.2, -0.02], ["ret", 5.85, 0.46, 0.3, 0]];
     for (const [k, t0, y, w, tilt] of H3) {
       const q = seg(t, t0, t0 + 0.75); if (q <= 0) continue; const go = ease(seg(t, 7.9, 8.8)), inx = -0.45 + out(q) * (k === "com" ? 0.78 : k === "ven" ? 0.68 : 0.64), dash = k === "com" ? ease(seg(t, 6.45, 6.7)) * 0.16 - ease(seg(t, 7.2, 7.8)) * 0.14 : 0, x = inx + dash + go * go * 1.5 + Math.sin(t * 2 + t0) * 0.004, big = w * (1 + 1.7 * (1 - out(q)));
-      ship(c, k, x, y + (1 - out(q)) * 0.2 * (y > 0.4 ? 1 : -1) + Math.sin(t * 2.3 + t0 * 3) * 0.008, big, tilt + (k === "com" ? Math.sin(seg(t, 6.45, 7.2) * Math.PI) * -0.16 : 0), { fire: 0.42 + (1 - out(q)) * 1.1 + go * 1.4, col: k === "ven" ? "#ff5a6a" : k === "ret" ? "#ffc65a" : "#6fb4ff" });
+      ship(c, k, x, y + (1 - out(q)) * 0.2 * (y > 0.4 ? 1 : -1) + Math.sin(t * 2.3 + t0 * 3) * 0.008, big, tilt + (k === "com" ? Math.sin(seg(t, 6.45, 7.2) * Math.PI) * -0.16 : 0), { fire: 0.42 + (1 - out(q)) * 1.1 + go * 1.4, speed: go > 0 || q < 1 ? 1 : 0.2, bank: k === "com" ? -Math.sin(seg(t, 6.45, 7.2) * Math.PI) : 0, col: k === "ven" ? "#ff5a6a" : k === "ret" ? "#ffc65a" : "#6fb4ff" });
     }
     const T = (i) => [fx(FLEET[i], t), fy(FLEET[i], t)], b = (t0, x, y, i, col, w) => { if (t < t0 || t > t0 + 0.3) return; const [u, v] = T(i); bolt(c, x, y, u, v, (t - t0) / 0.3, col, w); };
     b(6.5, 0.38, 0.3, 5, "#7fd8ff", 3); b(6.65, 0.49, 0.29, 2, "#7fd8ff", 3); b(6.85, 0.31, 0.62, 3, "#ff3a4a", 4); b(6.95, 0.31, 0.62, 6, "#ff3a4a", 3); b(7.05, 0.5, 0.29, 4, "#7fd8ff", 3); b(7.2, 0.31, 0.62, 7, "#ff3a4a", 3); b(7.3, 0.45, 0.29, 8, "#7fd8ff", 3); b(7.48, 0.33, 0.46, 1, "#ffc65a", 9); b(7.72, 0.33, 0.46, 0, "#ffc65a", 7);
@@ -83,6 +82,7 @@ const INTRO = (function () {
     if (!S.on) return false; now = now === undefined ? performance.now() : now; const dt = S.last ? Math.min(0.1, (now - S.last) / 1000) : 0; S.last = now;
     if (padDown() && S.t > 0.4) { skip(); return false; }
     if (S.wait < 3 && !(NEED.every(k => ok(pic(k))) && ok(word))) { S.wait += dt; c.save(); c.fillStyle = "#02040a"; c.fillRect(0, 0, GAME_W, GAME_H); c.restore(); return true; }      // the pictures first, but not for ever
+    if (S.warm < NEED.length && S.wait < 4) { S.wait += dt; const k = NEED[S.warm++]; if (ok(pic(k))) SKIN.get(pic(k), { Dreadnaught: 500, Bulwark: 200 }[k] || 120); c.save(); c.fillStyle = "#02040a"; c.fillRect(0, 0, GAME_W, GAME_H); c.restore(); return true; }      // the light of every ship, one a frame, before the film rolls
     S.t += dt; at(c, S.t); sounds(S.t); if (S.t >= END) stop(); return true;
   }
   function at(c, t) {                                            // one frame of the film at time t
