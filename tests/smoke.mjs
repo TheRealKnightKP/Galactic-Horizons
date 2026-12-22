@@ -2695,9 +2695,9 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     add('r4d hook: a claw that touches nothing comes back and the tap can be repeated', GN.S.hook === null, JSON.stringify(GN.S.hook));
     // crash
     free('Comet'); GN.pick(3); GN.S.swapCd = 0; clear(); aimWorld(pcx() + 250, pcy());
-    const K1 = put('Raptor', 250, 0), K2 = put('Raptor', 150, 110); unpin(K1); unpin(K2); noShield(K1); noShield(K2); K2.stunTimer = 99999; runp(2);
+    const K1 = put('Raptor', 250, 0), K2 = put('Raptor', 150, 110); unpin(K1); unpin(K2); noShield(K1); noShield(K2); K1.stunTimer = K2.stunTimer = 99999; runp(2);
     GN.tapAt(K1.x + K1.w / 2, K1.y + K1.h / 2); runp(12); const hk = GN.S.hook;
-    const hp2 = K2.hp + (K2.shields || 0); K1.x = K2.x - 6; K1.y = K2.y - 20; hk.lx = K1.x - 30; hk.ly = K1.y; runp(1);
+    const hp2 = K2.hp + (K2.shields || 0); K1.x = K2.x - 6; K1.y = K2.y - 20; K1.vx = 7; K1.vy = 7; if (hk) { hk.lx = K1.x - 30; hk.ly = K1.y; } runp(1);
     add('r4d hook: a swung enemy that smashes into another at speed hurts it (CRASH)', !hk || GN.S.crashes >= 1 || K2.hp + (K2.shields || 0) < hp2, JSON.stringify([GN.S.crashes, hp2, K2.hp, K2.shields, hk && [hk.st, hk.kind, hk.heavy, hk.spd], GN.S.hook === null, Math.hypot(K1.x - K2.x, K1.y - K2.y), K1.w, K2.w]));
     // ── controls ──
     const L = ST.layoutState();
@@ -3553,7 +3553,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     // ── levels ──
     const LS = Object.keys(GH_LEVELS), probs = []; for (const k of LS) { const L = GH_LEVELS[k]; if (!L) { probs.push(k + ' missing'); continue; } let n = 0; for (const en of L.encounters) for (const w of LV.wavesOf(en)) for (const [t, x, y] of w) { n++; if (!ENEMIES[t] && !FOE.EXTRA[t]) probs.push(k + ' ' + t); if (x < 60 || y < 60 || x > L.world.w - 60 || y > L.world.h - 60) probs.push(k + ' ' + t + ' outside'); } if (n < 8) probs.push(k + ' few'); if (!L.encounters.some(e => e.boss) || !L.time.S || !L.style.S || !L.brief) probs.push(k + ' data'); } add('r12 levels: every Kestrel level, all ships exist and stand inside the map', probs.length === 0, probs.join());
     add('r12 levels: they follow each other', LV.nextOf('l01').id === 'l02' && LV.nextOf('l05') === null);
-    ST.stop(); startStory('Comet', 'l02'); quiet(); clearFire = true; const E0 = GH_LEVELS.l02.encounters[0]; player.x = E0.at.x; player.y = E0.at.y; for (let i = 0; i < 4; i++) { heal(); gameLoop(); } const w1 = enemies.filter(e => e._enc === 'e1').length; for (const e of enemies.slice()) if (e._enc === 'e1') killEnemy(e, 'x'); for (let i = 0; i < 60; i++) { heal(); gameLoop(); } const w2 = enemies.filter(e => e._enc === 'e1' && !e.dead).length; add('r12 waves: the second group comes when the first is gone, and only then is it cleared', w1 === 5 && w2 === 5 && LV.S.enc.e1 === 1, [w1, w2, LV.S.enc.e1].join()); for (const e of enemies.slice()) if (e._enc === 'e1') killEnemy(e, 'x'); run(4); add('r12 waves: after the last one there is a checkpoint', LV.S.enc.e1 === 2 && LV.S.cpCount === 1);
+    ST.stop(); startStory('Comet', 'l02'); quiet(); clearFire = true; const E0 = GH_LEVELS.l02.encounters[0]; player.x = E0.at.x; player.y = E0.at.y; for (let i = 0; i < 4; i++) { heal(); gameLoop(); } const w1 = enemies.filter(e => e._enc === 'e1').length; for (const e of enemies.slice()) if (e._enc === 'e1') killEnemy(e, 'x'); for (let i = 0; i < 60; i++) { heal(); gameLoop(); } const w2 = enemies.filter(e => e._enc === 'e1' && !e.dead).length; add('r12 waves: the second group comes when the first is gone, and only then is it cleared', w1 === 5 && w2 === 5 && LV.S.enc.e1 === 1, [w1, w2, LV.S.enc.e1].join()); for (const e of enemies.slice()) if (e._enc === 'e1') killEnemy(e, 'x'); run(4); add('r12 waves: after the last one there is a checkpoint', LV.S.enc.e1 === 2 && LV.S.cpCount === 1); { LV.S.kills = 99; const rb = LV.rollback(); add('r12 waves: dying counts only the fights that are over', LV.S.kills === 10 && !!rb, LV.S.kills); }
     const hots = LV.rocks().filter(k => k.hot); add('r12 l02: some rocks are full of fuel', hots.length > 10); const hr = hots[0]; clear(); player.x = hr.x - 420; player.y = hr.y - player.h / 2; run(2); const vic = put('Raptor', 500, 0); vic.x = hr.x + 60; vic.y = hr.y; pins = []; vic.stunTimer = 999; noS(vic); vic.armor = 0; const vh = vic.hp; LV.shootLine(pcx(), hr.y, hr.x + 10, hr.y, 999); run(2); add('r12 fuel: a shot sets it off and what is next to it pays', hr.dead === true && LV.rocks().indexOf(hr) < 0 && (vic.dead || vic.hp < vh), [hr.dead, vic.hp, vh].join());
     ST.stop(); startStory('Comet', 'l03'); quiet(); const cr = LV.rocks().find(k => k.cry); clear(); player.x = cr.x - 300; player.y = cr.y - player.h / 2; ST.S.cam.x = cr.x - 200; ST.S.cam.y = cr.y; run(2); const cv = put('Raptor', 0, 0); cv.x = cr.x + 40; cv.y = cr.y - 330; pins = []; cv.stunTimer = 999; const near1 = LV.rocks().filter(k => k !== cr && Math.hypot(k.x - cr.x, k.y - cr.y) < 420); for (const k of near1) { k.x += 9000; } const tr = GN.trace(pcx(), pcy(), Math.atan2(cr.y - pcy(), cr.x - pcx()), 1100, false); add('r12 crystal: bends a hitscan to a ship, like a ball', tr.n === 1 && tr.segs.length === 2 && tr.segs[1].hits[0] && tr.segs[1].hits[0].e === cv, JSON.stringify([tr.n, tr.segs.length])); LV.struck(cr); add('r12 crystal: then it is dark for a while', LV.crystals().every(n => n.k !== cr));
     const rk = LV.rocks().find(k => !k.cry && !k.hot && k.x < 9000); player.x = rk.x - rk.r - 200; player.y = rk.y - player.h / 2; run(1); add('r12 cover: a rock stops a straight shot, yours and theirs', LV.block(pcx(), rk.y, 0, 1000) < 260 + rk.r && LV.block(pcx(), rk.y, 0, 1000, true) === 1000);
@@ -3691,6 +3691,52 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
   await page9.close();
 }
 
+// R15 (1.13.6): the music follows the fight, on the beat.
+{
+  const page9 = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const errs9 = []; page9.on('pageerror', e => errs9.push(e.message));
+  await page9.goto(`http://localhost:${port}/index.html`);
+  await page9.waitForTimeout(1500);
+  const out18 = await page9.evaluate(async () => {
+    const R = [];
+    const add = (name, ok, detail = '') => R.push([name, !!ok, ok ? '' : String(detail)]);
+    window.requestAnimationFrame = () => 0; window.confirm = () => true; window.alert = () => {};
+    loginGuest(); gameSettings.aimAssist = 'off';
+    const run = n => { for (let i = 0; i < n; i++) gameLoop(); };
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const quiet = () => document.querySelectorAll('.menu,.toast').forEach(n => { if (n.id !== 'storyUI') n.style.display = 'none'; });
+    const near = (a, b, e = 0.01) => Math.abs(a - b) <= e;
+    const pcx = () => player.x + player.w / 2, pcy = () => player.y + player.h / 2;
+    let pins = [], clearFire = true, E = null;
+    const runp = (n, keepHp) => { for (let i = 0; i < n; i++) {
+      for (const p of pins) if (!p.e.dead) { p.e.x = p.cx - p.e.w / 2; p.e.y = p.cy - p.e.h / 2; p.e.rotation = p.rot; p.e.vx = p.e.vy = 0; }
+      if (clearFire) enemyBullets.length = 0;
+      if (!keepHp) player.hp = player.maxHp;
+      gameLoop();
+    } };
+    const put = (type, dx, dy) => { const cx = pcx() + dx, cy = pcy() + dy; const e = ST.spawnAt(type, cx, cy); e.x = cx - e.w / 2; e.y = cy - e.h / 2; pins.push({ e, cx, cy, rot: e.rotation || 0 }); return e; };
+    const clear = () => { allies.length = 0; enemies.length = 0; pins = []; playerBullets.length = 0; enemyBullets.length = 0; };
+    const aimWorld = (x, y) => { for (let k = 0; k < 8; k++) {
+      const zt = ST.S.cam.zt, L = ST.T.lead;
+      aimCursor.sx = clamp(GAME_W / 2 + (x - pcx()) * zt / (1 + L), 16, GAME_W - 16); aimCursor.sy = clamp(GAME_H / 2 + (y - pcy()) * zt / (1 + L), 16, GAME_H - 16); runp(20);
+    } };
+    const L = MUS.levels(), badL = Object.keys(L).filter(k => L[k].bad || L[k].peak > 1.35 || L[k].peak < 0.1 || L[k].rms < 0.008); add('r15 instruments: every one makes a clean sound at a sane level', badL.length === 0 && Object.keys(L).length === 9, JSON.stringify(badL.map(k => [k, L[k]])));
+    const dens = lv => { let n = 0; for (let i = 0; i < 128; i++) n += MUS.plan(i, lv).filter(q => MUS.MIX[q[1]][lv] > 0).length; return n; }; MUS.S.song = 'l01'; MUS.compose(); const D = [0, 1, 2, 3, 4, 5].map(dens); add('r15 layers: the hotter the fight, the more is playing', D[0] < D[1] && D[1] < D[2] && D[2] < D[3] && D[5] >= D[3], D.join());
+    const inKey = []; for (const k of Object.keys(MUS.SONG)) { MUS.S.song = k; MUS.compose(); const g = MUS.SONG[k], M = { minor: [0, 2, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10], phryg: [0, 1, 3, 5, 7, 8, 10] }[g.mode]; for (let i = 0; i < 256; i++) for (const [ins, l, s] of MUS.plan(i, 5)) if (l !== 'drums' && M.indexOf((((s - g.root) % 12) + 12) % 12) < 0) inKey.push(k + ' ' + ins + ' ' + s); } add('r15 tune: every note of every song is in its key', inKey.length === 0, inKey.slice(0, 4).join()); add('r15 tune: every Kestrel level has its own song', Object.keys(GH_LEVELS).every(k => MUS.SONG[k]) && new Set(Object.values(MUS.SONG).map(g => g.seed)).size === Object.keys(MUS.SONG).length);
+    // follows the fight, in time
+    startStory('Comet', 'l01'); quiet(); clear(); GH_LEVELS.l01.events = []; MUS.pickSong(); add('r15 song: the level brings its own', MUS.S.song === 'l01'); player.x = 900; MUS.S.step = 0; MUS.S.level = 0; let ch = MUS.sim(5); add('r15 calm: flying alone is travel music', MUS.S.level === 1 && MUS.feel() === 1);
+    const r1 = put('Raptor', 300, 0); MUS.S.step = 5; ch = MUS.sim(8); add('r15 fight: a ship near you brings the drums in on the next beat, not in between', MUS.S.level === 2 && ch.length === 1 && ch[0][0] % 4 === 0 && ch[0][0] === 8, JSON.stringify(ch));
+    for (let i = 0; i < 8; i++) put('Raptor', 200 + i * 20, 100); MUS.S.step = 21; ch = MUS.sim(10); add('r15 fight: a crowd is heavy', MUS.S.level === 3 && ch[0][0] % 4 === 0, JSON.stringify(ch)); const Bo = put('Corsair', 300, 0); Bo._boss = true; ch = MUS.sim(6); const l4 = MUS.S.level; Bo.hp = Bo.maxHp * 0.2; MUS.sim(6); add('r15 boss: its own level, and one more when it is nearly dead', l4 === 4 && MUS.S.level === 5, [l4, MUS.S.level].join());
+    clear(); MUS.S.step = 101; ch = MUS.sim(20); add('r15 after: it does not drop the moment the last one dies', MUS.S.level >= 4 || ch.length === 0 || ch[0][0] % 16 === 0, JSON.stringify(ch)); ch = ch.concat(MUS.sim(80)); add('r15 after: it comes down at the start of a bar', MUS.S.level === 1 && ch.every(c => c[0] % 16 === 0), JSON.stringify(ch));
+    MUS.force('boss'); MUS.sim(4); const f1 = MUS.S.level; MUS.force('auto'); add('r15 events: a level can ask for a mood and let go again', f1 === 4 && MUS.S.force === null, f1); ST.leave(); MUS.pickSong(); MUS.S.step = 0; MUS.sim(20); add('r15 menu: its own quiet song', MUS.S.song === 'menu' && MUS.S.level === 0);
+    const t0 = performance.now(); startStory('Comet', 'l05'); quiet(); for (let i = 0; i < 2000; i++) { MUS.plan(i, 5); MUS.feel(); } add('r15 perf: planning a step costs nothing you can notice', (performance.now() - t0) / 2000 < 0.2, (performance.now() - t0) / 2000); ST.leave(); LV.wipeSave();
+    return R;
+  });
+  for (const [name, ok, detail] of out18) report(name, ok, detail);
+  report('r15: no uncaught page errors', errs9.length === 0, errs9.slice(0, 2).join(' | '));
+  await page9.close();
+}
+
   // r9: a device the browser calls a phone still plays with a real mouse and keyboard (touchscreen laptops, Android with a mouse)
   for (const [label, uaOpt] of [['phone-detected PC', { userAgent: 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36' }], ['plain PC', {}]]) {
     const ctx9 = await browser.newContext({ viewport: { width: 1600, height: 900 }, ...uaOpt }); const pg9 = await ctx9.newPage(); const e9 = [];
@@ -3705,6 +3751,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     await pg9.mouse.down(); await pg9.waitForTimeout(150); const fi = await pg9.evaluate(() => Input.fire()); await pg9.mouse.up();
     report('r9 ' + label + ': the real mouse aims the crosshair and the touch buttons are off', aim[0] > a0 + 20 && aim[2] === false, JSON.stringify(aim));
     report('r9 ' + label + ': the D key moves the ship and the mouse button fires', x1 > x0 + 20 && fi === true, JSON.stringify([x0, x1, fi]));
+    if (label === 'plain PC') { await pg9.keyboard.press('Escape'); await pg9.waitForTimeout(150); const p1 = await pg9.evaluate(() => gamePaused); await pg9.keyboard.press('ArrowDown'); await pg9.keyboard.press('ArrowDown'); await pg9.keyboard.press('Enter'); await pg9.waitForTimeout(150); const p2 = await pg9.evaluate(() => { const m = document.getElementById('helpMenu'); return m ? m.style.display : 'none'; }); await pg9.keyboard.press('Escape'); await pg9.waitForTimeout(100); await pg9.keyboard.press('Escape'); await pg9.waitForTimeout(100); report('r9 real keyboard: Esc pauses, arrows and Enter open How to play, Esc goes back and resumes', p1 === true && p2 === 'flex' && await pg9.evaluate(() => !gamePaused), [p1, p2].join()); }
     report('r9 ' + label + ': no page errors', e9.length === 0, e9.slice(0, 2).join(' | '));
     await ctx9.close();
   }

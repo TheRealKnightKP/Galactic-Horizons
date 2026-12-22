@@ -21,5 +21,5 @@ GH_LEVELS.l03 = {
     { id: "boss", name: "GATEKEEPERS", boss: true, at: { x: 8900, y: 1800 }, r: 1050, checkpoint: false, waves: [
       [["Bulwark", 10000, 1450, { boss: true, name: "GATEKEEPER", hp: 1.8 }], ["Bulwark", 10000, 2150, { boss: true, name: "GATEKEEPER", hp: 1.8 }], ["Healer", 10400, 1800]], [["Corsair", 10500, 1300], ["Rouge", 10500, 2300], ["Sprite", 8800, 1400], ["Sprite", 8800, 2200]] ], rush: 2 },
   ],
-  time:  { S: 11400, A: 15600, B: 21000, C: 28800 }, kills: { S: 0.95, A: 0.85, B: 0.70, C: 0.50 }, style: { S: 15000, A: 10000, B: 6000, C: 2600 },
+  time:  { S: 11400, A: 15600, B: 21000, C: 28800 }, kills: { S: 0.95, A: 0.85, B: 0.70, C: 0.50 }, style: { S: 16000, A: 11000, B: 6500, C: 2800 },
 };

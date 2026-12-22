@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.13.5";
+const CACHE = "galactic-horizons-v1.13.6";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -26,6 +26,7 @@ const ASSETS = [
   "./foes.js",
   "./terrain.js",
   "./events.js",
+  "./music.js",
   "./style.js",
   "./levels/l01.js",
   "./levels/l02.js",
@@ -366,4 +367,10 @@ Tap to go on, hold to skip. The clock stops in a cutscene.
 The Dreadnaught has an entrance (only the first time) and two Falcons show up in its last phase, so you can see how it works.
 Fixed: drones and falling shells staying around after you die.
 Next up: music.
+-V1.13.6 - MUSIC. It follows the fight, and it always changes on the beat: quiet while you fly alone, drums when something is near, a heavy part for crowds or when your style is high, a boss part, and one more for when the boss is almost dead. It comes down only at the start of a bar after things have been calm for a bit. Pause, dying and the weapon wheel put it under water.
+Every level has its own song. The songs are placeholders made in code, the engine under them is the real part, so real tracks can go in later.
+There is a music slider in Settings, Sound.
+How to play now covers taking ships apart and everything the levels can do.
+Fixed: Enter and Space did nothing on menu buttons, the kill count going over the total after dying, the story screen on very small phones, and the guest message covering the Launch button.
+That was the last step of the rework list.
 */

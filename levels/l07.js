@@ -23,5 +23,5 @@ GH_LEVELS.l07 = {
     { id: "boss", name: "THE WARDEN", boss: true, at: { x: 9040, y: 3760 }, r: 460, checkpoint: false, waves: [
       [["Bulwark", 10000, 2960, { boss: true, name: "THE WARDEN", hp: 3.2, size: 1.45 }], ["Turret", 8860, 1780], ["Turret", 11000, 1780]], [["Sprite", 9000, 2000], ["Sprite", 10900, 2000], ["Sprite", 10900, 4000], ["Corsair", 10000, 1850]], [["Rouge", 9000, 2600], ["Rouge", 10900, 2600], ["Healer", 10000, 1800]] ], rush: 2 },
   ],
-  time:  { S: 12000, A: 16200, B: 22200, C: 30000 }, kills: { S: 0.95, A: 0.85, B: 0.70, C: 0.50 }, style: { S: 14000, A: 9500, B: 6000, C: 2500 },
+  time:  { S: 12000, A: 16200, B: 22200, C: 30000 }, kills: { S: 0.95, A: 0.85, B: 0.70, C: 0.50 }, style: { S: 17000, A: 11500, B: 7000, C: 3000 },
 };

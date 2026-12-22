@@ -59,3 +59,5 @@ Heroes and allies (1.13.1): `heroes.js` (`HX`) holds the three passives (Slipstr
 ```js
 events: [{ id: "radio", when: { clear: "e1" }, steps: [{ wait: 50 }, { say: "your line here", who: "NAME", t: 170 }] }]
 ```
+
+**V1.13.6** adds the music engine (`music.js`, module `MUS`), the last step of the rework. Six layers (pad, arp, bass, drums, riff, lead) are planned a moment ahead on a clock of 16 steps to the bar. `MUS.feel()` reads the fight as a heat from 0 to 5; the mix steps up on the next beat and down only at the start of a bar after a calm stretch. The songs in `MUS.SONG` are placeholders played on instruments made in code, one per level. Sounds and music share one limiter, so a crowd does not clip.

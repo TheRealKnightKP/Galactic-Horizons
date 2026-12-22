@@ -158,7 +158,7 @@ const FOE = (function () {
   function attach(e) {
     const d = B[e.type], h = T.hp[e.type]; if (!d) return; if (h) { e.hp = e.maxHp = h[0]; e.shields = e.maxShields = h[1]; initShieldFaces(e); }
     e._fb = { cd: rnd(d.cd[0] * 0.5, d.cd[1]), a: null, t: 0, o: Math.random() * 6.28, side: Math.random() < 0.5 ? 1 : -1, sw: rnd(120, 260), R: d.R ? rnd(d.R[0], d.R[1]) : 300, away: 0, cds: {}, ph: 1, gt: rnd(0, 30) | 0, last: "" };
-    e._spd0 = e.speed; e._tgActive = 0; if (player) e.rotation = Math.atan2(py() - ey(e), px() - ex(e));
+    e._spd0 = e.speed; e._tgActive = 0; e.turrets = []; if (player) e.rotation = Math.atan2(py() - ey(e), px() - ex(e));      // no old guns, the parts shoot now. It arrives facing you
   }
   function tick(e, tx, ty, ally) {
     const b = e._fb, d = B[e.type]; if (e.corrosionTimer > 0) { e.corrosionTimer--; e.hp -= (e.corrosionDPS || e.maxHp * 0.0001); } if (e.staggerTimer > 0) e.staggerTimer--;

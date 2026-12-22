@@ -243,7 +243,7 @@ const LV = (function () {
       const cpl = S.cps.length ? S.cps.pop() : null;
       const stl = cpl || { enc: {}, kills: 0, earned: 0, x: S.start.x, y: S.start.y };
       S.enc = {}; for (const id of Object.keys(stl.enc)) if (stl.enc[id] === 2) S.enc[id] = 2;     // cleared ones stay cleared, the rest wake again when you come back
-      S.kills = stl.kills; S.gate = false;
+      S.kills = 0; for (const en of CUR.encounters) if (S.enc[en.id] === 2) for (const w of wavesOf(en)) S.kills += w.length; S.wave = {}; S.calm = 0; S.gate = false;      // only what is really over counts: the rest you fight again
       STY.restore(stl.earned);
       EV.unpack(stl.ev); FOE.sweep(); enemies = [];                                                    // drones, summoned ships, rings and falling shells go too
       enemyBullets.length = 0; playerBullets.length = 0; debris.length = 0; _debrisArea = 0; WING.unpack(stl.wing || S.wing0);      // allies come back as they were at the checkpoint

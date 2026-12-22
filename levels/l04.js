@@ -21,5 +21,5 @@ GH_LEVELS.l04 = {
     { id: "boss", name: "THE SHADOW", boss: true, at: { x: 2200, y: 2700 }, r: 1050, checkpoint: false, waves: [
       [["Dominion", 2200, 1500, { boss: true, name: "DOMINION" }], ["Raptor", 1500, 1700], ["Raptor", 2900, 1700]], [["Healer", 2200, 900], ["Rouge", 1500, 1100], ["Rouge", 2900, 1100]] ], rush: 1 },
   ],
-  time:  { S: 13200, A: 17400, B: 23400, C: 31200 }, kills: { S: 0.95, A: 0.85, B: 0.70, C: 0.50 }, style: { S: 17000, A: 11500, B: 7000, C: 3000 },
+  time:  { S: 13200, A: 17400, B: 23400, C: 31200 }, kills: { S: 0.95, A: 0.85, B: 0.70, C: 0.50 }, style: { S: 20000, A: 14000, B: 8500, C: 3500 },
 };

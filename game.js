@@ -845,9 +845,10 @@ function perfWatch(dt) {
 applyQuality();
 function setVolume(v) {
   gameSettings.volume = Math.max(0, Math.min(1, v)); saveSettings();
+  MUS.volume();
   const l = document.getElementById("volLabel"); if (l) l.textContent = Math.round(gameSettings.volume * 100) + "%";
 }
-function setMute(b) { gameSettings.mute = !!b; saveSettings(); renderSettings(); }
+function setMute(b) { gameSettings.mute = !!b; saveSettings(); MUS.volume(); renderSettings(); }
 function setShake(v) { gameSettings.shake = Math.max(0, Math.min(1, +v || 0)); saveSettings(); const l = document.getElementById("shakeLabel"); if (l) l.textContent = Math.round(gameSettings.shake * 100) + "%"; }
 function setVibration(b) { gameSettings.vibration = !!b; saveSettings(); renderSettings(); if (b && navigator.vibrate) { try { navigator.vibrate(30); } catch (e) {} } }
 function setAimAssist(m) { if (!["auto", "off", "low", "high"].includes(m)) return; gameSettings.aimAssist = m; saveSettings(); renderSettings(); }
@@ -4191,6 +4192,7 @@ function gameLoop(now) {
   _updateDebugOverlay(typeof now === "number" ? now : performance.now());
 }
 function _gameFrame(now) {
+  MUS.poll();        // the music plans its next moment ahead, every drawn frame
   Input.poll(now);   // controller: read buttons, walk menus, pause. Runs every animation frame.
   if (window.gameMode === "story") ST.poll();   // the weapon wheel
   if (typeof now === "number") {

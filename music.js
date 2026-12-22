@@ -1,0 +1,107 @@
+// music.js - music that follows the fight (R12, V1.13.6). Module MUS.
+//
+// THE TUNES ARE PLACEHOLDERS made in code, so nothing is downloaded and every level can have its own. The engine is the real part:
+//   - a clock of 16 steps to the bar. Everything that sounds is planned a moment ahead, so it never drifts from the beat
+//   - layers (pad, bass, drums, arp, riff, lead) come in and out with how hot the fight is: 0 menu, 1 travel, 2 fight, 3 heavy, 4 boss, 5 last phase
+//   - it steps UP on the next beat and DOWN only at the start of a bar, after two calm bars, so it always changes in time
+// To use real recordings later: give a level  music: { bpm, stems: { pad: "file", drums: "file" } }  and load them in `voice` instead of the recipes.
+const MUS = (function () {
+  "use strict";
+  const TAU = Math.PI * 2, T = { ahead: 0.14, calm: 32, duck: 0.45 };
+  const SONG = {                                                 // root in semitones from A, mode, chords as scale steps (one a bar), feel
+    menu:  { bpm: 84,  root: -7, mode: "minor", ch: [0, 5, 2, 6], seed: 3, swing: 0 },
+    l01:   { bpm: 148, root: -7, mode: "minor", ch: [0, 5, 2, 6], seed: 11 },
+    l02:   { bpm: 160, root: -5, mode: "phryg", ch: [0, 1, 0, 6], seed: 23 },
+    l03:   { bpm: 138, root: -3, mode: "dorian", ch: [0, 3, 5, 4], seed: 31 },
+    l06:   { bpm: 144, root: -10, mode: "minor", ch: [0, 2, 6, 5], seed: 47 },
+    l07:   { bpm: 152, root: -8, mode: "phryg", ch: [0, 0, 1, 6], seed: 53 },
+    l04:   { bpm: 156, root: -4, mode: "minor", ch: [0, 6, 5, 4], seed: 61 },
+    l05:   { bpm: 170, root: -9, mode: "phryg", ch: [0, 1, 5, 1], seed: 71 },
+  };
+  const MODE = { minor: [0, 2, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10], phryg: [0, 1, 3, 5, 7, 8, 10] };
+  const NAMES = ["menu", "travel", "fight", "heavy", "boss", "last"];
+  // how loud each layer is at each heat
+  const MIX = {
+    pad:   [0.55, 0.46, 0.28, 0.22, 0.20, 0.20], arp:  [0.34, 0.32, 0.24, 0.32, 0.24, 0.34], bass: [0, 0.26, 0.36, 0.36, 0.34, 0.34],
+    drums: [0, 0.16, 0.56, 0.60, 0.62, 0.62],     riff: [0, 0, 0, 0.30, 0.36, 0.36],          lead: [0, 0, 0, 0.17, 0.24, 0.28],
+  };
+  const PAT = {                                                  // x hit, o quiet, . nothing
+    kick:  ["", "x.......x.......", "x.....x...x.....", "x.x.......xx....", "x..x..x.x..x..x.", "x.xxx.x.x.xxx.x."],
+    snare: ["", "", "....x.......x...", "....x..o.o..x..o", "....x.......x..o", "....x..x....x.xx"],
+    hat:   ["", "..o...o...o...o.", "o.x.o.x.o.x.o.x.", "xoxoxoxoxoxoxoxo", "x.x.x.x.x.x.x.x.", "xoxoxoxoxoxoxoxo"],
+    bass:  ["", "x.......x.....x.", "x..x..x.x..x..x.", "x.xxx.xxx.xxx.xx", "x.xxx.xxx.xxx.xx", "xxxxxxxxxxxxxxxx"],
+    riff:  ["", "", "", "x..x..x...x.x...", "x.xx..x.x.xx..xx", "x.xxx.x.x.xxx.xx"],
+  };
+  const S = { on: false, song: "menu", step: 0, next: 0, level: 0, want: 0, low: 0, force: null, changes: [], notes: 0, muffle: 1, bar: 0, crash: 0 };
+  let ctx = null, bus = null, filt = null, comp = null, gains = {}, bufs = {}, motif = [], sfxIn = null;
+  const rngOf = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+
+  // ── Instruments ── one short buffer each, pitched by playback speed. Base note A
+  const R = {
+    kick:  [0.34, 0, (t, s, n) => { s.p = (s.p || 0) + (54 + 240 * Math.exp(-t * 34)) / s.sr; return Math.tanh((Math.sin(TAU * s.p) * 1.4 + n() * 0.7 * Math.exp(-t * 170)) * 1.3) * Math.exp(-t * 15) * 0.8; }],
+    snare: [0.26, 0, (t, s, n) => { const w = n(); s.h = w - (s.l || 0); s.l = (s.l || 0) + s.h * 0.45; return Math.tanh((s.h * 0.95 * Math.exp(-t * 15) + Math.sin(TAU * 196 * t) * 0.6 * Math.exp(-t * 26)) * 1.7) * 0.8; }],
+    hat:   [0.07, 0, (t, s, n) => { const w = n(); const h = w - (s.l || 0); s.l = w; return h * 0.68 * Math.exp(-t * 48); }],
+    crash: [1.7, 0, (t, s, n) => { const w = n(), h = w - (s.l || 0) * 0.9; s.l = w; return h * 0.4 * Math.exp(-t * 2.7); }],
+    bass:  [0.42, 110, (t, s, n, f) => { const a = saw(f * t) + saw(f * 1.006 * t) + Math.sin(TAU * f * 0.5 * t) * 0.35, c = 0.17 + 0.45 * Math.exp(-t * 13); s.l = (s.l || 0) + (Math.tanh(a * 1.2) - (s.l || 0)) * c; s.m = (s.m || 0) + (s.l - (s.m || 0)) * c * 1.6; return Math.tanh(s.m * 1.9) * 0.62 * Math.min(1, t / 0.003) * Math.min(1, (0.42 - t) / 0.05) * Math.exp(-t * 2.2); }],
+    pad:   [3.0, 220, (t, s, n, f) => { let a = 0; for (const d of [-0.007, -0.003, 0.002, 0.006]) a += saw(f * (1 + d) * t + d * 90); s.l = (s.l || 0) + (a * 0.25 - (s.l || 0)) * (0.09 + 0.03 * Math.sin(t * 2)); return s.l * Math.min(1, t / 0.35) * Math.min(1, Math.max(0, (3.0 - t) / 0.9)); }],
+    arp:   [0.34, 440, (t, s, n, f) => (Math.sin(TAU * f * t + 1.8 * Math.sin(TAU * f * 2 * t) * Math.exp(-t * 16)) * 0.7 + Math.sin(TAU * f * 3 * t) * 0.14 * Math.exp(-t * 24)) * Math.exp(-t * 9) * Math.min(1, t / 0.002)],
+    riff:  [0.30, 220, (t, s, n, f) => { const a = saw(f * t) + saw(f * 1.498 * t) + saw(f * 2.004 * t) * 0.6; s.l = (s.l || 0) + (Math.tanh(a * 3.2) - (s.l || 0)) * 0.52; return s.l * 0.55 * Math.min(1, t / 0.002) * Math.exp(-t * 8) * Math.min(1, (0.30 - t) / 0.03); }],
+    lead:  [0.62, 440, (t, s, n, f) => { s.p = (s.p || 0) + f * (1 + 0.006 * Math.sin(TAU * 5.6 * t) * Math.min(1, t * 5)) / s.sr; s.l = (s.l || 0) + ((Math.sin(TAU * s.p) > 0.1 ? 1 : -1) - (s.l || 0)) * 0.26; return s.l * 0.5 * Math.min(1, t / 0.008) * Math.exp(-t * 3.2) * Math.min(1, (0.62 - t) / 0.06); }],
+  };
+  const saw = (x) => 2 * (x - Math.floor(x + 0.5));
+  function build(k) {
+    if (bufs[k]) return bufs[k]; const [len, f, fn] = R[k], sr = k === "hat" || k === "crash" || k === "snare" ? 32000 : 22050, N = Math.floor(len * sr), b = ctx.createBuffer(1, N, sr), d = b.getChannelData(0), s = { sr }; let z = 0x1234567 ^ (k.length * 7919 + k.charCodeAt(0) * 104729);
+    const n = () => { z ^= z << 13; z ^= z >>> 17; z ^= z << 5; return (z >>> 0) / 2147483648 - 1; }; for (let i = 0; i < N; i++) d[i] = Math.max(-1, Math.min(1, fn(i / sr, s, n, f))); return (bufs[k] = b);
+  }
+  function setup() {
+    if (ctx || typeof audioCtx === "undefined" || !audioCtx) return !!ctx; ctx = audioCtx;
+    comp = ctx.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.16; comp.connect(ctx.destination); sfxIn = ctx.createGain(); sfxIn.connect(comp);
+    filt = ctx.createBiquadFilter(); filt.type = "lowpass"; filt.frequency.value = 18000; filt.Q.value = 0.6; bus = ctx.createGain(); bus.gain.value = 0; const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 42; bus.connect(hp); hp.connect(filt); filt.connect(comp); for (const k in MIX) { const g = ctx.createGain(); g.gain.value = MIX[k][0]; g.connect(bus); gains[k] = g; }
+    const left = Object.keys(R), go = () => { const k = left.shift(); if (!k) { S.ready = true; return; } try { build(k); } catch (e) {} setTimeout(go, 30); }; go(); volume(); return true;      // one instrument at a time, so nothing stutters
+  }
+  const vol = () => (gameSettings.mute ? 0 : gameSettings.volume * (typeof gameSettings.music === "number" ? gameSettings.music : 0.7) * 0.62);
+  function volume() { if (bus) bus.gain.setTargetAtTime(vol(), ctx.currentTime, 0.08); }
+
+  // ── The tune ───────────────────────────────────────────────
+  const song = () => SONG[S.song] || SONG.l01;
+  const deg = (g, n) => { const M = MODE[g.mode], o = Math.floor(n / 7); return M[((n % 7) + 7) % 7] + 12 * o; };      // a step of the scale in semitones
+  function compose() { const g = song(), r = rngOf(g.seed * 977 + 5); motif = []; let n = 4; for (let i = 0; i < 32; i++) { const on = i % 8 === 0 || r() < 0.34; if (on) { n = Math.max(0, Math.min(9, n + Math.round((r() - 0.5) * 5))); motif.push(n); } else motif.push(null); } g.up = [0, 2, 4, 7, 4, 2, 7, 9].map(v => v); if (r() < 0.5) g.up.reverse(); }
+  // what sounds on this step: [instrument, layer, semitones from its base note, loudness]
+  function plan(step, level) {
+    const g = song(), q = step % 16, bar = Math.floor(step / 16), c = g.ch[bar % g.ch.length], out = [], at = (k) => (PAT[k][level] || "")[q], root = g.root + deg(g, c), v = (x) => (x === "x" ? 1 : x === "o" ? 0.45 : 0), low = (s) => { while (s > 3) s -= 12; while (s < -9) s += 12; return s; };
+    if (q === 0) for (const k of [0, 2, 4]) out.push(["pad", "pad", low(g.root + deg(g, c + k)), 0.7]); if (level >= 1 && v(at("kick"))) out.push(["kick", "drums", 0, v(at("kick"))]); if (v(at("snare"))) out.push(["snare", "drums", 0, 0.8 * v(at("snare"))]); if (v(at("hat"))) out.push(["hat", "drums", 0, 0.58 * v(at("hat"))]);
+    if (level >= 2 && bar % 8 === 7 && q >= 12) out.push(["snare", "drums", 0, 0.35 + 0.12 * (q - 12)]);                       // a fill at the end of every eight bars
+    if (v(at("bass"))) out.push(["bass", "bass", low(root) + (q === 14 && bar % 2 ? 12 : 0), 0.95]); if (v(at("riff"))) out.push(["riff", "riff", low(bar % 4 === 3 && q > 9 ? g.root + deg(g, c + 1) : root), 0.9]);
+    const every = level === 0 ? 4 : level < 3 ? 2 : 1; if (q % every === 0 && (level > 0 || q % 8 === 0 || (bar + q) % 3 === 0)) out.push(["arp", "arp", low(g.root + deg(g, c + g.up[(q / every) % g.up.length] % 7)) + (g.up[(q / every) % g.up.length] > 6 ? 12 : 0), 0.55 + 0.25 * (q % 4 === 0)]);
+    if (level >= 3) { const m = motif[(step >> 0) % 32]; if (m !== null && m !== undefined) out.push(["lead", "lead", low(g.root + deg(g, m)) + (m > 6 ? 12 : 0), 0.8]); } if (S.crash > 0 && q % 4 === 0) { out.push(["crash", "drums", 0, 0.75]); S.crash = 0; } return out;
+  }
+  function voice(k, layer, semi, loud, when) { S.notes++; if (!ctx || !S.ready) return; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = build(k); s.playbackRate.value = Math.pow(2, semi / 12) * (k === "hat" ? 1 : 1); g.gain.value = loud; s.connect(g); g.connect(gains[layer]); s.start(when); }
+
+  // ── How hot is it? ─────────────────────────────────────────
+  function feel() {
+    if (typeof state === "undefined" || state !== "playing" || window.gameMode !== "story") return 0; if (S.force !== null) return S.force; if (LV.frozen() || ST.S.deadT > 0) return 1; if (EV.on()) return 1;
+    let w = 0, boss = 0; const x = player.x + player.w / 2, y = player.y + player.h / 2; for (const e of enemies) { if (e.dead) continue; const d = Math.hypot(e.x + e.w / 2 - x, e.y + e.h / 2 - y); if (d > 1200 + e.w * 0.5) continue; if (e._boss) boss = Math.max(boss, e.hp < e.maxHp * 0.34 ? 5 : 4); w += e.w < 110 ? 1 : e.w < 200 ? 2 : 4; }
+    if (boss) return boss; if (w <= 0) return 1; return w >= 8 || STY.S.rank >= 4 ? 3 : 2;
+  }
+  // once per step, in time. Up on a beat, down on a bar after a while
+  function onStep(step, when) {
+    if (step % 4 === 0) {
+      S.want = feel(); if (S.want < S.level) S.low += 4; else S.low = 0; const up = S.want > S.level, down = S.want < S.level && step % 16 === 0 && (S.low >= T.calm || S.want === 0 || S.level >= 4 && S.low >= 16);
+      if (up || down) { S.level = S.want; S.low = 0; if (up && S.level >= 2) S.crash = 1; S.changes.push([step, S.level]); if (S.changes.length > 40) S.changes.shift(); if (ctx) for (const k in gains) gains[k].gain.setTargetAtTime(MIX[k][S.level], when || 0, up ? 0.02 : 0.35); }
+    }
+    for (const [k, l, s, v] of plan(step, S.level)) if (MIX[l][S.level] > 0) voice(k, l, s, v, when);
+  }
+  function pickSong() { const k = typeof state !== "undefined" && state === "playing" && window.gameMode === "story" ? (LV.on() && SONG[LV.S.key] ? LV.S.key : "l01") : "menu"; if (k === S.song) return; S.song = k; S.step = 0; S.level = 0; S.low = 0; S.force = null; compose(); }
+  function poll() {                                              // every drawn frame
+    const legacy = typeof state !== "undefined" && state !== "menu" && window.gameMode !== "story"; if (!setup()) return; if (legacy) { if (S.on) { S.on = false; bus.gain.setTargetAtTime(0, ctx.currentTime, 0.2); } return; } if (!S.on) { S.on = true; volume(); S.next = 0; }
+    if (ctx.state !== "running" || !S.ready || vol() <= 0) { S.next = 0; return; } pickSong(); const now = ctx.currentTime, d = 60 / song().bpm / 4; if (S.next < now - 0.3 || S.next > now + 2) S.next = now + 0.06; let g = 0; while (S.next < now + T.ahead && g++ < 12) { onStep(S.step, S.next); S.step++; S.next += d; }
+    // under water while paused, dead, or choosing a gun
+    const m = typeof gamePaused !== "undefined" && gamePaused ? 0.028 : window.gameMode === "story" && state === "playing" ? (ST.S.deadT > 0 ? 0.03 : LV.frozen() ? 0.07 : ST.timeK && ST.timeK() < 0.9 ? 0.09 : 1) : 1; if (Math.abs(m - S.muffle) > 0.001) { S.muffle = m; filt.frequency.setTargetAtTime(18000 * m, now, m < 1 ? 0.05 : 0.12); }
+  }
+  function force(name) { const i = typeof name === "number" ? name : NAMES.indexOf(name); S.force = i >= 0 ? i : null; }
+  // for the tests: run steps without sound
+  function sim(n, dt) { const o = []; for (let i = 0; i < n; i++) { const c0 = S.changes.length ? S.changes[S.changes.length - 1][0] : -1; onStep(S.step, dt ? i * dt : 0); const c1 = S.changes.length ? S.changes[S.changes.length - 1][0] : -1; if (c1 !== c0) o.push([S.step, S.level]); S.step++; } return o; }
+  function levels() { const o = {}; for (const k in R) { const [len, f, fn] = R[k], sr = 22050, s = { sr }; let z = 99, p = 0, q = 0; const N = Math.floor(len * sr), n = () => { z ^= z << 13; z ^= z >>> 17; z ^= z << 5; return (z >>> 0) / 2147483648 - 1; }; let bad = 0; for (let i = 0; i < N; i++) { const v = fn(i / sr, s, n, f); if (!isFinite(v)) bad++; p = Math.max(p, Math.abs(v)); q += v * v; } o[k] = { peak: p, rms: Math.sqrt(q / N), bad }; } return o; }
+  compose();
+  return { T, S, SONG, MIX, PAT, NAMES, poll, force, volume, plan, feel, sim, levels, compose, pickSong, sfxOut: () => sfxIn, info: () => ({ song: S.song, level: S.level, step: S.step, notes: S.notes, on: S.on, ready: !!S.ready, state: ctx && ctx.state }) };
+})();

@@ -25,5 +25,5 @@ GH_LEVELS.l02 = {
   ],
   // PLACEHOLDER event, see events.js
   events: [{ id: "radio", when: { clear: "e1" }, steps: [{ wait: 50 }, { say: "[ placeholder radio line ]", who: "[ NAME ]", t: 170 }] }],
-  time:  { S: 9600, A: 13200, B: 18600, C: 25800 }, kills: { S: 0.95, A: 0.85, B: 0.70, C: 0.50 }, style: { S: 11000, A: 7500, B: 4500, C: 2000 },
+  time:  { S: 9600, A: 13200, B: 18600, C: 25800 }, kills: { S: 0.95, A: 0.85, B: 0.70, C: 0.50 }, style: { S: 10000, A: 7000, B: 4200, C: 1900 },
 };

@@ -372,10 +372,14 @@ const Input = (function () {
   // Arrow keys (and WASD) walk any open menu, Esc goes back. Enter and Space press the focused button by themselves.
   const MENU_DIR = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
   function menuKey(e) {
-    const dir = MENU_DIR[e.code]; if (!dir && e.code !== "Escape") return false;
+    const dir = MENU_DIR[e.code], act = e.code === "Enter" || e.code === "NumpadEnter" || e.code === "Space"; if (!dir && !act && e.code !== "Tab" && e.code !== "Escape") return false;
     const t = e.target; if (t && (t.tagName === "INPUT" && t.type !== "range" || t.tagName === "TEXTAREA" || t.tagName === "SELECT")) return false;
     if (typeof state !== "undefined" && state === "playing" && !gamePaused) return false;
     const root = _layer(); if (!root) return false;
+    if (e.code === "Tab") return true;                    // the browser moves the focus itself
+    if (act) {                                            // the browser presses the focused button; with nothing focused it is the main one
+      const a = document.activeElement; if (a && root.contains(a) && a !== root) return true; const d = root.querySelector("[data-gp-default]"); if (d && !e.repeat) { e.preventDefault(); d.click(); return true; } return false;
+    }
     if (!dir) { if (typeof gamePaused !== "undefined" && gamePaused && root.id !== "armoryMenu" && root.id !== "helpMenu" && root.id !== "controlsMenu") return false; _back(root); e.preventDefault(); return true; }   // the pause key closes the pause menu itself
     const a = document.activeElement; if (a && root.contains(a) && a !== document.body) nav.el = a;
     nav.layer = root; _move(dir, root); e.preventDefault(); return true;

@@ -221,5 +221,7 @@ button:disabled { opacity: 0.4; cursor: default; }
   #topMenu button { margin: 4px 0; }
 }
 /* Upright phones: one column */
-@media (max-width: 640px) { .gh-heroes, .gh-vars { grid-template-columns: 1fr; } .gh-guns { flex-wrap: wrap; } .menu .gh-gun { flex: 1 0 30%; } .gh-top { flex-wrap: wrap; } .gh-top h2 { flex: 1 0 40%; } .gh-foot { flex-wrap: wrap; } .menu .gh-foot .gh-go { width: 100%; } }
+@media (max-width: 640px) and (orientation: portrait) { .gh-heroes, .gh-vars { grid-template-columns: 1fr; } .gh-guns { flex-wrap: wrap; } .menu .gh-gun { flex: 1 0 30%; } .gh-top { flex-wrap: wrap; } .gh-top h2 { flex: 1 0 40%; } .gh-foot { flex-wrap: wrap; } .menu .gh-foot .gh-go { width: 100%; } }
 @media (hover: none) { .gh-end .gh-note { display: none; } }
+/* The smallest phones on their side */
+@media (max-width: 700px) and (orientation: landscape) { .menu .gh-hero { padding: 5px 7px; } .gh-hero canvas { width: 54px; } .gh-hn { font-size: 13px; } .gh-hr { display: none; } .menu .gh-ghost { padding: 6px 8px; font-size: 11px; } .gh-top h2 { font-size: 14px; } .gh-foot { gap: 8px; } .gh-foot p { font-size: 10px; line-height: 1.4; } .menu .gh-foot .gh-go { padding: 9px 24px; } .gh-levels { grid-template-columns: repeat(3, 1fr); } .gh-lt { font-size: 11px; } .gh-var p { font-size: 10px; } .menu .gh-gun { font-size: 9px; } }

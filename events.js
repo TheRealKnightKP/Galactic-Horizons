@@ -13,7 +13,8 @@
 //     { spawn: [["Raptor", x, y, { tag: "bob" }]] }   { ally: [["Wasp", x, y]] }   { gone: "bob" }
 //     { move: "bob", to: [x, y], t: 120, face: 1.57 }                 fly a tagged ship (or "player") somewhere
 //     { flag: "met_bob" }                  remembered in the story save, for if / unless, also in later levels
-//     { music: "boss" }  { sound: "roar" }  { shake: 6 }  { flash: "#ffffff" }  { label: "TEXT", at: [x, y] }  { fx: "explode", at: [x, y], size: 200 }
+//     { music: "boss" } menu, travel, fight, heavy, boss, last, or "auto" to let the fight decide again
+//      { sound: "roar" }  { shake: 6 }  { flash: "#ffffff" }  { label: "TEXT", at: [x, y] }  { fx: "explode", at: [x, y], size: 200 }
 // Hold fire (or a finger) to skip a cutscene: the pictures stop, but ships, flags and music still happen.
 const EV = (function () {
   "use strict";
@@ -44,7 +45,7 @@ const EV = (function () {
     if (s.fx === "explode") { LOOK.explode(s.at[0], s.at[1], s.size || 160, 0, 0); SND.play("boom", { x: s.at[0] }); addShake(4); return true; }
     if (s.cam) { const c = ST.S.cam, z = ST.zBase(), to = s.cam === "player"; S.cam = { x0: c.x, y0: c.y, z0: c.zt / z, x1: to ? null : s.cam[0], y1: to ? null : s.cam[1], z1: s.zoom || 1, t: 0, T: fast ? 1 : s.t || 60, back: to }; return !!s.go || fast; }
     if (s.move) { const e = ship(s.move); if (!e || !s.to) return true; if (fast) { e.x = s.to[0] - e.w / 2; e.y = s.to[1] - e.h / 2; return true; } r.st = { x: e.x, y: e.y, a: e.rotation || 0 }; if (s.go) { S.run.push({ ev: { id: "", steps: [Object.assign({}, s, { go: false })] }, i: -1, t: 0, st: null, sub: true }); return true; } return false; }
-    if (s.say) { if (fast) return true; S.line = { who: s.who || "", text: s.say, n: 0, t: s.t || 60 + s.say.length * 4, cut: S.bars, side: s.side }; SND.play("ui", { ui: true }); return !!s.go; }
+    if (s.say) { if (fast) return true; S.line = { who: s.who || "", text: s.say, n: 0, t: s.t || 60 + s.say.length * 4, cut: S.bars, w: 0 }; SND.play("ui", { ui: true }); return !!s.go; }
     if (s.wait !== undefined || s.until) return fast; return true;
   }
   function going(r, s) {                                         // true when this step is finished
@@ -62,7 +63,7 @@ const EV = (function () {
     for (const r of S.run.slice()) { let guard = 0; const st = r.ev.steps; if (r.i < 0) { r.i = 0; if (!st.length || !start(r, st[0])) continue; } else if (r.i < st.length && !going(r, st[r.i])) continue; do { r.i++; } while (r.i < st.length && start(r, st[r.i]) && guard++ < 40); }
     S.run = S.run.filter(r => r.i < r.ev.steps.length); if (S.bars && !S.run.some(r => r.cut)) { S.bars = false; S.cam = null; }      // nobody forgets to turn the lights back on
     S.bk += ((S.bars ? 1 : 0) - S.bk) * 0.14; if (S.bk < 0.01) S.bk = 0; if (S.flash && --S.flash.t <= 0) S.flash = null;
-    const l = S.line; if (l) { if (l.n < l.text.length) { l.n = Math.min(l.text.length, l.n + 1 / T.type); if ((l.n | 0) % 3 === 0 && l._k !== (l.n | 0)) { l._k = l.n | 0; SND.play("empty", { volume: 0.35, pitch: 1.5, ui: true }); } } else if (!l.cut && --l.t <= 0) S.line = null; }
+    const l = S.line; if (l) { if (l.n < l.text.length) { l.n = Math.min(l.text.length, l.n + 1 / T.type); if ((l.n | 0) % 3 === 0 && l._k !== (l.n | 0)) { l._k = l.n | 0; SND.play("empty", { volume: 0.35, pitch: 1.5, ui: true }); } } else if (!l.cut && --l.t <= 0) S.line = null; else if (l.cut && ++l.w > 720) S.line = null; }      // twelve seconds without a press and it goes on by itself
     if (S.bars) { const h = Input.fire() || S.touch; if (h) { if (!S.armed) { S.armed = true; if (S.line) next(); } if (++S.hold >= T.skip) { S.hold = 0; skip(); } } else { S.hold = 0; S.armed = false; } }
     return S.bars;
   }

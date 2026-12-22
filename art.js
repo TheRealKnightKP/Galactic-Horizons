@@ -42,7 +42,7 @@ const ART = (function () {
         const h = fbm(u * 2.6 + sd, v * 2.6, z * 2.6, 5), f = fbm(u * 9 + sd, v * 9, z * 9, 3); col = mix(B, A, sm(0.25, 0.7, h * 0.75 + f * 0.25)); col = mix(col, X, kind === "ice" ? sm(0.55, 0.62, h) * 0.8 : sm(0.6, 0.8, h) * 0.5); bump = h + f * 0.3; if (kind === "ice" || Math.abs(v) > 0.8) col = mix(col, [240, 248, 255], sm(0.78, 0.88, Math.abs(v) + (f - 0.5) * 0.2));
       }
       let nl = x * L[0] + y * L[1] + z * L[2]; if (bump) { const q = 0.04, b2 = fbm((u + q * L[0]) * 2.6 + sd, (v + q * L[1]) * 2.6, z * 2.6, 4), b1 = fbm(u * 2.6 + sd, v * 2.6, z * 2.6, 4); nl += (b1 - b2) * 3.2; }
-      const lit = (sm(-0.12, 0.85, nl) * 1.08 + 0.035) * dim, rim = Math.pow(1 - z, 3) * sm(-0.1, 0.6, nl) * 0.75; let r = col[0] * lit, g = col[1] * lit, b = col[2] * lit; if (glow) { r += 255 * glow * 0.9; g += 110 * glow * 0.9; b += 30 * glow * 0.9; }
+      const lit = (sm(-0.12, 0.85, nl) * 1.08 + 0.035) * dim, rim = Math.pow(1 - z, 3) * sm(-0.1, 0.6, nl) * 0.75; let r = col[0] * lit, g = col[1] * lit, b = col[2] * lit; if (glow) { const q = glow * 0.9 * dim * dim; r += 255 * q; g += 90 * q; b += 24 * q; }
       const e = Math.min(1, (1 - Math.sqrt(d2)) * R / 1.2); D[o] = Math.min(255, r + atm[0] * rim); D[o + 1] = Math.min(255, g + atm[1] * rim); D[o + 2] = Math.min(255, b + atm[2] * rim); D[o + 3] = 255 * Math.max(e, 0.35);
     }
     c.putImageData(im, 0, 0); cache.set(key, cv); if (cache.size > 14) cache.delete(cache.keys().next().value); return cv;
