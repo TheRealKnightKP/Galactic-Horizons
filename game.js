@@ -3411,7 +3411,7 @@ function updatePlayer() {
       t.shootTimer--; if(t.shootTimer<=0&&t.weaponStats){
         const tbx=player.x+player.w/2,tby=player.y+player.h/2+t.ry; let target=null,bestD=Infinity;
         enemies.forEach(e=>{const d=Math.hypot(e.x+e.w/2-tbx,e.y+e.h/2-tby);if(d<bestD){bestD=d;target=e;}});
-        if(target){ const pred=predictPos(target.x+target.w/2,target.y+target.h/2,target.vx||0,target.vy||0,tbx,tby,t.weaponStats.speed||8); const pdcAngle=Math.atan2(pred.y-tby,pred.x-tbx); const pdcOrigin={x:tbx-player.w/2,y:tby-player.h/2,w:player.w,h:player.h};
+        if(target){ const pred=predictPos(target.x+target.w/2,target.y+target.h/2,target.vx||0,target.vy||0,tbx,tby,t.weaponStats.speed||8); const pdcAngle=Math.atan2(pred.y-tby,pred.x-tbx); t.aim=pdcAngle; t.aimF=frameCount; const pdcOrigin={x:tbx-player.w/2,y:tby-player.h/2,w:player.w,h:player.h};
           if(t.weaponStats.hitscan) fireRailgun(pdcOrigin,t.weaponStats,pdcAngle,true);
           else playerBullets.push(...fireBullets(pdcOrigin,t.weaponStats,pdcAngle,true));
         }
@@ -3776,7 +3776,7 @@ function updateBullets() {
   playerBullets=playerBullets.filter(inBounds); enemyBullets=enemyBullets.filter(inBounds);
 }
 
-function overlaps(a,b){ const acx=a.x+a.w/2, acy=a.y+a.h/2, bcx=b.x+b.w/2, bcy=b.y+b.h/2; const r=(Math.min(a.w,a.h)*0.45)+(Math.min(b.w,b.h)*0.45); return Math.hypot(acx-bcx,acy-bcy)<r; }
+function overlaps(a,b){ const acx=a.x+a.w/2, acy=a.y+a.h/2, bcx=b.x+b.w/2, bcy=b.y+b.h/2; const r=(Math.min(a.w,a.h)*0.45)+(b===player&&window.gameMode==="story"?ST.hurtW()*ST.T.aspect:Math.min(b.w,b.h))*0.45; return Math.hypot(acx-bcx,acy-bcy)<r; }
 
 function checkCollisions() {
   debrisCollide(playerBullets); debrisCollide(enemyBullets);

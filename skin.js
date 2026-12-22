@@ -92,15 +92,15 @@ const SKIN = (function () {
 
   // everything a level will need, worked out before it starts: in the menu a little at a time, at the start whatever is missing
   let todo = [], timer = 0;
-  function needs(lv, hero) { const o = new Map(), z = ST.T.size, put = (f, w) => { if (f && !f.startsWith("code:")) o.set(f, Math.max(o.get(f) || 0, w)); }, L = GH_LEVELS[lv]; if (hero && SHIPS[hero]) put(SHIPS[hero].image, z[hero] || 40); if (hero === "Retribution") o.delete("Retribution.png"); if (L && L.act) { put("Badger.png", 34); if (L.haven) put("Hauler.png", 210); } if (L && L.encounters) for (const en of L.encounters) for (const wv of LV.wavesOf(en) || []) for (const q of wv || []) { const d = ENEMIES[q[0]]; if (d && q[0] !== "Dominion") put(d.image, z[q[0]] || 60); } return o; }
+  function needs(lv, hero) { const o = new Map(), z = ST.T.size, put = (f, w) => { if (f && !f.startsWith("code:")) o.set(f, Math.max(o.get(f) || 0, w)); }, L = GH_LEVELS[lv]; if (hero && SHIPS[hero]) put(SHIPS[hero].image, z[hero] || 40); if (hero === "Retribution") o.delete("Retribution.png"); if (L && L.act) { put("Badger.png", 44); if (L.haven) put("Hauler.png", 210); } if (L && L.encounters) for (const en of L.encounters) for (const wv of LV.wavesOf(en) || []) for (const q of wv || []) { const d = ENEMIES[q[0]]; if (d && q[0] !== "Dominion") put(d.image, z[q[0]] || 60); } return o; }
   function one() { const [f, w] = todo.shift(), im = getImage(f); if (im.complete && im.naturalWidth) get(im, w); }
   function warm(lv, hero, now) { const keep = needs(lv, hero); if (now && sets.size > 12) for (const k of [...sets.keys()]) if (![...keep.keys()].some(f => k.endsWith(f) || k.includes("Dreadnaught") && f.includes("Dreadnaught"))) sets.delete(k); todo = [...keep].filter(([f]) => !sets.has(key(getImage(f)))); clearTimeout(timer); if (now) { while (todo.length) one(); return; } const step = () => { if (!todo.length) return; try { one(); } catch (e) {} timer = setTimeout(step, 140); }; timer = setTimeout(step, 500); }
 
   // ── While it flies ─────────────────────────────────────────
   const now = (o) => o._clk === undefined ? frameCount : o._clk;      // the menus and the film have their own clock
-  function lean(o) {                                             // how far it is rolled over, -1 to 1
+  function lean(o, hero) {                                          // how far it is rolled over, -1 to 1
     if (o._skF === frameCount) return o._bank || 0; o._skF = frameCount; const r = o.rotation || 0, d = o._skR === undefined ? 0 : Math.atan2(Math.sin(r - o._skR), Math.cos(r - o._skR)); o._skR = r;
-    const v = (-(o.vx || 0) * Math.sin(r) + (o.vy || 0) * Math.cos(r)) / Math.max(1, o.maxSpeed || o.speed || 3), want = Math.max(-1, Math.min(1, v * 0.8 + d * (o.w > 200 ? 30 : 9))); return (o._bank = (o._bank || 0) + (want - (o._bank || 0)) * 0.11);
+    const v = (-(o.vx || 0) * Math.sin(r) + (o.vy || 0) * Math.cos(r)) / Math.max(1, o.maxSpeed || o.speed || 3), want = Math.max(-1, Math.min(1, hero ? v * 0.95 + d * 17 : v * 0.8 + d * (o.w > 200 ? 30 : 9))); return (o._bank = (o._bank || 0) + (want - (o._bank || 0)) * (hero ? 0.16 : 0.11));
   }
   // on top of the body, already turned: the drawing's nose points left
   function over(c, s, o, b, th, lite) {
@@ -136,7 +136,7 @@ const SKIN = (function () {
   // for the title and the film: a ship that is not in a fight. a: where its nose points, t: seconds
   const dolls = {}; function doll(c, id, img, name, x, y, w, a, t, f) {
     if (!img.complete || !img.naturalWidth) return false; const o = dolls[id] || (dolls[id] = { _skS: 1 + Object.keys(dolls).length * 2.3 }); o.w = w; o.h = w * 0.75; o._clk = t * 60; o._skP = (t * 0.4 + o._skS) % 1; o._bank = f.bank || 0; o._skV = f.speed === undefined ? 0.5 : f.speed; o._skH = f.hot || 0; o._tgActive = f.hot > 0 ? 1 : 0; o.maxSpeed = 1; o.vx = o._skV; const s = LOOK.sprite(img, w, w * 0.75, "");
-    c.save(); c.globalAlpha = f.alpha === undefined ? 1 : f.alpha; c.translate(x, y); c.rotate(a); if (f.fire) { const g = c.globalAlpha; fire(c, o, false, f.col || "#6fb4ff", f.fire, f.fire > 1, name); c.globalAlpha = g; } c.rotate(Math.PI); if (name === "Comet" && MDL.big(c, w, o._bank, o._skV)) { c.restore(); return true; } c.scale(1, 1 - T.bank * Math.abs(o._bank)); show(c, s, o, get(img, Math.max(w, 60)), a + Math.PI, name); c.restore(); return true;
+    c.save(); c.globalAlpha = f.alpha === undefined ? 1 : f.alpha; c.translate(x, y); c.rotate(a); if (f.fire) { const g = c.globalAlpha; fire(c, o, false, f.col || "#6fb4ff", f.fire, f.fire > 1, name); c.globalAlpha = g; } c.rotate(Math.PI); if (MDL.big(name, c, w, o._bank, o._skV)) { c.restore(); return true; } c.scale(1, 1 - T.bank * Math.abs(o._bank)); show(c, s, o, get(img, Math.max(w, 60)), a + Math.PI, name); c.restore(); return true;
   }
   // one flame for every engine. Turned with the ship, nose to the right
   function fire(c, o, isP, col, k, boost, name) {

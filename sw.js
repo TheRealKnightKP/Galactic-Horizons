@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.17.0";
+const CACHE = "galactic-horizons-v1.18.0";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -97,6 +97,12 @@ const ASSETS = [
   "./assets/Badger3D.webp",
   "./assets/Comet3D_big.webp",
   "./assets/Comet3D_guns.webp",
+  "./assets/Vengeance3D.webp",
+  "./assets/Vengeance3D_big.webp",
+  "./assets/Vengeance3D_gun.webp",
+  "./assets/Retribution3D.webp",
+  "./assets/Retribution3D_big.webp",
+  "./assets/Retribution3D_parts.webp",
   "./assets/Hauler.png",
   "./assets/Ghost.png",
   "./assets/Spectre.png",
@@ -443,4 +449,5 @@ Every engine has its own flame, ships lean into their turns, and a hurt ship get
 The opening film and the home screen use the same ships as the game now: same light, same glow, same flames, same moving parts.
 Every ship paints its light every few frames instead of all of them, and if your device still struggles they simplify themselves.
 -V1.17.0 - The Comet and Badger are 3D models now! Well, photos of a 3D model: every lean, every wing position and six directions of light, taken beforehand, so nothing 3D runs in the game and they actually draw faster than the old ones. The wings fold in when you boost and move when you lean, Badger has his white streaks, and your gun is a real part: it kicks when you shoot, spins on rapid fire, and changing modes pulls one in and pushes the next one out. Also on the home screen, the ship menu and the opening.
+-V1.18.0 - Vengeance and Retribution are 3D now too, and all three heroes are a size bigger so you can actually see them (what can be hit stayed the same size, so it is not harder). They lean a lot more when you turn. Vengeance's struts pull on its wings and its turret turns to whatever it is shooting. Retribution really comes apart: tear a wing off and you see the frame and the pipes underneath, and the piece that floats away is the 3D one. The guns stick out bigger too. Badger grew with the Comet.
 */

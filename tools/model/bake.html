@@ -2,19 +2,28 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
 import * as T from 'three'; import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'; import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-const cv=document.getElementById('c'), R=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true}); R.toneMapping=T.ACESFilmicToneMapping; R.toneMappingExposure=1.5; R.shadowMap.enabled=true; R.shadowMap.type=T.PCFSoftShadowMap; R.setClearColor(0,0);
-const S=new T.Scene(), C=new T.OrthographicCamera(-2.3,2.3,1.95,-1.95,.1,30); C.position.set(0,10,0); C.up.set(0,0,-1); C.lookAt(0,0,0); S.environment=new T.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture; S.environmentIntensity=.75;
+const cv=document.getElementById('c'), R=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true}); R.toneMapping=T.ACESFilmicToneMapping; R.shadowMap.enabled=true; R.shadowMap.type=T.PCFSoftShadowMap; R.setClearColor(0,0);
+const S=new T.Scene(), C=new T.OrthographicCamera(-2.3,2.3,1.95,-1.95,.1,30); C.position.set(0,10,0); C.up.set(0,0,-1); C.lookAt(0,0,0); S.environment=new T.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture;
 const sun=new T.DirectionalLight('#fff1d6',3.6); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-3,right:3,top:3,bottom:-3}); sun.shadow.bias=-.0015; sun.shadow.normalBias=.045; S.add(sun);
-const ship=new T.Group(); S.add(ship); const p={}, GX=(.076-.5)*4, GY=.035*1.55, tools=[0,1,2,3,4,5].map(()=>new T.Group()); let maps;
-new GLTFLoader().parse(Uint8Array.from(atob(self.COMET),c=>c.charCodeAt(0)).buffer,'',async g=>{ g.scene.traverse(o=>{p[o.name]=o; if(o.isMesh){o.castShadow=o.receiveShadow=true; const m=o.material; if(m.map) m.map.anisotropy=8; m.userData.e=m.emissiveMap?1.5:/glow|Core/.test(o.name)&&!/T3/.test(o.name)?2.4:1; m.emissiveIntensity=m.userData.e}}); ship.add(g.scene);
- tools.forEach((t,i)=>{t.position.set(GX,GY,0); ship.add(t); t.updateMatrixWorld(); for(const n of Object.keys(p)) if(n.startsWith('T'+(i+1))) t.attach(p[n])});
- for(const n of ['Top','Bottom']) for(let i=0;i<8;i++){const q=p['Petal'+n+i]; q.userData.a=2*Math.PI*(i+.5)/8; q.userData.x=new T.Vector3(0,-Math.sin(q.userData.a),Math.cos(q.userData.a))}
- const t=await new T.TextureLoader().loadAsync(self.BADGER); t.flipY=false; t.colorSpace=T.SRGBColorSpace; t.anisotropy=8; maps=[p.Hull.material.map,t]; self.ready=1 },e=>console.error(e));
-// lean: right is positive, like _bank. fold: 0 wide, 1 tight. phi: where the light is, in the drawing (x right, y down)
-self.shot=(w,h,{lean=0,fold=0,phi=0,paint=0,tool=-1,spin=0,box=null})=>{ R.setSize(w,h,false); const b=box||[-2.3,2.3,-1.95,1.95]; C.left=b[0];C.right=b[1];C.top=-b[2];C.bottom=-b[3];C.updateProjectionMatrix();
- sun.position.set(Math.cos(phi)*6,6.5,Math.sin(phi)*6); ship.rotation.x=-lean*.68; const base=-.105+.26*fold, wy=.085*(1-.5*fold), l=-lean; p.WingBottom.rotation.y=base+l*wy; p.WingTop.rotation.y=-(base-l*wy); p.WingTop.rotation.x=p.WingBottom.rotation.x=-l*.13;
- p.Drive.position.x=.05*fold; for(const n of ['Top','Bottom']) for(let k=0;k<8;k++){const q=p['Petal'+n+k]; q.quaternion.setFromAxisAngle(q.userData.x,.30-.42*fold)}
- ship.traverse(o=>{const m=o.material; if(!m) return; if(m.map&&maps) m.map=maps[paint]; m.emissiveIntensity=m.userData.e*(m.emissiveMap?1+.45*fold:1); o.visible=true});
- const body=['Hull','Sleeve','Breech','Clamps','Drive','WingTop','WingBottom','Pipes','Slats','Brass']; tools.forEach((t,i)=>{t.visible=i===tool; t.rotation.x=i===3?spin:0}); if(tool>=0) for(const n in p){ if(!/^T\d/.test(n)&&p[n].isMesh) p[n].visible=false }
- R.toneMappingExposure=tool>=0?.8:1.35; S.environmentIntensity=tool>=0?.45:.62; if(tool>=0) ship.traverse(o=>{const m=o.material; if(m) m.emissiveIntensity=.75}); R.render(S,C); return cv.toDataURL('image/png').slice(22) };
+const LEAN=.92, V3=T.Vector3, ships={};
+async function add(name,buf,pose){ const g=await new GLTFLoader().parseAsync(buf,''), p={}, s=new T.Group(); g.scene.traverse(o=>{p[o.name]=o; if(o.isMesh){o.castShadow=o.receiveShadow=true; const m=o.material; if(m.map) m.map.anisotropy=8; m.userData.e=m.emissiveMap?1.5:/glow|Core|EngG|ThrG/.test(o.name)&&m.emissive.getHex()&&!/T3/.test(o.name)?2.4:1}}); s.add(g.scene); S.add(s); s.visible=false; ships[name]={s,p,pose} }
+const raw=async f=>await (await fetch(f)).arrayBuffer();
+// ── how each ship moves. l: lean, right is positive. f: 0 wings wide, 1 tight
+await add('comet',Uint8Array.from(atob(self.COMET),c=>c.charCodeAt(0)).buffer,(p,l,f)=>{ const base=-.105+.26*f, wy=.095*(1-.5*f); l=-l; p.WingBottom.rotation.y=base+l*wy; p.WingTop.rotation.y=-(base-l*wy); p.WingTop.rotation.x=p.WingBottom.rotation.x=-l*.15; p.Drive.position.x=.05*f;
+  for(const n of ['Top','Bottom']) for(let i=0;i<8;i++){const q=p['Petal'+n+i], a=2*Math.PI*(i+.5)/8; q.quaternion.setFromAxisAngle(new V3(0,-Math.sin(a),Math.cos(a)),.30-.42*f)} });
+const strut=(o,a,b)=>{ const d=b.clone().sub(a), n=d.length(); o.position.copy(a); o.quaternion.setFromUnitVectors(new V3(1,0,0),d.clone().normalize()); o.scale.set(n,1,1) }, at=(x,y,h)=>new V3((x/1440-.5)*4,h*1.55,(y/1080-.5)*3);
+await add('venge',await raw('Venge.glb'),(p,l,f)=>{ const g=ships.venge, base=-.055+.16*f, wy=.085*(1-.5*f); l=-l; p.WingBottom.rotation.y=base+l*wy; p.WingTop.rotation.y=-(base-l*wy); p.WingTop.rotation.x=p.WingBottom.rotation.x=-l*.16; p.Drive.position.x=g.dx=(g.dx??p.Drive.position.x)*0+.05*f;
+  if(!g.st){ g.st=[0,1,2,3].map(()=>{const o=p.Strut.clone(); p.Strut.parent.add(o); o.name='Strut_'; p['Strut_'+Math.random()]=o; return o}); p.Strut.visible=false; p.Strut.scale.setScalar(.001); g.w0={}; for(const n of ['WingTop','WingBottom']) g.w0[n]=p[n].position.clone() }
+  [['WingTop',1],['WingBottom',-1]].forEach(([n,s],i)=>{ const y=v=>s>0?v:1080-v, e=at(425,y(306),.05).sub(g.w0[n]); p[n].updateMatrix(); e.applyMatrix4(p[n].matrix); strut(g.st[i],at(245,y(470),.05),e); strut(g.st[i+2],at(1138,y(452),.07),at(1275,y(372),.06)) }) });
+await add('retri',await raw('Retri.glb'),(p,l,f)=>{ l=-l; const base=-.06+.17*f, wy=.075*(1-.5*f), ja=-.045+.05*f; for(const [n,s] of [['Top',-1],['Bottom',1]]){ p['Wing'+n].rotation.y=s*base+l*wy; p['Wing'+n].rotation.x=-l*.15; p['Jaw'+n].rotation.y=-s*ja; for(const k of ['Thr','ThrD','ThrG','ThrS']) p[k+n].rotation.y=s*(-.05+.10*f)+l*.16; for(const k of ['Eng','EngD','EngG','EngS']) p[k+n].rotation.y=s*(-.02+.04*f)+l*.05 } });
+// the Comet's guns
+const cp=ships.comet.p, GX=(.076-.5)*4, GY=.035*1.55, tools=[0,1,2,3,4,5].map(i=>{const t=new T.Group(); t.position.set(GX,GY,0); ships.comet.s.add(t); t.updateMatrixWorld(); for(const n of Object.keys(cp)) if(n.startsWith('T'+(i+1))) t.attach(cp[n]); return t});
+const bt=await new T.TextureLoader().loadAsync(self.BADGER); bt.flipY=false; bt.colorSpace=T.SRGBColorSpace; bt.anisotropy=8; const maps=[cp.Hull.material.map,bt];
+self.names=n=>Object.keys(ships[n].p).filter(k=>ships[n].p[k].isMesh);
+self.shot=(w,h,{ship='comet',lean=0,fold=0,phi=0,paint=0,tool=-1,spin=0,box=null,only=null,elev=6.5,view=0})=>{ R.setSize(w,h,false); const b=box||[-2.3,2.3,-1.95,1.95]; C.left=b[0];C.right=b[1];C.top=-b[2];C.bottom=-b[3];C.updateProjectionMatrix();
+ for(const n in ships) ships[n].s.visible=n===ship; const {s,p,pose}=ships[ship]; sun.position.set(Math.cos(phi)*6,elev,Math.sin(phi)*6); s.rotation.set(-lean*LEAN+view,0,0); s.traverse(o=>{if(o.isMesh) o.visible=true}); if(p.Strut) p.Strut.visible=false; pose(p,lean,fold);
+ const T3=tool>=0; s.traverse(o=>{const m=o.material; if(!m) return; if(ship==='comet'&&m.map) m.map=maps[paint]; m.emissiveIntensity=T3||/^Turret/.test(o.name)?.75:m.userData.e*(m.emissiveMap?1+.45*fold:1); if(only) o.visible=o.visible&&only.some(k=>o.name.startsWith(k))});
+ if(ship==='comet'){ tools.forEach((t,i)=>{t.visible=i===tool; t.rotation.x=i===3?spin:0}); if(T3) for(const n in p) if(!/^T\d/.test(n)&&p[n].isMesh) p[n].visible=false }
+ R.toneMappingExposure=T3?.8:1.35; S.environmentIntensity=T3?.45:.62; R.render(S,C); return cv.toDataURL('image/png').slice(22) };
+for(const n in ships) for(let i=0;i<2;i++) shot(64,64,{ship:n}); self.ready=1;
 </script>

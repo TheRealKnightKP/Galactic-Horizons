@@ -16,7 +16,7 @@ const WING = (function () {
   // size on screen, hull, shield, speed, how it fights and its gun (k = share of your gun's damage per shot)
   const DEF = {
     // Act 1: he cannot die, he drops back (act1.js). And the people you may or may not save
-    Badger:    { img: "Badger.png", w: 34, hp: 900, sh: 500, sp: 6.8, ai: "pass", gun: { k: 0.2, n: 2, gap: 7, cd: 50, v: 16, cat: "laser", size: 2 }, tough: true },
+    Badger:    { img: "Badger.png", w: 44, hp: 900, sh: 500, sp: 6.8, ai: "pass", gun: { k: 0.2, n: 2, gap: 7, cd: 50, v: 16, cat: "laser", size: 2 }, tough: true },
     Hauler:    { img: "Hauler.png", w: 210, hp: 5200, sh: 2800, sp: 0, ai: "hold", gun: null },
     Starlight: { img: "Starlight.png", w: 40, hp: 260, sh: 160, sp: 6.4, ai: "pass", gun: { k: 0.22, n: 2, gap: 7, cd: 52, v: 15, cat: "laser", size: 2 } },
     Falcon:    { img: "Galactic_Horizons_Falcon.png", w: 48, hp: 340, sh: 240, sp: 6.2, ai: "pass", gun: { k: 0.26, n: 3, gap: 6, cd: 58, v: 15, cat: "laser", size: 2 } },

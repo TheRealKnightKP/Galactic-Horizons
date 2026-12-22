@@ -1201,7 +1201,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     quiet(); allies.length = 0; enemies.length = 0; run(3);
     add('r1 start: Story Mode is on and the game is playing', window.gameMode === 'story' && state === 'playing' && usesOpenMap());
     add('r1 aim: the crosshair is the only aim mode, and it is not saved', aimMode === 'crosshair' && localStorage.getItem('gh_aimMode') === stored0);
-    add('r1 scale: Comet is 32 long, 24 tall', player.w === 32 && player.h === 24, player.w + 'x' + player.h);
+    add('r1 scale: Comet is 42 long, 32 tall', player.w === 42 && player.h === 32, player.w + 'x' + player.h);
     add('r1 scale: view is 480 world units tall at base zoom (up to 8% more when zoomed out)', Math.abs(GAME_H / ST.zBase() - 480) < 0.01 && viewH >= 479.9 && viewH <= 480 / 0.92 + 0.5, viewH + '');
     add('r1 ammo: no magazine in Story Mode', player.magMax === 0 && !usesReload(player));
     // size ladder
@@ -1309,7 +1309,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     add('r1 death: it comes back at the start with full health', player.hp === player.maxHp && ST.S.deadT === 0 && state === 'playing', player.hp + '');
 
     // other heroes
-    for (const [h, w, ch] of [['Vengeance', 41, 3], ['Retribution', 62, 3]]) {
+    for (const [h, w, ch] of [['Vengeance', 54, 3], ['Retribution', 80, 3]]) {
       ST.stop(); document.getElementById('topMenu').style.display = 'block'; startStory(h); quiet(); allies.length = 0; enemies.length = 0; run(3);
       add('r1 ' + h + ': length ' + w + ', ' + ch + ' dashes', player.w === w && ST.S.maxCharges === ch, player.w + ' ' + ST.S.maxCharges);
     }
@@ -2848,7 +2848,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     // ── rocks ──
     lvl5('Comet'); const rk = LV.rocks().find(k => k.x > 2000); warp(rk.x + rk.r * 0.9 + 30, rk.y); player.vx = -8; player.vy = 0; const mom0 = 50; ST.S.mom = mom0;
     let minD = 1e9; for (let i = 0; i < 20; i++) { player.vx = -8; player.hp = player.maxHp; gameLoop(); minD = Math.min(minD, Math.hypot(player.x + player.w / 2 - rk.x, player.y + player.h / 2 - rk.y) - rk.r * 0.9); }
-    add('r5 rocks: you cannot fly through a rock, and a hard hit scrapes off momentum', minD > Math.min(player.w, player.h) * 0.5 - 6 && LV.S.rockHits >= 1 && ST.S.mom < mom0, JSON.stringify([minD, LV.S.rockHits, ST.S.mom]));
+    add('r5 rocks: you cannot fly through a rock, and a hard hit scrapes off momentum', minD > Math.min(player.w, player.h) * 0.5 - 11 && LV.S.rockHits >= 1 && ST.S.mom < mom0, JSON.stringify([minD, LV.S.rockHits, ST.S.mom]));
     playerBullets.length = 0; enemyBullets.length = 0;
     const pb = { x: rk.x - 5, y: rk.y - 2, w: 6, h: 4, vx: 0, vy: 0, damage: 10, category: 'ballistic', _isPlayerBullet: true, color: '#fff', distTraveled: 0 }; playerBullets.push(pb);
     const eb = { x: rk.x - 5, y: rk.y + 10, w: 6, h: 4, vx: 0, vy: 0, damage: 10, category: 'ballistic', color: '#f00', distTraveled: 0 }; enemyBullets.push(eb); LV.S.rockCd = 0; clearFire = false; gameLoop(); clearFire = true;
@@ -3925,10 +3925,10 @@ oldL01 = false;
   await pg.goto(`http://localhost:${port}/index.html?nointro=1`); await pg.waitForTimeout(1000);
   const out = await pg.evaluate(async () => {
     const R = [], add = (n, ok, d = '') => R.push([n, !!ok, ok ? '' : String(d)]); window.requestAnimationFrame = () => 0; loginGuest(); enterStoryMenu(); const run = n => { for (let i = 0; i < n; i++) gameLoop(); };
-    await Promise.all(['Comet.png', 'Badger.png', MDL.DEF.Comet.f, MDL.DEF.Badger.f, MDL.BIG.f, MDL.GUN.f].map(f => getImage(f).decode()));
+    await Promise.all(['Comet.png', 'Badger.png', MDL.DEF.Comet.f, MDL.DEF.Badger.f, MDL.GUN.f].concat(Object.values(MDL.DEF).filter(d => d.big).map(d => d.big), [MDL.DEF.Vengeance.f, MDL.DEF.Retribution.f, MDL.PART.f, MDL.TUR.f]).map(f => getImage(f).decode()));
     const size = (d, r, c) => { const im = getImage(d.f); return im.naturalWidth === d.w * c && im.naturalHeight === d.h * r; };
-    add('r21 sheets have the size the code expects', size(MDL.DEF.Comet, 18, 9) && size(MDL.DEF.Badger, 12, 7) && size(MDL.BIG, 2, 9) && size(MDL.GUN, 8, 4));
-    await MDL.load(); const pre = Object.keys(MDL.small).length, keep = MDL.small[MDL.DEF.Comet.f]; startStory('Comet'); ST.S.quiet = true; enemies.length = 0; allies.length = 0; run(3); add('r21 the menu prepares the sheets, so the first frame of a level does not wait', pre === 3 && MDL.small[MDL.DEF.Comet.f] === keep, pre);
+    add('r21 sheets have the size the code expects', size(MDL.DEF.Comet, 18, 9) && size(MDL.DEF.Badger, 12, 7) && size(MDL.DEF.Vengeance, 18, 9) && size(MDL.DEF.Retribution, 18, 7) && size(MDL.TUR, 1, 4) && ['Comet', 'Vengeance', 'Retribution'].every(n => size(Object.assign({}, MDL.BIG, { f: MDL.DEF[n].big }), 2, MDL.BIG.lean)) && size(MDL.GUN, 8, 4));
+    await MDL.load('Comet'); const pre = Object.keys(MDL.small).length, keep = MDL.small[MDL.DEF.Comet.f]; startStory('Comet'); ST.S.quiet = true; enemies.length = 0; allies.length = 0; run(3); add('r21 the menu prepares the sheets, so the first frame of a level does not wait', pre === 3 && MDL.small[MDL.DEF.Comet.f] === keep, pre);
     const snap = (o, isP, name, th) => { const c = document.createElement('canvas'); c.width = 128; c.height = 128; const q = c.getContext('2d'); q.translate(64, 64); q.scale(2.4, 2.4); MDL.draw(q, o, th || 0, isP, name || 'Comet'); return q.getImageData(0, 0, 128, 128).data; };
     const box = d => { let a = 128, b = -1, l = 128, n = 0; for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) if (d[(y * 128 + x) * 4 + 3] > 100) { a = Math.min(a, y); b = Math.max(b, y); l = Math.min(l, x); n++; } return { a, b, l, h: b - a + 1, n }; }, diff = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s; };
     const mk = (bank, fold) => ({ w: 32, h: 24, _bank: bank, _fold: fold, vx: 0, vy: 0, maxSpeed: 3 });
@@ -3945,11 +3945,37 @@ oldL01 = false;
     const n0 = MDL.S.drawn; run(3); add('r21 the player is drawn this way in a level', MDL.S.drawn >= n0 + 3, MDL.S.drawn - n0);
     MDL.S.on = false; const n1 = MDL.S.drawn; run(3); add('r21 without the pictures the drawing is still there', MDL.S.drawn === n1 && !window.__ghErrors); MDL.S.on = true;
     player.hp = player.maxHp * 0.3; run(3); add('r21 damage draws on it', !window.__ghErrors, JSON.stringify(window.__ghErrors));
-    ST.leave(); startStory('Vengeance'); ST.S.quiet = true; enemies.length = 0; allies.length = 0; const n2 = MDL.S.drawn; run(3); add('r21 the Vengeance is not touched', MDL.S.drawn === n2);
     add('r21: no frame errors', !window.__ghErrors, JSON.stringify(window.__ghErrors)); ST.leave(); return R;
   });
   for (const [n, ok, d] of out) report(n, ok, d);
   report('r21: no page errors', errsR.length === 0, errsR.slice(0, 2).join(' | ')); await pg.close();
+}
+// R22 (1.18.0): all three heroes are 3D models, a size bigger, and lean harder
+{
+  const pg = await browser.newPage({ viewport: { width: 1280, height: 720 } }); const errsR = []; pg.on('pageerror', e => errsR.push(e.message));
+  await pg.goto(`http://localhost:${port}/index.html?nointro=1`); await pg.waitForTimeout(1000);
+  const out = await pg.evaluate(async () => {
+    const R = [], add = (n, ok, d = '') => R.push([n, !!ok, ok ? '' : String(d)]); window.requestAnimationFrame = () => 0; loginGuest(); enterStoryMenu(); const run = n => { for (let i = 0; i < n; i++) gameLoop(); };
+    await Promise.all(['Comet', 'Vengeance', 'Retribution', 'Badger'].map(n => getImage(MDL.DEF[n].f).decode()).concat([MDL.PART.f, MDL.TUR.f, MDL.GUN.f, 'Raptor.png'].map(f => getImage(f).decode().catch(() => 0))));
+    const go = h => { if (ST.S.on) ST.leave(); startStory(h); ST.S.quiet = true; enemies.length = 0; allies.length = 0; run(3); };
+    for (const [h, w, old] of [['Comet', 42, 32], ['Vengeance', 54, 41], ['Retribution', 80, 62]]) {
+      go(h); add(`r22 ${h}: bigger on the screen`, player.w === w, player.w); const n = MDL.S.drawn; run(3); add(`r22 ${h}: drawn from the model`, MDL.S.drawn >= n + 3);
+      const cx = player.x + player.w / 2, cy = player.y + player.h / 2, reach = old * 0.75 * 0.45 + 4 * 0.45, at = d => overlaps({ x: cx + d - 2, y: cy - 2, w: 4, h: 4 }, player); add(`r22 ${h}: not easier to hit than before`, ST.hurtW() === old && at(reach - 0.8) && !at(reach + 0.8), [ST.hurtW(), reach]);
+    }
+    // the lean
+    go('Comet'); const turn = (hero) => { const o = { w: 42, vx: 0, vy: 0, maxSpeed: 5, rotation: 0 }; let m = 0; for (let i = 0; i < 20; i++) { frameCount++; o.rotation += 0.05; m = Math.max(m, SKIN.lean(o, hero)); } return m; }; { const a = turn(false), b = turn(true); add('r22 lean: a hero leans harder into the same turn', b > a * 1.5 && b <= 1, [a, b]); }
+    // the turret of the Vengeance looks where it shoots
+    go('Vengeance'); { const e = ST.spawnAt('Raptor', player.x, player.y + 260); e.x = player.x; e.y = player.y + 260; e.warpIn = 0; e.hp = e.maxHp = 1e6; for (let i = 0; i < 160 && !(player.turrets[0] && player.turrets[0].aimF); i++) { player.rotation = 0; run(1); } const t = player.turrets[0]; const seen = t && t.aimF !== undefined; t.shootTimer = 1e6; for (let i = 0; i < 45; i++) { player.rotation = 0; run(1); } const want = seen ? t.aim - player.rotation : 0, off = Math.abs(Math.atan2(Math.sin(want - player._tur.a), Math.cos(want - player._tur.a))); add('r22 turret: turns to what it is shooting at', seen && off < 0.5, [seen, off]); }
+    // the Retribution in pieces
+    go('Retribution'); { const n = MDL.S.layered; run(3); add('r22 Retribution: whole, it is one picture', MDL.S.layered === n && !MDL.broken()); RIG.tear('wing'); RIG.tear('engB'); run(3); add('r22 Retribution: with parts missing it is put together from the frame up', MDL.S.layered >= n + 3 && MDL.broken());
+      const px = () => { const c = document.createElement('canvas'); c.width = c.height = 200; const q = c.getContext('2d'); q.translate(100, 100); MDL.draw(q, { w: 160, h: 120, _bank: 0, _fold: 0, rotation: 0 }, 0, true, 'Retribution'); const d = q.getImageData(0, 0, 200, 200).data; let up = 0, dn = 0; for (let y = 0; y < 200; y++) for (let x = 0; x < 200; x++) if (d[(y * 200 + x) * 4 + 3] > 120) y < 100 ? up++ : dn++; return [up, dn]; }; ST.S.boostOn = false; const a = px(); RIG.restore(); const b = px(); RIG.tear('wingB'); const c = px(); RIG.restore();
+      add('r22 Retribution: the wing that is gone is gone, on its own side', a[0] < b[0] * 0.85 && c[1] < b[1] * 0.85 && c[0] > b[0] * 0.95, JSON.stringify([a, b, c])); add('r22 Retribution: a loose part has its 3D picture', RIG.IDS.every(id => { const p = MDL.piece(id); return p && p.w > 60 && p.h > 40; })); }
+    // the menu keeps only the sheets of the hero you picked
+    await MDL.load('Retribution'); const k1 = Object.keys(MDL.small); await MDL.load('Comet'); const k2 = Object.keys(MDL.small); add('r22 memory: only the picked hero stays unpacked', k1.includes(MDL.PART.f) && !k2.includes(MDL.PART.f) && !k2.includes(MDL.DEF.Retribution.f) && k2.includes(MDL.DEF.Comet.f), k1 + ' / ' + k2);
+    add('r22 only the heroes: an enemy is still a drawing', !MDL.has('Raptor') && !MDL.has('Prometheus')); add('r22: no frame errors', !window.__ghErrors, JSON.stringify(window.__ghErrors)); ST.leave(); return R;
+  });
+  for (const [n, ok, d] of out) report(n, ok, d);
+  report('r22: no page errors', errsR.length === 0, errsR.slice(0, 2).join(' | ')); await pg.close();
 }
   // r9: a device the browser calls a phone still plays with a real mouse and keyboard (touchscreen laptops, Android with a mouse)
   for (const [label, uaOpt] of [['phone-detected PC', { userAgent: 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36' }], ['plain PC', {}]]) {

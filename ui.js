@@ -21,7 +21,7 @@ const UI = (function () {
   function load() { const s = LV.loadSave(); if (HEROES.some(h => h.id === s.hero)) S.hero = s.hero; if (s.last && (GH_LEVELS[s.last] || s.last === "level")) S.lv = s.last; }
   function keep() { const s = LV.loadSave(); s.hero = S.hero; s.last = S.lv; LV.writeSave(); }
 
-  function preload() { if (S.pre) return; S.pre = true; MDL.load(); FOE.paint(); for (const f of ["Retribution_Parts.png", "Ghost.png", "Spectre.png", "Badger.png", "Hauler.png"]) getImage(f); for (const t of [ENEMIES, SHIPS, ALLY_SHIP_DEFS]) for (const k in t) if (t && t[k] && t[k].image && !/Eldritch/.test(t[k].image)) getImage(t[k].image); }   // so nothing appears as a blank shape
+  function preload() { if (S.pre) return; S.pre = true; MDL.load(heroFor(S.lv, S.hero)); FOE.paint(); for (const f of ["Retribution_Parts.png", "Ghost.png", "Spectre.png", "Badger.png", "Hauler.png"]) getImage(f); for (const t of [ENEMIES, SHIPS, ALLY_SHIP_DEFS]) for (const k in t) if (t && t[k] && t[k].image && !/Eldritch/.test(t[k].image)) getImage(t[k].image); }   // so nothing appears as a blank shape
   function enter() { preload(); { const n = $("gameNotif"); if (n) n.style.opacity = "0"; } for (const id of ["topMenu", "armoryMenu", "helpMenu"]) { const e = $(id); if (e) e.style.display = "none"; } $("storyMenu").style.display = "flex"; hub(); }
   // ── Story hub ──────────────────────────────────────────────
   function hub() {
@@ -39,14 +39,14 @@ const UI = (function () {
   function bestLine() { const c = GH_LEVELS[S.lv]; if (!c) return S.lv === "level" ? "Graded, but it pays no P-points." : "Try the guns, the allies and the empty Tempest."; const o = LV.loadSave().levels[S.lv]; return (c.brief ? esc(c.brief) + "<br>" : "") + (heroFor(S.lv, S.hero) !== S.hero ? '<b style="color:#ffe14a">First flight is in the Comet.</b> ' : "") + (o ? "Best: " + o.rank + "   " + LV.fmt(o.time) + "   style " + o.style : "Not played yet") + "   ·   S time " + LV.fmt(c.time.S); }
   function paint(root) {                                         // his ship art on the hero buttons
     root.querySelectorAll("canvas[data-ship]").forEach(cv => {
-      const n = cv.getAttribute("data-ship"), img = getImage(SHIPS[n].image), go = () => { const c = cv.getContext("2d"); c.clearRect(0, 0, cv.width, cv.height); if (n === "Comet") { c.save(); c.translate(cv.width / 2 - 4, cv.height / 2); c.rotate(Math.PI); const ok = MDL.big(c, cv.width * 0.84, 0, 0); c.restore(); if (ok) return; const im = getImage(MDL.BIG.f); if (!im.complete) im.addEventListener("load", go, { once: true }); } const k = LOOK.sprite(img, 190, 142, ""), s = Math.min(cv.width * 0.92 / k.dw, cv.height * 0.92 / k.dh); c.save(); c.translate(cv.width / 2, cv.height / 2); c.scale(-1, 1); c.drawImage(k.cv, -k.dw * s / 2, -k.dh * s / 2, k.dw * s, k.dh * s); SKIN.over(c, { dw: k.dw * s, dh: k.dh * s }, { _mir: true, w: 190, h: 142 }, SKIN.get(img, 40), 0); c.restore(); };
+      const n = cv.getAttribute("data-ship"), img = getImage(SHIPS[n].image), go = () => { const c = cv.getContext("2d"); c.clearRect(0, 0, cv.width, cv.height); { c.save(); c.translate(cv.width / 2 - 4, cv.height / 2); c.rotate(Math.PI); const ok = MDL.big(n, c, cv.width * 0.84, 0, 0); c.restore(); if (ok) return; const im = getImage(MDL.DEF[n].big); if (!im.complete) im.addEventListener("load", go, { once: true }); } const k = LOOK.sprite(img, 190, 142, ""), s = Math.min(cv.width * 0.92 / k.dw, cv.height * 0.92 / k.dh); c.save(); c.translate(cv.width / 2, cv.height / 2); c.scale(-1, 1); c.drawImage(k.cv, -k.dw * s / 2, -k.dh * s / 2, k.dw * s, k.dh * s); SKIN.over(c, { dw: k.dw * s, dh: k.dh * s }, { _mir: true, w: 190, h: 142 }, SKIN.get(img, 40), 0); c.restore(); };
       if (img.complete && img.naturalWidth) go(); else img.addEventListener("load", go, { once: true });
     });
   }
   const refocus = (sel) => { const e = document.querySelector(sel); if (e) { try { e.focus({ preventScroll: true }); } catch (er) {} } };
   const warm = () => { if (typeof SKIN !== "undefined") SKIN.warm(S.lv, heroFor(S.lv, S.hero)); };
-  function pickHero(h) { click(); S.hero = h; keep(); warm(); const y = $("storyMenu").querySelector(".gh-hub").scrollTop; hub(); $("storyMenu").querySelector(".gh-hub").scrollTop = y; refocus(".gh-hero.on"); }
-  function pickLevel(l) { click(); if (S.lv === l) { launch(); return; } S.lv = l; keep(); warm(); const y = $("storyMenu").querySelector(".gh-hub").scrollTop; hub(); $("storyMenu").querySelector(".gh-hub").scrollTop = y; refocus(".gh-lv.on"); }
+  function pickHero(h) { click(); S.hero = h; keep(); warm(); MDL.load(heroFor(S.lv, h)); const y = $("storyMenu").querySelector(".gh-hub").scrollTop; hub(); $("storyMenu").querySelector(".gh-hub").scrollTop = y; refocus(".gh-hero.on"); }
+  function pickLevel(l) { click(); if (S.lv === l) { launch(); return; } S.lv = l; keep(); warm(); MDL.load(heroFor(l, S.hero)); const y = $("storyMenu").querySelector(".gh-hub").scrollTop; hub(); $("storyMenu").querySelector(".gh-hub").scrollTop = y; refocus(".gh-lv.on"); }
   // an act is flown for the first time in the ship it gives you. After that, any ship
   const FIRST = { 1: "Comet" };
   const heroFor = (lv, h) => { const c = GH_LEVELS[lv]; return c && FIRST[c.act] && !LV.loadSave().levels[lv] ? FIRST[c.act] : h; };

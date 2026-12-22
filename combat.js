@@ -304,7 +304,7 @@ const CB = (function () {
     if (typeof addShake === "function") addShake(4);
     const near2 = (x, y, w, h) => Math.hypot(x + w / 2 - m.x, y + h / 2 - m.y);
     const pd = near2(player.x, player.y, player.w, player.h);
-    if (pd < R + player.w * 0.3 && !player.dead) applyDamage(player, mineBullet(m.x, m.y, Math.max(40, playerPool() * 0.12) * (1 - 0.5 * Math.min(1, pd / R)), "Mine"));
+    if (pd < R + (window.gameMode === "story" ? ST.hurtW() : player.w) * 0.3 && !player.dead) applyDamage(player, mineBullet(m.x, m.y, Math.max(40, playerPool() * 0.12) * (1 - 0.5 * Math.min(1, pd / R)), "Mine"));
     for (const a of allies) { if (a.dead) continue; const d = near2(a.x, a.y, a.w, a.h); if (d < R + a.w * 0.3) applyDamage(a, mineBullet(m.x, m.y, Math.max(30, pool(a) * 0.12) * (1 - 0.5 * Math.min(1, d / R)), "Mine")); }
     for (const e of enemies) {
       if (e.dead) continue; const d = near2(e.x, e.y, e.w, e.h);

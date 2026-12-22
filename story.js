@@ -25,12 +25,13 @@ const ST = (function () {
     camSmooth: 0.14, zoomSmooth: 0.07,
     // on-screen length in world units at base zoom (sprites are 640x480, so height is 0.75 of this)
     size: {
-      Comet: 32, Vengeance: 41, Retribution: 62,
+      Comet: 42, Vengeance: 54, Retribution: 80,      // V1.18.0: a size up, so you can see them
       ShadowComet: 32, ShadowVengeance: 41,
       Raptor: 60, Sprite: 60, Turret: 118, Rouge: 96, Corsair: 172, Bulwark: 240, Healer: 240,
       Ghost: 84, Spectre: 640,
       Prometheus: 460, Dominion: 620, Dreadnaught: 1260,
     },
+    hurt: { Comet: 32, Vengeance: 41, Retribution: 62 },      // what can be hit did not grow with the picture
     aspect: 0.75,
     force: { Comet: 108, Vengeance: 104, Retribution: 106 },      // V1.13.7: near enough the same. The Vengeance has a turret and the Retribution wing guns on top of this, so the Comet's own shots are the hardest by a hair
     // handling: [seconds to top speed, seconds to coast to 10%] (drift), boost multipliers
@@ -79,6 +80,8 @@ const ST = (function () {
 
   // ── Scale ──────────────────────────────────────────────────
   function sizeFor(name, fallbackW) { return T.size[name] || Math.round((fallbackW || 40) * 1.6); }
+  // the width of the hero that shots, claws and mines feel. Walls and rocks feel the whole ship
+  const hurtW = () => S.on && !WING.S.boarded && T.hurt[currentShipName] || player.w;
   // Resize an enemy that was just built by createEnemyObject. Turret offsets are pixels from the centre,
   // so they scale with the hull. Speed scales like the hero's so the world feels consistent.
   function sizeEnemy(e, name) {
@@ -379,7 +382,7 @@ const ST = (function () {
   }
   function legacyVisible() { return /[?&]legacy=1/.test(location.search); }
 
-  return { T, S, active, start, stop, leave, frame, sizeEnemy, sizeHero, sizeFor, camUpdate, camTransform, toWorldX, toWorldY, zBase, aimInput,
+  return { T, S, active, start, stop, leave, frame, sizeEnemy, sizeHero, sizeFor, hurtW, camUpdate, camTransform, toWorldX, toWorldY, zBase, aimInput,
     boostStep, boostToggle, dash, dashReady, dashVelocity, addMomentum, onHit, onLanded, onKill, buzz, spawnNext, spawnAt, drawBackdrop, drawGrid, drawHUD,
     info, m: S.m, buildTouch: () => TCH.build(), showTouch: (v) => TCH.show(v), layoutState: () => TCH.layoutState(), layoutApply: () => TCH.layoutApply(), layoutEdit: (v) => TCH.layoutEdit(v), layoutSelect: (id) => TCH.layoutSelect(id),
     layoutSet: (id, p) => TCH.layoutSet(id, p), layoutReset: () => TCH.layoutReset(), get LAY_IDS() { return TCH.LAY_IDS; }, get LAY_NAME() { return TCH.LAY_NAME; }, layoutSel: () => TCH.layoutSel(), legacyVisible, isTouch, tick, poll, timeK, updatePlayerTail };

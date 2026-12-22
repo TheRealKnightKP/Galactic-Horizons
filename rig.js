@@ -44,7 +44,7 @@ const RIG = (function () {
     cv.complete = true; cv.naturalWidth = W; cv.naturalHeight = H; cv.src = "rig:" + k; if (pics.size > 24) pics.clear(); pics.set(k, cv); return cv;
   }
   function cut(id) {                             // one part alone, for when it floats
-    if (cuts[id]) return cuts[id]; const im = art(); if (!im) return null; const K = KIND[kind(id)], [x, y, w, h] = K.b, cv = document.createElement("canvas"); cv.width = w >> 1; cv.height = h >> 1; const c = cv.getContext("2d"); c.imageSmoothingQuality = "high";
+    const m = MDL.piece(id); if (m) return m; if (cuts[id]) return cuts[id]; const im = art(); if (!im) return null; const K = KIND[kind(id)], [x, y, w, h] = K.b, cv = document.createElement("canvas"); cv.width = w >> 1; cv.height = h >> 1; const c = cv.getContext("2d"); c.imageSmoothingQuality = "high";
     if (id.endsWith("B")) { c.translate(0, h >> 1); c.scale(1, -1); } c.drawImage(im, K.s[0] * W + x, K.s[1] * H + y, w, h, 0, 0, w >> 1, h >> 1); return (cuts[id] = { cv, w, h });
   }
 
@@ -66,7 +66,7 @@ const RIG = (function () {
   function tear(id) {
     const o = S.p[id]; if (!o || o.gone) return null; const w = at(id), px = player.x + player.w / 2, py = player.y + player.h / 2, a = Math.atan2(w.y - py, w.x - px), pic = cut(id), n = KIND[kind(id)].n; o.gone = true; o.hp = 0; o.t = 0; S.torn++; fit();
     const s = player.w / W * 1.2, bx = KIND[kind(id)].b, dw = Math.max(16, bx[2] * s), dh = Math.max(16, bx[3] * s);
-    o.q = { _rig: id, x: w.x - dw / 2, y: w.y - dh / 2, w: dw, h: dh, hp: 1e9, maxHp: 1e9, life: T.life, age: 0, dead: false, ghost: true, color: "#ffc65a", rot: (player.rotation || 0) + Math.PI, vx: (player.vx || 0) * 0.4 + Math.cos(a) * 5, vy: (player.vy || 0) * 0.4 + Math.sin(a) * 5, vr: (Math.random() - 0.5) * 0.12, art: pic ? { cv: pic.cv, w: bx[2] * s, h: bx[3] * s, img: true } : null };
+    o.q = { _rig: id, x: w.x - dw / 2, y: w.y - dh / 2, w: dw, h: dh, hp: 1e9, maxHp: 1e9, life: T.life, age: 0, dead: false, ghost: true, color: "#ffc65a", rot: (player.rotation || 0) + Math.PI, vx: (player.vx || 0) * 0.4 + Math.cos(a) * 5, vy: (player.vy || 0) * 0.4 + Math.sin(a) * 5, vr: (Math.random() - 0.5) * 0.12, art: pic ? { cv: pic.cv, w: pic.w * s, h: pic.h * s, img: true } : null };
     debris.push(o.q); _debrisArea += dw * dh; FX.burst(w.x, w.y, 14, 4.5, 24, 2.4, "#ffc65a"); FX.ring("ring", w.x, w.y, 4, 44, 14, "#ffc65a", 0.95, 3); FX.label(w.x, w.y - 16, n + " TORN OFF", "#ffc65a", 13, 60); addShake(4); ST.buzz(50, "partLost"); SND.play("part"); return o.q;
   }
   function attach(id, how) {
