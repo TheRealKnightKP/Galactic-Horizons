@@ -108,6 +108,7 @@ const ST = (function () {
   function toWorldX(sx) { return S.cam.x + (sx - GAME_W / 2) / S.cam.zt; }
   function toWorldY(sy) { return S.cam.y + (sy - GAME_H / 2) / S.cam.zt; }
   function camUpdate(snap) {
+    if (EV.camera(S.cam)) { const c = S.cam; window.viewW = GAME_W / c.zt; window.viewH = GAME_H / c.zt; window.camX = c.x - window.viewW / 2; window.camY = c.y - window.viewH / 2; return; }
     const p = player, pcx = p.x + p.w / 2, pcy = p.y + p.h / 2;
     const hw = GAME_W / 2, hh = GAME_H / 2;
     const sx = aimCursor.sx === undefined ? hw : aimCursor.sx, sy = aimCursor.sy === undefined ? hh : aimCursor.sy;
@@ -310,7 +311,7 @@ const ST = (function () {
     S.mom = 0; S.tier = 0; S.deadT = 0; S.spawnIdx = 0; S.vibes = 0;
     player.x = window.quadW / 2 - player.w / 2; player.y = window.quadH / 2 - player.h / 2;
     S.spawnPoint = { x: player.x, y: player.y };
-    WING.reset(); HX.reset(); GN.reset(); HUD.reset(); FOE.reset();
+    WING.reset(); HX.reset(); GN.reset(); HUD.reset(); FOE.reset(); EV.reset();
     aimCursor.sx = GAME_W * 0.7; aimCursor.sy = GAME_H * 0.5; aimCursor.initialised = true; aimCursor.active = true;
     S.cam.zt = zBase(); S.cam.x = player.x + player.w / 2; S.cam.y = player.y + player.h / 2; camUpdate(true);
     STY.reset(); LV.close();
@@ -324,6 +325,7 @@ const ST = (function () {
   }
   function stop() {
     S.on = false; LV.close(); STY.reset(false); SND.stopAll();
+    EV.S.on = false; EV.S.bars = false; EV.S.cam = null; EV.S.bk = 0; EV.S.line = null;
     if (S.prevAimMode) { aimMode = S.prevAimMode; S.prevAimMode = null; }
     window.gameMode = "arena"; window.quadW = GAME_W; window.quadH = GAME_H; window.camX = 0; window.camY = 0;
     window.viewW = GAME_W; window.viewH = GAME_H;
@@ -340,6 +342,7 @@ const ST = (function () {
   }
   function frame() {   // one logic step (called from _gameFrame)
     if (LV.frozen()) return;                                 // the end screen is up
+    if (EV.tick()) { camUpdate(); KIT.tick(); updateThrusterParticles(); FX.update(); updateHitEffects(); for (const e of enemies) if (e._tgActive) e._tgActive = 0; return; }      // a cutscene: only the camera and the pictures move
     observePlayer();
     updatePlayer(); HX.tick(); GN.update(); WING.update(); updateEnemies(); FOE.air(); KIT.tick(); updateBullets(); checkCollisions();
     if (player && !player.dead && frameCount % 2 === 0) spawnThrusterParticles(player, true, currentShipName);      // the flame itself is drawn by look.js, these are the sparks it leaves

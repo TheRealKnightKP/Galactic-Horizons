@@ -100,6 +100,7 @@ const HUD = (function () {
   function draw(c) {
     if (!player) return; TER.clouds(c, true); c.save(); c.textBaseline = "alphabetic";
     if (!(typeof EV !== "undefined" && EV.bars && EV.bars())) { threats(c); vitals(c); style(c); objective(c); motion(c); guns(c); wing(c); AIM.draw(c); crosshair(c); GN.drawWheel(c); }
+    EV.draw(c);
     if (ST.S.deadT > 0) { const k = 1 - ST.S.deadT / ST.T.deathFrames; c.globalAlpha = Math.min(0.75, k * 2); c.fillStyle = "#1a0206"; c.fillRect(0, 0, GAME_W, GAME_H); text(c, "DESTROYED", GAME_W / 2, GAME_H / 2, "#ff5a6a", 38, "center", Math.min(1, k * 3)); if (LV.on()) text(c, "back to the last checkpoint", GAME_W / 2, GAME_H / 2 + 24, "#c9d6e4", 12, "center", Math.min(1, k * 3)); }
     c.restore();
   }

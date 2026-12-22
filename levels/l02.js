@@ -23,5 +23,7 @@ GH_LEVELS.l02 = {
     { id: "boss", name: "THE CARRIER", boss: true, at: { x: 8300, y: 1700 }, r: 1000, checkpoint: false, waves: [
       [["Prometheus", 9500, 1700, { boss: true, name: "PROMETHEUS", hp: 1.5 }], ["Sprite", 9000, 1200], ["Sprite", 9000, 2200], ["Raptor", 9200, 1500]] ] },
   ],
+  // PLACEHOLDER event, see events.js
+  events: [{ id: "radio", when: { clear: "e1" }, steps: [{ wait: 50 }, { say: "[ placeholder radio line ]", who: "[ NAME ]", t: 170 }] }],
   time:  { S: 9600, A: 13200, B: 18600, C: 25800 }, kills: { S: 0.95, A: 0.85, B: 0.70, C: 0.50 }, style: { S: 11000, A: 7500, B: 4500, C: 2000 },
 };

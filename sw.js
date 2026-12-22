@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.13.4";
+const CACHE = "galactic-horizons-v1.13.5";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -25,6 +25,7 @@ const ASSETS = [
   "./kit.js",
   "./foes.js",
   "./terrain.js",
+  "./events.js",
   "./style.js",
   "./levels/l01.js",
   "./levels/l02.js",
@@ -359,4 +360,10 @@ LOW SKY is inside a planet's atmosphere: you fly low over the ground, ships thro
 THE LONG HALL is inside a megastructure. Walls stop everything, doors shut behind you until the room is clear, and you bounce. Blades bounce off the walls and come out hotter. You can hook the walls and swing.
 They are levels 4 and 5, so the Kestrel system has seven now.
 Next up: scripted events, so things can happen in the middle of a level.
+-V1.13.5 - Things can happen in the middle of a level now. This is the framework, the story is yours: every line in the game right now is a placeholder that says so.
+A level can have events: when you get somewhere, when a fight starts or ends, when a boss is at half hull, after some time. An event can show a line (as radio while you play, or in a cutscene with black bars that waits for you), move the camera, bring ships in, fly them somewhere, take them away, shake, flash, change the music, and remember things for later levels.
+Tap to go on, hold to skip. The clock stops in a cutscene.
+The Dreadnaught has an entrance (only the first time) and two Falcons show up in its last phase, so you can see how it works.
+Fixed: drones and falling shells staying around after you die.
+Next up: music.
 */

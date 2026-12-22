@@ -17,5 +17,11 @@ GH_LEVELS.l05 = {
     { id: "boss", name: "THE DREADNAUGHT", boss: true, at: { x: 4600, y: 2400 }, r: 900, checkpoint: false, waves: [
       [["Dreadnaught", 6300, 2400, { boss: true, name: "DREADNAUGHT" }]] ] },
   ],
+  // PLACEHOLDER event: it shows what events.js can do. Franco writes the words and decides what really happens here.
+  events: [
+    { id: "boss_intro", when: { wake: "boss" }, unless: "seen_dread", steps: [
+      { bars: true }, { cam: [6300, 2400], zoom: 0.62, t: 80 }, { sound: "roar" }, { shake: 7 }, { say: "[ placeholder line. Franco writes this one. ]", who: "[ NAME ]" }, { cam: "player", t: 50 }, { bars: false }, { flag: "seen_dread" }] },
+    { id: "last_phase", when: { hull: ["boss", 0.33] }, steps: [{ ally: [["Falcon", 5200, 1500], ["Falcon", 5200, 3300]] }, { say: "[ placeholder: two friends arrive ]", who: "[ NAME ]", t: 170 }] },
+  ],
   time:  { S: 11400, A: 15600, B: 21600, C: 30000 }, kills: { S: 0.95, A: 0.85, B: 0.70, C: 0.50 }, style: { S: 12000, A: 8000, B: 5000, C: 2200 },
 };

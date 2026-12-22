@@ -177,6 +177,7 @@ const FOE = (function () {
   function end(e, b, A) { b.cds[b.a] = A.cd || 0; b.a = null; b.line = null; e._tgActive = 0; const c = B[e.type].cd; b.cd = rnd(c[0], c[1]) / heat() * (e._boss ? 0.9 : 1); }
   function pick(e, b, d, D) { const o = Object.keys(d.atks).filter(k => { const A = d.atks[k]; return !(b.cds[k] > 0) && (!A.need || A.need(e)) && (!A.near || D.d < A.near); }); if (!o.length) return null; const near = o.filter(k => d.atks[k].near && d.atks[k].near < 400); if (near.length) return near[0]; const n = o.filter(k => k !== b.last), l = n.length ? n : o; return l[Math.random() * l.length | 0]; }
   function onPart(e, q) { const b = e._fb; if (!b) return; if (q.job === "none" || q.job === "gun" || q.job === "nose") { e.vx += rnd(-3, 3) * (120 / Math.max(60, e.w)); e.vy += rnd(-3, 3) * (120 / Math.max(60, e.w)); } }
+  function sweep() { for (const k of ["rings", "marks", "beams", "links"]) S[k].length = 0; }
   function reset() { for (const k of ["rings", "marks", "beams", "links"]) S[k].length = 0; S.atk = {}; S.shots = S.swats = S.drones = 0; S.phase = 0; KIT.reset(); }
 
   // ── Warnings and effects, under and over the ships ─────────
@@ -210,5 +211,5 @@ const FOE = (function () {
     poly([[270, 120], [470, 140], [530, 240], [470, 340], [270, 360], [300, 240]], "#e7654a"); c.save(); c.beginPath(); c.moveTo(270, 120); c.lineTo(530, 240); c.lineTo(270, 360); c.closePath(); c.clip(); scr(9, 290, 140, 220, 200); c.restore(); c.beginPath(); c.arc(410, 240, 44, 0, 6.3); c.fillStyle = "#1a0a06"; c.fill(); c.lineWidth = 6; c.strokeStyle = "#060203"; c.stroke(); c.beginPath(); c.arc(410, 240, 20, 0, 6.3); c.fillStyle = "#ff5a2a"; c.fill();
     const im = new Image(); im.src = cv.toDataURL(); imgCache["code:turret"] = im;
   }
-  return { T, S, B, EXTRA, paint, wants, attach, tick, air, draw, onPart, snipe, reach, reset, seen, may, shot, missile, ring, mark, drone, end };
+  return { T, S, B, EXTRA, paint, wants, attach, tick, air, draw, onPart, snipe, reach, reset, sweep, seen, may, shot, missile, ring, mark, drone, end };
 })();

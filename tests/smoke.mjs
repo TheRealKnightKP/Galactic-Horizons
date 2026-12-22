@@ -3632,6 +3632,65 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
   await page9.close();
 }
 
+// R14 (1.13.5): events inside a level.
+{
+  const page9 = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const errs9 = []; page9.on('pageerror', e => errs9.push(e.message));
+  await page9.goto(`http://localhost:${port}/index.html`);
+  await page9.waitForTimeout(1500);
+  const out17 = await page9.evaluate(async () => {
+    const R = [];
+    const add = (name, ok, detail = '') => R.push([name, !!ok, ok ? '' : String(detail)]);
+    window.requestAnimationFrame = () => 0; window.confirm = () => true; window.alert = () => {};
+    loginGuest(); gameSettings.aimAssist = 'off';
+    const run = n => { for (let i = 0; i < n; i++) gameLoop(); };
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const quiet = () => document.querySelectorAll('.menu,.toast').forEach(n => { if (n.id !== 'storyUI') n.style.display = 'none'; });
+    const near = (a, b, e = 0.01) => Math.abs(a - b) <= e;
+    const pcx = () => player.x + player.w / 2, pcy = () => player.y + player.h / 2;
+    let pins = [], clearFire = true, E = null;
+    const runp = (n, keepHp) => { for (let i = 0; i < n; i++) {
+      for (const p of pins) if (!p.e.dead) { p.e.x = p.cx - p.e.w / 2; p.e.y = p.cy - p.e.h / 2; p.e.rotation = p.rot; p.e.vx = p.e.vy = 0; }
+      if (clearFire) enemyBullets.length = 0;
+      if (!keepHp) player.hp = player.maxHp;
+      gameLoop();
+    } };
+    const put = (type, dx, dy) => { const cx = pcx() + dx, cy = pcy() + dy; const e = ST.spawnAt(type, cx, cy); e.x = cx - e.w / 2; e.y = cy - e.h / 2; pins.push({ e, cx, cy, rot: e.rotation || 0 }); return e; };
+    const clear = () => { allies.length = 0; enemies.length = 0; pins = []; playerBullets.length = 0; enemyBullets.length = 0; };
+    const aimWorld = (x, y) => { for (let k = 0; k < 8; k++) {
+      const zt = ST.S.cam.zt, L = ST.T.lead;
+      aimCursor.sx = clamp(GAME_W / 2 + (x - pcx()) * zt / (1 + L), 16, GAME_W - 16); aimCursor.sy = clamp(GAME_H / 2 + (y - pcy()) * zt / (1 + L), 16, GAME_H - 16); runp(20);
+    } };
+    const heal = () => { player.hp = player.maxHp; if (player.shieldFaces) for (const f in player.shieldFaces) player.shieldFaces[f] = player.maxShieldFaces[f]; };
+    const warp = (x, y) => { player.x = x - player.w / 2; player.y = y - player.h / 2; player.vx = player.vy = 0; };
+    const EVS = GH_LEVELS.l01.events; const play = (events) => { GH_LEVELS.l01.events = events; ST.stop(); LV.wipeSave(); startStory('Comet', 'l01'); quiet(); clear(); clearFire = true; };
+    // conditions and order
+    play([{ id: 'a', when: { start: true }, steps: [{ wait: 10 }, { label: 'x' }, { spawn: [['Raptor', 900, 1600, { tag: 'bob' }]] }, { wait: 5 }, { flag: 'met' }] }, { id: 'b', when: { near: [2000, 1600, 200] }, if: 'met', steps: [{ label: 'near' }] }, { id: 'c', when: { near: [2000, 1600, 200] }, unless: 'met', steps: [{ label: 'never' }] }]);
+    run(8); add('r14 events: a wait step holds the rest back', EV.S.plays === 1 && enemies.length === 0); run(6); add('r14 events: then the next steps run in order, and ships can be named', enemies.length === 1 && EV.S.tags.bob === enemies[0]); run(8); add('r14 events: flags go into the story save', JSON.parse(localStorage.getItem('gh_story_v3')).flags.met === 1);
+    warp(2000, 1600); run(3); add('r14 events: near, if and unless decide what happens', EV.S.done.b === 1 && !EV.S.done.c, JSON.stringify(EV.S.done)); const pl = EV.S.plays; run(30); add('r14 events: each one happens once', EV.S.plays === pl, EV.S.plays);
+    // cutscene
+    play([{ id: 'cut', when: { start: true }, steps: [{ bars: true }, { cam: [2500, 1200], zoom: 0.7, t: 20 }, { say: 'a line that waits for you', who: 'X' }, { spawn: [['Sprite', 2500, 1200]] }, { flag: 'seen' }, { cam: 'player', t: 10 }, { bars: false }] }]);
+    const ck = LV.S.clock; run(30); add('r14 cutscene: the clock and the ship stand still, the camera goes where it was sent', EV.on() && LV.S.clock - ck < 3 && Math.abs(ST.S.cam.x - 2500) < 5 && Math.abs(ST.S.cam.zt / ST.zBase() - 0.7) < 0.02, [LV.S.clock - ck, ST.S.cam.x].join());
+    player.vx = 5; const x0 = player.x; run(5); add('r14 cutscene: no control', player.x === x0); run(60); add('r14 cutscene: the line waits', !!EV.S.line && EV.S.line.n >= EV.S.line.text.length); let err = ''; try { render(); } catch (e) { err = e.message; } add('r14 cutscene: bars and the line draw', err === '', err);
+    Input.setVirtual('fire', true); run(2); Input.setVirtual('fire', false); run(30); add('r14 cutscene: a press goes on, and it ends by giving everything back', !EV.on() && !EV.S.line && enemies.length === 1 && EV.flags().seen === 1 && !EV.S.cam, [EV.on(), enemies.length].join());
+    play([{ id: 'cut', when: { start: true }, steps: [{ bars: true }, { say: 'one' }, { say: 'two' }, { cam: [4000, 1200], t: 200 }, { spawn: [['Sprite', 2500, 1200]] }, { flag: 'seen' }, { bars: false }] }]); run(4); Input.setVirtual('fire', true); run(50); Input.setVirtual('fire', false); run(3); add('r14 cutscene: hold to skip, the ships and flags still happen', !EV.on() && EV.S.skips === 1 && enemies.length === 1 && EV.flags().seen === 1, [EV.on(), EV.S.skips, enemies.length].join());
+    // during play
+    play([{ id: 'radio', when: { after: 20 }, steps: [{ say: 'hello there', t: 30 }] }, { id: 'half', when: { hull: ['boss', 0.5] }, steps: [{ ally: [['Falcon', 700, 1500]] }] }]); run(24); const l0 = LV.S.clock; run(20); add('r14 radio: a line while you play does not stop anything', !!EV.S.line && !EV.on() && LV.S.clock > l0 + 15); run(120); add('r14 radio: and goes away by itself', !EV.S.line);
+    const bs = ST.spawnAt('Corsair', 1500, 1600); bs._boss = true; run(2); const al0 = allies.length; bs.hp = bs.maxHp * 0.4; run(3); add('r14 events: a boss at half hull can call something', allies.length === al0 + 1, allies.length);
+    play([{ id: 'mv', when: { start: true }, steps: [{ spawn: [['Raptor', 900, 1200, { tag: 'bob' }]] }, { move: 'bob', to: [1400, 1300], t: 30 }, { gone: 'bob' }] }]); run(20); const bb = EV.S.tags.bob; const mid = bb.x; run(14); add('r14 events: a tagged ship can be flown somewhere and taken away', mid > 900 && mid < 1400 && bb.dead, [mid, bb.dead].join());
+    // dying plays it again
+    play([{ id: 'z', when: { near: [2300, 1600, 1100] }, steps: [{ label: 'z' }] }]); warp(2000, 1600); run(3); const done1 = EV.S.done.z; player.dodgeIFrames = 0; player.hp = 0; run(120); add('r14 events: dying before the checkpoint lets it happen again', done1 === 1 && ST.S.deadT === 0 && !EV.S.done.z, [done1, ST.S.deadT, EV.S.done.z].join());
+    GH_LEVELS.l01.events = EVS;
+    const bad = []; for (const k in GH_LEVELS) for (const ev of GH_LEVELS[k].events || []) { if (!ev.id || !ev.when || !ev.steps.length) bad.push(k); for (const s of ev.steps) if (s.say && !/placeholder/i.test(s.say)) bad.push(k + ' has real text: ' + s.say); } add('r14 levels: every event is complete and every line is still a placeholder', bad.length === 0 && (GH_LEVELS.l05.events || []).length === 2, bad.join());
+    ST.stop(); LV.wipeSave(); startStory('Comet', 'l05'); quiet(); warp(4600, 2400); for (let i = 0; i < 20; i++) { heal(); run(1); } add('r14 l05: the Dreadnaught gets its entrance', EV.on() && enemies.some(e => e.type === 'Dreadnaught')); EV.skip(); run(2); add('r14 l05: skipping starts the fight', !EV.on() && EV.flags().seen_dread === 1);
+    ST.leave(); LV.wipeSave(); add('r14: nothing is left running in the menus', !EV.on() && !EV.S.on);
+    return R;
+  });
+  for (const [name, ok, detail] of out17) report(name, ok, detail);
+  report('r14: no uncaught page errors', errs9.length === 0, errs9.slice(0, 2).join(' | '));
+  await page9.close();
+}
+
   // r9: a device the browser calls a phone still plays with a real mouse and keyboard (touchscreen laptops, Android with a mouse)
   for (const [label, uaOpt] of [['phone-detected PC', { userAgent: 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36' }], ['plain PC', {}]]) {
     const ctx9 = await browser.newContext({ viewport: { width: 1600, height: 900 }, ...uaOpt }); const pg9 = await ctx9.newPage(); const e9 = [];

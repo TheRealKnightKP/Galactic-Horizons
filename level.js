@@ -219,7 +219,7 @@ const LV = (function () {
   }
   function saveCheckpoint() {
     if (lin()) {
-      S.cps.push({ wing: WING.pack(), enc: Object.assign({}, S.enc), kills: S.kills, earned: STY.S.earned, x: player.x, y: player.y });
+      S.cps.push({ ev: EV.pack(), wing: WING.pack(), enc: Object.assign({}, S.enc), kills: S.kills, earned: STY.S.earned, x: player.x, y: player.y });
       S.cpCount++; S.cpFlash = 90;
       const c = { x: pcx(), y: pcy() };
       FX.ring("ring", c.x, c.y, player.w, player.w * 3, 22, "#7dff8a", 0.9, 3);
@@ -245,8 +245,7 @@ const LV = (function () {
       S.enc = {}; for (const id of Object.keys(stl.enc)) if (stl.enc[id] === 2) S.enc[id] = 2;     // cleared ones stay cleared, the rest wake again when you come back
       S.kills = stl.kills; S.gate = false;
       STY.restore(stl.earned);
-      for (const e of enemies) if (e._lv) e.dead = true;
-      enemies = enemies.filter(e => !e._lv);
+      EV.unpack(stl.ev); FOE.sweep(); enemies = [];                                                    // drones, summoned ships, rings and falling shells go too
       enemyBullets.length = 0; playerBullets.length = 0; debris.length = 0; _debrisArea = 0; WING.unpack(stl.wing || S.wing0);      // allies come back as they were at the checkpoint
       return { x: stl.x, y: stl.y };
     }
