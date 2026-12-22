@@ -44,10 +44,10 @@ const Input = (function () {
     return !RESERVED_KEYS.includes(c);
   }
   function getBinding(dev, action) { return ((eff && eff[dev] && eff[dev][action]) || []).slice(); }
-  // Actions on this device that already use the code (for the rebinding screen to warn about).
+  // Actions on this device that already use the code (for the rebinding screen to warn about). Old Arena actions do nothing in Story Mode, so they do not count.
   function conflicts(dev, code, exceptAction) {
     const out = [];
-    for (const a of Object.keys(INPUT_ACTIONS)) if (a !== exceptAction && ((eff[dev] || {})[a] || []).includes(code)) out.push(a);
+    for (const a of Object.keys(INPUT_ACTIONS)) if (a !== exceptAction && !STORY_OFF[a] && a !== "boost" && a !== "missile" && ((eff[dev] || {})[a] || []).includes(code)) out.push(a);
     return out;
   }
   // Replace an action's codes. Returns false if the change is not allowed.
@@ -98,14 +98,17 @@ const Input = (function () {
   }
   // Movement in -1..1 on both axes. Keys and d-pad are digital, the phone stick and the pad stick are analog.
   function move() {
-    let x = (held("moveRight") ? 1 : 0) - (held("moveLeft") ? 1 : 0);
-    let y = (held("moveDown") ? 1 : 0) - (held("moveUp") ? 1 : 0);
+    const st = window.gameMode === "story", hm = st ? (a) => _kbdHeld(a) || !!virt[a] : held;      // in Story Mode the pad's d-pad casts, the left stick moves
+    let x = (hm("moveRight") ? 1 : 0) - (hm("moveLeft") ? 1 : 0);
+    let y = (hm("moveDown") ? 1 : 0) - (hm("moveUp") ? 1 : 0);
     if ((_mob() || window.gameMode === "story") && mobileJoy.active) { x += mobileJoy.dx; y += mobileJoy.dy; }
     if (!pad.menu) { x += pad.mx; y += pad.my; }
     mv.x = clamp(x, -1, 1); mv.y = clamp(y, -1, 1);
     return mv;
   }
-  function altHeld() { return held("alt") || !!mouse.altDown; }      // Story Mode alt fire: right mouse button, key, pad trigger or touch button
+  function altHeld() { return held("alt") || !!mouse.altDown || altTap === 1; }      // Story Mode alt fire: right mouse button, key, pad trigger or touch button
+  let altTap = 0;
+  function tapAlt() { altTap = 2; }                                     // a quick touch on ALT: one step down, one step up
   function setVirtual(a, on) { if (on) virt[a] = true; else delete virt[a]; }
   // The mouse wins until the aim stick actually moves away from where it rested when the mouse last moved,
   // so a joystick, HOTAS or virtual pad whose stick rests off-centre cannot lock the mouse out.
@@ -113,7 +116,7 @@ const Input = (function () {
   function noteMouse() { aimDevice = "mouse"; baseAx = rawAx; baseAy = rawAy; }
   function releaseAll() {                // pause, resume, leaving a run
     for (const k in virt) delete virt[k];
-    queue.length = 0; for (const k in until) delete until[k];
+    queue.length = 0; altTap = 0; for (const k in until) delete until[k];
   }
 
   // ── Presses, buffering ─────────────────────────────────────
@@ -147,7 +150,13 @@ const Input = (function () {
     boostToggle()  { if (window.gameMode === "story") ST.boostToggle(); },
     parry()        { if (window.gameMode === "story") GN.parry(); },
     swapMode()     { if (window.gameMode === "story") GN.swap(1); },
-    ball()         { if (window.gameMode === "story") GN.ball(); },
+    ball()         { if (window.gameMode === "story") GN.quick("ball"); },
+    hook()         { if (window.gameMode === "story") GN.quick("hook"); },
+    device()       { if (window.gameMode === "story") GN.quick("device"); },
+    mark()         { if (window.gameMode === "story") GN.quick("mark"); },
+    recall()       { if (window.gameMode === "story") GN.quick("recall"); },
+    snap()         { if (window.gameMode === "story") GN.quick("snap"); },
+    lastGun()      { if (window.gameMode === "story") GN.swapLast(); },
     surge()        { if (window.gameMode === "story") GN.surge(); },
     mode1()        { if (window.gameMode === "story") GN.pick(0); },
     mode2()        { if (window.gameMode === "story") GN.pick(1); },
@@ -167,7 +176,7 @@ const Input = (function () {
   function _run(a) { if (window.gameMode === "story" && STORY_OFF[a]) return; if (_gameplay() && HANDLERS[a]) HANDLERS[a](); }
   // Called once per logic step at the start of updatePlayer.
   function step() {
-    const f = frameCount;
+    const f = frameCount; if (altTap > 0) altTap--;
     while (queue.length) {
       const a = queue.shift(), def = INPUT_ACTIONS[a];
       if (def.buffer) until[a] = f + def.buffer;        // remember it; fires when ready
@@ -382,7 +391,7 @@ const Input = (function () {
   function padState() { return pad; }
   function setAimDevice(d) { aimDevice = d; }
 
-  return { init, rebuild, poll, step, press, tap, onKeyDown, held, fire, altHeld, move, setVirtual, noteMouse, releaseAll,
+  return { init, rebuild, poll, step, press, tap, onKeyDown, held, fire, altHeld, tapAlt, move, setVirtual, noteMouse, releaseAll,
            boostWanted, boostConsumed, padAim, buffered, getBinding, setBinding, resetBindings, conflicts, label,
            info, padState, setAimDevice, applyAim };
 })();

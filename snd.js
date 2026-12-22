@@ -1,0 +1,77 @@
+// snd.js - sounds made in code (V1.13). Module SND.
+//
+// Every Story Mode action has its own short sound, rendered once into a buffer the first time the audio starts (a few milliseconds each), so
+// nothing has to be downloaded. The old recorded files in assets/sounds stay for the cannon, hits and explosions.
+//   SND.play(name, { volume, pitch })   one shot, a repeat inside `gap` ms is dropped so crowds do not turn to mush
+//   SND.loop(name, on, { volume })      a looping voice that fades in and out (the arc beam)
+const SND = (function () {
+  "use strict";
+  const buf = {}, last = {}, loops = {}; let made = false;
+  const TAU = Math.PI * 2;
+  // each recipe: length in seconds, gain, and a function of time returning -1..1. n() is noise, s.* is scratch state kept between samples
+  const R = {
+    saw:     { len: 0.30, vol: 0.40, f: (t, s, n) => { s.p = (s.p || 0) + (520 + 900 * Math.exp(-t * 12)) / s.sr; s.q = (s.q || 0) + 38 / s.sr; const m = 0.55 + 0.45 * Math.sin(TAU * s.q); return (Math.sin(TAU * s.p + 1.6 * Math.sin(TAU * s.p * 2.76)) * 0.6 + n() * 0.22) * m * env(t, 0.004, 0.30, 6); } },
+    recall:  { len: 0.26, vol: 0.30, f: (t, s, n) => { s.p = (s.p || 0) + (300 + 1500 * t / 0.26) / s.sr; return (Math.sin(TAU * s.p) * 0.45 + n() * 0.12 * (t / 0.26)) * env(t, 0.05, 0.26, 3); } },
+    volley:  { len: 0.42, vol: 0.55, f: (t, s, n) => { const d = Math.exp(-t * 7); return (Math.sin(TAU * 740 * t) * 0.35 + Math.sin(TAU * 1108 * t) * 0.25 + Math.sin(TAU * 1866 * t) * 0.18 * Math.exp(-t * 14) + n() * 0.5 * Math.exp(-t * 70)) * d * Math.min(1, t / 0.002); } },
+    catch:   { len: 0.09, vol: 0.28, f: (t, s, n) => (Math.sin(TAU * 1250 * t) * 0.5 + n() * 0.3 * Math.exp(-t * 90)) * env(t, 0.001, 0.09, 5) },
+    pop:     { len: 0.50, vol: 0.62, f: (t, s, n) => { s.p = (s.p || 0) + (70 + 260 * Math.exp(-t * 22)) / s.sr; s.l = (s.l || 0) + (n() - (s.l || 0)) * 0.35; return (Math.sin(TAU * s.p) * 0.8 * Math.exp(-t * 8) + s.l * 0.7 * Math.exp(-t * 16) + Math.sin(TAU * 1320 * t) * 0.18 * Math.exp(-t * 9)) * Math.min(1, t / 0.002); } },
+    ball:    { len: 0.24, vol: 0.45, f: (t, s, n) => { s.p = (s.p || 0) + (210 + 260 * Math.exp(-t * 18)) / s.sr; return (Math.sin(TAU * s.p) * 0.8 + Math.sin(TAU * s.p * 0.5) * 0.3 + n() * 0.2 * Math.exp(-t * 60)) * env(t, 0.003, 0.24, 5); } },
+    missile: { len: 0.55, vol: 0.40, f: (t, s, n) => { const c = 0.05 + 0.32 * Math.exp(-t * 5); s.l = (s.l || 0) + (n() - (s.l || 0)) * c; return s.l * 1.6 * env(t, 0.012, 0.55, 3.2) + Math.sin(TAU * (90 + 40 * t) * t) * 0.25 * Math.exp(-t * 9); } },
+    hook:    { len: 0.22, vol: 0.38, f: (t, s, n) => { s.p = (s.p || 0) + (1900 - 1100 * t / 0.22) / s.sr; const r = 0.5 + 0.5 * Math.sign(Math.sin(TAU * 62 * t)); return (Math.sin(TAU * s.p) * 0.35 * r + n() * 0.14 * r) * env(t, 0.002, 0.22, 3); } },
+    grab:    { len: 0.18, vol: 0.50, f: (t, s, n) => (Math.sin(TAU * 420 * t) * 0.5 + Math.sin(TAU * 633 * t) * 0.35 + n() * 0.5 * Math.exp(-t * 80)) * env(t, 0.001, 0.18, 7) },
+    device:  { len: 0.20, vol: 0.34, f: (t, s) => { const f = t < 0.07 ? 660 : 990; return (Math.sin(TAU * f * t) * 0.6 + Math.sin(TAU * f * 2 * t) * 0.15) * env(t % 0.07 + (t < 0.07 ? 0 : 0.0), 0.004, 0.13, 3) * (1 - t / 0.2); } },
+    snap:    { len: 0.32, vol: 0.50, f: (t, s, n) => { s.p = (s.p || 0) + (240 + 3000 * Math.exp(-t * 26)) / s.sr; return (Math.sin(TAU * s.p) * 0.6 + n() * 0.45 * Math.exp(-t * 34)) * env(t, 0.001, 0.32, 6); } },
+    dash:    { len: 0.24, vol: 0.34, f: (t, s, n) => { const c = 0.08 + 0.45 * Math.sin(Math.PI * Math.min(1, t / 0.24)); s.l = (s.l || 0) + (n() - (s.l || 0)) * c; return s.l * 1.1 * env(t, 0.02, 0.24, 2.6); } },
+    parry:   { len: 0.50, vol: 0.62, f: (t, s, n) => (Math.sin(TAU * 1480 * t) * 0.35 + Math.sin(TAU * 2217 * t) * 0.24 + Math.sin(TAU * 3121 * t) * 0.14 * Math.exp(-t * 10) + n() * 0.6 * Math.exp(-t * 110)) * Math.exp(-t * 7.5) * Math.min(1, t / 0.001) },
+    perfect: { len: 0.85, vol: 0.62, f: (t, s, n) => (Math.sin(TAU * 988 * t) * 0.28 + Math.sin(TAU * 1480 * t) * 0.26 + Math.sin(TAU * 1976 * t) * 0.2 + Math.sin(TAU * 2960 * t) * 0.1 + n() * 0.5 * Math.exp(-t * 90)) * Math.exp(-t * 4.6) * Math.min(1, t / 0.001) },
+    swap:    { len: 0.06, vol: 0.22, f: (t, s, n) => (Math.sin(TAU * 880 * t) * 0.4 + n() * 0.35 * Math.exp(-t * 120)) * env(t, 0.001, 0.06, 4) },
+    rank:    { len: 0.38, vol: 0.32, f: (t) => { const k = Math.floor(t / 0.07), f = [523, 659, 784, 1047][Math.min(3, k)]; return (Math.sin(TAU * f * t) * 0.5 + Math.sin(TAU * f * 2 * t) * 0.14) * Math.exp(-(t - Math.min(3, k) * 0.07) * 9); } },
+    check:   { len: 0.62, vol: 0.40, f: (t) => { const k = t < 0.12 ? 0 : 1, f = [587, 880][k]; return (Math.sin(TAU * f * t) * 0.5 + Math.sin(TAU * f * 1.5 * t) * 0.16) * Math.exp(-(t - k * 0.12) * 5.5); } },
+    hurt:    { len: 0.20, vol: 0.50, f: (t, s, n) => { s.l = (s.l || 0) + (n() - (s.l || 0)) * 0.18; return (s.l * 1.6 + Math.sin(TAU * (130 - 260 * t) * t) * 0.6) * env(t, 0.002, 0.20, 5); } },
+    charge:  { len: 0.22, vol: 0.28, f: (t) => (Math.sin(TAU * 1760 * t) * 0.4 + Math.sin(TAU * 2640 * t) * 0.2) * env(t, 0.004, 0.22, 5) },
+    empty:   { len: 0.05, vol: 0.25, f: (t, s, n) => n() * 0.5 * env(t, 0.001, 0.05, 6) },
+    ui:      { len: 0.05, vol: 0.20, f: (t) => Math.sin(TAU * 1100 * t) * 0.5 * env(t, 0.002, 0.05, 4) },
+    warn:    { len: 0.50, vol: 0.40, f: (t) => { const g = (t % 0.25) < 0.13 ? 1 : 0; return (Math.sin(TAU * 440 * t) + Math.sin(TAU * 466 * t)) * 0.3 * g; } },
+    arc:     { len: 0.80, vol: 0.30, loop: true, f: (t, s, n) => { const w = TAU * t; s.l = (s.l || 0) + (n() - (s.l || 0)) * 0.5; return (tri(120 * t) * 0.35 + tri(240 * t + 0.1 * Math.sin(w * 5)) * 0.2 + s.l * 0.16 * (0.6 + 0.4 * Math.sin(w * 30))) * (0.85 + 0.15 * Math.sin(w * 12.5)); } },
+  };
+  const tri = (x) => 4 * Math.abs(x - Math.floor(x + 0.5)) - 1;
+  function env(t, a, len, k) { return Math.min(1, t / a) * Math.exp(-k * t / len) * Math.min(1, Math.max(0, (len - t) / 0.012)); }
+  function make() {
+    if (made || typeof audioCtx === "undefined" || !audioCtx) return made; made = true;
+    const sr = Math.min(44100, audioCtx.sampleRate);
+    for (const k in R) {
+      const r = R[k], N = Math.floor(r.len * sr), b = audioCtx.createBuffer(1, N, sr), d = b.getChannelData(0), s = { sr }; let z = 0x2545f491 ^ (k.length * 7919 + k.charCodeAt(0) * 104729);
+      const n = () => { z ^= z << 13; z ^= z >>> 17; z ^= z << 5; return (z >>> 0) / 2147483648 - 1; };
+      for (let i = 0; i < N; i++) d[i] = Math.max(-1, Math.min(1, r.f(i / sr, s, n)));
+      if (r.loop) { const x = Math.floor(sr * 0.03); for (let i = 0; i < x; i++) { const u = i / x; d[N - x + i] = d[N - x + i] * (1 - u) + d[i] * u; } }     // blend the seam
+      buf[k] = b;
+    }
+    return true;
+  }
+  const quiet = () => typeof gameSettings === "undefined" || gameSettings.mute || gameSettings.volume <= 0;
+  const out = () => (typeof MUS !== "undefined" && MUS.sfxOut && MUS.sfxOut()) || audioCtx.destination;
+  function play(name, o) {
+    o = o || {}; if (typeof audioCtx === "undefined" || !audioCtx || quiet() || (typeof gamePaused !== "undefined" && gamePaused && !o.ui)) return false;
+    if (!make() || !buf[name]) return false;
+    const now = performance.now(); if (now - (last[name] || -1e9) < (o.gap || 28)) return false; last[name] = now;
+    if (audioCtx.state === "suspended") { audioCtx.resume(); return false; }
+    try {
+      const src = audioCtx.createBufferSource(), g = audioCtx.createGain(); src.buffer = buf[name]; src.playbackRate.value = Math.max(0.2, (o.pitch || 1) * (o.exact ? 1 : 0.97 + Math.random() * 0.06));
+      g.gain.value = R[name].vol * (o.volume === undefined ? 1 : o.volume) * gameSettings.volume; src.connect(g); g.connect(out()); src.start();
+    } catch (e) { return false; }
+    return true;
+  }
+  function loop(name, on, o) {
+    if (typeof audioCtx === "undefined" || !audioCtx || !make()) return; const L = loops[name];
+    try {
+      if (on && !L && !quiet()) {
+        const src = audioCtx.createBufferSource(), g = audioCtx.createGain(); src.buffer = buf[name]; src.loop = true; g.gain.value = 0; g.gain.linearRampToValueAtTime(R[name].vol * ((o && o.volume) || 1) * gameSettings.volume, audioCtx.currentTime + 0.05);
+        src.connect(g); g.connect(out()); src.start(); loops[name] = { src, g };
+      } else if (!on && L) { delete loops[name]; L.g.gain.cancelScheduledValues(audioCtx.currentTime); L.g.gain.setTargetAtTime(0, audioCtx.currentTime, 0.03); L.src.stop(audioCtx.currentTime + 0.2); }
+    } catch (e) {}
+  }
+  const stopAll = () => { for (const k of Object.keys(loops)) loop(k, false); };
+  // peak and loudness of every sound, for the tests (I cannot listen to them there)
+  function stats() { const o = {}; for (const k in R) { const s = { sr: 22050 }; let z = 12345, p = 0, q = 0; const N = Math.floor(R[k].len * 22050), n = () => { z ^= z << 13; z ^= z >>> 17; z ^= z << 5; return (z >>> 0) / 2147483648 - 1; }; let bad = 0; for (let i = 0; i < N; i++) { const v = R[k].f(i / 22050, s, n); if (!isFinite(v)) bad++; p = Math.max(p, Math.abs(v)); q += v * v; } o[k] = { peak: p, rms: Math.sqrt(q / N), bad }; } return o; }
+  return { play, loop, stopAll, make, stats, names: Object.keys(R), playing: () => Object.keys(loops) };
+})();

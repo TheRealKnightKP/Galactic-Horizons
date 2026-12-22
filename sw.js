@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.12.11";
+const CACHE = "galactic-horizons-v1.13.0";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -8,6 +8,12 @@ const ASSETS = [
   "./fx.js",
   "./combat.js",
   "./story.js",
+  "./snd.js",
+  "./assist.js",
+  "./saw.js",
+  "./prime.js",
+  "./touch.js",
+  "./look.js",
   "./ships_dominion.js",
   "./ships.js",
   "./style.js",
@@ -317,4 +323,5 @@ Versions:
 -V1.12.9 - RIDING, PERMANENT BALLS, 20 SECOND DEVICES. A hooked missile used to die after about two seconds because it ran out of range, so riding it never lasted. Now it never runs out while the rope holds and it leads, you follow. Stuck balls are permanent now, no more timeout: they stay until a shot, a detonation, a parry or a fourth ball uses them up. Loose devices last 20 seconds like the stuck ones. An overcharged wrecking ball hits a lot harder. Next up: your playtest notes on the new guns, then the next roadmap step.
 -V1.12.10 - PC FIX. On some PCs the game thought it was a phone: touchscreen laptops, 2-in-1s, or a PC with a touch screen as the main display. Then it turned the mouse off, never listened to the keyboard properly and showed the phone buttons, so nothing worked. Fixed three ways. A mouse or trackpad on the machine now always counts as a PC. If the game still guesses wrong, the first real mouse move or click switches it to mouse and keyboard and hides the touch buttons. And adding ?pc=1 to the address forces PC mode. Keys: WASD or arrows move, mouse aims, left click fires, right click or X is the alt, 1 to 6 pick a gun, Q or the mouse wheel swaps, E parries, Shift dashes, C toggles boost, B throws a ball, H mends, Z surges, F fires a missile, V reloads, Esc or P pauses. Next up: your playtest notes, then the next roadmap step.
 -V1.12.11 - CROSSHAIR AND CONTROLLERS. If the PC had a joystick, HOTAS, wheel or virtual controller plugged in or running (Steam Input and similar count), and its aim stick rested a little off center, the game thought you were aiming with the controller every single frame, so the crosshair ignored the mouse. Fixed: the mouse keeps the aim until the stick really moves, and moving the mouse takes it back. Adding ?nopad=1 to the address ignores all controllers if you ever need that. Next up: your playtest notes, then the next roadmap step.
+-V1.13.0 - FLOW. This one is about never having to stop. 1) Every gun's alt works from ANY gun now, on its own key: F ball, R or middle click hook, G beacon device, V mark and detonate, T blade. So a combo is two presses, not three trips through the wheel. Q tap flips to your last gun, Q hold is the wheel and time slows while it's open, and right click on a slice casts that gun's alt without swapping. Swapping costs 2 frames instead of 8, pressing fire a bit early still counts, and the guns never wait for the ship to turn. 2) Aim help: at full speed stuff slides across the screen at like 540 px a second, that's why you had to stop to hit anything. Shots bend a bit onto what you point near, more the faster you fly. Off, low or high in settings. 3) PRIME AND POP: any gun fills the ring around a ship, and when it's full a hit from a DIFFERENT gun pops it, and each gun pops differently (ARC, SHATTER, SWARM, SIPHON, SHORT, REND). No ball needed. 4) The Drill is gone. The sixth gun is the RIPSAW: you throw a blade, it cuts through stuff and comes back by itself. Shoot it and the shot splits, kick it with a burst shell and it explodes on every cut, feed it bullets or missiles, hook it, parry it back out and it gets hotter each time. 5) Beacon's fire is a beam that grabs what you point at and stays on it while you fly around. Point it at your ball and it's a tesla coil, at your blade and there's a cutting beam between you. 6) New phone controls: the stick shows up wherever your left thumb lands, aim anywhere on the right side, the crosshair holds on to ships, and you change guns by SLIDING on the fire button without letting go. ALT works the same way. Two taps on the left is a dash. 7) It looks way better: new backgrounds, engine flames, real shots instead of red rectangles, way fewer circles and bars, sharp on every screen, and it draws several times faster. Slow phones no longer play in slow motion. 8) New sounds for all the new stuff. Next up: the heroes feeling different from each other, and allies.
 */

@@ -522,5 +522,6 @@ const SH = (function () {
 
   if (typeof requestIdleCallback === "function") requestIdleCallback(() => init(), { timeout: 4000 });
   return { init, wants, turnMul, redOf, layerOf, plated, replate, attach, hit, zoneFor, after, ray, drawBody, drawOver, tick, step, toW, toS, probe, breakPart, killGun, parts: () => parts, ready: () => ready,
+    heartAt: (e) => e.mod && e.mod.parts && e.mod.parts.ribs && e.mod.parts.ribs.gone && HEART ? toW(e, HEART.x, HEART.y) : null,   // the aim help goes for the heart once the ribcage is off
     Z, DEF, HEART, GUNS, ATK, tf };
 })();

@@ -2,7 +2,7 @@
 // Opened from Settings. Bindings go through Input.setBinding (input.js); the touch layout lives in gameSettings.touchLayout
 // and is applied by story.js (ST.layout*).
 const CTL = (() => {
-  const STORY_ACTIONS = ["moveUp", "moveDown", "moveLeft", "moveRight", "alt", "parry", "dash", "boostToggle", "swapMode", "ball", "mend", "surge", "mode1", "mode2", "mode3", "mode4", "mode5", "mode6", "pause"];
+  const STORY_ACTIONS = ["moveUp", "moveDown", "moveLeft", "moveRight", "alt", "parry", "dash", "boostToggle", "swapMode", "ball", "hook", "device", "mark", "recall", "snap", "lastGun", "mend", "surge", "mode1", "mode2", "mode3", "mode4", "mode5", "mode6", "pause"];
   let menu = null, bar = null, cap = null;
   const $ = id => document.getElementById(id);
   const css = "font:12px monospace;color:#9cf;text-align:left";
@@ -36,7 +36,7 @@ const CTL = (() => {
       + '<input type="range" min="20" max="100" value="' + Math.round(L.opacity * 100) + '" style="width:100%" oninput="CTL.opacity(this.value/100)">'
       + '<button onclick="CTL.mirror()" style="margin-top:8px">Left-handed layout: ' + (L.mirror ? "ON" : "OFF") + '</button>'
       + '<button onclick="CTL.resetLayout()" style="margin-top:6px">Reset touch layout</button>'
-      + '<div style="' + css + ';margin:14px 0 4px">Keyboard (Story Mode). Fire is Space or the left mouse button, alt is the right mouse button.</div>' + conf
+      + '<div style="' + css + ';margin:14px 0 4px">Keyboard (Story Mode). Fire is Space or the left mouse button, alt is the right mouse button, the middle button is the hook. Hold the wheel key and press alt on a slice to use that gun\'s alt without swapping.</div>' + conf
       + STORY_ACTIONS.map(a => row("keyboard", a)).join("")
       + '<div style="' + css + ';margin:14px 0 4px">Controller (Story Mode)</div>'
       + STORY_ACTIONS.filter(a => !/^move/.test(a)).map(a => row("gamepad", a)).join("")

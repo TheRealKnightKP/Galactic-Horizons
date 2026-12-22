@@ -111,6 +111,7 @@ document.body.style.background = "#000811";
 document.body.style.margin = "0";
 document.body.style.overflow = "hidden";
 
+var renderScale = 1, renderCap = 2;   // var: applyQuality below may run before or after the first resize
 function resizeCanvas() {
   const screenW = window.innerWidth;
   const screenH = window.innerHeight;
@@ -124,8 +125,12 @@ function resizeCanvas() {
     GAME_W = Math.round(Math.max(LOGICAL_W_MIN_PC, Math.min(LOGICAL_W_MAX_PC, GAME_H * aspect)));
   }
 
-  canvas.width  = GAME_W;
-  canvas.height = GAME_H;
+  // Everything is drawn in GAME_W x GAME_H units; the picture itself has as many pixels as the screen can show (renderScale, 1 to 2),
+  // so lines and text are sharp on phones and big monitors. Graphics quality and slow frames bring it down (see perfWatch).
+  renderScale = Math.max(1, Math.min(renderCap, screenH * (window.devicePixelRatio || 1) / GAME_H));
+  canvas.width  = Math.round(GAME_W * renderScale);
+  canvas.height = Math.round(GAME_H * renderScale);
+  ctx.setTransform(canvas.width / GAME_W, 0, 0, canvas.height / GAME_H, 0, 0);
 
   canvas.style.position = "fixed";
   canvas.style.left     = "0px";
@@ -216,7 +221,7 @@ let mobileAim = { active: false, touchId: null, startX: 0, startY: 0, dx: 0, dy:
     Input.noteMouse();
   });
   // Story Mode: left button fires, right button is alt fire (and gets no context menu), the wheel cycles gun modes. Elsewhere any button fires, as before.
-  canvas.addEventListener("mousedown", e => { if (_touchOnly()) return; if (window.gameMode === "story" && e.button === 2) mouse.altDown = true; else mouse.down = true; Input.noteMouse(); initAudio(); });
+  canvas.addEventListener("mousedown", e => { if (_touchOnly()) return; if (window.gameMode === "story" && e.button === 2) mouse.altDown = true; else if (window.gameMode === "story" && e.button === 1) { e.preventDefault(); Input.tap("hook"); } else mouse.down = true; Input.noteMouse(); initAudio(); });
   canvas.addEventListener("mouseup",   e => { if (e.button === 2) mouse.altDown = false; else mouse.down = false; });
   canvas.addEventListener("contextmenu", e => { if (window.gameMode === "story") e.preventDefault(); });
   let _wheelT = 0;
@@ -795,7 +800,7 @@ function _glowFor(obj){ return _shadowsEnabled && (obj === player || !(_shadowsC
 
 // ── Settings (saved on this device; moves into the profile in Step 7) ──
 const QUALITY_LEVELS = ["low", "medium", "high"];
-let gameSettings = { volume: 1, mute: false, quality: IS_MOBILE ? "low" : "high", padDeadzone: INPUT_TUNING.padDeadzone, bindings: {}, shake: 1, reduceFlash: false, dmgNumbers: "big", vibration: true };
+let gameSettings = { volume: 1, mute: false, quality: IS_MOBILE ? "medium" : "high", padDeadzone: INPUT_TUNING.padDeadzone, bindings: {}, shake: 1, reduceFlash: false, dmgNumbers: "big", vibration: true, aimAssist: "auto", autoFire: false, touchSens: 1 };
 try {
   const _gs = JSON.parse(localStorage.getItem("gh_settings") || "null");
   if (_gs) {
@@ -806,6 +811,9 @@ try {
     if (typeof _gs.shake === "number" && isFinite(_gs.shake)) gameSettings.shake = Math.max(0, Math.min(1, _gs.shake));
     if (typeof _gs.reduceFlash === "boolean") gameSettings.reduceFlash = _gs.reduceFlash;
     if (typeof _gs.vibration === "boolean") gameSettings.vibration = _gs.vibration;
+    if (["auto", "off", "low", "high"].includes(_gs.aimAssist)) gameSettings.aimAssist = _gs.aimAssist;
+    if (typeof _gs.autoFire === "boolean") gameSettings.autoFire = _gs.autoFire;
+    if (typeof _gs.touchSens === "number" && isFinite(_gs.touchSens)) gameSettings.touchSens = Math.max(0.4, Math.min(2.5, _gs.touchSens));
     if (["off", "big", "all"].includes(_gs.dmgNumbers)) gameSettings.dmgNumbers = _gs.dmgNumbers;
     if (_gs.touchLayout && typeof _gs.touchLayout === "object") gameSettings.touchLayout = _gs.touchLayout;   // checked again by ST.layoutState
     if (_gs.bindings && typeof _gs.bindings === "object") gameSettings.bindings = _gs.bindings;   // checked again by Input.rebuild
@@ -819,6 +827,18 @@ function applyQuality() {
   _shadowsEnabled = q !== "low";
   _shadowsForceCrowd = q === "medium";
   MAX_THRUSTER_PARTICLES = q === "low" ? 80 : q === "medium" ? 130 : 200;
+  const cap = q === "low" ? 1 : q === "medium" ? 1.5 : 2; if (cap !== renderCap) { renderCap = cap; _perf.t = 0; resizeCanvas(); }
+}
+// Canvas shadows are by far the slowest thing drawn. Story Mode makes its own light (look.js), so there they are only kept for High on a computer.
+{ const d = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, "shadowBlur");
+  if (d && d.set) Object.defineProperty(ctx, "shadowBlur", { configurable: true, get() { return d.get.call(ctx); }, set(v) { d.set.call(ctx, window.gameMode === "story" && (IS_MOBILE || gameSettings.quality !== "high") ? 0 : v); } }); }
+// Watches real frame times in a run: if it cannot keep up for three seconds, draw fewer pixels (never below 1x). Slow frames never slow the game itself down.
+const _perf = { t: 0, n: 0, slow: 0, drops: 0 };
+function perfWatch(dt) {
+  if (window.gameMode !== "story" || state !== "playing" || gamePaused || dt > 250 || document.hidden) return;
+  _perf.t += dt; _perf.n++; if (_perf.t < 3000) return;
+  const avg = _perf.t / _perf.n; _perf.t = 0; _perf.n = 0; _perf.avg = avg;
+  if (avg > 22 && renderScale > 1.01) { renderCap = Math.max(1, renderScale - 0.35); _perf.drops++; resizeCanvas(); }
 }
 applyQuality();
 function setVolume(v) {
@@ -828,6 +848,9 @@ function setVolume(v) {
 function setMute(b) { gameSettings.mute = !!b; saveSettings(); renderSettings(); }
 function setShake(v) { gameSettings.shake = Math.max(0, Math.min(1, +v || 0)); saveSettings(); const l = document.getElementById("shakeLabel"); if (l) l.textContent = Math.round(gameSettings.shake * 100) + "%"; }
 function setVibration(b) { gameSettings.vibration = !!b; saveSettings(); renderSettings(); if (b && navigator.vibrate) { try { navigator.vibrate(30); } catch (e) {} } }
+function setAimAssist(m) { if (!["auto", "off", "low", "high"].includes(m)) return; gameSettings.aimAssist = m; saveSettings(); renderSettings(); }
+function setAutoFire(b) { gameSettings.autoFire = !!b; saveSettings(); renderSettings(); }
+function setTouchSens(v) { gameSettings.touchSens = Math.max(0.4, Math.min(2.5, +v || 1)); saveSettings(); const l = document.getElementById("sensLabel"); if (l) l.textContent = Math.round(gameSettings.touchSens * 100) + "%"; }
 function setReduceFlash(b) { gameSettings.reduceFlash = !!b; saveSettings(); renderSettings(); }
 function setDmgNumbers(m) { if (!["off", "big", "all"].includes(m)) return; gameSettings.dmgNumbers = m; saveSettings(); renderSettings(); }
 function setQuality(q) { if (!QUALITY_LEVELS.includes(q)) return; gameSettings.quality = q; applyQuality(); saveSettings(); renderSettings(); }
@@ -3250,7 +3273,7 @@ function updatePlayer() {
     player.rotation += Math.sign(diff)*Math.min(Math.abs(diff), ts);
     const off = angleDelta(player.rotation, player.targetRotation);
     const cone = player.gimbalCone || 0;
-    player.gimbalLocked = Math.abs(off) > cone;          // true => weapons hold fire
+    player.gimbalLocked = window.gameMode !== "story" && Math.abs(off) > cone;          // true => weapons hold fire. Story Mode guns are turrets: they never wait for the hull to turn
     player.gimbalAngle  = player.rotation + Math.max(-cone, Math.min(cone, off));
   }
   if(player.magMax === undefined || player._magFor !== player.weaponType){
@@ -3940,10 +3963,13 @@ function render() {
   if(!_isUni && currentShipName==="Vengeance"&&player.revengeActive){ ctx.save();ctx.globalAlpha=0.07;ctx.fillStyle="#ff0000";ctx.fillRect(0,0,GAME_W,GAME_H);ctx.restore(); }
   if(!_isUni && pdcDisabledThisWave){ ctx.save();ctx.globalAlpha=0.7;ctx.fillStyle="#ff2200";ctx.font="bold 13px monospace"; ctx.fillText("TURRETS DISABLED",10,GAME_H-30);ctx.restore(); }
   drawDebris(); CB.draw();
-  drawThrusterParticles(); enemies.forEach(drawEntity); allies.forEach(drawEntity);
+  const _story = window.gameMode === "story";
+  drawThrusterParticles(); if (_story) { enemies.forEach(LOOK.ship); allies.forEach(LOOK.ship); } else { enemies.forEach(drawEntity); allies.forEach(drawEntity); }
   if(isDeployed && capitalShipObj && !capitalDestroyed) drawEntity(capitalShipObj);
   try{ if(typeof descentDrawWorld==="function") descentDrawWorld(); }catch(e){}
-  drawAffixAuras(); drawDistortMeters(); drawEntity(player); drawRailgunCharge(); drawTelegraphs(); drawDodgeAura(); drawTargetLock(); drawAimArrow(); drawAimCursor(); drawBullets(); if(window.gameMode==="story") GN.drawWorld(ctx); drawNukeRings(); drawBeamFlashes(); drawHitEffects(); drawDeathEffects(); drawBeamWarnings(); CB.drawOver(); SH.drawOver(); FX.draw();
+  if (_story) { LOOK.ship(player); LOOK.telegraphs(); LOOK.bullets(); GN.drawWorld(ctx); }
+  else { drawAffixAuras(); drawDistortMeters(); drawEntity(player); drawRailgunCharge(); drawTelegraphs(); drawDodgeAura(); drawTargetLock(); drawAimArrow(); drawAimCursor(); drawBullets(); }
+  drawNukeRings(); drawBeamFlashes(); drawHitEffects(); drawDeathEffects(); drawBeamWarnings(); CB.drawOver(); SH.drawOver(); FX.draw();
 
   // Restore camera offset before drawing HUD (HUD is screen-space)
   if (_isUni || _shakeOn) { ctx.restore(); }
@@ -3953,7 +3979,7 @@ function render() {
   if(window.gameMode!=="story"){ drawHeatBar(); drawReloadBar(); drawAmmoCounter(); }   // Story Mode has its own gun gauges (guns.js)
   try{ if(typeof descentDrawHUD==="function") descentDrawHUD(); }catch(e){}
 
-  if (window.gameMode === "story") { ST.drawHUD(ctx); }
+  if (window.gameMode === "story") { LOOK.dust(ctx); ST.drawHUD(ctx); }
   else if (_isUni) {
     // Universe overlay: asteroids, station, POIs, mining beam, universe HUD
     if (typeof uniRenderOverlay === "function") uniRenderOverlay();
@@ -3981,6 +4007,7 @@ function showNotification(text, color, atBottom) {
   let el = document.getElementById("gameNotif");
   if (!el) { el = document.createElement("div"); el.id = "gameNotif"; el.style.cssText = "position:fixed;top:18%;left:50%;transform:translateX(-50%);font:bold 18px monospace;padding:7px 22px;border-radius:8px;pointer-events:none;z-index:8000;transition:opacity 0.4s;max-width:90vw;text-align:center;box-sizing:border-box"; document.body.appendChild(el); }
   // Long informational toasts go to the bottom so they never cover a menu title or the play area.
+  if (window.gameMode === "story" && state === "playing") atBottom = false;   // the gun strip lives down there
   el.style.top = atBottom ? "auto" : "18%"; el.style.bottom = atBottom ? "16px" : "auto"; el.style.fontSize = atBottom ? "13px" : "18px";
   el.textContent = text; el.style.color = color || "#fff"; el.style.background = "rgba(0,0,0,0.75)"; el.style.border = "1.5px solid " + (color || "#888"); el.style.opacity = "1";
   clearTimeout(el._t); el._t = setTimeout(() => { el.style.opacity = "0"; }, atBottom ? 3500 : 1600);
@@ -4123,6 +4150,13 @@ function renderSettings() {
     + '<div style="font:11px monospace;color:#888;text-align:left;margin-top:2px">Reduce flashes: no bright bursts, no screen-edge hit flash, steady low-hull warning.</div>'
     + '<button onclick="setVibration(' + !gameSettings.vibration + ')" style="margin-top:10px">Vibration: ' + (gameSettings.vibration ? "ON" : "OFF") + '</button>'
     + '<div style="font:11px monospace;color:#888;text-align:left;margin-top:2px">Vibration: phone buzz and controller rumble in Story Mode (dash, boost, hits). Android and controllers only.</div>';
+  const aa = gameSettings.aimAssist;
+  h += '<div style="font:13px monospace;color:#9cf;text-align:left;margin:14px 0 4px">Aim assist</div>'
+    + '<div style="display:flex;gap:6px">' + ["auto", "off", "low", "high"].map(k => opt(aa === k, k.charAt(0).toUpperCase() + k.slice(1), "setAimAssist(\'" + k + "\')")).join("") + '</div>'
+    + '<div style="font:11px monospace;color:#888;text-align:left;margin-top:4px">Shots bend a little onto what you point near, more the faster you fly. Auto: low for the mouse, high for touch and controller (there the crosshair also holds on to ships).</div>';
+  if (IS_MOBILE || ST.isTouch()) h += '<div style="font:13px monospace;color:#9cf;text-align:left;margin:12px 0 4px">Aim speed: <span id="sensLabel">' + Math.round(gameSettings.touchSens * 100) + '%</span></div>'
+    + '<input type="range" min="40" max="250" value="' + Math.round(gameSettings.touchSens * 100) + '" style="width:100%" oninput="setTouchSens(this.value/100)">'
+    + '<button onclick="setAutoFire(' + !gameSettings.autoFire + ')" style="margin-top:10px">Auto fire on a held target: ' + (gameSettings.autoFire ? "ON" : "OFF") + '</button>';
   {
     const pi = Input.info(), L = (d, a) => Input.label(d, a);
     h += '<div style="font:13px monospace;color:#9cf;text-align:left;margin:14px 0 4px">Controller: <span style="color:' + (pi.on ? "#4f9" : "#888") + '">' + (pi.on ? "connected" : "not detected (press any button)") + '</span></div>'
@@ -4190,13 +4224,14 @@ function gameLoop(now) {
 }
 function _gameFrame(now) {
   Input.poll(now);   // controller: read buttons, walk menus, pause. Runs every animation frame.
+  if (window.gameMode === "story") ST.poll();   // the weapon wheel
   if (typeof now === "number") {
     if (_stepPrev === 0) { _stepPrev = now; _stepAcc = GAME_STEP_MS; }
-    const _dt = Math.min(100, now - _stepPrev); _stepPrev = now;
+    perfWatch(now - _stepPrev); const _dt = Math.min(100, now - _stepPrev); _stepPrev = now;
     if (!gamePaused) FX.tickReal(_dt);          // slow motion runs on real time
-    _stepAcc += _dt * FX.timeScale();
+    _stepAcc += _dt * FX.timeScale() * (window.gameMode === "story" ? ST.timeK() : 1);
     if (_stepAcc < GAME_STEP_MS - 2) { requestAnimationFrame(gameLoop); return; }
-    _stepAcc -= GAME_STEP_MS; if (_stepAcc > GAME_STEP_MS) _stepAcc = 0;
+    _stepAcc -= GAME_STEP_MS; if (window.gameMode !== "story" ? _stepAcc > GAME_STEP_MS : _stepAcc > GAME_STEP_MS * 3) _stepAcc = 0;
   }
   if (gamePaused) { render(); requestAnimationFrame(gameLoop); return; }   // frozen: no logic step, so no game time passes
   if (FX.hold()) { render(); requestAnimationFrame(gameLoop); return; }      // hit-stop: a few frozen ticks on big kills, no game time passes either
@@ -4204,7 +4239,11 @@ function _gameFrame(now) {
   if(state==="shadowCometCutscene"){ updateShadowCometCutscene(); updateDeathEffects(); render(); updateHUD(); requestAnimationFrame(gameLoop); return; }
   if(state==="shadowVenganceCutscene"){ updateShadowVenganceCutscene(); updateDeathEffects(); render(); updateHUD(); requestAnimationFrame(gameLoop); return; }
   if(state==="playing"){
-    if (window.gameMode === "story") { ST.frame(); }
+    if (window.gameMode === "story") {
+      ST.frame();
+      // a slow phone that draws 30 or 20 frames a second still plays at full speed: catch up with up to two more steps before drawing
+      for (let k = 0; k < 2 && typeof now === "number" && _stepAcc >= GAME_STEP_MS - 2 && state === "playing" && !gamePaused && !FX.hold(); k++) { _stepAcc -= GAME_STEP_MS; frameCount++; ST.frame(); }
+    }
     else if (window.gameMode === "universe") {
       // Universe mode — game.js handles movement, combat, particles
       // universe.js handles fuel, mining, stations, patrols, map

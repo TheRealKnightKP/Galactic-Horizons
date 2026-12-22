@@ -100,3 +100,8 @@ button:disabled { opacity: 0.4; cursor: default; }
 
 /* Controller menu navigation (input.js) */
 .gpfocus { outline: 3px solid #ffd54a !important; outline-offset: 2px; }
+
+/* Story Mode: only a small pause button stays on screen, leaving is in the pause menu */
+.story #inGameBack { top: 8px; right: 8px; }
+.story #inGameBack button { padding: 3px 11px; font-size: 12px; margin: 0; background: rgba(6,12,22,0.55); border-color: rgba(120,190,255,0.5); border-radius: 7px; }
+.story #inGameBack button:not(#pauseBtn) { display: none; }
