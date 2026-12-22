@@ -48,5 +48,5 @@ GH_LEVELS.l01 = {
   // best grade first. time is frames of run clock (lower is better), kills is a fraction, style is points earned.
   time:  { S: 10800, A: 14400, B: 19800, C: 27000 },
   kills: { S: 0.95, A: 0.85, B: 0.70, C: 0.50 },
-  style: { S: 5000, A: 3400, B: 2200, C: 1000 },
+  style: { S: 14000, A: 9500, B: 6000, C: 2500 },
 };

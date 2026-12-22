@@ -58,7 +58,7 @@ const ART = (function () {
   }
 
   // ── Asteroids: a bumpy ball cut to the polygon the game collides with ──
-  const PAL = { rock: ["#8d8173", "#2b2722"], iron: ["#8a8f98", "#23262c"], ice: ["#b9d6ea", "#2c4a63"], rust: ["#a86a45", "#33190f"], ember: ["#7a5a55", "#1d1012"] };
+  const PAL = { rock: ["#8d8173", "#2b2722"], iron: ["#8a8f98", "#23262c"], ice: ["#b9d6ea", "#2c4a63"], rust: ["#a86a45", "#33190f"], ember: ["#7a5a55", "#1d1012"], hot: ["#d8622a", "#3a0f08"], crystal: ["#d6f6ff", "#2f7fae"], bone: ["#cbb894", "#3d2f24"] };
   function bakeRock(k) {
     const pad = 3, q = Math.max(0.55, Math.min(1.35, 150 / k.r)), M = Math.max(...k.pts), N = Math.ceil(M * 2 * q) + pad * 2, C = N / 2, cv = canvas(N, N), c = cv.getContext("2d"), im = c.createImageData(N, N), D = im.data, n = k.pts.length, sd = (k.x * 0.013 + k.y * 0.007) % 60;
     const P = PAL[k.pal] || PAL.rock, A = rgb(P[0]), B = rgb(P[1]), H = new Float32Array(N * N), ca = Math.cos(k.rot || 0), sa = Math.sin(k.rot || 0), lx = L[0] * ca + L[1] * sa, ly = -L[0] * sa + L[1] * ca;

@@ -294,6 +294,11 @@ const GN = (function () {
         const mh = SH.ray(e, ox, oy, ang, range); if (mh && mh.t <= range) hits.push({ e, t: mh.t, x: mh.x, y: mh.y, zone: mh.zone });
         continue;
       }
+      if (e.kit && !KIT.small(e)) {                              // a big ship goes by its outline. The shot hits the first thing in the way, or what you point at behind it
+        const kh = KIT.ray(e, ox, oy, ang, range); if (!kh) continue; let zone = null; const at = (aimCursor.x - ox) * cos + (aimCursor.y - oy) * sin;
+        const kw = KIT.wall(e, ox, oy, ang, kh.t, Math.max(kh.t + 6, Math.min(at, kh.t + e.w * 1.3))); if (kw) Object.assign(kh, kw); else if (at > kh.t) { const wx = ox + cos * at, wy = oy + sin * at; if (KIT.probe(e, wx, wy, 0)) { kh.x = wx; kh.y = wy; CB.zoneAt(e, { x: wx, y: wy, w: 0, h: 0 }); for (const z of (e.zones && e.zones.list) || []) if (Math.hypot(z.wx - wx, z.wy - wy) < z.wr * 1.3) { zone = z; kh.x = z.wx; kh.y = z.wy; } } }
+        hits.push({ e, t: kh.t, x: kh.x, y: kh.y, zone }); continue;
+      }
       if (e.zones) {
         CB.zoneAt(e, { x: cx, y: cy, w: 0, h: 0 });   // refreshes the zone positions for this frame
         for (const z of e.zones.list) {
@@ -349,7 +354,7 @@ const GN = (function () {
     const n = S.markNode || (S.markNode = { w: 2, h: 2, _ball: true, _isMark: true });
     n.e = m; n.x = m.x + m.w / 2 - 1; n.y = m.y + m.h / 2 - 1; n.r = Math.min(m.w, m.h) * 0.5; n.dead = false; return n;
   }
-  const nodes = () => { const out = liveBalls(), mn = markNode(); if (mn && !mn._used) out.push(mn); if (typeof SAW !== "undefined") out.push(...SAW.nodes()); return out; };
+  const nodes = () => { const out = liveBalls(), mn = markNode(); if (mn && !mn._used) out.push(mn); if (typeof SAW !== "undefined") out.push(...SAW.nodes()); out.push(...LV.crystals()); return out; };
   function shock(e, frac) {                                       // electric: the shield is dark for a while, then it comes back as it was
     if (!e || e.dead || e.isAlly) return;
     const was = e._elec > 0, up = (e.shields || 0) > 0;
@@ -378,8 +383,9 @@ const GN = (function () {
   // The path of a hitscan: segments that bend at every ball they cross. A shot that stops at its first hit is taken by a ball
   // only if the ball is nearer than that hit; a piercing shot is taken by any ball on its way.
   function trace(ox, oy, ang, range, pierce) {
-    const segs = [], used = []; let x = ox, y = oy, a = ang, n = 0, bn = 0, skipE = null; if (S.markNode) S.markNode._used = false; if (typeof SAW !== "undefined") for (const n0 of SAW.nodes()) n0._used = false;
+    const segs = [], used = []; let x = ox, y = oy, a = ang, n = 0, bn = 0, skipE = null; if (S.markNode) S.markNode._used = false; if (typeof SAW !== "undefined") for (const n0 of SAW.nodes()) n0._used = false; for (const n0 of LV.crystals()) n0._used = false; const full = range;
     for (let g = 0; g < 7; g++) {
+      range = LV.block(x, y, a, full, pierce);                   // rocks stop a tap, a charged shot goes through them, walls stop both
       const cos = Math.cos(a), sin = Math.sin(a), hits = castRay(x, y, a, range).filter(h => h.e !== skipE); skipE = null;
       let bt = Infinity, ball = null;
       for (const b of nodes()) {
@@ -406,6 +412,7 @@ const GN = (function () {
   function spend(tr, finalE, charged) {
     for (const ball of tr.used) {
       if (ball._isMark) { const me = ball.e; FX.ring("ring", bcx(ball), bcy(ball), 6, 50, 12, "#ff7a5a", 0.95, 2); clearMark(); continue; }
+      if (ball._isCrys) { LV.struck(ball.k); continue; }
       if (ball._isSaw) { SAW.struck(ball.saw, finalE, tr.n, charged); continue; }
       ball.dead = true; ball._spent = true; const x = bcx(ball), y = bcy(ball);
       FX.ring("ring", x, y, 6, 46, 12, "#7fe7ff", 0.95, 2); FX.ring("disc", x, y, 3, 18, 8, "#ffffff", 0.8);
@@ -458,7 +465,7 @@ const GN = (function () {
   }
   function segDist(px, py, x1, y1, x2, y2) { const dx = x2 - x1, dy = y2 - y1, l2 = dx * dx + dy * dy || 1; const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / l2)); return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy)); }
   function popAlong(segs) {                                   // a hitscan that passes a missile sets it off
-    devAlong(segs);
+    devAlong(segs); for (const sg of segs) { FOE.snipe(sg.x1, sg.y1, sg.a, Math.hypot(sg.x2 - sg.x1, sg.y2 - sg.y1)); LV.shootLine(sg.x1, sg.y1, sg.x2, sg.y2, ws().damage * 2); }
     for (const sg of segs) for (const m of playerBullets.slice()) {
       if (!isMsl(m) || m._hooked) continue;
       if (segDist(bcx(m), bcy(m), sg.x1, sg.y1, sg.x2, sg.y2) <= T.msl.shot) boomMissile(m, 0, 1);
@@ -675,6 +682,7 @@ const GN = (function () {
     for (const b of playerBullets) if (!b.dead && b._gn === "missile" && Math.hypot(bcx(b) - x, bcy(b) - y) <= 20) return { kind: "missile", ref: b };
     for (const b of playerBullets) if (!b.dead && b._ball && Math.hypot(bcx(b) - x, bcy(b) - y) <= 26) return { kind: "ball", ref: b };
     for (const b of enemyBullets) if (!b.dead && b.missile && Math.hypot(bcx(b) - x, bcy(b) - y) <= 20) return { kind: "missile", ref: b };
+    const lk = S.hook && S.hook.lock; if (!lk || lk._anchor) { const an = LV.anchorAt(x, y, 0); if (an) return { kind: "rock", ref: an }; }      // rock and wall: something to swing round. Not when you were going for something else
     return null;
   }
   function hookPick(x, y) {                                    // what a tap means: the nearest thing under the finger, forgiving, missiles most of all
@@ -687,6 +695,7 @@ const GN = (function () {
     for (const b of enemyBullets) if (!b.dead && b.missile) { const d = Math.hypot(bcx(b) - x, bcy(b) - y); if (d <= 46) consider("missile", b, d - 30); }
     for (const e of enemies) { if (e.dead || e.isAlly) continue; const d = Math.hypot(e.x + e.w / 2 - x, e.y + e.h / 2 - y) - Math.min(e.w, e.h) * 0.5; if (d <= T.hook.pad) consider("enemy", e, d); }
     if (typeof debris !== "undefined") for (const d of debris) { if (d.dead) continue; const dd = Math.hypot(d.x + d.w / 2 - x, d.y + d.h / 2 - y) - Math.min(d.w, d.h) * 0.5; if (dd <= T.hook.pad) consider("debris", d, dd); }
+    if (!best) { const an = LV.anchorAt(x, y, 18); if (an) best = { kind: "rock", ref: an }; }
     return best;
   }
   function tapHook(x, y) {
@@ -728,7 +737,7 @@ const GN = (function () {
         h.x += h.vx / 2; h.y += h.vy / 2; h.trav += T.hook.speed / 2;
         const lk = h.lock, g = lk && !lk.dead && (lk._ball || lk._gn === "missile" || lk._dev || lk._saw) && Math.hypot(bcx(lk) - h.x, bcy(lk) - h.y) <= 26 ? { kind: lk._ball ? "ball" : lk._dev ? "device" : lk._saw ? "saw" : "missile", ref: lk } : grabAt(h.x, h.y);   // what you tapped is what you get, even with a ship round it
         if (g) {
-          const r = g.ref, tx = r.x + r.w / 2, ty = r.y + r.h / 2, heavy = g.kind === "enemy" && r.w * r.h > player.w * player.h * T.hook.heavyRatio;
+          const r = g.ref, tx = r.x + r.w / 2, ty = r.y + r.h / 2, heavy = g.kind === "rock" || g.kind === "enemy" && r.w * r.h > player.w * player.h * T.hook.heavyRatio;
           Object.assign(h, { st: "on", kind: g.kind, ref: r, heavy, L: Math.max(T.hook.minL, Math.min(T.hook.maxL, Math.hypot(tx - c.x, ty - c.y))), t: T.hook.life, lx: r.x, ly: r.y, w: heavy ? T.hook.wHeavy : g.kind === "missile" ? T.hook.wMissile : g.kind === "ball" || g.kind === "device" || g.kind === "saw" ? T.hook.wBall : T.hook.wLight, cd: 0, tearCd: T.tear.first });
           if (g.kind === "missile") { r._hooked = true; r._tgt = null; r._orbit = null; r._loiter = null; r._noHit = false; }
           if (g.kind === "device" || g.kind === "saw") { r._hooked = true; r.vx = 0; r.vy = 0; }
@@ -741,6 +750,7 @@ const GN = (function () {
       return;
     }
     const r = h.ref;
+    if (r._anchor) { r.vx = r.vy = 0; if (r.k) { r.dead = !!r.k.dead; r.x = r.k.x - r.w / 2; r.y = r.k.y - r.h / 2; } else { r.x = r.x0; r.y = r.y0; } }      // it does not move, you do
     if (r.dead || --h.t <= 0) { releaseHook(); return; }
     if (h.kind === "missile" || h.kind === "ball" || h.kind === "device" || h.kind === "saw") steer(h, r);
     const swing = h.kind === "enemy" && !h.heavy, sx0 = r.x, sy0 = r.y;
@@ -1192,6 +1202,7 @@ const GN = (function () {
     for (const e of enemies) {
       if (e.dead || e.isAlly) continue;
       if (e.mod && typeof SH !== "undefined" && SH.ready()) { if (SH.probe(e, x, y, 3)) return e; continue; }
+      if (e.kit && !KIT.small(e)) { if (KIT.probe(e, x, y, (r == null ? 3 : r) + 3)) return e; continue; }
       if (Math.hypot(e.x + e.w / 2 - x, e.y + e.h / 2 - y) <= Math.min(e.w, e.h) * 0.45 + (r == null ? 3 : r)) return e;
     }
     return null;
@@ -1437,6 +1448,13 @@ const GN = (function () {
           FX.label(tx, ty - 16, "TORN OFF", "#9cff8a", 12, 44); S.tears = (S.tears || 0) + 1; buzz(40, "tear"); FX.shake("heavyFire", 2.4); return true;
         }
         S.tears = (S.tears || 0) + 1; return true;
+      }
+    }
+    if (e.kit) {
+      const q = KIT.tear(e, bcx(d), bcy(d));
+      if (q !== undefined) {
+        S.tears = (S.tears || 0) + 1; FX.label(bcx(d), bcy(d) - 16, "TORN OFF", "#9cff8a", 12, 44); buzz(40, "tear"); FX.shake("heavyFire", 2.4); strike(e, bcx(d), bcy(d), 0, ws().damage * 2, ws().penetration * 3, "ballistic", 5, "#9cff8a", { _gn: "ray" });
+        if (q && !q.dead) { const tx = q.x + q.w / 2, ty = q.y + q.h / 2; Object.assign(h, { kind: "debris", ref: q, heavy: false, L: Math.max(T.hook.minL, Math.min(T.hook.maxL, Math.hypot(tx - c.x, ty - c.y))), w: T.hook.wLight, lx: q.x, ly: q.y, t: T.hook.life }); } return true;
       }
     }
     if ((e.armor || 0) > 0) { e.armor = Math.max(0, e.armor - (e.maxArmor || 100) * T.tear.armor); FX.label(e.x + e.w / 2, e.y - 14, "ARMOR TORN", "#9cff8a", 11, 36); S.tears = (S.tears || 0) + 1; return true; }

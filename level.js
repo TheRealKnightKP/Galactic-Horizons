@@ -49,12 +49,12 @@ const LV = (function () {
   const rnd = (a, b) => a + Math.random() * (b - a);
   const active = () => S.on && window.gameMode === "story";
 
-  function totalEnemies() { if (lin()) { let n = 0; for (const en of CUR.encounters) n += en.spawns.length; return n; } let n = 1; for (const g of L.groups) for (const [, c] of g.list) n += c; for (const [, c] of L.boss.escort || []) n += c; return n; }
+  function totalEnemies() { if (lin()) { let n = 0; for (const en of CUR.encounters) for (const w of wavesOf(en)) n += w.length; return n; } let n = 1; for (const g of L.groups) for (const [, c] of g.list) n += c; for (const [, c] of L.boss.escort || []) n += c; return n; }
   function begin(hero, key) {
     close();
     CUR = key && defs()[key] ? defs()[key] : L; S.key = CUR === L ? "level" : key;
-    Object.assign(S, { on: true, hero, clock: 0, scriptT: 0, next: 0, boss: false, kills: 0, total: totalEnemies(), deaths: 0, cps: [], cpCount: 0, cpFlash: 0, done: false, endT: 0, shown: false, result: null, spawnedSinceCp: 0, enc: {}, gate: false, saved: null });
-    if (lin()) { player.x = CUR.start.x - player.w / 2; player.y = CUR.start.y - player.h / 2; buildRocks(); S.rockHits = 0; ART.bakeAll(rocks, CUR.start.x, CUR.start.y); }
+    Object.assign(S, { on: true, hero, clock: 0, scriptT: 0, next: 0, boss: false, kills: 0, total: totalEnemies(), deaths: 0, cps: [], cpCount: 0, cpFlash: 0, done: false, endT: 0, shown: false, result: null, spawnedSinceCp: 0, enc: {}, wave: {}, calm: 0, gate: false, saved: null });
+    if (lin()) { player.x = CUR.start.x - player.w / 2; player.y = CUR.start.y - player.h / 2; buildRocks(); S.rockHits = 0; ART.bakeAll(rocks, CUR.start.x, CUR.start.y); for (const p of (CUR.env && CUR.env.planets) || []) { if (p.dim === undefined) p.dim = 0.5; ART.planet(p); } }      // paint everything now, not in the middle of a fight
     else rocks = [];
     S.start = { x: player.x, y: player.y };
     for (const [t, x, y, o] of (lin() && CUR.allies) || []) WING.spawn(t, x, y, o); S.wing0 = WING.pack();
@@ -122,13 +122,16 @@ const LV = (function () {
   // ── Linear levels ──────────────────────────────────────────
   const live = (id) => { let n = 0; for (const e of enemies) if (e._lv && !e.dead && e._enc === id) n++; return n; };
   const pcx = () => player.x + player.w / 2, pcy = () => player.y + player.h / 2;
-  function wake(en) {
-    S.enc[en.id] = 1;
-    for (const [type, x, y, o] of en.spawns) {
+  const wavesOf = (en) => en.waves || [en.spawns];              // an encounter is one group (spawns) or several that come one after another (waves)
+  function wake(en, n) {
+    const list = wavesOf(en)[n || 0]; S.enc[en.id] = 1; S.wave[en.id] = n || 0; S.calm = 0;
+    for (const [type, x, y, o] of list) {
       const e = ST.spawnAt(type, x, y); if (!e) continue;
       e.x = Math.max(20, Math.min(window.quadW - e.w - 20, x - e.w / 2)); e.y = Math.max(20, Math.min(window.quadH - e.h - 20, y - e.h / 2));
-      e._lv = true; e._enc = en.id; if (o && o.boss) e._boss = true;
+      e._lv = true; e._enc = en.id; if (o) { if (o.boss) e._boss = true; if (o.name) e._name = o.name; if (o.hp) { e.hp = e.maxHp = Math.round(e.maxHp * o.hp); } }
+      LOOK.warp(e);
     }
+    if (n) { FX.label(pcx(), player.y - 30, "WAVE " + (n + 1) + " OF " + wavesOf(en).length, "#ffb04a", 13, 60); return; }
     for (const [t, x, y, o] of en.allies || []) WING.spawn(t, x, y, o);
     FX.label(pcx(), player.y - 30, en.name, en.boss ? "#ff4d6e" : "#9fb4c8", en.boss ? 16 : 12, en.boss ? 90 : 60);
     if (en.boss) ST.buzz(80, "boss");
@@ -147,7 +150,8 @@ const LV = (function () {
         if (Math.hypot(pcx() - en.at.x, pcy() - en.at.y) <= en.r) wake(en);
       } else if (st === 1) {
         allClear = false;
-        if (live(en.id) === 0) { S.enc[en.id] = 2; if (en.checkpoint) saveCheckpoint(); }
+        const l = live(en.id), w = S.wave[en.id] | 0; if (l <= (en.rush === undefined ? 1 : en.rush) && w + 1 < wavesOf(en).length) { if (++S.calm > 40) wake(en, w + 1); }
+        else if (l === 0) { S.enc[en.id] = 2; if (en.checkpoint) saveCheckpoint(); }
       }
     }
     if (allClear && !S.gate) { S.gate = true; FX.label(CUR.exit.x, CUR.exit.y - CUR.exit.r - 30, "GATE OPEN", "#7dff8a", 16, 90); ST.buzz(40, "gate"); }
@@ -162,13 +166,36 @@ const LV = (function () {
       for (let i = 0; i < f.n; i++) {
         const a = rnd() * 6.2832, d = Math.sqrt(rnd()) * f.r, rad = 28 + rnd() * 70, pts = [];
         const nv = 8 + Math.floor(rnd() * 4); for (let k = 0; k < nv; k++) pts.push((0.78 + rnd() * 0.3) * rad);
-        rocks.push({ x: f.x + Math.cos(a) * d, y: f.y + Math.sin(a) * d, r: rad, pts, rot: rnd() * 6.28, pal: f.pal || (CUR.env && CUR.env.rock) });
+        const q = rnd(), hot = q < (f.hot || 0), cry = !hot && q < (f.hot || 0) + (f.crystal || 0); if (cry) for (let k = 0; k < pts.length; k++) pts[k] *= 0.62;
+        rocks.push({ x: f.x + Math.cos(a) * d, y: f.y + Math.sin(a) * d, r: cry ? rad * 0.62 : rad, pts, rot: rnd() * 6.28, pal: hot ? "hot" : cry ? "crystal" : f.pal || (CUR.env && CUR.env.rock), hot, cry, hp: 60 + rad * 1.2, drift: f.drift, f, cd: 0 });
       }
     }
   }
+  // ── Rocks that do something ──
+  // hot: full of fuel. Any shot sets it off and everything near it pays, you too. crystal: bends a hitscan to the nearest ship like a ball does, then goes dark for a while
+  function heatRock(k, dmg, mine) { if (k.dead) return; k.hp -= dmg; k.lit = 14; if (k.hp <= 0) blow(k, mine); }
+  function blow(k, mine) {
+    if (k.dead) return; k.dead = true; const R = 120 + k.r * 1.1; rocks = rocks.filter(q => q !== k); S.blown = (S.blown || 0) + 1; LOOK.explode(k.x, k.y, R * 1.5, 0, 0); SND.play("boom", { x: k.x }); addShake(4);
+    const w = player.weaponStats || {}; for (const e of enemies.slice()) { if (e.dead) continue; const d = Math.hypot(e.x + e.w / 2 - k.x, e.y + e.h / 2 - k.y) - Math.min(e.w, e.h) * 0.4; if (d > R) continue; const a = Math.atan2(e.y + e.h / 2 - k.y, e.x + e.w / 2 - k.x); GN.K.strike(e, e.x + e.w / 2 - Math.cos(a) * e.w * 0.3, e.y + e.h / 2 - Math.sin(a) * e.w * 0.3, a, (w.damage || 40) * 5 * (1 - Math.max(0, d) / R * 0.5), 30, "ballistic", 7, "#ffb04a", { _gn: "ray", _boom: true }); e.vx = (e.vx || 0) + Math.cos(a) * 5; e.vy = (e.vy || 0) + Math.sin(a) * 5; if (mine) STY.feed("overload", 30); }
+    const d = Math.hypot(pcx() - k.x, pcy() - k.y); if (d < R && !(player.dodgeIFrames > 0)) applyDamage(player, { damage: 0.12 * ((player.maxHp || 0) + (player.maxShields || 0) + (player.maxArmor || 0)), category: "ballistic", weaponSize: 5, penetration: 10, x: pcx(), y: pcy() });
+    for (const q of rocks) if (q.hot && !q.dead && Math.hypot(q.x - k.x, q.y - k.y) < R + q.r) q.fuse = 7 + Math.random() * 6 | 0;
+  }
+  function toysStep() {
+    for (const k of rocks.slice()) { if (k.fuse > 0 && --k.fuse === 0) { blow(k, true); continue; } if (k.lit > 0) k.lit--; if (k.cd > 0) k.cd--; if (k.spin) k.rot += k.spin;
+      if (k.drift) { k.x += k.drift[0]; k.y += k.drift[1]; const f = k.f; if (k.y > f.y + f.r) k.y -= f.r * 2; else if (k.y < f.y - f.r) k.y += f.r * 2; if (k.x > f.x + f.r) k.x -= f.r * 2; else if (k.x < f.x - f.r) k.x += f.r * 2; } }
+  }
+  function crystals() { const o = []; if (!active() || !lin()) return o; const c = ST.S.cam; for (const k of rocks) if (k.cry && k.cd <= 0 && Math.abs(k.x - c.x) < 900 && Math.abs(k.y - c.y) < 600) { k.node = k.node || { _isCrys: true, k }; const n = k.node; n.x = k.x - k.r; n.y = k.y - k.r; n.w = n.h = k.r * 2; n.r = k.r * 0.95; o.push(n); } return o; }
+  function struck(k) { k.cd = 150; k.lit = 14; S.bends = (S.bends || 0) + 1; FX.ring("ring", k.x, k.y, k.r * 0.5, k.r * 2.2, 14, "#9fe8ff", 1, 3); FX.label(k.x, k.y - k.r - 8, "CRYSTAL", "#9fe8ff", 11, 34); SND.play("catch", { x: k.x }); }
+  // a hitscan line sets off the hot rocks it crosses
+  function shootLine(x1, y1, x2, y2, dmg) { if (!active() || !rocks.length) return; const L = Math.hypot(x2 - x1, y2 - y1) || 1, c = (x2 - x1) / L, s = (y2 - y1) / L; for (const k of rocks.slice()) { if (!k.hot) continue; const dx = k.x - x1, dy = k.y - y1, p = dx * c + dy * s; if (p > 0 && p < L + k.r && Math.abs(-dx * s + dy * c) < k.r) heatRock(k, dmg, true); } }
+  // how far a straight line goes before a rock (not a crystal) or a wall stops it. soft = rocks do not stop it
+  function block(x, y, a, R, soft) { if (!active() || !lin()) return R; const c = Math.cos(a), s = Math.sin(a); if (!soft) for (const k of rocks) { if (k.cry) continue; const dx = k.x - x, dy = k.y - y, p = dx * c + dy * s; if (p < 0 || p > R + k.r) continue; const q = Math.abs(-dx * s + dy * c), r = k.r * 0.86; if (q < r) { const h = p - Math.sqrt(r * r - q * q); if (h > 0) R = Math.min(R, h); } } if (typeof TER !== "undefined") R = Math.min(R, TER.ray(x, y, a, R)); return R; }
+  // something solid for the hook to hold on to
+  function anchorAt(x, y, pad) { if (!active() || !lin()) return null; let b = null, bd = pad; for (const k of rocks) { const d = Math.hypot(k.x - x, k.y - y) - k.r; if (d < bd) { bd = d; b = k; } } if (b) { b.ref = b.ref || { _anchor: true, k: b, dead: false }; const r = b.ref; r.dead = !!b.dead; r.x = b.x - b.r; r.y = b.y - b.r; r.w = r.h = b.r * 2; r.vx = r.vy = 0; return r; } return typeof TER !== "undefined" ? TER.anchorAt(x, y, pad) : null; }
   function nearRocks(x, y, pad) { const out = []; for (const k of rocks) if (Math.abs(k.x - x) < k.r + pad && Math.abs(k.y - y) < k.r + pad) out.push(k); return out; }
   function rockStep() {
-    if (!rocks.length) return;
+    if (typeof TER !== "undefined") TER.step();
+    if (!rocks.length) return; toysStep();
     const px = pcx(), py = pcy(), pr = Math.min(player.w, player.h) * 0.5;
     for (const k of nearRocks(px, py, pr + 4)) {
       const dx = px - k.x, dy = py - k.y, d = Math.hypot(dx, dy) || 1, min = k.r * 0.9 + pr;
@@ -187,7 +214,7 @@ const LV = (function () {
     for (const list of [playerBullets, enemyBullets]) for (const b of list) {
       if (b.dead || b._hitscan || b.hitscan) continue;
       const bx = b.x + (b.w || 0) / 2, by = b.y + (b.h || 0) / 2;
-      for (const k of nearRocks(bx, by, 4)) if (Math.hypot(bx - k.x, by - k.y) < k.r * 0.85) { if (b._ball) { b.vx = b.vy = 0; } else { b.dead = true; if (typeof FX.spark === "function") FX.spark(bx, by); } break; }
+      for (const k of nearRocks(bx, by, 4)) if (Math.hypot(bx - k.x, by - k.y) < k.r * 0.85) { if (b._ball) { b.vx = b.vy = 0; } else { if (k.hot) heatRock(k, (b.damage || 0) + 5, list === playerBullets); b.dead = true; if (typeof FX.spark === "function") FX.spark(bx, by); } break; }
     }
   }
   function saveCheckpoint() {
@@ -308,7 +335,9 @@ const LV = (function () {
       if (cv) c2.drawImage(cv, -k._q / 2, -k._q / 2, k._q, k._q);
       else { c2.beginPath(); for (let i = 0; i < k.pts.length; i++) { const a = i / k.pts.length * 6.2832; c2[i ? "lineTo" : "moveTo"](Math.cos(a) * k.pts[i], Math.sin(a) * k.pts[i]); } c2.closePath(); c2.fillStyle = "#4a4640"; c2.fill(); }
       c2.restore();
+      if (k.hot || k.cry) { const on = k.lit > 0, p = 0.5 + 0.5 * Math.sin(frameCount * 0.07 + k.x); c2.globalCompositeOperation = "lighter"; LOOK.light(c2, k.x, k.y, k.r * (on ? 2 : 1.35), k.hot ? "#ff5a1a" : "#7fd8ff", k.hot ? 0.3 + 0.2 * p + (on ? 0.4 : 0) : k.cd > 0 ? 0.08 : 0.35 + 0.15 * p); c2.globalCompositeOperation = "source-over"; c2.globalAlpha = 1; }
     }
+    if (typeof TER !== "undefined") TER.draw(c2);
     const g = CUR.exit;
     if (Math.abs(g.x - cam.x) < vw + g.r && Math.abs(g.y - cam.y) < vh + g.r) {
       const pulse = 0.5 + 0.5 * Math.sin(frameCount * 0.08), col = S.gate ? "125,255,138" : "255,77,110";
@@ -354,5 +383,5 @@ const LV = (function () {
 
   function info() { return { on: S.on, clock: S.clock, scriptT: S.scriptT, next: S.next, boss: S.boss, kills: S.kills, total: S.total, deaths: S.deaths, cps: S.cps.length, cpCount: S.cpCount, done: S.done, shown: S.shown, alive: alive(), result: S.result, key: S.key, enc: S.enc, gate: S.gate, rocks: rocks.length, drawn: S.drawn, rockHits: S.rockHits }; }
 
-  return { L, S, ORDER, begin, close, update, rollback, onKill, finish, gradeOf, result, drawHUD, frozen, info, showEnd, on: active, saveCheckpoint, alive, fmt, has, worldOf, drawBackdrop, drawWorld, loadSave, writeSave, nextOf, recordRun, bestOf, wipeSave, target, defs, cur: () => CUR, rocks: () => rocks };
+  return { L, S, ORDER, begin, close, update, rollback, onKill, finish, gradeOf, result, drawHUD, frozen, info, showEnd, on: active, saveCheckpoint, alive, fmt, has, worldOf, drawBackdrop, drawWorld, loadSave, writeSave, nextOf, wavesOf, block, anchorAt, crystals, struck, shootLine, blow, recordRun, bestOf, wipeSave, target, defs, cur: () => CUR, rocks: () => rocks };
 })();

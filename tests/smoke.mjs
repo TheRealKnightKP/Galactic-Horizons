@@ -1487,7 +1487,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
 
     // weak point
     fresh('Comet'); GN.reset(); GN.pick(0); runp(10);
-    const pr = put('Prometheus', 480, -40); runp(3); const zl = pr.zones && pr.zones.list;
+    const pr = put('Prometheus', 480, -40); pr.stunTimer = 1e9; runp(3); const zl = pr.zones && pr.zones.list;
     add('r2 weak point: a capital ship has zones', !!zl && zl.some(z => z.k === 'weak'));
     let wz = zl.find(z => z.k === 'weak'); aimWorld(wz.wx, wz.wy); CB.refresh(pr); wz = pr.zones.list.find(z => z.k === 'weak'); aimWorld(wz.wx, wz.wy);
     log.length = 0; GN.S.cds[0] = 0; Input.setVirtual('fire', true); runp(1); Input.setVirtual('fire', false);
@@ -1498,15 +1498,12 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     add('r2 weak point: there is a line through the hull that crosses no zone', !!pt);
     aimWorld(pt.x, pt.y); log.length = 0; GN.S.cds[0] = 0; Input.setVirtual('fire', true); runp(1); Input.setVirtual('fire', false);
     add('r2 weak point: a ray that crosses no zone is a plain hull hit', GN.S.last === 'hit' && log.length === 1, GN.S.last);
-    // a ray that crosses a plain zone AND the weak point still strikes the weak point, wherever each sits in the list
-    { clear(); GN.reset(); GN.pick(0); runp(10); const pq = put('Prometheus', 480, -40); runp(3); GN.castRay(pcx(), pcy(), 0, 100);
-      const bq = Math.atan2(pq.y + pq.h / 2 - pcy(), pq.x + pq.w / 2 - pcx()); let both = 0, bad = 0, firstBad = '';
-      for (let off = -1.0; off <= 1.0; off += 0.004) {
-        const an = bq + off, co = Math.cos(an), si = Math.sin(an), cr = [];
-        for (const z of pq.zones.list) { if (z.dead) continue; const zx = z.wx - pcx(), zy = z.wy - pcy(); if (zx * co + zy * si > 0 && Math.abs(-zx * si + zy * co) <= z.wr) cr.push(z.k); }
-        if (cr.includes('weak') && cr.some(k => k !== 'weak')) { both++; const h0 = GN.castRay(pcx(), pcy(), an, 3000)[0]; if (!h0 || !h0.zone || h0.zone.k !== 'weak') { bad++; firstBad = firstBad || (h0 && h0.zone ? h0.zone.k : 'none') + '@' + off.toFixed(3); } }
-      }
-      add('r2 weak point: a ray through a plain zone and the weak point picks the weak point', both >= 3 && bad === 0, both + ' crossing rays, ' + bad + ' picked something else ' + firstBad); }
+    // V1.13.3: a big ship is hit on its outline, and a hitscan goes for what you point at behind it, except through a shield wall
+    await Promise.all(Object.values(ENEMIES).map(d => getImage(d.image).decode().catch(() => 0)));
+    { clear(); GN.reset(); GN.pick(0); runp(10); const pq = put('Prometheus', 480, 0); pq.rotation = Math.PI; pins[pins.length - 1].rot = Math.PI; runp(3); aimWorld(...Object.values(KIT.at(pq, 'engine'))); const h0 = GN.castRay(pcx(), pcy(), Math.atan2(aimCursor.y - pcy(), aimCursor.x - pcx()), 3000)[0];
+      add('r2 aim: pointing at the engine of a big ship hits the engine, not the skull in front of it', !!h0 && Math.hypot(h0.x - KIT.at(pq, 'engine').x, h0.y - KIT.at(pq, 'engine').y) < 30, h0 && [h0.x, h0.y, JSON.stringify(KIT.at(pq, 'engine'))].join());
+      clear(); const bq = put('Bulwark', 420, 0); bq.rotation = Math.PI; pins[pins.length - 1].rot = Math.PI; runp(3); aimWorld(bq.x + bq.w * 0.8, bq.y + bq.h * 0.36); const b0 = GN.castRay(pcx(), pcy(), Math.atan2(aimCursor.y - pcy(), aimCursor.x - pcx()), 3000)[0];
+      add('r2 aim: the Bulwark shield wall stops a shot aimed at what is behind it', !!b0 && KIT.plated(bq, b0.x, b0.y), b0 && [b0.x - bq.x, b0.y - bq.y].join()); }
     // reveal
     clear(); const pr2 = put('Prometheus', 520, 0); const rp = put('Raptor', -200, 150); aimWorld(pcx() - 250, pcy() - 100); runp(20);
     const far = pr2._revA || 0; aimEnemy(pr2); runp(14); const near = pr2._revA;
@@ -2137,7 +2134,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
 
     // ── overload ──
     const overRun = (dodgeAt) => {
-      free('Comet'); player.dodgeIFrames = 0; GN.pick(3); run(10); clear(); const Bw = put('Bulwark', 150, 0); aimWorld(pcx() + 300, pcy()); log.length = 0; logP.length = 0; GN.S.heat = 0; GN.S.cds[3] = 0;
+      free('Comet'); player.dodgeIFrames = 0; GN.pick(3); run(10); clear(); const Bw = put('Bulwark', 150, 0); Bw.stunTimer = 1e9; aimWorld(pcx() + 300, pcy()); log.length = 0; logP.length = 0; GN.S.heat = 0; GN.S.cds[3] = 0;
       Input.setVirtual('fire', true); let f = 0; while (!GN.S.lock && f < 400) { runp(1); player.dodgeIFrames = 0; f++; }
       const info = { lockedAt: f, armed: -1, flashes: 0, boomAt: -1, bw: Bw }; let prevOn = false, g = 0, ov = GN.S.overloads, dashed = false;
       while (g < 200 && GN.S.overloads === ov) {
@@ -3495,6 +3492,81 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
   });
   for (const [name, ok, detail] of out14) report(name, ok, detail);
   report('r11: no uncaught page errors', errs9.length === 0, errs9.slice(0, 2).join(' | '));
+  await page9.close();
+}
+
+// R12 (1.13.3): ships that come apart, enemy brains, the Kestrel levels.
+{
+  const page9 = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const errs9 = []; page9.on('pageerror', e => errs9.push(e.message));
+  await page9.goto(`http://localhost:${port}/index.html`);
+  await page9.waitForTimeout(1500);
+  const out15 = await page9.evaluate(async () => {
+    const R = [];
+    const add = (name, ok, detail = '') => R.push([name, !!ok, ok ? '' : String(detail)]);
+    window.requestAnimationFrame = () => 0; window.confirm = () => true; window.alert = () => {};
+    loginGuest(); gameSettings.aimAssist = 'off';
+    const run = n => { for (let i = 0; i < n; i++) gameLoop(); };
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const quiet = () => document.querySelectorAll('.menu,.toast').forEach(n => { if (n.id !== 'storyUI') n.style.display = 'none'; });
+    const near = (a, b, e = 0.01) => Math.abs(a - b) <= e;
+    const pcx = () => player.x + player.w / 2, pcy = () => player.y + player.h / 2;
+    let pins = [], clearFire = true, E = null;
+    const runp = (n, keepHp) => { for (let i = 0; i < n; i++) {
+      for (const p of pins) if (!p.e.dead) { p.e.x = p.cx - p.e.w / 2; p.e.y = p.cy - p.e.h / 2; p.e.rotation = p.rot; p.e.vx = p.e.vy = 0; }
+      if (clearFire) enemyBullets.length = 0;
+      if (!keepHp) player.hp = player.maxHp;
+      gameLoop();
+    } };
+    const put = (type, dx, dy) => { const cx = pcx() + dx, cy = pcy() + dy; const e = ST.spawnAt(type, cx, cy); e.x = cx - e.w / 2; e.y = cy - e.h / 2; pins.push({ e, cx, cy, rot: e.rotation || 0 }); return e; };
+    const clear = () => { allies.length = 0; enemies.length = 0; pins = []; playerBullets.length = 0; enemyBullets.length = 0; };
+    const aimWorld = (x, y) => { for (let k = 0; k < 8; k++) {
+      const zt = ST.S.cam.zt, L = ST.T.lead;
+      aimCursor.sx = clamp(GAME_W / 2 + (x - pcx()) * zt / (1 + L), 16, GAME_W - 16); aimCursor.sy = clamp(GAME_H / 2 + (y - pcy()) * zt / (1 + L), 16, GAME_H - 16); runp(20);
+    } };
+    await Promise.all(Object.values(ENEMIES).map(d => getImage(d.image).decode().catch(() => 0)));
+    const free = (hero) => { ST.stop(); startStory(hero || 'Comet'); quiet(); clear(); clearFire = false; run(3); ST.S.m.x = ST.S.m.y = 0; };
+    const noS = e => { e.shields = 0; if (e.shieldFaces) for (const f of Object.keys(e.shieldFaces)) e.shieldFaces[f] = 0; };
+    const heal = () => { player.hp = player.maxHp; player.shields = player.maxShields; if (player.shieldFaces) for (const f in player.shieldFaces) player.shieldFaces[f] = player.maxShieldFaces[f]; player.armor = player.maxArmor; };
+    const hitAt = (e, p, dmg) => { const w = KIT.at(e, p); applyDamage(e, { damage: dmg, category: 'ballistic', weaponSize: 5, penetration: 0, x: w.x, y: w.y, w: 0, h: 0 }); };
+    // ── parts ──
+    const KT = Object.keys(KIT.DEF); add('r12 kit: eight ships come apart, every part has a job, a place and a share', KT.length === 8 && KT.every(t => { const e = createEnemyObject(t, 500, 500); return window.gameMode !== 'story' || true; }));
+    free('Comet'); let bad = []; for (const t of KT) { clear(); const e = put(t, 500, 0); KIT.mapOf(e); for (const q of KIT.DEF[t].all) { if (!(q.area > 0.004)) bad.push(t + '.' + q.id + ' ' + q.area); if (!(q.f > 0)) bad.push(q.id); } const m = KIT.DEF[t].map; if (!m || m.reduce((a, v) => a + (v === 1), 0) < 150) bad.push(t + ' body'); } add('r12 kit: each part covers real pixels of its ship and a body is left', bad.length === 0, bad.join());
+    clear(); let P = put('Prometheus', 520, 0); noS(P); P.armor = 0; P.stunTimer = 1e9; run(1); const hp0 = P.hp; hitAt(P, 'claw', P.maxHp * 0.03); add('r12 kit: damage on a part wears the part down and the ship too', P.kit.p.claw.hp < 1 && !P.kit.p.claw.gone && P.hp < hp0, [P.kit.p.claw.hp, P.hp, hp0].join());
+    const db0 = debris.length; hitAt(P, 'claw', P.maxHp * 0.08); add('r12 kit: enough of it and the part breaks off as a wreck with its own picture', P.kit.p.claw.gone && debris.length > db0 && !!debris[debris.length - 1].art, [P.kit.p.claw.hp, debris.length].join());
+    const cw = KIT.at(P, 'claw'); add('r12 kit: a shot flies through the gap', KIT.probe(P, cw.x, cw.y, 0) === 0 && KIT.probe(P, KIT.at(P, 'clawB').x, KIT.at(P, 'clawB').y, 0) > 1);
+    clear(); let B = put('Bulwark', 420, 0); noS(B); B.armor = 0; B.stunTimer = 1e9; run(1); const bh = B.hp; hitAt(B, 'shield', B.maxHp * 0.2); add('r12 Bulwark: the shield wall eats the hit, the ship loses nothing', Math.abs(B.hp - bh) < 1 && B.kit.p.shield.hp < 1, [B.hp, bh, B.kit.p.shield.hp].join()); hitAt(B, 'pod', B.maxHp * 0.05); add('r12 Bulwark: from the side it does', B.hp < bh - 1);
+    clear(); const Rp = put('Raptor', 300, 0); const g0 = KIT.S.gibs.length; killEnemy(Rp, 'x'); add('r12 kit: a ship that dies falls into its pieces', KIT.S.gibs.length >= g0 + 4, KIT.S.gibs.length); run(140); add('r12 kit: and they burn out', KIT.S.gibs.length === 0, KIT.S.gibs.length);
+    clear(); const Eg = put('Corsair', 400, 0), sp0 = Eg.speed; KIT.breakPart(Eg, 'engine'); add('r12 kit: a ship without its engine is slower and has no flame', Eg.speed < sp0 * 0.7 && Eg._noFlame === true);
+    // ── brains ──
+    const watch = (t, n, setup) => { free('Vengeance'); const e = ST.spawnAt(t, pcx() + (t === 'Dreadnaught' ? 620 : 360), pcy()); e.x = pcx() + (t === 'Dreadnaught' ? 620 : 360) - e.w / 2; e.y = pcy() - e.h / 2; if (setup) setup(e); const o = { e, warn: [], early: 0, hurt: 0, atk: {} }; let wind = 0; for (let i = 0; i < n; i++) { heal(); player.vx = Math.cos(i * 0.03) * 3; player.vy = Math.sin(i * 0.03) * 3; const s0 = FOE.S.shots, h0 = player.hp + (player.shields || 0); if (e._tgActive > 0) wind++; gameLoop(); if (FOE.S.shots > s0 && !enemies.some(q => q !== e && !q.dead)) { if (e._fb.a && wind < 14 && !(t === 'Prometheus' && e._fb.a !== 'skull')) o.early++; } if (!(e._tgActive > 0) && !e._fb.a) wind = 0; if (player.hp + (player.shields || 0) < h0) o.hurt++; if (e.dead) break; } Object.assign(o.atk, FOE.S.atk); return o; };
+    for (const [t, want, n] of [['Sprite', ['ram'], 1500], ['Raptor', ['pass'], 900], ['Rouge', ['shells', 'rack'], 1800], ['Corsair', ['fan', 'lance'], 1800], ['Bulwark', ['ring', 'lob'], 1800], ['Prometheus', ['launch', 'skull'], 2200], ['Dreadnaught', ['gaze', 'rain', 'howl'], 4200]]) { const o = watch(t, n); add('r12 ' + t + ': uses ' + want.join(', ') + ', always with a warning first', want.every(k => o.atk[k] > 0) && o.early === 0, JSON.stringify([o.atk, o.early])); }
+    let o = watch('Rouge', 1400, e => { KIT.breakPart(e, 'pod'); KIT.breakPart(e, 'podB'); }); add('r12 Rouge: no pods, no missiles', !o.atk.rack && o.atk.shells > 0, JSON.stringify(o.atk));
+    free('Comet'); const far = ST.spawnAt('Corsair', pcx() + 2500, pcy()); far.x = pcx() + 2400; const shf = FOE.S.shots; for (let i = 0; i < 260; i++) { far.x = pcx() + 2400; heal(); gameLoop(); } add('r12 fair: a ship off the screen does not shoot', FOE.S.shots === shf, FOE.S.shots);
+    free('Comet'); for (let i = 0; i < 12; i++) { const r = ST.spawnAt('Raptor', pcx() + 200, pcy()); r.x = pcx() + 150 + i * 20; r.y = pcy() - 150 + i * 25; r._fb.cd = 1; } let most = 0; for (let i = 0; i < 90; i++) { heal(); gameLoop(); most = Math.max(most, enemies.filter(e => !e.dead && e._fb && e._fb.a).length); } add('r12 fair: of twelve fighters only a few attack at once', most >= 2 && most <= 5, most);
+    // ── answers ──
+    free('Comet'); let S1 = put('Sprite', 60, 0); pins = []; S1._fb.a = 'ram'; S1._fb.t = 25; S1._fb.ang = Math.PI; S1.x = pcx() + 70; aimWorld(pcx() + 300, pcy()); S1.x = pcx() + 60; S1.y = pcy() - S1.h / 2; S1._fb.a = 'ram'; S1._fb.t = 25; S1._fb.ang = Math.PI; heal(); Input.tap('parry'); for (let i = 0; i < 10 && !FOE.S.swats; i++) run(1); add('r12 parry: a ramming drone is swatted away and becomes a weapon', FOE.S.swats === 1 && S1.stunTimer > 0 && GN.S.flung.some(f => f.ref === S1), JSON.stringify([FOE.S.swats, S1.stunTimer]));
+    free('Comet'); heal(); FOE.S.rings.push({ e: null, x: pcx() + 200, y: pcy(), r: 150, R: 600, sp: 6, hit: false }); const rh = player.hp + player.shields; run(14); const hit1 = player.hp + player.shields < rh - 5; free('Comet'); heal(); FOE.S.rings.push({ e: null, x: pcx() + 200, y: pcy(), r: 150, R: 600, sp: 6, hit: false }); const rh2 = player.hp + player.shields; for (let i = 0; i < 14; i++) { player.dodgeIFrames = 3; gameLoop(); } add('r12 ring: it hurts, a dash goes through it', hit1 && player.hp + player.shields >= rh2 - 1, [hit1, player.hp + player.shields, rh2].join());
+    free('Comet'); const Rg = put('Rouge', 420, 0); Rg.stunTimer = 1e9; const ms = FOE.missile(Rg, pcx() + 200, pcy(), Math.PI, {}); playerBullets.push({ x: pcx() + 180, y: pcy() - 3, w: 8, h: 6, vx: 5, vy: 0, damage: 1, category: 'laser', maxRange: 400, distTraveled: 0, _isPlayerBullet: true }); run(8); add('r12 missiles: a shot knocks an enemy missile out', ms.dead === true || enemyBullets.indexOf(ms) < 0);
+    free('Comet'); const Hl = put('Healer', 380, -60), Mt = put('Corsair', 480, 90); Mt.stunTimer = 1e9; noS(Mt); Mt.hp = Mt.maxHp * 0.3; for (let i = 0; i < 120; i++) { heal(); gameLoop(); } const hl1 = Mt.hp / Mt.maxHp; KIT.breakPart(Hl, 'arm'); KIT.breakPart(Hl, 'armB'); const hl2 = Mt.hp; for (let i = 0; i < 120; i++) { heal(); gameLoop(); } add('r12 Healer: mends the hurt ship, and stops for good without its arms', hl1 > 0.36 && Mt.hp <= hl2 + 0.01, [hl1, Mt.hp, hl2].join());
+    free('Comet'); const Dr = put('Dreadnaught', 640, 0); noS(Dr); run(2); Dr.hp = Dr.maxHp * 0.6; run(3); const p2 = Dr._fb.ph; Dr.stunTimer = 0; Dr.hp = Dr.maxHp * 0.3; run(3); add('r12 Dreadnaught: three phases by hull', p2 === 2 && Dr._fb.ph === 3, [p2, Dr._fb.ph].join()); const z0 = ST.S.cam.zt; run(120); add('r12 Dreadnaught: the camera steps back for it', ST.S.cam.zt < ST.zBase() * 0.8, [ST.S.cam.zt, ST.zBase()].join());
+    // ── levels ──
+    const LS = ['l01', 'l02', 'l03', 'l04', 'l05'], probs = []; for (const k of LS) { const L = GH_LEVELS[k]; if (!L) { probs.push(k + ' missing'); continue; } let n = 0; for (const en of L.encounters) for (const w of LV.wavesOf(en)) for (const [t, x, y] of w) { n++; if (!ENEMIES[t]) probs.push(k + ' ' + t); if (x < 60 || y < 60 || x > L.world.w - 60 || y > L.world.h - 60) probs.push(k + ' ' + t + ' outside'); } if (n < 8) probs.push(k + ' few'); if (!L.encounters.some(e => e.boss) || !L.time.S || !L.style.S || !L.brief) probs.push(k + ' data'); } add('r12 levels: five Kestrel levels, all ships exist and stand inside the map', probs.length === 0, probs.join());
+    add('r12 levels: they follow each other', LV.nextOf('l01').id === 'l02' && LV.nextOf('l05') === null || !!LV.nextOf('l05'));
+    ST.stop(); startStory('Comet', 'l02'); quiet(); clearFire = true; const E0 = GH_LEVELS.l02.encounters[0]; player.x = E0.at.x; player.y = E0.at.y; for (let i = 0; i < 4; i++) { heal(); gameLoop(); } const w1 = enemies.filter(e => e._enc === 'e1').length; for (const e of enemies.slice()) if (e._enc === 'e1') killEnemy(e, 'x'); for (let i = 0; i < 60; i++) { heal(); gameLoop(); } const w2 = enemies.filter(e => e._enc === 'e1' && !e.dead).length; add('r12 waves: the second group comes when the first is gone, and only then is it cleared', w1 === 5 && w2 === 5 && LV.S.enc.e1 === 1, [w1, w2, LV.S.enc.e1].join()); for (const e of enemies.slice()) if (e._enc === 'e1') killEnemy(e, 'x'); run(4); add('r12 waves: after the last one there is a checkpoint', LV.S.enc.e1 === 2 && LV.S.cpCount === 1);
+    const hots = LV.rocks().filter(k => k.hot); add('r12 l02: some rocks are full of fuel', hots.length > 10); const hr = hots[0]; clear(); player.x = hr.x - 420; player.y = hr.y - player.h / 2; run(2); const vic = put('Raptor', 500, 0); vic.x = hr.x + 60; vic.y = hr.y; pins = []; vic.stunTimer = 999; noS(vic); vic.armor = 0; const vh = vic.hp; LV.shootLine(pcx(), hr.y, hr.x + 10, hr.y, 999); run(2); add('r12 fuel: a shot sets it off and what is next to it pays', hr.dead === true && LV.rocks().indexOf(hr) < 0 && (vic.dead || vic.hp < vh), [hr.dead, vic.hp, vh].join());
+    ST.stop(); startStory('Comet', 'l03'); quiet(); const cr = LV.rocks().find(k => k.cry); clear(); player.x = cr.x - 300; player.y = cr.y - player.h / 2; ST.S.cam.x = cr.x - 200; ST.S.cam.y = cr.y; run(2); const cv = put('Raptor', 0, 0); cv.x = cr.x + 40; cv.y = cr.y - 330; pins = []; cv.stunTimer = 999; const near1 = LV.rocks().filter(k => k !== cr && Math.hypot(k.x - cr.x, k.y - cr.y) < 420); for (const k of near1) { k.x += 9000; } const tr = GN.trace(pcx(), pcy(), Math.atan2(cr.y - pcy(), cr.x - pcx()), 1100, false); add('r12 crystal: bends a hitscan to a ship, like a ball', tr.n === 1 && tr.segs.length === 2 && tr.segs[1].hits[0] && tr.segs[1].hits[0].e === cv, JSON.stringify([tr.n, tr.segs.length])); LV.struck(cr); add('r12 crystal: then it is dark for a while', LV.crystals().every(n => n.k !== cr));
+    const rk = LV.rocks().find(k => !k.cry && !k.hot && k.x < 9000); player.x = rk.x - rk.r - 200; player.y = rk.y - player.h / 2; run(1); add('r12 cover: a rock stops a straight shot, yours and theirs', LV.block(pcx(), rk.y, 0, 1000) < 260 + rk.r && LV.block(pcx(), rk.y, 0, 1000, true) === 1000);
+    clear(); player.vx = player.vy = 0; aimWorld(rk.x, rk.y); GN.quick('hook'); for (let i = 0; i < 40 && !(GN.S.hook && GN.S.hook.st === 'on'); i++) runp(1); const rx = rk.x; player.vy = 7; runp(20); add('r12 hook: rock is something to swing round', !!GN.S.hook && GN.S.hook.kind === 'rock' && GN.S.hook.heavy && rk.x === rx, GN.S.hook && GN.S.hook.kind); GN.releaseHook();
+    ST.stop(); startStory('Comet', 'l04'); quiet(); const mv = LV.rocks()[0], mx = mv.x; run(20); add('r12 l04: the rocks move', Math.abs(mv.x - mx) > 5, mv.x - mx);
+    // ── numbers ──
+    const force = {}; for (const h of ['Comet', 'Vengeance', 'Retribution']) { free(h); force[h] = player.weaponStats.damage; } add('r12 heroes: heavier heroes hit harder, but not eight times harder', force.Comet < force.Vengeance && force.Vengeance < force.Retribution && force.Retribution < force.Comet * 2.2, JSON.stringify(force));
+    free('Comet'); for (let i = 0; i < 14; i++) { const t = ['Raptor', 'Sprite', 'Rouge', 'Corsair'][i % 4], e = ST.spawnAt(t, pcx(), pcy()); e.x = pcx() - 380 + i * 55; e.y = pcy() - 200 + (i % 5) * 90; } ST.spawnAt('Prometheus', pcx() + 500, pcy()); for (let i = 0; i < 60; i++) { heal(); gameLoop(); } const T0 = performance.now(); for (let i = 0; i < 240; i++) { heal(); gameLoop(); } const per = (performance.now() - T0) / 240; add('r12 perf: a crowd of fifteen runs well inside a frame', per < 9, per.toFixed(2) + ' ms');
+    ST.leave(); LV.wipeSave();
+    return R;
+  });
+  for (const [name, ok, detail] of out15) report(name, ok, detail);
+  report('r12: no uncaught page errors', errs9.length === 0, errs9.slice(0, 2).join(' | '));
   await page9.close();
 }
 

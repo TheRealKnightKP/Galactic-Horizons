@@ -1773,6 +1773,7 @@ function createEnemyObject(name, spawnX, spawnY) {
   }
   initShieldFaces(e);
   if (typeof SH !== "undefined" && SH.wants(e)) SH.attach(e); else CB.attach(e);   // R3: modular Dominion in Story Mode
+  if (window.gameMode === "story" && KIT.wants(e)) { KIT.attach(e); FOE.attach(e); }   // R9: every other ship comes apart too, and has its own brain
   return e;
 }
 
@@ -1919,7 +1920,7 @@ function applyDamage(target,bullet) {
   _applyDamageCore(target,bullet);
   FX.onDamage(target,bullet,_h0,_s0);
   if (window.gameMode === "story") { if (target === player) ST.onHit(target,bullet,_h0,_s0); else ST.onLanded(target,_h0,_s0,bullet); }
-  if (target !== player && !target.isAlly) { CB.after(target,bullet,_z,_h0,_s0,_m); if (target.mod) SH.after(target,bullet,_h0); }
+  if (target !== player && !target.isAlly) { CB.after(target,bullet,_z,_h0,_s0,_m); if (target.mod) SH.after(target,bullet,_h0); else if (target.kit) KIT.after(target,bullet,_h0); }
 }
 function _applyDamageCore(target,bullet) {
   if(bullet.visualOnly)return;
@@ -2294,10 +2295,10 @@ function killEnemy(e, source){
   if(!e || e.dead) return false;
   e.dead = true;
   if(window.gameMode==="story") ST.onKill(e);
-  spawnDeathEffect(e);
+  if(window.gameMode==="story") LOOK.explode(e.x+e.w/2,e.y+e.h/2,e.w,e.vx,e.vy); else spawnDeathEffect(e);
   addShake(2 + Math.min(9, ((ENEMIES[e.type]?.size)||1) * 1.2));
   FX.onKill(e);
-  spawnGeoBurst(e.x+e.w/2, e.y+e.h/2, e.color || "#ff66aa", (ENEMIES[e.type]?.size)||1);
+  if(window.gameMode!=="story") spawnGeoBurst(e.x+e.w/2, e.y+e.h/2, e.color || "#ff66aa", (ENEMIES[e.type]?.size)||1);
   playExplosion(ENEMIES[e.type]?.size || 2);
   money += (e.score || 0);
   window.waveCreditsEarned = (window.waveCreditsEarned||0) + (e.score||0);
@@ -2307,7 +2308,7 @@ function killEnemy(e, source){
   try { affixOnDeath(e); } catch(err) {}
   try { if(ml("martyr") && player.hp < player.maxHp*0.40) player.hp = Math.min(player.maxHp, player.hp + player.maxHp*0.06*ml("martyr")); } catch(err) {}
   try { if(e.affix && typeof noteAffixKill==="function") noteAffixKill(); } catch(err) {}
-  try { spawnDebris(e); } catch(err) {}
+  try { if(!(e.kit && KIT.shatter(e))) spawnDebris(e); } catch(err) {}
   try {
     if(typeof descentActive!=="undefined" && descentActive){
       if(!e._hasFired) alertAdd(ALERT_SILENT_KILL);
@@ -3591,6 +3592,7 @@ function updateEnemies() {
   enemies.forEach(e=>{
     const _foe=_wing?WING.foeOf(e):null, pcx=_foe?_foe.x+_foe.w/2:_PX, pcy=_foe?_foe.y+_foe.h/2:_PY;   // Story Mode: an enemy may go for one of your allies instead
     if(CB.tick(e)) return;
+    if(e._fb){ FOE.tick(e,pcx,pcy,_foe); return; }   // R9: Story Mode ships think for themselves (foes.js)
     if(e.isShadowComet){ updateShadowCometAI(e); regenShieldFaces(e, 0.01); return; }
     if(e.isShadowVengance){ updateShadowVenganceAI(e); regenShieldFaces(e, 0.008); return; }
     if(e.type==="Dreadnaught"){
@@ -3777,7 +3779,7 @@ function checkCollisions() {
   playerBullets.forEach(b=>{
     if(b.visualOnly||b.dead||b._noHit)return;
     enemies.forEach(e=>{
-      if(e.dead||(e.mod?!SH.hit(e,b):(!overlaps(b,e)&&!(e.zones&&CB.near(e,b)))))return;
+      if(e.dead||(e.mod?!SH.hit(e,b):e.kit&&!KIT.small(e)?!KIT.hit(e,b):(!overlaps(b,e)&&!(e.zones&&CB.near(e,b)))))return;
       if(b.missile&&b.aoeRadius>0){
         b.dead=true; const bx=b.x+b.w/2,by=b.y+b.h/2; FX.missileImpact(bx,by,b);
         enemies.forEach(target=>{ if(target.dead)return; const dist=target===e?0:Math.max(0,Math.hypot(target.x+target.w/2-bx,target.y+target.h/2-by)-(window.gameMode==="story"?Math.min(target.w,target.h)*0.45:0)); if(dist>b.aoeRadius)return;   // Story: a blast reaches a ship's edge, not just its centre
@@ -3969,12 +3971,12 @@ function render() {
   if(!_isUni && pdcDisabledThisWave){ ctx.save();ctx.globalAlpha=0.7;ctx.fillStyle="#ff2200";ctx.font="bold 13px monospace"; ctx.fillText("TURRETS DISABLED",10,GAME_H-30);ctx.restore(); }
   drawDebris(); CB.draw();
   const _story = window.gameMode === "story";
-  drawThrusterParticles(); if (_story) { enemies.forEach(LOOK.ship); allies.forEach(LOOK.ship); } else { enemies.forEach(drawEntity); allies.forEach(drawEntity); }
+  drawThrusterParticles(); if (_story) { FOE.draw(ctx); enemies.forEach(LOOK.ship); allies.forEach(LOOK.ship); } else { enemies.forEach(drawEntity); allies.forEach(drawEntity); }
   if(isDeployed && capitalShipObj && !capitalDestroyed) drawEntity(capitalShipObj);
   try{ if(typeof descentDrawWorld==="function") descentDrawWorld(); }catch(e){}
   if (_story) { WING.draw(ctx); LOOK.ship(player); LOOK.telegraphs(); LOOK.bullets(); GN.drawWorld(ctx); }
   else { drawAffixAuras(); drawDistortMeters(); drawEntity(player); drawRailgunCharge(); drawTelegraphs(); drawDodgeAura(); drawTargetLock(); drawAimArrow(); drawAimCursor(); drawBullets(); }
-  drawNukeRings(); drawBeamFlashes(); drawHitEffects(); drawDeathEffects(); drawBeamWarnings(); CB.drawOver(); SH.drawOver(); FX.draw();
+  drawNukeRings(); drawBeamFlashes(); drawHitEffects(); drawDeathEffects(); drawBeamWarnings(); CB.drawOver(); SH.drawOver(); if (_story) LOOK.explosions(ctx); FX.draw();
 
   // Restore camera offset before drawing HUD (HUD is screen-space)
   if (_isUni || _shakeOn) { ctx.restore(); }

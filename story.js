@@ -31,6 +31,7 @@ const ST = (function () {
       Prometheus: 460, Dominion: 620, Dreadnaught: 1260,
     },
     aspect: 0.75,
+    force: { Comet: 76, Vengeance: 108, Retribution: 145 },
     // handling: [seconds to top speed, seconds to coast to 10%] (drift), boost multipliers
     handling: {
       Comet:       { top: 0.25, coast: 1.10 },
@@ -86,6 +87,8 @@ const ST = (function () {
     e.speed *= T.speedMul; e._stScale = k;
     return e;
   }
+  // the old gun numbers went 70, 249, 576: in Story Mode the big heroes killed everything before it could act. Same order, sane steps
+  function forceOf(p, name) { const d = T.force[name]; if (d && p.weaponStats) p.weaponStats = Object.assign({}, p.weaponStats, { damage: d }); }
   function sizeHero(p, name) {
     const w = sizeFor(name, p.w); p.w = w; p.h = Math.round(w * T.aspect);
     p.maxSpeed *= T.speedMul; p.speed = p.maxSpeed;
@@ -111,7 +114,8 @@ const ST = (function () {
     const nx = clamp((sx - hw) / hw, -1, 1), ny = clamp((sy - hh) / hh, -1, 1);
     const mag = Math.min(1, Math.hypot(nx, ny));
     const c = S.cam;
-    const zTarget = zBase() * (1 - T.zoomOutMax * mag * mag);
+    let wide = LV.on() && LV.cur() && LV.cur().wide || 0; for (const e of enemies) if (!e.dead && e.w > 700) wide = Math.max(wide, clamp(1 - (Math.hypot(e.x + e.w / 2 - pcx, e.y + e.h / 2 - pcy) - 900) / 500, 0, 1) * 0.36);   // a giant is near: step back so you can see it
+    const zTarget = zBase() * (1 - T.zoomOutMax * mag * mag) * (1 - wide);
     c.zt += (zTarget - c.zt) * (snap ? 1 : T.zoomSmooth);
     c.zoomOut = 1 - c.zt / zBase();
     const tx = pcx + (sx - hw) / c.zt * T.lead, ty = pcy + (sy - hh) / c.zt * T.lead;
@@ -300,13 +304,13 @@ const ST = (function () {
     if (!ownedShips || !ownedShips.length) ownedShips = ["Starlight"];
     if (ownedShips.indexOf(hero) < 0) ownedShips.push(hero);
     playerLoadout.ship = hero; setPlayerShip(hero);
-    sizeHero(player, hero);
+    sizeHero(player, hero); forceOf(player, hero);
     S.maxCharges = T.dash.charges[hero] || 3; S.charges = S.maxCharges; S.refill = 0; S.dashT = 0;
     S.boostOn = false; S.fuel = S.maxFuel = T.boost.fuel; S.fuelDelay = 0; S.fuelLock = false;
     S.mom = 0; S.tier = 0; S.deadT = 0; S.spawnIdx = 0; S.vibes = 0;
     player.x = window.quadW / 2 - player.w / 2; player.y = window.quadH / 2 - player.h / 2;
     S.spawnPoint = { x: player.x, y: player.y };
-    WING.reset(); HX.reset(); GN.reset(); HUD.reset();
+    WING.reset(); HX.reset(); GN.reset(); HUD.reset(); FOE.reset();
     aimCursor.sx = GAME_W * 0.7; aimCursor.sy = GAME_H * 0.5; aimCursor.initialised = true; aimCursor.active = true;
     S.cam.zt = zBase(); S.cam.x = player.x + player.w / 2; S.cam.y = player.y + player.h / 2; camUpdate(true);
     STY.reset(); LV.close();
@@ -337,7 +341,7 @@ const ST = (function () {
   function frame() {   // one logic step (called from _gameFrame)
     if (LV.frozen()) return;                                 // the end screen is up
     observePlayer();
-    updatePlayer(); HX.tick(); GN.update(); WING.update(); updateEnemies(); updateBullets(); checkCollisions();
+    updatePlayer(); HX.tick(); GN.update(); WING.update(); updateEnemies(); FOE.air(); KIT.tick(); updateBullets(); checkCollisions();
     if (player && !player.dead && frameCount % 2 === 0) spawnThrusterParticles(player, true, currentShipName);      // the flame itself is drawn by look.js, these are the sparks it leaves
     updateThrusterParticles(); FX.update();
     tick(); STY.tick(); LV.update();

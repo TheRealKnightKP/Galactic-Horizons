@@ -78,14 +78,14 @@ const LOOK = (function () {
     if (o.animFrames && o.animPattern) { o._animTick = (o._animTick || 0) + 1; o.img = getImage(o.animFrames[o.animPattern[Math.floor(o._animTick / (o.animSpeed || 20)) % o.animPattern.length]]); }
     c.save(); c.translate(cx, cy); c.rotate(o.rotation || 0);
     if (!o._noFlame && !(o.stunTimer > 0)) flame(c, o, P);
-    c.rotate(o.spriteAngleOffset || 0);
+    c.rotate(o.spriteAngleOffset || 0); if (o._warp > 0) { o._warp--; const k = 1 - o._warp / 16; c.scale(0.3 + 0.7 * k, 1.6 - 0.6 * k); }      // it arrives stretched
     const dodge = P && o.dodgeIFrames > 0; c.globalAlpha = dodge ? 0.55 : o._cloak ? o._cloak : 1;
     if (o.mod && SH.drawBody(o)) { /* drawn in parts */ }
     else if (o.kit && typeof KIT !== "undefined" && KIT.drawBody(c, o)) { /* a sliced ship draws the pieces it has left */ }
     else if (o.img && o.img.complete && o.img.naturalWidth > 0) {
       const s = sprite(o.img, o.w, o.h, P && currentShipName === "Retribution" && !WING.S.boarded || o._tint === "ret" ? "ret" : ""); c.drawImage(s.cv, -s.dw / 2, -s.dh / 2, s.dw, s.dh);
       if (o._hitF > 0) { c.globalAlpha = 0.16 * o._hitF; c.drawImage(whiteOf(s), -s.dw / 2, -s.dh / 2, s.dw, s.dh); }
-    } else { c.fillStyle = o.color || "#fff"; c.beginPath(); c.moveTo(-o.w / 2, 0); c.lineTo(o.w / 2, -o.h / 2); c.lineTo(o.w / 2, o.h / 2); c.closePath(); c.fill(); }
+    } else light(c, 0, 0, o.w * 0.5, o.isAlly ? "#7dffb0" : "#ff8a4a", 0.6);      // the picture is still loading
     c.restore(); if (o._hitF > 0) o._hitF--;
     c.save();
     if (o.stunTimer > 0) { c.globalAlpha = 0.75; c.strokeStyle = "#c58cff"; c.lineWidth = 1.5; for (let k = 0; k < 3; k++) { const a = frameCount * 0.12 + k * 2.09, r = Math.min(o.w, o.h) * 0.42; c.beginPath(); c.moveTo(cx + Math.cos(a) * r * 0.4, cy + Math.sin(a) * r * 0.4); c.lineTo(cx + Math.cos(a + 0.35) * r * 0.75, cy + Math.sin(a + 0.35) * r * 0.75); c.lineTo(cx + Math.cos(a + 0.1) * r, cy + Math.sin(a + 0.1) * r); c.stroke(); } }
@@ -171,6 +171,26 @@ const LOOK = (function () {
     for (let i = 0; i < n; i++) { const p = _dust[i]; p.x = ((p.x - vx * p.z / W) % 1 + 1) % 1; p.y = ((p.y - vy * p.z / H) % 1 + 1) % 1; const x = p.x * W, y = p.y * H, k = 1.6 * p.z; c.globalAlpha = Math.min(0.5, 0.10 + sp * 0.022) * (p.z - 0.4); c.lineWidth = p.z * 1.2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + vx * k + 0.5, y + vy * k); c.stroke(); }
     c.restore();
   }
-  const clear = () => { _spr.clear(); _white.clear(); };
-  return { T, ship, hurt, telegraphs, bullets, backdrop, dust, glow, light, sprite, edgeOn, clear, stats: () => ({ sprites: _spr.size, glows: Object.keys(_glow).length, bg: _bgKey }) };
+  // ── Explosions ── light first, then fire that cools into smoke, and sparks that outrun both
+  const _ex = []; let _smoke = null;
+  function smokeSprite() { if (_smoke) return _smoke; const cv = document.createElement("canvas"); cv.width = cv.height = 64; const c = cv.getContext("2d"); for (let i = 0; i < 7; i++) { const a = i * 2.4, x = 32 + Math.cos(a) * 11, y = 32 + Math.sin(a) * 11, g = c.createRadialGradient(x, y, 1, x, y, 20); g.addColorStop(0, "rgba(46,40,44,0.55)"); g.addColorStop(1, "rgba(30,26,32,0)"); c.fillStyle = g; c.fillRect(0, 0, 64, 64); } return (_smoke = cv); }
+  function explode(x, y, w, vx, vy) {
+    const k = Math.min(1, w / 320), lo = low(), n = lo ? 3 : 4 + Math.round(k * 12), R = 10 + w * 0.5; if (_ex.length > 150) _ex.splice(0, _ex.length - 150);
+    _ex.push({ k: "flash", a: 0.95 - k * 0.45, x, y, r: R * 2.6, t: 9 + k * 8, T: 9 + k * 8 }); FX.ring("ring", x, y, R * 0.3, R * 2.1, 15 + k * 14, "#ffd9a0", 0.9, 2 + k * 4); if (w > 180) FX.ring("ring", x, y, R * 0.2, R * 3.2, 34, "#ff8a4a", 0.6, 3);
+    for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, d = Math.random() * w * 0.34, s = 0.3 + Math.random() * 1.6, t = 20 + Math.random() * 18 + k * 22; _ex.push({ k: "fire", x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, vx: (vx || 0) * 0.5 + Math.cos(a) * s, vy: (vy || 0) * 0.5 + Math.sin(a) * s, r: R * (0.35 + Math.random() * 0.5), t, T: t, d: Math.random() * k * 34 | 0 }); }
+    const m = lo ? 5 : 9 + Math.round(k * 22); for (let i = 0; i < m; i++) { const a = Math.random() * 6.283, s = 3 + Math.random() * (5 + k * 5), t = 16 + Math.random() * 22; _ex.push({ k: "spark", x, y, vx: (vx || 0) * 0.5 + Math.cos(a) * s, vy: (vy || 0) * 0.5 + Math.sin(a) * s, r: 1 + Math.random() * 1.6, t, T: t }); }
+  }
+  function warp(e) { const x = e.x + e.w / 2, y = e.y + e.h / 2; e._warp = 16; if (!edgeOn(x, y, e.w)) return; _ex.push({ k: "flash", a: 0.7, x, y, r: e.w * 1.1, t: 12, T: 12 }); FX.ring("ring", x, y, e.w * 0.9, 6, 14, "#ff9a7a", 0.8, 2); }
+  function explosions(c) {
+    if (!_ex.length) return; c.save(); c.lineCap = "round";
+    for (let i = _ex.length - 1; i >= 0; i--) {
+      const p = _ex[i]; if (p.d > 0) { p.d--; continue; } if (--p.t <= 0) { _ex.splice(i, 1); continue; } if (p.vx !== undefined) { p.x += p.vx; p.y += p.vy; const f = p.k === "spark" ? 0.93 : 0.95; p.vx *= f; p.vy *= f; } if (!edgeOn(p.x, p.y, p.r * 2 + 8)) continue; const q = p.t / p.T;
+      if (p.k === "flash") { c.globalCompositeOperation = "lighter"; light(c, p.x, p.y, p.r * (1.2 - q * 0.4), "#ffd9a0", q * p.a); }
+      else if (p.k === "fire") { const r = p.r * (1.5 - q * 0.8); if (q < 0.6) { c.globalCompositeOperation = "source-over"; c.globalAlpha = Math.min(1, q * 1.7); c.drawImage(smokeSprite(), p.x - r * 1.3, p.y - r * 1.3, r * 2.6, r * 2.6); } if (q > 0.3) { c.globalCompositeOperation = "lighter"; light(c, p.x, p.y, r * 1.25, q > 0.75 ? "#ffd070" : q > 0.5 ? "#ff8a3a" : "#c43a1a", (q - 0.3) * (1.35 - Math.min(0.5, p.r / 300))); } }
+      else { c.globalCompositeOperation = "lighter"; c.globalAlpha = q; c.strokeStyle = q > 0.5 ? "#ffe9b8" : "#ff8a3a"; c.lineWidth = p.r; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * 2.2, p.y - p.vy * 2.2); c.stroke(); }
+    }
+    c.restore();
+  }
+  const clear = () => { _ex.length = 0; _spr.clear(); _white.clear(); };
+  return { T, whiteOf, explode, explosions, warp, ship, hurt, telegraphs, bullets, backdrop, dust, glow, light, sprite, edgeOn, clear, stats: () => ({ sprites: _spr.size, glows: Object.keys(_glow).length, bg: _bgKey }) };
 })();

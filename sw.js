@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.13.2";
+const CACHE = "galactic-horizons-v1.13.3";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -22,8 +22,14 @@ const ASSETS = [
   "./ui.js",
   "./ships_dominion.js",
   "./ships.js",
+  "./kit.js",
+  "./foes.js",
   "./style.js",
   "./levels/l01.js",
+  "./levels/l02.js",
+  "./levels/l03.js",
+  "./levels/l04.js",
+  "./levels/l05.js",
   "./level.js",
   "./controls.js",
   "./guns.js",
@@ -338,4 +344,11 @@ Planets are real planets now and asteroids look like rocks and not like grey sto
 Balance: burst shells hit 60% harder, the Ripsaw and missiles hit less, they were doing three times everything else.
 Fixed: the controller losing its place in a menu after pressing something, and the guest message saying story progress isn't saved. It is.
 Next up: enemies that come apart, and the rest of the Kestrel system.
+-V1.13.3 - ENEMIES COME APART NOW. All your ships are cut into parts: wings, pods, noses, engines, claws, arms. Shoot a part enough and it breaks off, and whatever it did stops. No pods, no missiles. No arms, no healing. When something dies it falls into its actual pieces. Hook a loose part and boost and you rip it off.
+Every enemy has its own brain. Drones throw themselves at you (parry them, they turn into your bullet). Raptors do passes. Rouges fire shells and missiles you can shoot down or parry. The Corsair has a lance, when the line stops moving get out of it. The Bulwark's front eats everything so go around, or break the plates. Medics tie themselves to whoever is hurt. Prometheus launches drones and has claws if you get close. The Dreadnaught is a real boss with three phases.
+They warn before everything, nobody shoots from off screen, and only a few attack at the same time.
+FOUR NEW LEVELS: Red Tide, Glass Reef, Long Shadow and Bone Throne. Names are placeholders. New toys in them: rocks full of fuel, crystals that bend your precision shot like a ball does, rocks that move. Rocks block straight shots now, and you can hook any rock and swing around it.
+New explosions, enemy sounds come from where the enemy is, the camera steps back for the Dreadnaught.
+Balance: Vengeance hit 3.5 times harder than the Comet and Retribution 8 times, so nothing survived long enough to do anything. Now it is 1.4 and 1.9. The Ripsaw bites less every cut into the same ship until you throw it again.
+Next up: a level inside a planet's atmosphere and one inside a megastructure.
 */

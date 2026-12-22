@@ -19,7 +19,7 @@ const SAW = (function () {
   const T = {
     r: { Comet: 13, Vengeance: 15, Retribution: 19 },
     speed: 15, back: 19, recall: 25, range: 430, drag: 0.975, turnHome: 0.16, home: 0.035, homeR: 210,
-    grind: 0.28, grindMax: 34, tick: 4, dmg: 0.32, pen: 0.5, backMul: 1, recallMul: 1.35, catchR: 16,
+    grind: 0.28, grindMax: 34, tick: 4, dull: 0.35, dullStep: 0.06, dmg: 0.36, pen: 0.5, backMul: 1, recallMul: 1.35, catchR: 16,
     hot: 0.4, hotSpeed: 0.1, hotMax: 4, hotLife: 420,
     kick: 150, kickSpeed: 1.5, kickAoe: 80, kickDmg: 0.7, load: 14, spit: 3, riders: 4, riderGap: 8, zap: 240, split: 2, splitDmg: 0.6, splitR: 620,
     hover: 180, life: 900, eat: 8, steer: 17,
@@ -39,7 +39,7 @@ const SAW = (function () {
     const c = K().pc(), r = radius(), k = 0.45;
     S.have--; S.throws++; GN.S.last = "saw";
     const w = { _saw: true, w: r * 2, h: r * 2, r, x: 0, y: 0, vx: Math.cos(a) * T.speed + player.vx * k, vy: Math.sin(a) * T.speed + player.vy * k, st: "out", trav: 0, t: 0, spin: Math.random() * 6, hot: 0, hotT: 0, kick: 0, load: 0, riders: [], zap: 0,
-      grind: 0, tk: new Map(), node: null, dead: false, hov: 0, mul: 1, tied: 0, bank: 0 };
+      grind: 0, tk: new Map(), n: new Map(), node: null, dead: false, hov: 0, mul: 1, tied: 0, bank: 0 };
     w.x = c.x + Math.cos(a) * player.w * 0.5 - r; w.y = c.y + Math.sin(a) * player.w * 0.5 - r;
     list.push(w); if (typeof SND !== "undefined") SND.play("saw"); else playSound("shoot_railgun", { volume: 0.35, pitch: 1.7 });
     FX.muzzle(player, a, { size: 6, playerColor: "#ff5fa2", fireInterval: 14 }); K().buzz(12, "saw");
@@ -58,7 +58,7 @@ const SAW = (function () {
   function unhook(w) { if (w.st === "held") { w.st = "back"; w.fast = false; } }
   function relaunch(w, a, n, word) {                             // knocked back out: a parry or a dash catch
     const sp = T.speed * (1 + T.hotSpeed * (w.hot + n)) * 1.15; heat(w, n);
-    w.st = "out"; w.trav = 0; w.t = 0; w.fast = false; w.grind = 0; w.tk.clear(); w.vx = Math.cos(a) * sp; w.vy = Math.sin(a) * sp; w.safe = 10;
+    w.st = "out"; w.trav = 0; w.t = 0; w.fast = false; w.grind = 0; w.tk.clear(); w.n.clear(); w.vx = Math.cos(a) * sp; w.vy = Math.sin(a) * sp; w.safe = 10;
     FX.ring("ring", cx(w), cy(w), 6, 46, 11, colOf(w), 0.95, 3); say(w, word + (w.hot > 1 ? " x" + w.hot : ""), colOf(w), 12 + w.hot);
   }
   function parry(a, R, arc, perfect) {                           // called while the parry is up: returns how many blades it knocked away
@@ -109,8 +109,8 @@ const SAW = (function () {
 
   function cut(w, e) {
     const k = K(), W = k.ws(), x = cx(w), y = cy(w), a = Math.atan2(w.vy, w.vx), ex = e.x + e.w / 2, ey = e.y + e.h / 2;
-    const da = Math.atan2(y - ey, x - ex), rr = Math.min(Math.hypot(x - ex, y - ey), Math.min(e.w, e.h) * 0.42), px = e.mod ? x : ex + Math.cos(da) * rr, py = e.mod ? y : ey + Math.sin(da) * rr;
-    const mul = (1 + T.hot * w.hot) * (w.fast ? T.recallMul : 1);
+    const da = Math.atan2(y - ey, x - ex), rr = Math.min(Math.hypot(x - ex, y - ey), Math.min(e.w, e.h) * 0.42), own = e.mod || e.kit && !KIT.small(e), px = own ? x : ex + Math.cos(da) * rr, py = own ? y : ey + Math.sin(da) * rr;
+    const seen = w.n.get(e) || 0; w.n.set(e, seen + 1); const mul = (1 + T.hot * w.hot) * (w.fast ? T.recallMul : 1) * Math.max(T.dull, 1 - seen * T.dullStep);      // each cut into the same ship bites less until you throw it again: a giant is not a free lunch
     if (w.zap > 0) { GN.shock(e, 0.6); S.zaps++; }
     k.vx({}); S.cuts++;
     const src = GN.S.src; GN.S.src = { mode: 5, alt: w.fast || w.st === "held" || w.hot > 0 };
@@ -138,7 +138,7 @@ const SAW = (function () {
       const x0 = cx(w), y0 = cy(w);
       if (hk === w) w.st = "held"; else if (w.st === "held") w.st = "back";
       // what is it inside right now?
-      let inside = null; for (const e of enemies) { if (e.dead || e.isAlly) continue; if (e.mod ? SH.probe(e, x0, y0, w.r * 0.7) : Math.hypot(e.x + e.w / 2 - x0, e.y + e.h / 2 - y0) <= Math.min(e.w, e.h) * 0.45 + w.r * 0.8) { inside = inside || []; inside.push(e); } }
+      let inside = null; for (const e of enemies) { if (e.dead || e.isAlly) continue; if (e.mod ? SH.probe(e, x0, y0, w.r * 0.7) : e.kit && !KIT.small(e) ? KIT.probe(e, x0, y0, w.r * 0.8) : Math.hypot(e.x + e.w / 2 - x0, e.y + e.h / 2 - y0) <= Math.min(e.w, e.h) * 0.45 + w.r * 0.8) { inside = inside || []; inside.push(e); } }
       if (inside) { w.grind++; for (const e of inside) { if ((w.tk.get(e) || 0) <= frameCount) { w.tk.set(e, frameCount + T.tick); cut(w, e); } } } else w.grind = Math.max(0, w.grind - 2);
       const slow = inside && w.grind < T.grindMax ? T.grind : 1;
       if (w.st === "out") {
@@ -146,9 +146,9 @@ const SAW = (function () {
         const a = Math.atan2(w.vy, w.vx); let best = null, bd = T.homeR; if (!inside) for (const e of enemies) { if (e.dead || e.isAlly) continue; const dx = e.x + e.w / 2 - x0, dy = e.y + e.h / 2 - y0, d = Math.hypot(dx, dy); if (d < bd && Math.abs(angleDelta(a, Math.atan2(dy, dx))) < 0.9) { bd = d; best = Math.atan2(dy, dx); } }
         let sp = Math.hypot(w.vx, w.vy) * (slow === 1 ? T.drag : 1), na = best === null ? a : a + Math.max(-T.home, Math.min(T.home, angleDelta(a, best)));
         w.vx = Math.cos(na) * sp; w.vy = Math.sin(na) * sp; w.x += w.vx * slow; w.y += w.vy * slow; w.trav += sp * slow;
-        if (w.trav >= T.range * (1 + 0.12 * w.hot) || sp < 4.5) { w.st = "back"; w.tk.clear(); }
+        if (w.trav >= T.range * (1 + 0.12 * w.hot) || sp < 4.5) { w.st = "back"; w.tk.clear(); w.n.clear(); }
       } else if (w.st === "hover") {
-        w.vx *= 0.8; w.vy *= 0.8; w.x += w.vx; w.y += w.vy; if (--w.hov <= 0) { w.st = "back"; w.tk.clear(); }
+        w.vx *= 0.8; w.vy *= 0.8; w.x += w.vx; w.y += w.vy; if (--w.hov <= 0) { w.st = "back"; w.tk.clear(); w.n.clear(); }
       } else if (w.st === "held") {                              // on the rope: it chases the crosshair
         const dx = aimCursor.x - x0, dy = aimCursor.y - y0, d = Math.hypot(dx, dy) || 1, sp = Math.min(T.steer, d * 0.3); w.vx += (dx / d * sp - w.vx) * 0.35; w.vy += (dy / d * sp - w.vy) * 0.35; w.x += w.vx * Math.max(0.6, slow); w.y += w.vy * Math.max(0.6, slow);
         const px = cx(w) - c.x, py = cy(w) - c.y, L = 420, m = Math.hypot(px, py); if (m > L) { w.x -= px / m * (m - L); w.y -= py / m * (m - L); }
@@ -175,7 +175,7 @@ const SAW = (function () {
       if (w.bank <= 0) for (const b of playerBullets) if (b._ball && !b.dead && !b._hooked && Math.hypot(b.x + b.w / 2 - x, b.y + b.h / 2 - y) < w.r + 12) { GN.launchBall(b, Math.atan2(w.vy, w.vx), false); w.bank = 40; S.banks++; say(w, "BANK", "#ffe14a"); sty("bank", 60); }
       w.spin += 0.55 + 0.1 * w.hot;
       if (w.t > T.life && w.st !== "held") { w.st = "back"; w.fast = true; }
-      const bw = window.quadW || GAME_W, bh = window.quadH || GAME_H; if (w.st === "out" && (x < 0 || y < 0 || x > bw || y > bh)) { w.st = "back"; w.tk.clear(); }
+      const bw = window.quadW || GAME_W, bh = window.quadH || GAME_H; if (w.st === "out" && (x < 0 || y < 0 || x > bw || y > bh)) { w.st = "back"; w.tk.clear(); w.n.clear(); }
     }
     for (let i = list.length - 1; i >= 0; i--) if (list[i].dead) list.splice(i, 1);
     if (S.have + list.length < S.max) S.have = S.max - list.length;   // a blade can never be lost for good
