@@ -73,7 +73,7 @@ const ST = (function () {
   };
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const active = () => window.gameMode === "story";
-  const isTouch = () => (typeof IS_MOBILE !== "undefined" && IS_MOBILE) || /[?&]touch=1/.test(location.search);
+  const isTouch = () => (typeof IS_MOBILE !== "undefined" && IS_MOBILE && !window.__realMouse) || /[?&]touch=1/.test(location.search);
 
   // ── Scale ──────────────────────────────────────────────────
   function sizeFor(name, fallbackW) { return T.size[name] || Math.round((fallbackW || 40) * 1.6); }
@@ -194,6 +194,7 @@ const ST = (function () {
   function momTier() { let t = 0; for (const lim of T.mom.tiers) if (S.mom >= lim * 0.999) t++; return Math.min(t, T.mom.colors.length - 1); }
   function tick() {   // once per logic step, after movement
     const p = player; if (!p) return;
+    if (S.touch && !isTouch()) { S.touch = false; showTouch(false); }   // a real mouse showed up: drop the phone buttons
     refreshSwap();
     // dash charges refill one at a time
     if (S.charges < S.maxCharges) { if ((S.refill -= STY.mul("dash")) <= 0) { S.charges++; S.refill = S.charges < S.maxCharges ? T.dash.refill : 0; buzz(6, "charge"); } }

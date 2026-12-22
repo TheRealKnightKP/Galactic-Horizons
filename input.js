@@ -90,7 +90,7 @@ const Input = (function () {
     return false;
   }
   function held(a) { return _kbdHeld(a) || _padHeld(a) || !!virt[a]; }
-  const _mob = () => typeof IS_MOBILE !== "undefined" && IS_MOBILE;
+  const _mob = () => typeof IS_MOBILE !== "undefined" && IS_MOBILE && !window.__realMouse;
   function fire() {
     // Phones fire while the aim stick or field is touched, desktops with the key or any mouse button.
     const base = _mob() ? mobileAim.shooting : (_kbdHeld("fire") || mouse.down);

@@ -97,7 +97,11 @@ function worldBoundH(){ return usesOpenMap() ? (window.quadH || GAME_H) : GAME_H
 function camOx(){ return usesOpenMap() ? (window.camX || 0) : 0; }
 function camOy(){ return usesOpenMap() ? (window.camY || 0) : 0; }
 
-const IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && !!window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+// Phones and tablets only. A touchscreen laptop (or anything with a mouse or trackpad plugged in) counts as a PC, ?pc=1 forces PC.
+const IS_MOBILE = !/[?&]pc=1/.test(location.search) && (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && !!window.matchMedia && window.matchMedia("(pointer: coarse)").matches && !window.matchMedia("(any-pointer: fine)").matches));
+// A real mouse moving or clicking anywhere switches a touch-detected device over to mouse and keyboard.
+window.__realMouse = false;
+["pointermove", "pointerdown"].forEach(t => window.addEventListener(t, e => { if (e.pointerType === "mouse") window.__realMouse = true; }, true));
 
 let _starCanvas = null; // declared early — resizeCanvas nulls it on resize
 
@@ -202,20 +206,22 @@ function spawnPdcSpark(x,y){
 let mobileJoy = { active: false, touchId: null, startX: 0, startY: 0, dx: 0, dy: 0 };
 let mobileAim = { active: false, touchId: null, startX: 0, startY: 0, dx: 0, dy: 0, shooting: false };
 
-if (!IS_MOBILE) {
+{
+  const _touchOnly = () => IS_MOBILE && !window.__realMouse;   // taps on a phone also fire mouse events: ignore those
   canvas.addEventListener("mousemove", e => {
+    if (_touchOnly()) return;
     mouse.x = e.clientX * (GAME_W / window.innerWidth);
     mouse.y = e.clientY * (GAME_H / window.innerHeight);
     ST.m.x = mouse.x; ST.m.y = mouse.y;   // raw screen position: Story Mode aims with it
     Input.noteMouse();
   });
   // Story Mode: left button fires, right button is alt fire (and gets no context menu), the wheel cycles gun modes. Elsewhere any button fires, as before.
-  canvas.addEventListener("mousedown", e => { if (window.gameMode === "story" && e.button === 2) mouse.altDown = true; else mouse.down = true; Input.noteMouse(); initAudio(); });
+  canvas.addEventListener("mousedown", e => { if (_touchOnly()) return; if (window.gameMode === "story" && e.button === 2) mouse.altDown = true; else mouse.down = true; Input.noteMouse(); initAudio(); });
   canvas.addEventListener("mouseup",   e => { if (e.button === 2) mouse.altDown = false; else mouse.down = false; });
   canvas.addEventListener("contextmenu", e => { if (window.gameMode === "story") e.preventDefault(); });
   let _wheelT = 0;
   canvas.addEventListener("wheel", e => {
-    if (window.gameMode !== "story" || state !== "playing" || gamePaused) return;
+    if (_touchOnly() || window.gameMode !== "story" || state !== "playing" || gamePaused) return;
     e.preventDefault(); const now = performance.now(); if (now - _wheelT < 140 || !e.deltaY) return; _wheelT = now;
     GN.swap(e.deltaY > 0 ? 1 : -1);
   }, { passive: false });
@@ -232,7 +238,8 @@ if (!IS_MOBILE) {
     if (tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT" && !e.ctrlKey && !e.metaKey && !e.altKey && !/^F\d+$/.test(e.code)) e.preventDefault();
   });
   document.addEventListener("keyup",   e => { keys[e.code] = false; });
-} else {
+}
+if (IS_MOBILE) {
   // Mobile — also track touch position for universe map hover
   canvas.addEventListener("touchstart", e => {
     if (e.touches.length > 0) {
