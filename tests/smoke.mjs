@@ -3557,7 +3557,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     const hots = LV.rocks().filter(k => k.hot); add('r12 l02: some rocks are full of fuel', hots.length > 10); const hr = hots[0]; clear(); player.x = hr.x - 420; player.y = hr.y - player.h / 2; run(2); const vic = put('Raptor', 500, 0); vic.x = hr.x + 60; vic.y = hr.y; pins = []; vic.stunTimer = 999; noS(vic); vic.armor = 0; const vh = vic.hp; LV.shootLine(pcx(), hr.y, hr.x + 10, hr.y, 999); run(2); add('r12 fuel: a shot sets it off and what is next to it pays', hr.dead === true && LV.rocks().indexOf(hr) < 0 && (vic.dead || vic.hp < vh), [hr.dead, vic.hp, vh].join());
     ST.stop(); startStory('Comet', 'l03'); quiet(); const cr = LV.rocks().find(k => k.cry); clear(); player.x = cr.x - 300; player.y = cr.y - player.h / 2; ST.S.cam.x = cr.x - 200; ST.S.cam.y = cr.y; run(2); const cv = put('Raptor', 0, 0); cv.x = cr.x + 40; cv.y = cr.y - 330; pins = []; cv.stunTimer = 999; const near1 = LV.rocks().filter(k => k !== cr && Math.hypot(k.x - cr.x, k.y - cr.y) < 420); for (const k of near1) { k.x += 9000; } const tr = GN.trace(pcx(), pcy(), Math.atan2(cr.y - pcy(), cr.x - pcx()), 1100, false); add('r12 crystal: bends a hitscan to a ship, like a ball', tr.n === 1 && tr.segs.length === 2 && tr.segs[1].hits[0] && tr.segs[1].hits[0].e === cv, JSON.stringify([tr.n, tr.segs.length])); LV.struck(cr); add('r12 crystal: then it is dark for a while', LV.crystals().every(n => n.k !== cr));
     const rk = LV.rocks().find(k => !k.cry && !k.hot && k.x < 9000); player.x = rk.x - rk.r - 200; player.y = rk.y - player.h / 2; run(1); add('r12 cover: a rock stops a straight shot, yours and theirs', LV.block(pcx(), rk.y, 0, 1000) < 260 + rk.r && LV.block(pcx(), rk.y, 0, 1000, true) === 1000);
-    clear(); player.vx = player.vy = 0; aimWorld(rk.x, rk.y); GN.quick('hook'); for (let i = 0; i < 40 && !(GN.S.hook && GN.S.hook.st === 'on'); i++) runp(1); const rx = rk.x; player.vy = 7; runp(20); add('r12 hook: rock is something to swing round', !!GN.S.hook && GN.S.hook.kind === 'rock' && GN.S.hook.heavy && rk.x === rx, GN.S.hook && GN.S.hook.kind); GN.releaseHook();
+    clear(); player.vx = player.vy = 0; aimWorld(rk.x, rk.y); GN.quick('hook'); for (let i = 0; i < 40 && !(GN.S.hook && GN.S.hook.st === 'on'); i++) { enemies.length = 0; runp(1); } const rx = rk.x; player.vy = 7; runp(20); add('r12 hook: rock is something to swing round', !!GN.S.hook && GN.S.hook.kind === 'rock' && GN.S.hook.heavy && rk.x === rx, GN.S.hook && GN.S.hook.kind); GN.releaseHook();
     ST.stop(); startStory('Comet', 'l04'); quiet(); const mv = LV.rocks()[0], mx = mv.x; run(20); add('r12 l04: the rocks move', Math.abs(mv.x - mx) > 5, mv.x - mx);
     // ── numbers ──
     const force = {}; for (const h of ['Comet', 'Vengeance', 'Retribution']) { free(h); force[h] = player.weaponStats.damage; } add('r12 heroes: the three heroes hit within a tenth of each other', Math.max(...Object.values(force)) < Math.min(...Object.values(force)) * 1.1, JSON.stringify(force));
@@ -3787,6 +3787,26 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
   for (const [n, ok, d] of out) report(n, ok, d); report('r16: no page errors', errsR.length === 0, errsR.slice(0, 2).join(' | ')); await pg.close();
 }
 
+
+// R17 (1.13.8): recorded music in layers, Galiant's theme, rock towers.
+{
+  const pg = await browser.newPage({ viewport: { width: 1280, height: 720 } }); const errsR = []; pg.on('pageerror', e => errsR.push(e.message));
+  await pg.goto(`http://localhost:${port}/index.html?nointro=1`); await pg.waitForTimeout(1000);
+  const out = await pg.evaluate(async () => {
+    const R = [], add = (n, ok, d = '') => R.push([n, !!ok, ok ? '' : String(d)]); window.requestAnimationFrame = () => 0; loginGuest(); const run = n => { for (let i = 0; i < n; i++) gameLoop(); };
+    for (const k in MUS.REC) for (const q in MUS.REC[k].stems) { const r = await fetch('assets/sounds/' + MUS.REC[k].stems[q] + '.mp3'); add('r17 file: ' + MUS.REC[k].stems[q] + ' is there and has a level for every heat', r.ok && (await r.arrayBuffer()).byteLength > 1e5 && MUS.RMIX[q].length === 6); }
+    add('r17 layers: something plays at every heat', [0, 1, 2, 3, 4, 5].every(h => Object.keys(MUS.REC.l01.stems).some(q => MUS.RMIX[q][h] > 0)));
+    startStory('Comet', 'l01'); run(2); MUS.pickSong(); MUS.S.step = 0; MUS.sim(16); add('r17 theme: silent below S', !MUS.S.hero && !MUS.flying());
+    const rank = r => { STY.S.rank = r; STY.S.meter = STY.RANKS[r].at + 50; }; rank(4); MUS.S.step = 5; MUS.sim(8); add('r17 theme: it waits for the bar line', !MUS.S.hero); MUS.sim(12); add('r17 theme: S brings it in', MUS.S.hero && MUS.bpm() === 172);
+    rank(6); MUS.sim(64); add('r17 theme: higher than S keeps it', MUS.S.hero); rank(3); MUS.sim(20); add('r17 theme: losing S does not cut it off at once', MUS.S.hero); MUS.sim(36); add('r17 theme: but two bars later it is over', !MUS.S.hero);
+    rank(5); gameSettings.musicStyle = 'arcade'; MUS.S.step = 0; MUS.sim(32); add('r17 arcade: the setting keeps the synth music', !MUS.S.hero && !MUS.S.rec); setMusicStyle('metal'); MUS.S.step = 0; MUS.sim(17); add('r17 arcade: and back', MUS.S.hero); MUS.force('boss'); MUS.sim(16); add('r17 theme: a scripted mood wins over it', !MUS.S.hero); MUS.force('auto');
+    startStory('Comet', 'l06'); let baked = 0; const o = ART.rock; ART.rock = k => { baked++; return o(k); }; const K = LV.rocks()[0]; player.x = K.x - 260; player.y = K.y; ST.S.cam.x = K.x - 200; ST.S.cam.y = K.y; run(4); if (typeof render === 'function') render(); ART.rock = o; add('r17 ground: no asteroids over the planet, the rocks are towers', LV.rocks().every(k => k.tall) && baked === 0, baked);
+    add('r17: no frame errors', !window.__ghErrors, JSON.stringify(window.__ghErrors)); return R;
+  });
+  for (const [n, ok, d] of out) report(n, ok, d);
+  await pg.evaluate(() => { ST.leave(); }); await pg.mouse.click(5, 5); let ok = false; for (let i = 0; i < 40 && !ok; i++) { await pg.waitForTimeout(250); ok = await pg.evaluate(() => { MUS.poll(); return !!(MUS.bank.hero && MUS.bank.hero.ok); }); } report('r17 menu: the tracks load there, before you launch', ok);
+  report('r17: no page errors', errsR.length === 0, errsR.slice(0, 2).join(' | ')); await pg.close();
+}
   // r9: a device the browser calls a phone still plays with a real mouse and keyboard (touchscreen laptops, Android with a mouse)
   for (const [label, uaOpt] of [['phone-detected PC', { userAgent: 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36' }], ['plain PC', {}]]) {
     const ctx9 = await browser.newContext({ viewport: { width: 1600, height: 900 }, ...uaOpt }); const pg9 = await ctx9.newPage(); const e9 = [];

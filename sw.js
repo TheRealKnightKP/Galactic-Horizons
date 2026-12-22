@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.13.7";
+const CACHE = "galactic-horizons-v1.13.8";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -103,6 +103,12 @@ const ASSETS = [
   "./assets/sounds/hit_balistic.wav",
   "./assets/sounds/hit_laser.wav",
   "./assets/sounds/hit_distortion.wav",
+  "./assets/sounds/music_galiant.mp3",
+  "./assets/sounds/music_belt_calm.mp3",
+  "./assets/sounds/music_belt_fight.mp3",
+  "./assets/sounds/music_belt_heavy.mp3",
+  "./assets/sounds/music_belt_boss.mp3",
+  "./assets/sounds/music_belt_last.mp3",
 ];
 
 self.addEventListener("install", e => {
@@ -388,4 +394,9 @@ Ripsaw: the blades hang for a moment at the end and then come home fast. Parry o
 Blue ships are allies, no exceptions. The little blue enemy is now a harvester drone, and the Nemesis is gone from Story Mode (the empty ship to take over is a Tempest).
 New opening film, no words in it, the story is still to come. Any key or tap skips it, after the first time only the logo plays, and Settings can show it all again. New login screen, new logo, new icon with the Comet.
 Fixed: the login said guests have no save, they do. The app description said arena game.
+-V1.13.8 - REAL MUSIC. The Broken Belt plays its own track now, breakbeat metal, in five layers that follow the fight: calm bells while you fly alone, the break and the bass when something shows up, the full riff for a crowd, machines and a choir on top for the boss, and everything wide open when it is almost dead. They all run at the same time, so it always changes on the beat.
+GALIANT'S THEME. Get your style to S or better, in any level, and his theme takes over from the next bar. Drop below S and you have two bars to get it back.
+Settings, Sound has Music style: Metal or Arcade. Arcade is the old synth music everywhere, it is not going anywhere.
+Music starts in the menus now, not only after the first launch, and the tracks load there so they are ready when you launch.
+Fixed: LOW SKY had asteroids floating over the ground. They are rock towers now, standing on the planet, with grass on top. You still hit the top, not the sides.
 */

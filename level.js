@@ -327,8 +327,10 @@ const LV = (function () {
     if (!active() || !lin()) return;
     const cam = ST.S.cam, vw = GAME_W / cam.zt / 2 + 150, vh = GAME_H / cam.zt / 2 + 150; S.drawn = 0; ART.step(); TER.draw(c2);
     c2.save();
+    const far = TER.on() && TER.kind() === "atmo" ? 1 / TER.T.ground : 1;      // a tower's foot can be in view while its top is not
+    if (far > 1) rocks.sort((a, b) => Math.hypot(b.x - cam.x, b.y - cam.y) - Math.hypot(a.x - cam.x, a.y - cam.y));      // they lean away from you, so the near ones go on top
     for (const k of rocks) {
-      if (Math.abs(k.x - cam.x) > vw + k.r || Math.abs(k.y - cam.y) > vh + k.r) continue;
+      if (Math.abs(k.x - cam.x) > vw * far + k.r || Math.abs(k.y - cam.y) > vh * far + k.r) continue;
       S.drawn++; if (k.tall) { TER.spire(c2, k); continue; }
       c2.save(); c2.translate(k.x, k.y); c2.rotate(k.rot); const cv = ART.rock(k);
       if (cv) c2.drawImage(cv, -k._q / 2, -k._q / 2, k._q, k._q);

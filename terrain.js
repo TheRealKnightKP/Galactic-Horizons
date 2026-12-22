@@ -132,12 +132,30 @@ const TER = (function () {
     if (S.kind !== "atmo" || !S.on) return; const A = cloudArt(), m = ST.S.cam; c.save(); for (const q of S.clouds) { if ((q.z > 1) !== over) continue; const z = m.zt * q.z, W = GAME_W + q.r * 5, H = GAME_H + q.r * 4, x = (((q.x * 4000 + frameCount * q.v - m.x) * z) % W + W) % W - q.r * 2, y = (((q.y * 3000 - m.y) * z) % H + H) % H - q.r * 1.6; c.globalAlpha = q.a * (over ? 0.75 : 1.5); c.drawImage(A[q.k], x - q.r, y - q.r * 0.7, q.r * 2.6, q.r * 1.9); } c.restore();
   }
   function windDraw(c) { const v = view(); c.save(); c.lineCap = "round"; for (const w of S.wind) { if (w.x > v.x1 || w.x + w.w < v.x0 || w.y > v.y1 || w.y + w.h < v.y0) continue; const sp = Math.hypot(w.dx, w.dy) || 1, ux = w.dx / sp, uy = w.dy / sp; c.globalAlpha = 1; const g = c.createLinearGradient(0, w.y, 0, w.y + w.h); g.addColorStop(0, "rgba(207,239,255,0)"); g.addColorStop(0.5, "rgba(207,239,255,0.13)"); g.addColorStop(1, "rgba(207,239,255,0)"); c.fillStyle = g; c.fillRect(w.x, w.y, w.w, w.h); c.strokeStyle = "#e6f8ff"; const n = Math.min(60, w.w * w.h / 26000); for (let i = 0; i < n; i++) { const a = ART.h3(i, w.x | 0, 1), b = ART.h3(i, w.x | 0, 2), s = 9 + 10 * ART.h3(i, 5, 3), x = w.x + ((a * w.w + ux * frameCount * s) % w.w + w.w) % w.w, y = w.y + ((b * w.h + uy * frameCount * s) % w.h + w.h) % w.h; if (x < v.x0 - 90 || x > v.x1 + 90 || y < v.y0 - 90 || y > v.y1 + 90) continue; c.globalAlpha = 0.16 + 0.24 * a; c.lineWidth = 1 + b * 1.4; c.beginPath(); c.moveTo(x, y); c.lineTo(x - ux * s * 6, y - uy * s * 6); c.stroke(); } } c.restore(); }
-  // a spire: the rock's outline pulled up toward the camera
+  // a rock tower. Its foot is fixed to the ground (which is further away, so it moves slower) and its flat top is where you fly: the top is what you hit
+  const _tw = new WeakMap();
+  function edgeR(k, a) {                                         // how far the outline is from the middle in this direction
+    const n = k.pts.length, w = 6.2832 / n; a = ((a % 6.2832) + 6.2832) % 6.2832; const i = Math.floor(a / w) % n, r1 = k.pts[i], r2 = k.pts[(i + 1) % n], f = a - i * w; return r1 * r2 * Math.sin(w) / Math.max(1e-6, r1 * Math.sin(f) + r2 * Math.sin(w - f));
+  }
+  function plateau(k) {                                          // grass and bare rock, lit from the upper left like everything else. Drawn once
+    let cv = _tw.get(k); if (cv) return cv; const g = def().map.ground, lo = ART.rgb(g.low), mi = ART.rgb(g.mid), hi = ART.rgb(g.high), M = Math.max(...k.pts), q = Math.min(1.5, 170 / M), N = Math.ceil(M * 2 * q) + 4, C = N / 2; cv = ART.canvas(N, N); const c = cv.getContext("2d"), im = c.createImageData(N, N), D = im.data, sd = (k.x * 0.013 + k.y * 0.007) % 60, H = (x, y) => ART.fbm(x * 0.028 + sd, y * 0.028, sd, 4);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const x = (i + 0.5 - C) / q, y = (j + 0.5 - C) / q, d = Math.hypot(x, y), a = Math.atan2(y, x) - k.rot, e = edgeR(k, a) - d; if (e < 0) continue;
+      const h = H(x, y), l = 1 + (H(x + 4, y + 4) - h) * 3.2, rim = 1 - Math.min(1, e / 7), side = (x * ART.L[0] + y * ART.L[1]) / (d || 1), green = ART.sm(0.44, 0.56, ART.fbm(x * 0.05 + sd + 9, y * 0.05, 3, 3)) * ART.sm(5, 16, e), tree = green > 0.6 && ART.h3(Math.floor(x / 4), Math.floor(y / 4), 5) < 0.3 ? 0.74 : 1;
+      let col = ART.mix(ART.mix(mi, hi, h * 0.75), lo, green * 0.8); const v = 0.86 * l * tree * (1 + rim * side * 0.75) * (0.92 + 0.16 * ART.h3(i, j, 2)), o = (j * N + i) * 4; D[o] = Math.min(255, col[0] * v); D[o + 1] = Math.min(255, col[1] * v); D[o + 2] = Math.min(255, col[2] * v); D[o + 3] = 255 * Math.min(1, e * q);
+    }
+    c.putImageData(im, 0, 0); cv._q = N / q; _tw.set(k, cv); return cv;
+  }
   function spire(c, k) {
-    const m = ST.S.cam, q = 1.16, X = (x) => m.x + (x - m.x) * q, Y = (y) => m.y + (y - m.y) * q, n = k.pts.length, P = []; for (let i = 0; i < n; i++) { const a = i / n * 6.2832 + k.rot; P.push([k.x + Math.cos(a) * k.pts[i], k.y + Math.sin(a) * k.pts[i]]); }
-    c.save(); c.globalAlpha = 0.3; c.fillStyle = "#02040a"; c.beginPath(); P.forEach(([x, y], i) => c[i ? "lineTo" : "moveTo"](x + 60, y + 80)); c.closePath(); c.fill(); c.globalAlpha = 1;
-    for (let i = 0; i < n; i++) { const [x1, y1] = P[i], [x2, y2] = P[(i + 1) % n], nx = y2 - y1, ny = x1 - x2; if (nx * (m.x - x1) + ny * (m.y - y1) <= 0) continue; const L = Math.hypot(nx, ny) || 1, l = 0.42 + 0.4 * Math.max(0, (nx * ART.L[0] + ny * ART.L[1]) / L); c.fillStyle = "rgb(" + (120 * l | 0) + "," + (92 * l | 0) + "," + (78 * l | 0) + ")"; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.lineTo(X(x2), Y(y2)); c.lineTo(X(x1), Y(y1)); c.closePath(); c.fill(); c.strokeStyle = c.fillStyle; c.lineWidth = 1; c.stroke(); }
-    const cv = ART.rock(k); c.translate(X(k.x), Y(k.y)); c.rotate(k.rot); if (cv) { const s = k._q * q; c.drawImage(cv, -s / 2, -s / 2, s, s); } c.restore();
+    const m = ST.S.cam, g = T.ground, n = k.pts.length, bx = m.x + (k.x - m.x) * g, by = m.y + (k.y - m.y) * g, A = ART.rgb(def().map.ground.mid), B = ART.rgb(def().map.ground.low);
+    const at = (i, t) => { const a = i / n * 6.2832 + k.rot, w = (1 - t) * (1.42 - 0.3 * t) * g + t, r = k.pts[i] * w; return [bx + (k.x - bx) * t + Math.cos(a) * r, by + (k.y - by) * t + Math.sin(a) * r]; };      // t = 0 the foot, 1 the top
+    c.save(); c.lineCap = "round"; c.globalAlpha = 0.3; c.strokeStyle = "#02040a"; c.lineWidth = k.r * 2 * g; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + 95 * g, by + 125 * g); c.stroke(); c.globalAlpha = 1; c.lineJoin = "round";
+    const Z = [0, 0.16, 0.36, 0.52, 0.74, 0.9, 1];
+    for (let z = 0; z < Z.length - 1; z++) for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n, p = at(i, Z[z]), q = at(j, Z[z]), r = at(j, Z[z + 1]), s = at(i, Z[z + 1]), nx = q[1] - p[1], ny = p[0] - q[0]; if (nx * (m.x - k.x) + ny * (m.y - k.y) <= 0 && z > 0) continue;
+      const L = Math.hypot(nx, ny) || 1, lit = 0.5 + 0.42 * Math.max(0, (nx * ART.L[0] + ny * ART.L[1]) / L), v = lit * (z % 2 ? 0.8 : 1) * (0.62 + 0.38 * Z[z + 1]), f = ART.mix(B, A, 0.35 + 0.65 * Z[z + 1]).map(u => u * v | 0), col = "rgb(" + f.join() + ")"; c.fillStyle = c.strokeStyle = col; c.lineWidth = 1; c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.lineTo(r[0], r[1]); c.lineTo(s[0], s[1]); c.closePath(); c.fill(); c.stroke();
+    }
+    const cv = plateau(k), s = cv._q; c.drawImage(cv, k.x - s / 2, k.y - s / 2, s, s); c.restore();
   }
   // a simple way out for the test bot: straight if it can, else the next door or corridor (LV gives the waypoints)
   function path(x, y, gx, gy) { const L = def(); if (!L || !L.way || !S.grid || clear(x, y, gx, gy)) return null; let best = null, bi = -1; const W = L.way; for (let i = 0; i < W.length; i++) if (clear(gx, gy, W[i][0], W[i][1])) { bi = i; break; } if (bi < 0) bi = W.length - 1; for (let i = bi; i >= 0; i--) if (clear(x, y, W[i][0], W[i][1])) { best = W[i]; break; } return best ? { x: best[0], y: best[1] } : null; }

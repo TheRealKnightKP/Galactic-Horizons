@@ -801,12 +801,13 @@ function _glowFor(obj){ return _shadowsEnabled && (obj === player || !(_shadowsC
 
 // ── Settings (saved on this device; moves into the profile in Step 7) ──
 const QUALITY_LEVELS = ["low", "medium", "high"];
-let gameSettings = { volume: 1, mute: false, quality: IS_MOBILE ? "medium" : "high", padDeadzone: INPUT_TUNING.padDeadzone, bindings: {}, shake: 1, reduceFlash: false, dmgNumbers: "big", vibration: true, aimAssist: "auto", autoFire: false, touchSens: 1, music: 0.7 };
+let gameSettings = { volume: 1, mute: false, quality: IS_MOBILE ? "medium" : "high", padDeadzone: INPUT_TUNING.padDeadzone, bindings: {}, shake: 1, reduceFlash: false, dmgNumbers: "big", vibration: true, aimAssist: "auto", autoFire: false, touchSens: 1, music: 0.7, musicStyle: "metal" };
 try {
   const _gs = JSON.parse(localStorage.getItem("gh_settings") || "null");
   if (_gs) {
     if (typeof _gs.volume === "number" && isFinite(_gs.volume)) gameSettings.volume = Math.max(0, Math.min(1, _gs.volume));
     if (typeof _gs.mute === "boolean") gameSettings.mute = _gs.mute;
+    if (_gs.musicStyle === "arcade") gameSettings.musicStyle = "arcade";
     if (QUALITY_LEVELS.includes(_gs.quality)) gameSettings.quality = _gs.quality;
     if (typeof _gs.padDeadzone === "number" && isFinite(_gs.padDeadzone)) gameSettings.padDeadzone = Math.max(0.05, Math.min(0.5, _gs.padDeadzone));
     if (typeof _gs.shake === "number" && isFinite(_gs.shake)) gameSettings.shake = Math.max(0, Math.min(1, _gs.shake));
@@ -853,6 +854,7 @@ function setShake(v) { gameSettings.shake = Math.max(0, Math.min(1, +v || 0)); s
 function setVibration(b) { gameSettings.vibration = !!b; saveSettings(); renderSettings(); if (b && navigator.vibrate) { try { navigator.vibrate(30); } catch (e) {} } }
 function setAimAssist(m) { if (!["auto", "off", "low", "high"].includes(m)) return; gameSettings.aimAssist = m; saveSettings(); renderSettings(); }
 function setMusicVolume(v) { gameSettings.music = Math.max(0, Math.min(1, +v || 0)); saveSettings(); const l = document.getElementById("musLabel"); if (l) l.textContent = Math.round(gameSettings.music * 100) + "%"; if (typeof MUS !== "undefined") MUS.volume(); }
+function setMusicStyle(s) { gameSettings.musicStyle = s === "arcade" ? "arcade" : "metal"; saveSettings(); renderSettings(); }
 function setAutoFire(b) { gameSettings.autoFire = !!b; saveSettings(); renderSettings(); }
 function setTouchSens(v) { gameSettings.touchSens = Math.max(0.4, Math.min(2.5, +v || 1)); saveSettings(); const l = document.getElementById("sensLabel"); if (l) l.textContent = Math.round(gameSettings.touchSens * 100) + "%"; }
 function setReduceFlash(b) { gameSettings.reduceFlash = !!b; saveSettings(); renderSettings(); }
@@ -4303,5 +4305,6 @@ function _leaveGame() {
 if (typeof initChallenges === "function") initChallenges();
 if (typeof buildLoginUI  === "function") buildLoginUI();
 INTRO.boot();
+for (const ev of ["click", "keydown"]) document.addEventListener(ev, () => initAudio(), { once: true, capture: true });      // the first touch of anything: menus have music, and the tracks load before you launch
 
 gameLoop();
