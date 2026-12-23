@@ -836,13 +836,17 @@ function applyQuality() {
 { const d = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, "shadowBlur");
   if (d && d.set) Object.defineProperty(ctx, "shadowBlur", { configurable: true, get() { return d.get.call(ctx); }, set(v) { d.set.call(ctx, window.gameMode === "story" && (IS_MOBILE || gameSettings.quality !== "high") ? 0 : v); } }); }
 // Watches real frame times in a run: if it cannot keep up for three seconds, draw fewer pixels (never below 1x). Slow frames never slow the game itself down.
-const _perf = { t: 0, n: 0, slow: 0, drops: 0 };
+// If none of the steps made it any faster, the picture was not the reason: a phone that saves battery only shows 30 frames, whatever you draw. Then everything goes back to sharp.
+const _perf = { t: 0, n: 0, slow: 0, drops: 0, was: null, lock: 0 };
 function perfWatch(dt) {
   if (window.gameMode !== "story" || state !== "playing" || gamePaused || dt > 250 || document.hidden) return;
   _perf.t += dt; _perf.n++; if (_perf.t < 3000) return;
   const avg = _perf.t / _perf.n; _perf.t = 0; _perf.n = 0; _perf.avg = avg;
+  if (_perf.lock) { if (avg > 22 && avg < _perf.lock * 1.25) return; _perf.lock = 0; _perf.was = null; }
+  if (avg > 22 && !_perf.was) _perf.was = { avg, cap: renderCap, slow: SKIN.S.slow }; else if (avg <= 22) _perf.was = null;
   if (avg > 22 && renderScale > 1.01) { renderCap = Math.max(1, renderScale - 0.35); _perf.drops++; resizeCanvas(); }
   else if (avg > 22 && SKIN.S.slow < 2) { SKIN.S.slow++; _perf.drops++; }      // still slow: the ships paint their light less often, then only the light and no moving parts
+  else if (avg > 22 && avg > _perf.was.avg * 0.93 && avg < 40) { renderCap = _perf.was.cap; SKIN.S.slow = _perf.was.slow; _perf.lock = avg; _perf.was = null; resizeCanvas(); }
 }
 applyQuality();
 function setVolume(v) {
@@ -4110,7 +4114,7 @@ function _showPauseUI(on) {
     if (on && mui.style.display !== "none") { mui.style.display = "none"; _uiHiddenByPause = true; }
     else if (!on && _uiHiddenByPause) { _uiHiddenByPause = false; if (_pausableState(state)) mui.style.display = "block"; }
   }
-  const m = document.getElementById("pauseMenu"); if (m) m.style.display = on ? "block" : "none";
+  const m = document.getElementById("pauseMenu"); if (m) m.style.display = on ? "block" : "none"; document.body.classList.toggle("halt", !!on);
   if (!on) { const s = document.getElementById("settingsMenu"); if (s) s.style.display = "none"; }
   const b = document.getElementById("pauseBtn"); if (b) b.textContent = on ? "\u25B6 Resume" : "\u275A\u275A Pause";
 }
@@ -4302,6 +4306,7 @@ function askConfirm(message, onYes) {
   el.style.display = "flex";
 }
 function confirmLeaveGame() {
+  if (window.gameMode === "story") { if (!LV.on()) { _leaveGame(); return; } askConfirm("Leave this mission? Next time it starts from the beginning. Your story and your ranks are safe.", _leaveGame); return; }      // the lab and the playground have nothing to lose
   askConfirm("Are you sure you want to leave? All progress will be lost.", _leaveGame);
 }
 function _leaveGame() {

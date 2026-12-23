@@ -11,6 +11,7 @@ const LAB = (function () {
   const film = () => { const f = FILMS[S.val.film || 0]; Input.releaseAll(); CUT.play(f[1], () => { S.saw["f" + S.val.film] = true; S.saw.n = (S.saw.n || 0) + 1; flip("film", true); }); };
   const hide = () => { const a = Math.random() * 6.2832; BOX.begin("lab", Object.assign({}, GH_BOXES.l06, { at: [window.quadW / 2 + Math.cos(a) * 1500, Math.max(200, Math.min(window.quadH - 200, window.quadH / 2 + Math.sin(a) * 1500))] })); };
   const NOW = {
+    quick: "head",
     ver: "1.32", title: "LIGHTS OUT", sub: "an idea for Act 2: light is what they see",
     list: [
       ["ball", "Throw a ball. The drones want it", () => NOX.S.baits >= 1 || playerBullets.some(b => b._chew > 60)],
@@ -33,15 +34,17 @@ const LAB = (function () {
   };
   const S = { on: false, kills: 0, slots: [], val: {}, done: {}, quiet: false, safe: true, t: 0 };
   const on = () => S.on && window.gameMode === "story";
-  function open() { S.on = true; Object.assign(NOX.S, { baits: 0, hid: 0, never: 0 }); S.kills = 0; S.saw = {}; RIV.begin(); S.t = 0; S.done = {}; S.quiet = false; S.slots = []; RX.reset(); for (const s of NOW.ships) for (let i = 0; i < s[3]; i++) S.slots.push({ s, i, e: null, t: 0 }); for (const w of NOW.switches) { S.val[w[0]] = 0; w[3](w[2][0][1]); } for (const q of S.slots) put(q); bar(); }
+  function open() { S.on = true; S.open = false; Object.assign(NOX.S, { baits: 0, hid: 0, never: 0 }); S.kills = 0; S.saw = {}; RIV.begin(); S.t = 0; S.done = {}; S.quiet = false; S.slots = []; RX.reset(); for (const s of NOW.ships) for (let i = 0; i < s[3]; i++) S.slots.push({ s, i, e: null, t: 0 }); for (const w of NOW.switches) { S.val[w[0]] = 0; w[3](w[2][0][1]); } for (const q of S.slots) put(q); bar(); }
   function close() { S.on = false; NOX.on(0); NOX.S.head = true;  LRN.S.force = null; const el = document.getElementById("labBar"); if (el) el.remove(); }
   function put(q) { const a = q.s[2] + (q.i - (q.s[3] - 1) / 2) * 0.22, x = window.quadW / 2 + Math.cos(a) * q.s[1], y = window.quadH / 2 + Math.sin(a) * q.s[1]; q.e = ST.spawnAt(q.s[0], x, y); if (q.e && NOW.born) NOW.born(q.e); if (q.e && S.t > 0) q.e._warp = 16; }
   function again() { for (const q of S.slots) { if (q.e && !q.e.dead) q.e.dead = true; q.e = null; q.t = 0; } enemies = enemies.filter(e => !e.dead); debris = []; _debrisArea = 0; enemyBullets = []; for (const q of S.slots) put(q); }
   function flip(id, still) { const w = NOW.switches.find(q => q[0] === id); if (!w) return; S.val[id] = (S.val[id] + 1) % w[2].length; w[3](w[2][S.val[id]][1]); if (!still) SND.play("ui", { ui: true }); bar(); }
   function bar() {
     let el = document.getElementById("labBar"); if (!el) { el = document.createElement("div"); el.id = "labBar"; el.className = "gh-lab"; document.body.appendChild(el); }
-    el.innerHTML = '<button data-l="again">NEW SHIPS</button>' + NOW.switches.map(w => '<button data-l="' + w[0] + '">' + w[1] + ": <b>" + w[2][S.val[w[0]]][0] + "</b></button>").join("");
-    el.querySelectorAll("button").forEach(b => { b.onpointerdown = (e) => { e.preventDefault(); e.stopPropagation(); }; b.onclick = (e) => { e.stopPropagation(); b.blur(); const k = b.getAttribute("data-l"); if (k === "again") { SND.play("ui", { ui: true }); again(); } else flip(k); }; });
+    // on a phone the row would cover the health bar and Pause, so it folds into one button, with the switch you need while flying (NOW.quick) next to it
+    const one = (w) => '<button data-l="' + w[0] + '">' + w[1].replace(ST.isTouch() ? / \(.\)$/ : /$^/, "") + ": <b>" + w[2][S.val[w[0]]][0] + "</b></button>", ships = '<button data-l="again">NEW SHIPS</button>', fold = ST.isTouch(), q = NOW.switches.find(w => w[0] === NOW.quick); el.className = "gh-lab" + (fold ? " fold" + (S.open ? " open" : "") : "");
+    el.innerHTML = !fold ? ships + NOW.switches.map(one).join("") : '<div class="gh-lr"><button data-l="fold">SWITCHES ' + (S.open ? "▴" : "▾") + "</button>" + (q ? one(q) : "") + '</div><div class="gh-lp">' + ships + NOW.switches.filter(w => w !== q).map(one).join("") + "</div>";
+    el.querySelectorAll("button").forEach(b => { b.onpointerdown = (e) => { e.preventDefault(); e.stopPropagation(); }; b.onclick = (e) => { e.stopPropagation(); b.blur(); const k = b.getAttribute("data-l"); if (k === "fold") { S.open = !S.open; bar(); } else if (k === "again") { SND.play("ui", { ui: true }); again(); } else flip(k); }; });
   }
   function tick() {
     if (!on()) return; S.t++; if (NOW.watch) NOW.watch(); for (const q of S.slots) { if (q.e && !q.e.dead && enemies.includes(q.e)) { q.t = 0; if (S.quiet && q.e._fb && !(RX.CHARGE[q.e.type])) q.e._fb.cd = Math.max(q.e._fb.cd, 20); } else if (q.t++ === 0) S.kills++; else if (q.t > 200) { q.t = 0; put(q); } }

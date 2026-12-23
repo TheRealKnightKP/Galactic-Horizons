@@ -173,7 +173,7 @@ const UI = (function () {
   function restart() { const h = ST.S.hero, k = LV.on() ? LV.S.key || "level" : undefined; resumeGame(); startStory(h, k); }
   function pauseInfo() {                                         // the line under "Paused", and which buttons make sense
     const story = window.gameMode === "story", i = $("pauseInfo"), r = $("pauseRestart"), h = $("pauseHelp"); if (r) r.style.display = story ? "" : "none"; if (h) h.style.display = story ? "" : "none"; if (!i) return;
-    i.textContent = !story ? "" : LV.on() ? LV.cur().name + "   " + LV.fmt(LV.S.clock) + "   " + LV.S.kills + "/" + LV.S.total + "   deaths " + LV.S.deaths : "Playground";
+    i.textContent = !story ? "" : LV.on() ? LV.cur().name + "   " + LV.fmt(LV.S.clock) + "   " + LV.S.kills + "/" + LV.S.total + "   deaths " + LV.S.deaths : LAB.on() ? "Test lab " + LAB.NOW.ver : "Playground";
   }
 
   return { early, tape, watch, view, begin, resume, erase, fly, S, heroFor, HEROES, settings, tab, restart, pauseInfo, enter, hub, pickHero, pickLevel, launch, open, close, armory, gun, buy, fit, help, endCard, scene, levels };

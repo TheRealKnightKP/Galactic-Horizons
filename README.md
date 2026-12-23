@@ -169,3 +169,10 @@ The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter
 - Updates: sw.js keeps a file the player already has if its SHA-256 start matches `PRINTS` and the server's copy has the same size. **After changing anything in `assets/` run `node tools/fingerprints.mjs`** (the tests check it).
 - `Opening.mp4` is 2.2 MB instead of 4.8 (same size and frame rate, encoded again).
 - Measured on one shared line in a test browser, before and now: 4 Mbit/s: film after 7.3 s (before: the older drawn one after 13.9 s), everything for the first mission there after 22 s (57 s). 10 Mbit/s: 3.9 s (12.9 s) and 18 s (36 s).
+
+## V1.32.4: fingers
+
+- `#inGameBack` (Pause) lies above the touch layer in Story Mode. The tests now press it with real taps on three screens (R40).
+- The lab's switches fold into one button on touch screens, `NOW.quick` stays outside.
+- `perfWatch`: if none of its steps made the frames faster (a battery saver that shows 30 frames), everything goes back to the way it was and stays there.
+- Leaving a mission says what really happens.
