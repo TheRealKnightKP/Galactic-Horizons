@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.28.0";
+const CACHE = "galactic-horizons-v1.28.1";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -503,4 +503,6 @@ opening waits until everything has loaded and then plays from the start, every t
 built it when he was fifteen, and it flies like whoever flies it. So it flies like YOU: your guns, your distance, your dashes, your parries, counted from how you really play. It reads what you
 always do, so change guns. Your last six seconds come back as a ghost and shoot again (and they hurt it too). You can rally shots back and forth. Every time you beat it there is a new version.
 After it you get a flight report about yourself. Test lab has it too.
+-V1.28.1 - the ship in SIMULATOR 5 looked broken: it was one flat red blob that came apart every time you hit it. Now it is your ship in red, with every plate, its gun (it changes and
+kicks like yours) and wings that only fold when it dashes. The shots of your echo warn you a bit longer.
 */

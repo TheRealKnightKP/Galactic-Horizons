@@ -43,9 +43,9 @@ const MDL = (function () {
   function outline(n, w) { const k = n + "|" + w; if (lines[k]) return lines[k]; const D = DEF[n], sh = sheet(D.f), c = document.createElement("canvas"); c.width = D.w; c.height = D.h; c.getContext("2d").drawImage(sh, (D.lean >> 1) * D.w, 0, D.w, D.h, 0, 0, D.w, D.h); return (lines[k] = { cv: c, dw: w * BOX[0] / U, dh: w * BOX[1] / U }); }
 
   function gun(c, o, k, phi, need, D) {
-    if (!sheet(GUN.f)) return; const [mx, gs] = D.gun, m = sized(GUN.f, need * gs), sh = m.cv, z = m.z, g = o._gun || (o._gun = { m: GN.S.mode, t: 1, kick: 0, n: GN.S.shots, roll: 0, f: frameCount }), d = clamp(frameCount - g.f, 0, 6); g.f = frameCount;
-    if (GN.S.shots !== g.n) { if (GN.S.shots > g.n) { g.kick = Math.min(2, g.kick + KICK[GN.S.mode]); g.hot = 14; } g.n = GN.S.shots; } if (g.hot > 0) { g.hot -= d; g.roll += d * 0.4; } g.kick *= Math.pow(0.84, d);
-    if (g.m !== GN.S.mode) { g.t -= d * 0.17; if (g.t <= 0) { g.t = 0; g.m = GN.S.mode; } } else if (g.t < 1) g.t = Math.min(1, g.t + d * 0.13);      // in, and the next one out
+    if (!sheet(GUN.f)) return; const mode = o._gunM === undefined ? GN.S.mode : o._gunM, shots = o._gunM === undefined ? GN.S.shots : o._gunN || 0,  [mx, gs] = D.gun, m = sized(GUN.f, need * gs), sh = m.cv, z = m.z, g = o._gun || (o._gun = { m: mode, t: 1, kick: 0, n: shots, roll: 0, f: frameCount }), d = clamp(frameCount - g.f, 0, 6); g.f = frameCount;
+    if (shots !== g.n) { if (shots > g.n) { g.kick = Math.min(2, g.kick + KICK[mode]); g.hot = 14; } g.n = shots; } if (g.hot > 0) { g.hot -= d; g.roll += d * 0.4; } g.kick *= Math.pow(0.84, d);
+    if (g.m !== mode) { g.t -= d * 0.17; if (g.t <= 0) { g.t = 0; g.m = mode; } } else if (g.t < 1) g.t = Math.min(1, g.t + d * 0.13);      // in, and the next one out
     const row = g.m < 3 ? g.m : g.m === 3 ? 3 + (g.roll | 0) % 3 : g.m + 2, col = mod(Math.round(phi / TAU * 4), 4), e = g.t * g.t * (3 - 2 * g.t), q = k * gs;
     c.drawImage(sh, col * GUN.w * z, row * GUN.h * z, GUN.w * z, GUN.h * z, mx * k + (GUN.x + (1 - e) * 0.62 + g.kick * 0.2) * q, GUN.y * q, GUN.bw * q, GUN.bh * q);
   }
@@ -68,7 +68,7 @@ const MDL = (function () {
   // called by look.js, already turned: the nose points left
   function draw(c, o, th, isP, name) {
     const D = DEF[name], k = o.w / U, need = needOf(D, o.w), ga = c.globalAlpha, sun = SKIN.T.sun, cs = Math.cos(-th), sn = Math.sin(-th), phi = Math.atan2(sun[0] * sn + sun[1] * cs, sun[0] * cs - sun[1] * sn);
-    const fast = isP ? (ST.S.boostOn || ST.S.dashT > 0 ? 1 : 0) : Math.hypot(o.vx || 0, o.vy || 0) > (o.maxSpeed || o.speed || 3) * 0.95 ? 1 : 0; o._fold = (o._fold || 0) + (fast - (o._fold || 0)) * (isP ? 0.2 : 0.07); if (isP) gun(c, o, k, phi, need, D); S.drawn++;
+    const fast = isP ? (ST.S.boostOn || ST.S.dashT > 0 ? 1 : 0) : Math.hypot(o.vx || 0, o.vy || 0) > (o.maxSpeed || o.speed || 3) * 0.95 ? 1 : 0; o._fold = (o._fold || 0) + (fast - (o._fold || 0)) * (isP ? 0.2 : 0.07); if (isP || o._gunM !== undefined) gun(c, o, k, phi, need, D); S.drawn++;
     if (isP && name === "Retribution" && broken()) { layers(c, o, k, phi); return; }
     const m = sized(D.f, need), sh = m.cv, z = m.z, f = Math.round(o._fold * (D.fold - 1)), l = Math.round((clamp(o._bank || 0, -1, 1) + 1) / 2 * (D.lean - 1)), a = mod(phi / TAU * LIGHT, LIGHT), a0 = Math.floor(a) % LIGHT, t = a - Math.floor(a), W = BOX[0] * k, H = BOX[1] * k;
     const pic = (i) => c.drawImage(sh, l * D.w * z, (f * LIGHT + i) * D.h * z, D.w * z, D.h * z, -W / 2, -H / 2, W, H); pic(a0); if (t > 0.04) { c.globalAlpha = ga * t; pic((a0 + 1) % LIGHT); c.globalAlpha = ga; } if (name === "Vengeance") turret(c, o, k, phi);

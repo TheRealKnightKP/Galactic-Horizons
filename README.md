@@ -121,3 +121,6 @@ The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter
 - `rival.js`: counts how the player fights (`save.me`), and an enemy (`Echo`) that flies with those numbers, dodges and parries the guns it has seen most, replays the player's last six seconds and rallies shots.
 - `levels/echo.js`: the mission. `secret: true` levels have no order, are not part of the act and open when `RIV.open()` says so.
 - `cut.js`: the `report` set draws the flight report from the real numbers.
+
+## V1.28.1: the rival's ship
+- `rival.js`, `model.js`: the hero models can be drawn in another hue, with a gun of their own.
