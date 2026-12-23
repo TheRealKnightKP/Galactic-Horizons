@@ -22,9 +22,12 @@ const LOOK = (function () {
   function light(c, x, y, r, col, a) { c.globalAlpha = a; c.drawImage(glow(col), x - r, y - r, r * 2, r * 2); }
 
   // his sprite, resized once for the size it is drawn at (sharper and much cheaper than scaling 640x480 every frame)
+  const BLANK = document.createElement("canvas"); BLANK.width = BLANK.height = 2;
   function sprite(img, w, h, tint) {
-    const px = Math.max(8, Math.round(w * zt() * renderScale * 1.15 / 16) * 16), k = img.src + "|" + px + "|" + (tint || ""); let s = _spr.get(k); if (s) return s;
-    const nw = img.naturalWidth, nh = img.naturalHeight, sc = Math.min(w / nw, h / nh), dw = nw * sc, dh = nh * sc, q = Math.min(4, px / Math.max(1, w));
+    const want = w * zt() * renderScale * 1.15, px = w > 400 ? Math.max(256, Math.min(1024, Math.ceil(want / 256) * 256)) : Math.max(8, Math.round(want / 16) * 16), k =      // a giant fills the screen: few sizes of it, or the camera's zoom fills the memory
+      img.src + "|" + px + "|" + (tint || ""); let s = _spr.get(k); if (s) return s;
+    const nw = img.naturalWidth || img.width, nh = img.naturalHeight || img.height; if (!nw || !nh) return { cv: BLANK, dw: w, dh: h };      // not loaded yet: nothing to remember
+    const sc = Math.min(w / nw, h / nh), dw = nw * sc, dh = nh * sc, q = Math.min(4, px / Math.max(1, w));
     const cv = document.createElement("canvas"); cv.width = Math.max(2, Math.ceil(dw * q)); cv.height = Math.max(2, Math.ceil(dh * q)); const c = cv.getContext("2d"); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
     let src = img, sw = nw, sh = nh; while (sw > cv.width * 2.2) { const t = document.createElement("canvas"); t.width = sw >> 1; t.height = sh >> 1; const tc = t.getContext("2d"); tc.imageSmoothingQuality = "high"; tc.drawImage(src, 0, 0, t.width, t.height); src = t; sw = t.width; sh = t.height; }
     c.drawImage(src, 0, 0, cv.width, cv.height);

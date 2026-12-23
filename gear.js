@@ -15,7 +15,7 @@ const GEAR = (function () {
     Bulwark: [{ g: "mortar", u: 0.755, v: 0.185, s: 0.155, part: "pod" }, { g: "mortar", u: 0.755, v: 0.815, s: 0.155, part: "podB" }],
     Healer: [{ g: "light", u: 0.72, v: 0.255, s: 0.125, part: "pod" }, { g: "light", u: 0.72, v: 0.745, s: 0.125, part: "podB" }],
     Prometheus: [{ g: "light", u: 0.143, v: 0.352, s: 0.085, part: "gun" }, { g: "light", u: 0.143, v: 0.648, s: 0.085, part: "gunB" }, { g: "eye", u: 0.4555, v: 0.5, s: 0.10 }],
-    Dreadnaught: [{ g: "eye", u: 0.303, v: 0.437, s: 0.058, part: "skull" }, { g: "eye", u: 0.303, v: 0.563, s: 0.058, part: "skull" }, { g: "boneRack", u: 0.565, v: 0.225, s: 0.062, part: "rib", fix: 0.9 }, { g: "boneRack", u: 0.565, v: 0.775, s: 0.062, part: "ribB", fix: -0.9 }],
+    Dreadnaught: [{ g: "eye", u: 0.303, v: 0.437, s: 0.058, part: "eye" }, { g: "eye", u: 0.303, v: 0.563, s: 0.058, part: "eyeB" }, { g: "boneRack", u: 0.565, v: 0.225, s: 0.062, part: "rib", fix: 0.9 }, { g: "boneRack", u: 0.565, v: 0.775, s: 0.062, part: "ribB", fix: -0.9 }],
   };
   const TURN = { light: 0.14, flak: 0.09, heavy: 0.07, mortar: 0.05, eye: 0.16 }, KICK = { light: 0.10, heavy: 0.14, flak: 0.08, mortar: 0.05, rack: 0.05, boneRack: 0.05 };
   const S = { on: true, drawn: 0 }, small = {}, STEP = [0.25, 0.375, 0.5, 0.75, 1], mod = (v, n) => ((v % n) + n) % n;

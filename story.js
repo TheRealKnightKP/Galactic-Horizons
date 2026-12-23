@@ -120,7 +120,7 @@ const ST = (function () {
     const nx = clamp((sx - hw) / hw, -1, 1), ny = clamp((sy - hh) / hh, -1, 1);
     const mag = Math.min(1, Math.hypot(nx, ny));
     const c = S.cam;
-    let wide = LV.on() && LV.cur() && LV.cur().wide || 0; const hw0 = HX.wide(); wide = 1 - (1 - wide) * (1 - hw0); for (const e of enemies) if (!e.dead && e.w > 700) wide = Math.max(wide, clamp(1 - (Math.hypot(e.x + e.w / 2 - pcx, e.y + e.h / 2 - pcy) - 900) / 500, 0, 1) * Math.max(0.36, hw0 + 0.24));   // a giant is near: step back so you can see it
+    let wide = LV.on() && LV.cur() && LV.cur().wide || 0; const hw0 = HX.wide(); wide = 1 - (1 - wide) * (1 - hw0); for (const e of enemies) if (!e.dead && e.w > 700) wide = Math.max(wide, clamp(1 - (Math.hypot(e.x + e.w / 2 - pcx, e.y + e.h / 2 - pcy) - 900) / 500, 0, 1) * Math.max(e._dr ? 0.42 : 0.36, hw0 + 0.24));   // a giant is near: step back so you can see it
     const zTarget = zBase() * (1 - T.zoomOutMax * mag * mag) * (1 - wide);
     c.zt += (zTarget - c.zt) * (snap ? 1 : T.zoomSmooth);
     c.zoomOut = 1 - c.zt / zBase();

@@ -21,7 +21,7 @@ const UI = (function () {
   function load() { const s = LV.loadSave(); if (HEROES.some(h => h.id === s.hero)) S.hero = s.hero; if (s.last && (GH_LEVELS[s.last] || s.last === "level")) S.lv = s.last; }
   function keep() { const s = LV.loadSave(); s.hero = S.hero; s.last = S.lv; LV.writeSave(); }
 
-  function preload() { if (S.pre) return; S.pre = true; GEAR.load(); MDL.load(heroFor(S.lv, S.hero)); FOE.paint(); for (const f of ["Retribution_Parts.png", "Ghost.png", "Spectre.png", "Badger.png", "Hauler.png"]) getImage(f); for (const t of [ENEMIES, SHIPS, ALLY_SHIP_DEFS]) for (const k in t) if (t && t[k] && t[k].image && !/Eldritch/.test(t[k].image)) getImage(t[k].image); }   // so nothing appears as a blank shape
+  function preload() { if (S.pre) return; S.pre = true; GEAR.load(); MDL.load(heroFor(S.lv, S.hero)); FOE.paint(); for (const f of ["Retribution_Parts.png", "Ghost.png", "Spectre.png", "Badger.png", "Hauler.png"]) getImage(f); for (const t of [ENEMIES, SHIPS, ALLY_SHIP_DEFS]) for (const k in t) if (t && t[k] && t[k].image && !/Eldritch/.test(t[k].image)) { getImage(t[k].image); for (const f of t[k].animFrames || []) getImage(f); } }   // so nothing appears as a blank shape
   function enter() { preload(); { const n = $("gameNotif"); if (n) n.style.opacity = "0"; } for (const id of ["topMenu", "armoryMenu", "helpMenu"]) { const e = $(id); if (e) e.style.display = "none"; } $("storyMenu").style.display = "flex"; hub(); }
   // ── Story hub ──────────────────────────────────────────────
   function hub() {

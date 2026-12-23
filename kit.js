@@ -56,9 +56,10 @@ const KIT = (function () {
       { id: "core", n: "Spine crystal", f: 0.07, job: "core", p: [[.35, .42], [.52, .42], [.52, .58], [.35, .58]] },
       { id: "nose", n: "Cockpit", f: 0.10, job: "nose", p: [[0, .27], [.22, .27], [.29, .36], [.322, .5], [.29, .64], [.22, .73], [0, .73]] } ] },
     Dreadnaught: { parts: [
-      { id: "arm", n: "Arm", m: true, f: 0.06, job: "arm", p: [[0, 0], [.44, 0], [.44, .12], [.40, .26], [.36, .33], [.30, .315], [.14, .33], [0, .37]] },
+      { id: "arm", n: "Arm", m: true, f: 0.06, job: "arm", p: [[0, 0], [.44, 0], [.44, .12], [.40, .26], [.36, .33], [.30, .315], [.165, .33], [.155, .376], [0, .394]] },
       { id: "rib", n: "Rib battery", m: true, f: 0.05, job: "missile", p: [[.44, .05], [.675, .05], [.675, .295], [.52, .30], [.47, .24], [.44, .22]] },
       { id: "pod", n: "Drone pod", m: true, f: 0.05, job: "bay", p: [[.675, 0], [1, 0], [1, .285], [.675, .285]] },
+      { id: "eye", n: "Eye", m: true, f: 0.035, job: "eye", p: [[.262, .435], [.29, .385], [.335, .38], [.35, .43], [.32, .472], [.285, .468]] },
       { id: "skull", n: "Skull", f: 0.10, job: "nose", p: [[0, .36], [.30, .34], [.36, .40], [.36, .60], [.30, .66], [0, .64]] },
       { id: "engine", n: "Engine", f: 0.05, job: "engine", p: [[.86, .42], [1, .42], [1, .58], [.86, .58]] } ] },
   };
@@ -123,8 +124,10 @@ const KIT = (function () {
     if (q.job === "engine") { e.speed *= 0.62; e.turnSpeed *= 0.7; e._engOut = 1; e._noFlame = true; } if (typeof FOE !== "undefined") FOE.onPart(e, q);
     const d = wreck(e, q, w, !!live); RX.broke(e, q, d, live, w); return d;
   }
+  // a part that comes back
+  function restore(e, id) { const q = DEF[e.type].by[id], st = e.kit && e.kit.p[id]; if (!st || !st.gone) return false; st.gone = false; st.hp = 1; st.fl = 6; e.kit.gone &= ~q.bit; return true; }
   // a slab of armor (react.js) comes off: a piece of the drawing with its own outline
-  function slab(e, q) { return wreck(e, q, pt(e, q.cx, q.cy), true); }
+  function slab(e, q, how) { return wreck(e, q, pt(e, q.cx, q.cy), how || true); }
   // the picture of one part alone (img + polygon), and of the ship without the parts it lost
   const art = new Map();
   function clipPath(c, P, w, h) { c.beginPath(); P.forEach(([x, y], i) => c[i ? "lineTo" : "moveTo"](x * w, y * h)); c.closePath(); }
@@ -154,7 +157,7 @@ const KIT = (function () {
     if (!q.box) mapOf(e); if (!e.img || !e.img.complete || !e.img.naturalWidth || !q.box) return null; const a = piece(e, q), t = tf(e), away = Math.atan2(w.y - t.cy, w.x - t.cx) + (Math.random() - 0.5) * 0.6, sp = 3 + Math.random() * 4;
     const vx = (e.vx || 0) * 0.5 + Math.cos(away) * sp, vy = (e.vy || 0) * 0.5 + Math.sin(away) * sp;
     if (!keep && Math.min(a.w, a.h) < 34) { gib(a, w.x, w.y, vx * 0.8, vy * 0.8, t.th); return null; }
-    const dw = Math.max(18, a.w * 0.72), dh = Math.max(18, a.h * 0.72), area = dw * dh, cap = DEBRIS_AREA_FRAC * GAME_W * GAME_H; while (_debrisArea + area > cap && debris.length) { const o = debris.shift(); if (o && !o.dead) _debrisArea -= o.w * o.h; } if (!keep && _debrisArea + area > cap * 1.6) { gib(a, w.x, w.y, vx, vy, t.th); return null; }
+    const dw = Math.max(18, a.w * 0.72), dh = Math.max(18, a.h * 0.72), area = dw * dh, cap = DEBRIS_AREA_FRAC * GAME_W * GAME_H; while (keep !== "home" && _debrisArea + area > cap && debris.length) { const o = debris.shift(); if (o && !o.dead) _debrisArea -= o.w * o.h; } if (!keep && _debrisArea + area > cap * 1.6) { gib(a, w.x, w.y, vx, vy, t.th); return null; }
     const hp = Math.round(Math.min(1400, area * 0.35) * (0.8 + Math.random() * 0.4)), d = { x: w.x - dw / 2, y: w.y - dh / 2, w: dw, h: dh, hp, maxHp: hp, life: DEBRIS_LIFETIME, dead: false, color: "#ef4a06", rot: t.th, vx: vx * 1.5, vy: vy * 1.5, vr: (Math.random() - 0.5) * 0.09, art: { cv: a.cv, w: a.w, h: a.h, img: true }, ghost: true };
     debris.push(d); _debrisArea += area; return d;
   }
@@ -175,5 +178,5 @@ const KIT = (function () {
   const live = (e, job) => DEF[e.type].all.filter(q => q.job === job && !e.kit.p[q.id].gone);
   const wants = (e) => window.gameMode === "story" && !!DEF[e.type] && !e.isAlly;
   function reset() { S.gibs.length = 0; }
-  return { DEF, S, wall, wants, attach, mapOf, pt, at, probe, hit, ray, after, plated, breakPart, slab, tear, shatter, drawBody, drawGibs, tick, has, count, live, piece, body, flip, small, reset, tf };
+  return { DEF, S, wall, wants, attach, mapOf, pt, at, probe, hit, ray, after, plated, breakPart, slab, restore, tear, shatter, drawBody, drawGibs, tick, has, count, live, piece, body, flip, small, reset, tf };
 })();

@@ -5,7 +5,7 @@
 const HUD = (function () {
   "use strict";
   const S = { hm: 0, kill: 0, hp: 1, sh: 1, feed: [], pop: 0, bossS: 1 };
-  const NAMES = { swap: "SWAP", parry: "PARRY", part: "PART OFF", heart: "HEART", combo: "COMBO", overload: "DODGED BLAST", kill: "KILL", chain: "CHAIN", strip: "STRIPPED", shock: "SHIELD DOWN", mark: "MARK", detonate: "DETONATE", hook: "HOOK", crash: "CRASH", ram: "RAM", rig: "BACK ON", graze: "CLOSE ONE",
+  const NAMES = { swap: "SWAP", parry: "PARRY", part: "PART OFF", heart: "HEART", combo: "COMBO", overload: "DODGED BLAST", kill: "KILL", chain: "CHAIN", strip: "STRIPPED", shock: "SHIELD DOWN", mark: "MARK", detonate: "DETONATE", hook: "HOOK", crash: "CRASH", rx_arm: "ARM TORN OFF", rx_club: "CLUBBED", rx_choke: "CHOKED", rx_heart: "HEART BURST", rx_caught: "CAUGHT", ram: "RAM", rig: "BACK ON", graze: "CLOSE ONE",
     rx_open: "ARMOR OPEN", rx_breach: "CORE BREACH", rx_arc: "ARC", rx_blast: "BLOWN UP", rx_bomb: "BOMB", rx_rip: "RIPPED OFF", rx_slam: "SLAM", volley: "VOLLEY", split: "SPLIT", slip: "SLIP", kick: "KICK", bank: "BANK", live: "LIVE BLADE", load: "LOADED", ride: "RIDER", swarm: "SWARM CRASH", tear: "TORN OFF", stop: "INTERRUPTED", ricochet: "RICOCHET" };
   const F = (n, b) => (b === false ? "" : "bold ") + n + "px ui-monospace, Menlo, Consolas, monospace";
   const touch = () => ST.S.touch, U = () => (touch() ? 1.08 : 1.2);
@@ -38,15 +38,19 @@ const HUD = (function () {
     const n = touch() ? 2 : 5; for (let i = 0; i < Math.min(n, S.feed.length); i++) { const e = S.feed[i], a = Math.min(1, e.t / 30) * (1 - i * 0.14), yy = y + (39 + i * 12) * u; text(c, "+" + Math.round(e.p), x + 26 * u, yy, "#ffe9a8", 8.5 * u, "right", a); text(c, e.name + (e.n > 1 ? " x" + e.n : ""), x + 31 * u, yy, "#ffffff", 9.5 * u, "left", a); }
     for (let i = S.feed.length - 1; i >= 0; i--) if (--S.feed[i].t <= 0) S.feed.splice(i, 1);
   }
+  function bossBar(c, boss, x, y) {
+    const u = U();
+    const st = DRD.status(boss), w = Math.min(420, GAME_W * 0.42), bx = x - w / 2, by = y + 9 * u, k = clamp(boss.hp / boss.maxHp, 0, 1), s = boss.maxShields > 0 ? clamp((boss.shields || 0) / boss.maxShields, 0, 1) : 0; S.bossS += (k - S.bossS) * 0.06; c.globalAlpha = 0.5; c.fillStyle = "#050a14"; slant(c, bx - 10, by - 4 * u, w + 20, (st ? 50 : 30) * u, 8); c.fill(); c.globalAlpha = 1;
+    text(c, boss._name || (LV.bossName ? LV.bossName(boss) : boss.type.toUpperCase()), x, by + 8 * u, "#ff6a7a", 10 * u, "center"); c.globalAlpha = 0.55; c.fillStyle = "#12060a"; slant(c, bx, by + 12 * u, w, 9 * u, 4); c.fill(); c.globalAlpha = 0.85; c.fillStyle = "#fff"; slant(c, bx, by + 12 * u, w * S.bossS, 9 * u, 4); c.fill(); c.globalAlpha = 1; c.fillStyle = "#ff3a52"; slant(c, bx, by + 12 * u, w * k, 9 * u, 4); c.fill(); c.fillStyle = "#4ab8ff"; slant(c, bx, by + 9.5 * u, w * s, 1.8 * u, 1); c.fill();
+    const ph = boss.phases || (boss.type === "Dreadnaught" ? [0.33, 0.66] : null); if (ph) for (const q of ph) { c.fillStyle = "#12060a"; c.fillRect(bx + w * q, by + 12 * u, 2, 9 * u); }
+    if (st) { text(c, st[0], x, by + 35 * u, st[1], 10.5 * u, "center", 0.8 + 0.2 * Math.sin(frameCount * 0.25)); if (st[2] > 0) { c.globalAlpha = 0.6; c.fillStyle = "#12060a"; c.fillRect(x - 80 * u, by + 40 * u, 160 * u, 5 * u); c.globalAlpha = 1; c.fillStyle = st[1]; c.fillRect(x - 80 * u, by + 40 * u, 160 * u * clamp(st[2], 0, 1), 5 * u); } }
+  }
   function objective(c) {
-    if (!LV.on()) return; const L = LV.S, u = U(), x = GAME_W / 2, cam = ST.S.cam; let y = 16 * u;
+    if (!LV.on()) { const b = enemies.find(e => !e.dead && e.w > 400 && e.maxHp); if (b) bossBar(c, b, GAME_W / 2, 36 * U()); return; } const L = LV.S, u = U(), x = GAME_W / 2, cam = ST.S.cam; let y = 16 * u;
     text(c, LV.fmt(L.clock), x - 8, y, "#ffffff", 13 * u, "right"); text(c, L.kills + "/" + L.total, x + 8, y, "#a9bdd4", 11 * u); if (L.deaths) text(c, "DEATHS " + L.deaths, x + 62 * u, y, "#ff8a6a", 8.5 * u);
     const t = LV.target(), boss = enemies.find(e => e._boss && !e.dead);
-    if (boss) {                                                  // a boss gets the whole top
-      const w = Math.min(420, GAME_W * 0.42), bx = x - w / 2, by = y + 9 * u, k = clamp(boss.hp / boss.maxHp, 0, 1), s = boss.maxShields > 0 ? clamp((boss.shields || 0) / boss.maxShields, 0, 1) : 0; S.bossS += (k - S.bossS) * 0.06;
-      text(c, boss._name || (LV.bossName ? LV.bossName(boss) : boss.type.toUpperCase()), x, by + 8 * u, "#ff6a7a", 10 * u, "center"); c.globalAlpha = 0.55; c.fillStyle = "#12060a"; slant(c, bx, by + 12 * u, w, 9 * u, 4); c.fill(); c.globalAlpha = 0.85; c.fillStyle = "#fff"; slant(c, bx, by + 12 * u, w * S.bossS, 9 * u, 4); c.fill(); c.globalAlpha = 1; c.fillStyle = "#ff3a52"; slant(c, bx, by + 12 * u, w * k, 9 * u, 4); c.fill(); c.fillStyle = "#4ab8ff"; slant(c, bx, by + 9.5 * u, w * s, 1.8 * u, 1); c.fill();
-      if (boss.phases) for (const q of boss.phases) { c.fillStyle = "#12060a"; c.fillRect(bx + w * q, by + 12 * u, 2, 9 * u); }
-    } else { S.bossS = 1; if (t) text(c, t.t, x, y + 14 * u, "#9fe8ff", 9.5 * u, "center"); }
+    if (boss) bossBar(c, boss, x, y);                            // a boss gets the whole top
+    else { S.bossS = 1; if (t) text(c, t.t, x, y + 14 * u, "#9fe8ff", 9.5 * u, "center"); }
     if (L.cpFlash > 0) text(c, "CHECKPOINT", x, y + (boss ? 42 : 28) * u, "#7dff8a", 12 * u, "center", Math.min(1, L.cpFlash / 30));
     if (!t || L.done) return; const sx = GAME_W / 2 + (t.x - cam.x) * cam.zt, sy = GAME_H / 2 + (t.y - cam.y) * cam.zt; if (sx > 30 && sx < GAME_W - 30 && sy > 40 && sy < GAME_H - 60) return;
     const a = Math.atan2(sy - GAME_H / 2, sx - GAME_W / 2), mx = GAME_W / 2 - (touch() ? 150 : 40), my = GAME_H / 2 - (touch() ? 62 : 74), q = Math.min(mx / Math.abs(Math.cos(a) || 1e-6), my / Math.abs(Math.sin(a) || 1e-6)), ax = GAME_W / 2 + Math.cos(a) * q, ay = GAME_H / 2 + Math.sin(a) * q;

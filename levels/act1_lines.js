@@ -72,3 +72,8 @@ window.GH_FADE = {
   0: ["Precision isn't getting through anymore."], 1: ["Burst isn't getting through anymore.", "It's soaking up the Burst. Something else."], 2: ["It's shrugging off the missiles. Change it up."],
   3: ["These bullets aren't doing it anymore."], 4: ["The Beacon's not biting anymore."], 5: ["The blades are dulling. Try something else."],
 };
+// GALIANT, the first time each of the Dreadnaught's tricks shows up in a fight (V1.22, dread.js)
+window.GH_BOSS = {
+  hand: ["Its hand is stuck! Hook it and pull!"], mouth: ["It's breathing in. So feed it something."], choke: ["It's choking! Everything into the open plates, now!"],
+  bones: ["It's calling its bones back. Don't let them get there."], heart: ["That's its heart. Precision, before it finishes!"],
+};

@@ -675,6 +675,7 @@ const GN = (function () {
   // the grab was. Heavier enemies are fixed points that pull you (you swing round them, faster the longer you swing), lighter or equal
   // ones are the thing that swings (subdued, and a weapon: a crash at speed hurts whatever it hits). A missile keeps its heading and tows you.
   function grabAt(x, y) {
+    { const hd = DRD.handAt(x, y); if (hd) return { kind: "rock", ref: hd }; }      // a hand of the Dreadnaught, stuck
     for (const e of enemies) { if (e.dead || e.isAlly) continue; if (Math.hypot(e.x + e.w / 2 - x, e.y + e.h / 2 - y) <= Math.min(e.w, e.h) * 0.5 + 6) return { kind: "enemy", ref: e }; }
     if (typeof debris !== "undefined") for (const d of debris) { if (!d.dead && x > d.x - 8 && x < d.x + d.w + 8 && y > d.y - 8 && y < d.y + d.h + 8) return { kind: "debris", ref: d }; }
     for (const v of S.dev) if (!v.dead && v.st === "free" && Math.hypot(bcx(v) - x, bcy(v) - y) <= 22) return { kind: "device", ref: v };
@@ -688,6 +689,7 @@ const GN = (function () {
   function hookPick(x, y) {                                    // what a tap means: the nearest thing under the finger, forgiving, missiles most of all
     let best = null, bd = 1e9;
     const consider = (kind, ref, d) => { if (d < bd) { bd = d; best = { kind, ref }; } };
+    { const hd = DRD.handAt(x, y, 40); if (hd) consider("rock", hd, -60); }
     for (const b of playerBullets) if (!b.dead && b._gn === "missile") { const d = Math.hypot(bcx(b) - x, bcy(b) - y); if (d <= 46) consider("missile", b, d - 30); }
     for (const b of playerBullets) if (!b.dead && b._ball) { const d = Math.hypot(bcx(b) - x, bcy(b) - y); if (d <= 46) consider("ball", b, d - 30); }
     for (const v of S.dev) if (!v.dead && v.st === "free") { const d = Math.hypot(bcx(v) - x, bcy(v) - y); if (d <= 46) consider("device", v, d - 30); }
@@ -783,7 +785,7 @@ const GN = (function () {
     if (h.cd > 0) h.cd--;
   }
   function crashCheck(h, r, spd) {                           // h is the hook (null for something already thrown), r the swung or thrown thing
-    const w = ws(), rc = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
+    spd = Math.min(spd, 32); const w = ws(), rc = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
     for (const e of enemies) {
       if (e === r || e.dead || e.isAlly || (e._crashT || 0) > frameCount || r._from === e && r._own > frameCount) continue;
       const ex = e.x + e.w / 2, ey = e.y + e.h / 2;
