@@ -151,3 +151,10 @@ The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter
 - `dark.js` (NOX): a black picture at a fifth of the size with holes in it, stretched over the world once a frame; `NOX.on(k)`, `NOX.S.head`, `NOX.flash(x, y, r, t)`. Light comes from the headlight, shots, balls, devices, beams, explosions, telegraphs and hits; enemy eyes are drawn on top.
 - An experiment for Act 2: no mission uses it. Starting a mission always switches it off.
 - About 0.7 ms per frame on the test machine.
+
+## V1.32.1: take your story with you
+
+- `carry.js` (CARRY): one story as a link, a pasted code or a QR code. Squeezed JSON behind the `#`, so it never reaches a server; `clean()` lets only known fields with sane values in. Three saves to choose from, asks before replacing. Also asks the browser to keep the saves (`navigator.storage.persist`, not in Firefox, which would show a question).
+- The arcade account save on the server is unchanged and still does not hold the story.
+- The team-up banner has an end (`DUO.hinting()`), and the signal meter makes room for it.
+- Low Sky's clouds are mixed on a small picture: a frame took 16.7 ms to draw in the test browser and now takes 12.4.

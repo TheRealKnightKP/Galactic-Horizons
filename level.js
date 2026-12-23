@@ -370,6 +370,7 @@ const LV = (function () {
   let _save = null, _slot = 1; try { _slot = Math.max(1, Math.min(SLOTS, +localStorage.getItem(SLOT_KEY) || 1)); } catch (e) {}
   function useSlot(n) { _slot = n; _save = null; try { localStorage.setItem(SLOT_KEY, n); } catch (e) {} return loadSave(); }
   function peek(n) { let d = null; if (n === _slot && _save) d = _save; else try { d = JSON.parse(localStorage.getItem(slotKey(n)) || "null"); } catch (e) {} return d && d.v === 3 && (d.begun || d.pts || Object.keys(d.levels || {}).length) ? d : null; }      // null = nothing in it yet
+  function putSlot(n, d) { try { localStorage.setItem(slotKey(n), JSON.stringify(d)); } catch (e) { return false; } _save = null; useSlot(n); return true; }      // a story from another device (carry.js)
   function eraseSlot(n) { try { localStorage.removeItem(slotKey(n)); } catch (e) {} if (n === _slot) _save = null; }
   function loadSave() {
     if (_save) return _save;
@@ -405,5 +406,5 @@ const LV = (function () {
 
   function info() { return { on: S.on, clock: S.clock, scriptT: S.scriptT, next: S.next, boss: S.boss, kills: S.kills, total: S.total, deaths: S.deaths, cps: S.cps.length, cpCount: S.cpCount, done: S.done, shown: S.shown, alive: alive(), result: S.result, key: S.key, enc: S.enc, gate: S.gate, rocks: rocks.length, drawn: S.drawn, rockHits: S.rockHits }; }
 
-  return { live, wake, SLOTS, useSlot, peek, eraseSlot, isOpen, slot: () => _slot, recount, L, S, ORDER, begin, close, update, rollback, onKill, finish, gradeOf, result, drawHUD, frozen, info, showEnd, on: active, saveCheckpoint, alive, fmt, has, worldOf, drawBackdrop, drawWorld, loadSave, writeSave, nextOf, wavesOf, block, anchorAt, crystals, struck, shootLine, blow, recordRun, bestOf, wipeSave, target, defs, cur: () => CUR, rocks: () => rocks };
+  return { live, wake, SLOTS, useSlot, peek, putSlot, eraseSlot, isOpen, slot: () => _slot, recount, L, S, ORDER, begin, close, update, rollback, onKill, finish, gradeOf, result, drawHUD, frozen, info, showEnd, on: active, saveCheckpoint, alive, fmt, has, worldOf, drawBackdrop, drawWorld, loadSave, writeSave, nextOf, wavesOf, block, anchorAt, crystals, struck, shootLine, blow, recordRun, bestOf, wipeSave, target, defs, cur: () => CUR, rocks: () => rocks };
 })();

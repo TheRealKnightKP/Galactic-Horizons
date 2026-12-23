@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.32.0";
+const CACHE = "galactic-horizons-v1.32.1";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -39,6 +39,7 @@ const ASSETS = [
   "./duo.js",
   "./box.js",
   "./dark.js",
+  "./carry.js",
   "./intro.js",
   "./ships_dominion.js",
   "./ships.js",
@@ -532,4 +533,5 @@ enough for a thumb, and Bone Throne has its whole name again.
 -V1.31.2 - the result card tells you if there was a signal in the mission and you did not find it, and How to play explains it. The small letters in the scenes are not squeezed on the iPhone anymore. For the first time every mission was flown on
 the engine that iPhones use, without one error.
 -V1.32.0 - Lights out. This one is only in the test lab, it's an idea and not a mission yet: what if there's a place where the sun is gone? You get a headlight, and that's it. Everything else you only see when something lights it up: your shots, explosions, a ship that's about to fire. A ball you throw hangs there like a lantern and beacon devices light up the wall between them. And what you don't see looks at you, you always see the eyes. There's a switch for the light and one for the headlight, try it without. The rest of the game has its lights on like always.
+-V1.32.1 - You can take your story with you now. If you play on a PC and on a phone those were two separate stories, and if you cleared your browser it was all gone. Now every story has a little "To another device" button: point your phone at the picture on the screen, or send yourself the link, and your ranks, points, guns, recorders and what you decided at Haven are all there. You pick which of the three saves it goes in and it asks before it replaces one. It's a copy, so they don't update each other. It also works as a backup, just keep the link somewhere. Badger's "WITH BADGER" sign finally shuts up: it stayed in the middle of the screen the whole mission if you never used the move, now it shows for seven seconds, not while somebody is talking on a phone, and he says his line once. And Low Sky is lighter to draw, the clouds cost half of what they did and look the same.
 */

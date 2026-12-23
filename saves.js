@@ -415,7 +415,7 @@ async function loginSubmit() {
     document.getElementById("loginOverlay")?.remove();
     document.getElementById("topMenu").style.display = "block";
     showNotification?.(`Welcome, ${currentAccount.username}${result.isAdmin?" (ADMIN)":""}${result.offline?" (offline)":""}!`, "#0af");
-    submitLeaderboard();
+    submitLeaderboard(); CARRY.greet();
     // Refresh Command Center if it's open so account tab updates
     if (document.getElementById("cmdCenterMenu")?.style.display !== "none") {
       window.renderCommandCenter?.();
@@ -431,6 +431,7 @@ function loginGuest() {
   if (overlay) overlay.remove();
   document.getElementById("topMenu").style.display = "block";
   showNotification?.("Playing as guest. Story progress is saved on this device.", "#888", true);
+  CARRY.greet();   // a link with a story in it brought them here
 }
 
 // Call this to show the login UI from the shop/menu

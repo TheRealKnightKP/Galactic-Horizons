@@ -229,6 +229,17 @@ body.intro .menu, body.intro #loginOverlay, body.intro #gameNotif { visibility: 
 .gh-st { font-size: 16px; font-weight: bold; color: #fff; margin: 6px 0 4px; } .gh-slot p { flex: 1; margin: 0 0 10px; font-size: 12px; line-height: 1.6; color: #b9cbe0; }
 .menu .gh-slot button { margin: 0; padding: 12px; } .menu .gh-slot .gh-era { margin-top: 6px; padding: 7px; font-size: 11px; background: none; border-color: transparent; color: var(--dim); }
 
+/* A story to another device, and back */
+.gh-carry { display: flex; justify-content: center; padding: 6px 0 2px; } .menu .gh-carry button { margin: 0; } .gh-ers { display: grid; grid-template-columns: auto 1fr; gap: 6px; } .gh-ers .gh-era { white-space: nowrap; }
+.gh-cy { flex: 1; min-height: 0; width: 100%; max-width: 860px; margin: 0 auto; display: grid; grid-template-columns: auto 1fr; gap: 26px; align-content: center; align-items: center; overflow-y: auto; padding: 4px; } .gh-cy.one { grid-template-columns: 1fr; max-width: 620px; }
+.gh-cy canvas { image-rendering: pixelated; border-radius: 4px; background: #fff; }
+.gh-cy h3 { margin: 0; font-size: 22px; font-style: italic; color: #fff; } .gh-cy p { margin: 8px 0; font-size: 13px; line-height: 1.55; color: #b9cbe0; } .gh-cy .gh-cs { color: #ffe14a; margin-top: 2px; } .gh-cy p[role=status] { color: #7dff8a; min-height: 20px; }
+.gh-cy textarea, .gh-cy input { box-sizing: border-box; width: 100%; background: #0a1626; border: 1px solid var(--edge); border-radius: 3px; color: #dbe8f8; font: 12px var(--mono); padding: 9px; margin: 8px 0 0; resize: none; user-select: text; -webkit-user-select: text; }
+.gh-cb { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .menu .gh-cb button { margin: 0; } .menu .gh-cy button[disabled] { opacity: 0.4; }
+.gh-cp { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; } .menu .gh-cp button { margin: 0; padding: 12px; text-align: left; white-space: normal; } .gh-cp b { display: block; font-size: 15px; } .gh-cp span { display: block; margin-top: 4px; font-size: 11px; line-height: 1.4; color: #b9cbe0; } .menu .gh-cp button.gh-warn { border-color: #ff8a6a; background: rgba(90,30,20,0.7); }
+@media (max-width: 640px) and (orientation: portrait) { .gh-cy { grid-template-columns: 1fr; justify-items: center; align-content: start; } .gh-cp { grid-template-columns: 1fr; } }
+@media (max-height: 460px) { .gh-cy { gap: 16px; } .gh-cy h3 { font-size: 17px; } .gh-cy p { font-size: 11.5px; line-height: 1.4; margin: 5px 0; } .gh-carry { padding: 2px 0 0; } }
+
 /* The map: the picture is on the canvas behind, these are the buttons on it */
 .menu.gh-v-map { background: linear-gradient(180deg, rgba(3,7,15,0.9) 0, rgba(3,7,15,0) 18%, rgba(3,7,15,0) 74%, rgba(3,7,15,0.92) 100%); }
 .gh-v-map .gh-top, .gh-v-map .gh-foot { max-width: none; }
