@@ -145,3 +145,9 @@ The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter
 
 ## V1.31.2: Safari
 - All missions, the map and the scenes were run in WebKit (WebKitGTK 2.52). Text in `cut.js` is written large and scaled down, because WebKit rounds the widths of tiny letters.
+
+## V1.32.0: lights out (test lab only)
+
+- `dark.js` (NOX): a black picture at a fifth of the size with holes in it, stretched over the world once a frame; `NOX.on(k)`, `NOX.S.head`, `NOX.flash(x, y, r, t)`. Light comes from the headlight, shots, balls, devices, beams, explosions, telegraphs and hits; enemy eyes are drawn on top.
+- An experiment for Act 2: no mission uses it. Starting a mission always switches it off.
+- About 0.7 ms per frame on the test machine.

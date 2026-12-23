@@ -3997,7 +3997,7 @@ function render() {
   if(window.gameMode!=="story"){ drawHeatBar(); drawReloadBar(); drawAmmoCounter(); }   // Story Mode has its own gun gauges (guns.js)
   try{ if(typeof descentDrawHUD==="function") descentDrawHUD(); }catch(e){}
 
-  if (window.gameMode === "story") { LOOK.dust(ctx); ST.drawHUD(ctx); }
+  if (window.gameMode === "story") { LOOK.dust(ctx); NOX.draw(ctx); ST.drawHUD(ctx); }
   else if (_isUni) {
     // Universe overlay: asteroids, station, POIs, mining beam, universe HUD
     if (typeof uniRenderOverlay === "function") uniRenderOverlay();

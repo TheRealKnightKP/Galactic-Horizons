@@ -187,6 +187,7 @@ const LOOK = (function () {
   const _ex = []; let _smoke = null;
   function smokeSprite() { if (_smoke) return _smoke; const cv = document.createElement("canvas"); cv.width = cv.height = 64; const c = cv.getContext("2d"); for (let i = 0; i < 7; i++) { const a = i * 2.4, x = 32 + Math.cos(a) * 11, y = 32 + Math.sin(a) * 11, g = c.createRadialGradient(x, y, 1, x, y, 20); g.addColorStop(0, "rgba(46,40,44,0.55)"); g.addColorStop(1, "rgba(30,26,32,0)"); c.fillStyle = g; c.fillRect(0, 0, 64, 64); } return (_smoke = cv); }
   function explode(x, y, w, vx, vy) {
+    NOX.flash(x, y, 150 + w * 1.6, 34);
     const k = Math.min(1, w / 320), lo = low(), n = lo ? 3 : 4 + Math.round(k * 12), R = 10 + w * 0.5; if (_ex.length > 150) _ex.splice(0, _ex.length - 150);
     _ex.push({ k: "flash", a: 0.95 - k * 0.45, x, y, r: R * 2.6, t: 9 + k * 8, T: 9 + k * 8 }); FX.ring("ring", x, y, R * 0.3, R * 2.1, 15 + k * 14, "#ffd9a0", 0.9, 2 + k * 4); if (w > 180) FX.ring("ring", x, y, R * 0.2, R * 3.2, 34, "#ff8a4a", 0.6, 3);
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, d = Math.random() * w * 0.34, s = 0.3 + Math.random() * 1.6, t = 20 + Math.random() * 18 + k * 22; _ex.push({ k: "fire", x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, vx: (vx || 0) * 0.5 + Math.cos(a) * s, vy: (vy || 0) * 0.5 + Math.sin(a) * s, r: R * (0.35 + Math.random() * 0.5), t, T: t, d: Math.random() * k * 34 | 0 }); }

@@ -318,7 +318,7 @@ const ST = (function () {
     S.mom = 0; S.tier = 0; S.deadT = 0; S.spawnIdx = 0; S.vibes = 0;
     player.x = window.quadW / 2 - player.w / 2; player.y = window.quadH / 2 - player.h / 2;
     S.spawnPoint = { x: player.x, y: player.y };
-    WING.reset(); DUO.reset(true); HX.reset(); RIG.reset(); GN.reset(); HUD.reset(); FOE.reset(); EV.reset(); MUS.force(null);
+    WING.reset(); DUO.reset(true); NOX.on(0); NOX.S.a = 0; HX.reset(); RIG.reset(); GN.reset(); HUD.reset(); FOE.reset(); EV.reset(); MUS.force(null);
     aimCursor.sx = GAME_W * 0.7; aimCursor.sy = GAME_H * 0.5; aimCursor.initialised = true; aimCursor.active = true;
     S.cam.zt = zBase(); S.cam.x = player.x + player.w / 2; S.cam.y = player.y + player.h / 2; camUpdate(true);
     STY.reset(); LV.close();

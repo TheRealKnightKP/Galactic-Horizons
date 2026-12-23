@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.31.2";
+const CACHE = "galactic-horizons-v1.32.0";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -38,6 +38,7 @@ const ASSETS = [
   "./rival.js",
   "./duo.js",
   "./box.js",
+  "./dark.js",
   "./intro.js",
   "./ships_dominion.js",
   "./ships.js",
@@ -530,4 +531,5 @@ with its own echo broke a frame. On the iPhone the sound came back dead after a 
 enough for a thumb, and Bone Throne has its whole name again.
 -V1.31.2 - the result card tells you if there was a signal in the mission and you did not find it, and How to play explains it. The small letters in the scenes are not squeezed on the iPhone anymore. For the first time every mission was flown on
 the engine that iPhones use, without one error.
+-V1.32.0 - Lights out. This one is only in the test lab, it's an idea and not a mission yet: what if there's a place where the sun is gone? You get a headlight, and that's it. Everything else you only see when something lights it up: your shots, explosions, a ship that's about to fire. A ball you throw hangs there like a lantern and beacon devices light up the wall between them. And what you don't see looks at you, you always see the eyes. There's a switch for the light and one for the headlight, try it without. The rest of the game has its lights on like always.
 */
