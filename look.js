@@ -36,7 +36,7 @@ const LOOK = (function () {
   function whiteOf(s) { let w = _white.get(s); if (w) return w; w = document.createElement("canvas"); w.width = s.cv.width; w.height = s.cv.height; const c = w.getContext("2d"); c.drawImage(s.cv, 0, 0); c.globalCompositeOperation = "source-in"; c.fillStyle = "#fff"; c.fillRect(0, 0, w.width, w.height); if (_white.size > 80) _white.clear(); _white.set(s, w); return w; }
 
   // ── Ships ──────────────────────────────────────────────────
-  const jetName = (o, isP) => isP && WING.S.boarded ? WING.S.boarded.type : isP ? currentShipName : o.type === "CometAlly" ? "Comet" : o.type === "VenganceAlly" ? "Vengeance" : o.type;
+  const jetName = (o, isP) => isP && WING.S.boarded ? WING.S.boarded.type : isP ? o._skin || currentShipName : o.type === "CometAlly" ? "Comet" : o.type === "VenganceAlly" ? "Vengeance" : o.type;
   function flame(c, o, isP) {                                    // engine fire behind the ship, as long as it is pushing
     const sp = Math.hypot(o.vx || 0, o.vy || 0), k = Math.min(1.5, sp / Math.max(0.6, o.maxSpeed || o.speed || 3)), boost = isP && (ST.S.boostOn || ST.S.dashT > 0); if (k < 0.08) return;
     const fl = 0.85 + 0.15 * Math.sin(frameCount * 1.3 + o.x), L = o.w * (0.18 + 0.5 * k) * (boost ? 1.8 : 1) * (o.w > 140 ? 0.55 : 1) * fl, col = isP ? (o._flameColor || (typeof getThrusterColor === "function" ? getThrusterColor(currentShipName) : "#8084ff")) : o.isAlly ? "#7fd0ff" : "#ffb04a", W = o.h * 0.15, x0 = -o.w * 0.43;
@@ -98,7 +98,7 @@ const LOOK = (function () {
     } else light(c, 0, 0, o.w * 0.5, o.isAlly ? "#7dffb0" : "#ff8a4a", 0.6);      // the picture is still loading
     c.restore(); if (o._hitF > 0) o._hitF--;
     c.save();
-    if (o.stunTimer > 0) { c.globalAlpha = 0.75; c.strokeStyle = "#c58cff"; c.lineWidth = 1.5; for (let k = 0; k < 3; k++) { const a = frameCount * 0.12 + k * 2.09, r = Math.min(o.w, o.h) * 0.42; c.beginPath(); c.moveTo(cx + Math.cos(a) * r * 0.4, cy + Math.sin(a) * r * 0.4); c.lineTo(cx + Math.cos(a + 0.35) * r * 0.75, cy + Math.sin(a + 0.35) * r * 0.75); c.lineTo(cx + Math.cos(a + 0.1) * r, cy + Math.sin(a + 0.1) * r); c.stroke(); } }
+    if (o.stunTimer > 0 && !o._dummy) { c.globalAlpha = 0.75; c.strokeStyle = "#c58cff"; c.lineWidth = 1.5; for (let k = 0; k < 3; k++) { const a = frameCount * 0.12 + k * 2.09, r = Math.min(o.w, o.h) * 0.42; c.beginPath(); c.moveTo(cx + Math.cos(a) * r * 0.4, cy + Math.sin(a) * r * 0.4); c.lineTo(cx + Math.cos(a + 0.35) * r * 0.75, cy + Math.sin(a + 0.35) * r * 0.75); c.lineTo(cx + Math.cos(a + 0.1) * r, cy + Math.sin(a + 0.1) * r); c.stroke(); } }
     if (dodge) light(c, cx, cy, o.w * 0.9, "#9fe8ff", 0.35);
     shield(c, o, cx, cy); bars(c, o, cx); c.restore();
     if (!P && !o.isAlly && (o.zones || o.st || o.corrosionTimer > 0 || o._dr)) { o._hpFlash = 0; CB.drawStatus(o); }
@@ -166,7 +166,7 @@ const LOOK = (function () {
   }
   const PAL0 = { bg: "#04070f", c1: "#3a2f8a", c2: "#14607a", k: 0.42 };
   function backdrop(c) {
-    if (TER.backdrop(c)) return;
+    if (SIM.backdrop(c) || TER.backdrop(c)) return;
     const lv = LV.on() && LV.cur() && LV.cur().env, pal = (lv && lv.sky) || PAL0, key = ((LV.S && LV.S.key) || "free") + pal.bg + pal.c1 + pal.c2 + (pal.k || "") + renderScale + GAME_W; if (key !== _bgKey) { _bgKey = key; build(key, pal); }
     const cam = ST.S.cam, W = GAME_W, H = GAME_H, qw = window.quadW || 6000, qh = window.quadH || 3600;
     c.globalAlpha = 1; c.drawImage(_bg.cv, Math.round(-70 - (cam.x / qw - 0.5) * 112), Math.round(-46 - (cam.y / qh - 0.5) * 74), _bg.W, _bg.H);      // it hangs far back: over a whole map it only drifts a little

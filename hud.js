@@ -24,7 +24,7 @@ const HUD = (function () {
     c.globalAlpha = 1; c.fillStyle = low ? ((frameCount >> 3) & 1 ? "#ff5a4a" : "#ff2a3a") : k < 0.6 ? "#ffb04a" : "#46e08a"; slant(c, x, hy, w * k, hh, 4); c.fill();
     c.globalAlpha = 0.9; c.fillStyle = "#e6edf5"; slant(c, x, hy + hh + 2, w * ar, 2 * u, 1); c.fill();
     c.fillStyle = "#04120a"; c.globalAlpha = 0.85; c.font = F(10 * u); c.textAlign = "left"; c.fillText(Math.max(0, Math.ceil(p.hp)) + "", x + 7, hy + hh - 2.5 * u);
-    const b = WING.S.boarded, hs = HX.status(); text(c, b ? "AT THE HELM: " + b._name : currentShipName.toUpperCase(), x, y + 34 * u, b ? "#7dffb0" : "#a9bdd4", 9 * u);
+    const b = WING.S.boarded, hs = HX.status(); text(c, b ? "AT THE HELM: " + b._name : (player._skin || currentShipName).toUpperCase(), x, y + 34 * u, b ? "#7dffb0" : "#a9bdd4", 9 * u);
     RIG.hud(c, x + w + 16, y - 6, 52 * u);
     if (b) text(c, touch() ? "hold DASH = leave" : Input.label("keyboard", "boostToggle") + " = leave", x + w, y + 34 * u, "#7dffb0", 8 * u, "right"); else if (hs) { text(c, hs.t, x + w, y + 34 * u, hs.c, 9 * u, "right"); c.globalAlpha = 0.9; c.fillStyle = hs.c; c.fillRect(x + w - 60 * u, y + 37 * u, 60 * u * clamp(hs.k, 0, 1), 1.5); }
   }
@@ -70,7 +70,7 @@ const HUD = (function () {
     if (s.fuel < s.maxFuel || s.boostOn) { c.globalAlpha = 0.9; c.fillStyle = s.fuelLock ? "#ff5a5a" : s.boostOn ? "#ffd24a" : "#4aa8ff"; c.fillRect(x - w / 2, y - 3.5 * u, w * s.fuel / s.maxFuel, 1.8 * u); }
   }
   function guns(c) {
-    const u = U(), n = GN.MODES.length, cw = (touch() ? 38 : 46) * u, ch = (touch() ? 24 : 30) * u, gap = 4, tw = n * cw + (n - 1) * gap, x0 = GAME_W / 2 - tw / 2, y0 = GAME_H - ch - 11 * u, kb = !touch() && Input.info().aim !== "pad", G = GN.S;
+    const u = U(), n = GN.lim(), cw = (touch() ? 38 : 46) * u, ch = (touch() ? 24 : 30) * u, gap = 4, tw = n * cw + (n - 1) * gap, x0 = GAME_W / 2 - tw / 2, y0 = GAME_H - ch - 11 * u, kb = !touch() && Input.info().aim !== "pad", G = GN.S;
     for (let i = 0; i < n; i++) {
       const m = GN.MODES[i], on = i === G.mode, x = x0 + i * (cw + gap), y = y0 - (on ? 4 : 0), f = clamp(GN.fracOf(i), 0, 1), dead = m.res === "heat" && G.lock || f <= 0;
       c.globalAlpha = on ? 0.82 : 0.5; c.fillStyle = on ? "#0c1626" : "#050a14"; slant(c, x, y, cw, ch, 5); c.fill(); c.globalAlpha = on ? 1 : 0.5; c.strokeStyle = m.color; c.lineWidth = on ? 2 : 1; c.stroke();
@@ -103,8 +103,8 @@ const HUD = (function () {
   }
   function tick(c, x, y, g) { c.beginPath(); for (const [a, b] of [[1, 0], [-1, 0], [0, -1]]) { c.moveTo(x + a * g, y + b * g); c.lineTo(x + a * (g + 8), y + b * (g + 8)); } c.stroke(); }
   function draw(c) {
-    if (!player) return; TER.clouds(c, true); c.save(); c.textBaseline = "alphabetic";
-    if (!(typeof EV !== "undefined" && EV.bars && EV.bars())) { threats(c); vitals(c); style(c); objective(c); LAB.draw(c); ACT.drawHUD(c); motion(c); guns(c); wing(c); AIM.draw(c); crosshair(c); GN.drawWheel(c); }
+    if (!player) return; if (CUT.draw(c)) return; TER.clouds(c, true); c.save(); c.textBaseline = "alphabetic";
+    if (!(typeof EV !== "undefined" && EV.bars && EV.bars())) { threats(c); vitals(c); style(c); objective(c); LAB.draw(c); SIM.drawHUD(c); ACT.drawHUD(c); motion(c); guns(c); wing(c); AIM.draw(c); crosshair(c); GN.drawWheel(c); }
     EV.draw(c);
     if (ST.S.deadT > 0) { const k = 1 - ST.S.deadT / ST.T.deathFrames; c.globalAlpha = Math.min(0.75, k * 2); c.fillStyle = "#1a0206"; c.fillRect(0, 0, GAME_W, GAME_H); text(c, "DESTROYED", GAME_W / 2, GAME_H / 2, "#ff5a6a", 38, "center", Math.min(1, k * 3)); if (LV.on()) text(c, "back to the last checkpoint", GAME_W / 2, GAME_H / 2 + 24, "#c9d6e4", 12, "center", Math.min(1, k * 3)); }
     c.restore();

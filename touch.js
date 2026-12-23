@@ -125,7 +125,7 @@ const TCH = (function () {
       const h = held.fire; if (!h || e.pointerId !== h.id) return; const dx = e.clientX - h.x, dy = e.clientY - h.y, d = Math.hypot(dx, dy);
       if (d < T.show) { if (h.sel < 0) wheelHide(); return; }
       if (d < T.slide * scale()) { if (h.sel < 0) wheelShow(h, -1, false, dx, dy); return; }
-      const i = slice(dx, dy, h.sel); if (i !== h.sel) { h.sel = i; h.at = performance.now(); if (i !== GN.S.mode) { GN.pick(i); S.swaps++; } buzz(10); }
+      const i = slice(dx, dy, h.sel); if (i >= GN.lim()) return; if (i !== h.sel) { h.sel = i; h.at = performance.now(); if (i !== GN.S.mode) { GN.pick(i); S.swaps++; } buzz(10); }
       if (performance.now() - h.at < T.wheelMs) wheelShow(h, i, false, dx, dy);
     });
     const fireEnd = e => { const h = held.fire; if (h && e.pointerId !== h.id) return; held.fire = null; Input.setVirtual("fire", false); lit(fire, false); wheelHide(); };
@@ -138,7 +138,7 @@ const TCH = (function () {
       const h = held.alt; if (!h || e.pointerId !== h.id || h.down) return; const dx = e.clientX - h.x, dy = e.clientY - h.y, d = Math.hypot(dx, dy);
       if (d < T.show) return; clearTimeout(tm.alt);
       if (d < T.slide * scale()) { wheelShow(h, h.sel, true, dx, dy); return; }
-      const i = slice(dx, dy, h.sel); if (i !== h.sel) { h.sel = i; h.at = performance.now(); GN.quick(GID[GN.MODES[i].id]); S.casts++; buzz(14); }
+      const i = slice(dx, dy, h.sel); if (i >= GN.lim()) return; if (i !== h.sel) { h.sel = i; h.at = performance.now(); GN.quick(GID[GN.MODES[i].id]); S.casts++; buzz(14); }
       if (performance.now() - h.at < T.wheelMs) wheelShow(h, i, true, dx, dy); else wheelHide();
     });
     const altEnd = e => { const h = held.alt; if (h && e.pointerId !== h.id) return; clearTimeout(tm.alt); if (h && !h.down && h.sel < 0 && e.type === "pointerup") Input.tapAlt(); held.alt = null; Input.setVirtual("alt", false); lit(alt, false); wheelHide(); };

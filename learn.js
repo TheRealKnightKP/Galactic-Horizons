@@ -7,12 +7,12 @@
 // It never stops what a thing is made of from working, and never touches the big ones: those have their own tricks.
 const LRN = (function () {
   "use strict";
-  const T = { per: 0.11, max: 0.66, min: 0.34, need: 1.6, look: 240, stare: 22, cd: 110, cut: 48, keep: 0.5 };
+  const T = { from: 4, per: 0.11, max: 0.66, min: 0.34, need: 1.6, look: 240, stare: 22, cd: 110, cut: 48, keep: 0.5 };
   const WORD = { g0: "PRECISION", g1: "BURST", g2: "MISSILES", g3: "UTILITY", g4: "THE BEACON", g5: "THE BLADES", hook: "THE HOOK" };
   const S = { use: {}, know: null, t: 0, force: null, dodges: 0, cuts: 0, flares: 0, said: "", stare: 0 }, R = [];
   const mx = (e) => e.x + e.w / 2, my = (e) => e.y + e.h / 2;
   // how strong it is here: fixed for the level
-  function power() { if (S.force !== null) return S.force; const c = LV.on() && LV.cur(); if (!c || !c.order && c.learn === undefined) return 0; return c.learn !== undefined ? c.learn : Math.min(T.max, T.per * (c.order - 1)); }
+  function power() { if (S.force !== null) return S.force; const c = LV.on() && LV.cur(); if (!c || !c.order && c.learn === undefined) return 0; return c.learn !== undefined ? c.learn : Math.min(T.max, T.per * Math.max(0, c.order - T.from)); }
   const share = (k) => { let n = 0; for (const q in S.use) n += S.use[q]; return n > 0 ? (S.use[k] || 0) / n : 0; };
   // the chance that one of them is ready for it: the level's strength, bent by how much you lean on it
   const odds = () => (S.know ? Math.min(0.8, power() * (0.6 + share(S.know))) : 0);

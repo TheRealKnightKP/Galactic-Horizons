@@ -233,7 +233,7 @@ const ST = (function () {
     const lost = (h0 - target.hp) + (s0 - (target.shields || 0));
     if (lost <= 0) return;
     target._byAlly = !!(bullet && bullet._ally && !bullet._rig); if (bullet && bullet._ally) { LOOK.hurt(target); return; }      // an ally's hit is an ally's hit: no style, no momentum
-    GN.onLanded(bullet); LOOK.hurt(target); HUD.hit(target, target.hp <= 0); if (bullet._scorch) CB.addStatus(target, "burn", 110, { dps: GN.K.ws().damage * 0.55 });
+    if (target._raid) WING.provoke(target); GN.onLanded(bullet); LOOK.hurt(target); HUD.hit(target, target.hp <= 0); if (bullet._scorch) CB.addStatus(target, "burn", 110, { dps: GN.K.ws().damage * 0.55 });
     const f = Math.hypot(player.vx, player.vy) / Math.max(0.01, player.maxSpeed);
     if (f >= T.mom.hitFrac) addMomentum(T.mom.hit);
   }
@@ -391,7 +391,7 @@ const ST = (function () {
 
 // ── Menu entry points (called from index.html) ────────────────
 function enterStoryMenu() {
-  UI.enter();
+  UI.enter("play");
 }
 function startStory(hero, kind) { ST.start(hero, kind); }
 // backToTopMenu lives in universe_menu.js and does not know about the Story menu.

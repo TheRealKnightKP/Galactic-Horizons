@@ -12,12 +12,12 @@
 // your guns turned up. When it dies you are thrown clear in your own ship. The boost control ejects by hand.
 const WING = (function () {
   "use strict";
-  const T = { think: 24, coverHull: 0.35, retreat: 0.28, back: 0.7, chase: 1500, sight: 1300, dock: 42, ejectI: 100, tauntCover: 0.45, focusAlly: 0.55 };
+  const T = { mad: 480, think: 24, coverHull: 0.35, retreat: 0.28, back: 0.7, chase: 1500, sight: 1300, dock: 42, ejectI: 100, tauntCover: 0.45, focusAlly: 0.55 };
   // size on screen, hull, shield, speed, how it fights and its gun (k = share of your gun's damage per shot)
   const DEF = {
     // Act 1: he cannot die, he drops back (act1.js). And the people you may or may not save
     Badger:    { img: "Badger.png", w: 44, hp: 900, sh: 500, sp: 6.8, ai: "pass", gun: { k: 0.2, n: 2, gap: 7, cd: 50, v: 16, cat: "laser", size: 2 }, tough: true },
-    Hauler:    { img: "Hauler.png", w: 210, hp: 5200, sh: 2800, sp: 0, ai: "hold", gun: null },
+    Hauler:    { img: "Hauler.png", w: 210, hp: 5200, sh: 2800, sp: 0, ai: "hold", gun: null, civ: true },
     Starlight: { img: "Starlight.png", w: 40, hp: 260, sh: 160, sp: 6.4, ai: "pass", gun: { k: 0.22, n: 2, gap: 7, cd: 52, v: 15, cat: "laser", size: 2 } },
     Falcon:    { img: "Galactic_Horizons_Falcon.png", w: 48, hp: 340, sh: 240, sp: 6.2, ai: "pass", gun: { k: 0.26, n: 3, gap: 6, cd: 58, v: 15, cat: "laser", size: 2 } },
     Raptor:    { img: "Galactic_Horizons_AllyRaptor.png", w: 56, hp: 380, sh: 260, sp: 6, ai: "pass", gun: { k: 0.24, n: 3, gap: 6, cd: 55, v: 14, cat: "laser", size: 2 } },
@@ -41,9 +41,10 @@ const WING = (function () {
     for (let i = 0; i < (d.tur || 0); i++) a.tc.push(20 + i * 17);
     initShieldFaces(a); allies.push(a); S.spawned++; return a;
   }
+  const provoke = (e) => { if (!(e._mad > frameCount)) FX.label(e.x + e.w / 2, e.y - 10, "NOW IT WANTS YOU", "#ffd24a", 10, 40); e._mad = frameCount + T.mad; };
   // who does this enemy shoot at? mostly you, sometimes a closer ally, and an ally that covers you pulls fire
   function foeOf(e) {
-    if (!allies.length) return null; if (e._raid) { let h = null, hd = 1e9; for (const a of allies) if (a.type === "Hauler" && !a.dead) { const d = dist(a, e); if (d < hd) { hd = d; h = a; } } if (h && Math.hypot(mx(player) - mx(e), my(player) - my(e)) > 210) return h; }      // they came for the haulers, until you get in their face
+    if (!allies.length) return null; if (e._raid) { let h = null, hd = 1e9; for (const a of allies) if (a.def.civ && !a.dead) { const d = dist(a, e); if (d < hd) { hd = d; h = a; } } if (!h) return null; return e._mad > frameCount ? null : h; }      // they came for the civilians. Hit one and it comes for you, for a while
     if (e._foeT > frameCount && (!e._foe || !e._foe.dead)) return e._foe || null;
     e._foeT = frameCount + 80 + Math.random() * 60; let best = null, bd = Math.hypot(mx(player) - mx(e), my(player) - my(e)) * (ST.S.deadT > 0 ? 9 : 1);
     for (const a of allies) { if (a.dead || a.wait) continue; const d = dist(a, e) * (a.state === "COVER" ? T.tauntCover : 1 / T.focusAlly * (0.75 + Math.random() * 0.7)); if (d < bd) { bd = d; best = a; } }
@@ -172,5 +173,5 @@ const WING = (function () {
     }
     c2.restore();
   }
-  return { T, DEF, S, spawn, reset, update, foeOf, think, board, eject, pack, unpack, draw, step, lose };
+  return { T, DEF, S, provoke, spawn, reset, update, foeOf, think, board, eject, pack, unpack, draw, step, lose };
 })();

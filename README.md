@@ -97,3 +97,11 @@ The Prometheus (1.23.0): `prom.js` (`EYE`). A drone with `_guard` flies the ring
 The Dominion (1.24.0): `dom.js` (`DOM`). `is(e)` is a Dominion that is a boss (or `_tricks`, the lab). `ships.js` asks `pick` for an attack before its own rotation and hands these to `run`; `ATK` has their timings. `swollen` / `blow` / `rip` / `rocket` are the pods, `S.tow` the line (`cut`, `tearNose`), `lens` / `turn` the ray. `tough` and `floor` keep the heart alive until the last phase.
 
 The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter`: a Raptor whose last hit was heat, cut or slam goes into `S.fly`. `racked` / `launch` are the Rouge's pod (`_rack` missiles left). `beam(e)` is a Healer's patient; `backfire`, `snip` and `heals` are what a spark, a blade and you do to it.
+
+## V1.26.0: Play, three saves, the map, the simulator
+- `ui.js`: title button **Play** → Story (three slots, map) or Practice. `S.view` is `play`, `slots`, `map` or `practice`.
+- `level.js`: save slots (`useSlot`, `peek`, `eraseSlot`; slot 1 is the old key), missions open one at a time (`isOpen`), `arena`, `after`, `skin`, `guns`, `alone`, `outro` in level files.
+- `map.js` + `levels/act1_map.js`: the Kestrel map, places, who holds them, news.
+- `cut.js` + `levels/act1_scenes.js`: cutscenes in rooms with silhouettes. All the words are in the second file.
+- `sim.js` + `levels/l00.js`: the simulator mission, its lessons and the board.
+- `allies.js`: enemies marked `_raid` target civilians (`civ: true`) until the player hits them.

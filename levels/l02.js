@@ -1,7 +1,7 @@
 // levels/l02.js - Kestrel 2 (R9, V1.13.3). Lots of small ships and rocks full of fuel: one good shot clears a crowd. Ends with a brawler someone kept welding armor onto.
 window.GH_LEVELS = window.GH_LEVELS || {};
 GH_LEVELS.l02 = {
-  id: "l02", act: 1, name: "RED TIDE", kind: "linear", system: "Kestrel", heat: 1.2, bite: 1.4, order: 2,
+  id: "l02", act: 1, name: "RED TIDE", kind: "linear", system: "Kestrel", heat: 1.2, bite: 1.4, order: 5,
   brief: "Drones by the dozen. The glowing rocks are full of fuel, use them before they use you.",
   world: { w: 11000, h: 3400 }, start: { x: 500, y: 1700 }, exit: { x: 10450, y: 1700, r: 150 },
   env: {

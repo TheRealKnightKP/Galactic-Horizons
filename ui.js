@@ -1,6 +1,6 @@
 // ui.js - Story Mode screens (R8, V1.13.2). Module UI.
 //
-// The story hub (hero, level, launch), the Armory (weapon variants for P-points), How to play, the level end card, and the moving scene behind the
+// Play (story or practice), the three saves, the map between missions, the Armory (weapon variants for P-points), How to play, the level end card, and the moving scene behind the
 // menus. Everything is plain buttons in .menu panels, so mouse, touch, pad and the arrow keys (Input.menuKey) all work on every screen.
 // Looks live in style.css under .gh-*.
 const UI = (function () {
@@ -11,7 +11,7 @@ const UI = (function () {
     { id: "Vengeance", role: "Hits harder when hurt", pas: "RAGE", d: "Low hull means more damage. Red rounds and kills heal you.", s: [7, 7, 6] },
     { id: "Retribution", role: "Modular flagship", pas: "FLAGSHIP", d: "Longer reach, a wider view, two wingmen and a dash that rams. Parts tear off: hook them back on to repair.", s: [5, 9, 6] },
   ];
-  const S = { hero: "Comet", lv: "l01", gun: 0, from: "hub", t: 0, tab: "play" };
+  const S = { hero: "Comet", lv: "l01", gun: 0, from: "hub", t: 0, tab: "play", view: "play", ask: 0 };
   const COL = { D: "#8a97a6", C: "#9fe8ff", B: "#7dff8a", A: "#ffe14a", S: "#ff9a2e", P: "#ff3df0" };
   const kindOf = (l) => !l.map ? "OPEN SPACE" : l.map.carve ? "MEGASTRUCTURE" : "ATMOSPHERE";
   const levels = () => Object.values(window.GH_LEVELS || {}).sort((a, b) => (a.order || 99) - (b.order || 99));
@@ -22,21 +22,42 @@ const UI = (function () {
   function keep() { const s = LV.loadSave(); s.hero = S.hero; s.last = S.lv; LV.writeSave(); }
 
   function preload() { if (S.pre) return; S.pre = true; GEAR.load(); MDL.load(heroFor(S.lv, S.hero)); FOE.paint(); for (const f of ["Retribution_Parts.png", "Ghost.png", "Spectre.png", "Badger.png", "Hauler.png"]) getImage(f); for (const t of [ENEMIES, SHIPS, ALLY_SHIP_DEFS]) for (const k in t) if (t && t[k] && t[k].image && !/Eldritch/.test(t[k].image)) { getImage(t[k].image); for (const f of t[k].animFrames || []) getImage(f); } }   // so nothing appears as a blank shape
-  function enter() { preload(); { const n = $("gameNotif"); if (n) n.style.opacity = "0"; } for (const id of ["topMenu", "armoryMenu", "helpMenu"]) { const e = $(id); if (e) e.style.display = "none"; } $("storyMenu").style.display = "flex"; hub(); }
-  // ── Story hub ──────────────────────────────────────────────
+  // ── Play ── the first choice, the three stories, the map between missions, and practice. S.view says which one the screen shows
+  function enter(view) { preload(); if (view) S.view = view; { const n = $("gameNotif"); if (n) n.style.opacity = "0"; } for (const id of ["topMenu", "armoryMenu", "helpMenu"]) { const e = $(id); if (e) e.style.display = "none"; } $("storyMenu").style.display = "flex"; hub(); }
+  function view(v) { click(); S.view = v; S.ask = 0; if (v === "practice" && GH_LEVELS[S.lv]) S.lv = "free"; if (v === "map" && !GH_LEVELS[S.lv]) S.lv = MAP.front() || "l00"; hub(); refocus("#storyMenu [data-gp-default]"); }
+  const PRACTICE = [["level", "Survival test", () => "3 minutes, then the Dominion"], ["free", "Playground", () => "spawn what you want, no grading"], ["lab", "Test lab", () => "new in " + LAB.NOW.ver + ": " + LAB.NOW.title.toLowerCase()]];
+  const top = (back, title, more) => '<div class="gh-top"><button class="gh-ghost" onclick="' + back + '">← Back</button><h2>' + title + "</h2>" + (more ? '<span class="gh-pts" title="P-points">' + VAR.points() + ' P</span><button class="gh-ghost" onclick="UI.open(\'armory\')">Armory</button><button class="gh-ghost" onclick="UI.open(\'help\')">How to play</button>' : "") + "</div>";
+  const foot = (body) => '<div class="gh-foot">' + body + '<button class="gh-go" data-gp-default="1" onclick="UI.launch()">Launch</button></div>';
   function hub() {
-    const el = $("storyMenu"); if (!el) return; if (!S.loaded) { S.loaded = true; load(); }
-    const ls = levels(), cur = GH_LEVELS[S.lv], sys = {}; for (const l of ls) (sys[l.system || "Space"] = sys[l.system || "Space"] || []).push(l);
-    el.className = "menu gh-screen";
-    el.innerHTML = '<div class="gh-top"><button class="gh-ghost" onclick="backToTopMenu()">← Back</button><h2>Story Mode</h2><span class="gh-pts" title="P-points">' + VAR.points() + ' P</span><button class="gh-ghost" onclick="UI.open(\'armory\')">Armory</button><button class="gh-ghost" onclick="UI.open(\'help\')">How to play</button></div>'
-      + '<div class="gh-hub"><div class="gh-heroes">' + HEROES.map(h => '<button class="gh-hero' + (h.id === S.hero ? " on" : "") + '" onclick="UI.pickHero(\'' + h.id + '\')"><canvas data-ship="' + h.id + '" width="220" height="150"></canvas><span class="gh-hn">' + h.id + '</span><span class="gh-hr">' + h.role + '</span><span class="gh-hs">' + ["SPEED", "HULL", "REACH"].map((n, i) => "<em>" + n + "</em>" + bar(h.s[i])).join("") + "</span></button>").join("") + '</div>'
-      + '<div class="gh-pass"><b>' + HEROES.find(h => h.id === S.hero).pas + "</b> " + HEROES.find(h => h.id === S.hero).d + "</div>"
-      + Object.keys(sys).map(k => '<div class="gh-sys">' + (sys[k][0].act ? "Act " + sys[k][0].act + ": Lab Rat · " : "") + esc(k) + ' system</div><div class="gh-levels">' + sys[k].map((l, i) => '<button class="gh-lv' + (l.id === S.lv ? " on" : "") + '" onclick="UI.pickLevel(\'' + l.id + '\')"><span class="gh-ln">' + (i + 1) + "</span>" + badge(LV.bestOf(l.id)) + '<span class="gh-lt">' + esc(l.name) + '</span><span class="gh-lk">' + kindOf(l) + "</span></button>").join("") + "</div>").join("")
-      + '<div class="gh-sys">Practice</div><div class="gh-levels"><button class="gh-lv sm' + (S.lv === "level" ? " on" : "") + '" onclick="UI.pickLevel(\'level\')"><span class="gh-lt">Survival test</span><span class="gh-lk">3 minutes, then the Dominion</span></button><button class="gh-lv sm' + (S.lv === "free" ? " on" : "") + '" onclick="UI.pickLevel(\'free\')"><span class="gh-lt">Playground</span><span class="gh-lk">spawn what you want, no grading</span></button><button class="gh-lv sm' + (S.lv === "lab" ? " on" : "") + '" onclick="UI.pickLevel(\'lab\')"><span class="gh-lt">Test lab</span><span class="gh-lk">new in ' + LAB.NOW.ver + ": " + LAB.NOW.title.toLowerCase() + '</span></button></div></div>'
-      + '<div class="gh-foot"><p id="lvBest">' + bestLine() + '</p><button class="gh-go" data-gp-default="1" onclick="UI.launch()">Launch</button></div>';
-    paint(el);
+    const el = $("storyMenu"); if (!el) return; if (!S.loaded) { S.loaded = true; load(); } if (!SCREEN[S.view]) S.view = "play"; el.className = "menu gh-screen gh-v-" + S.view; el.innerHTML = SCREEN[S.view](); MAP.S.on = S.view === "map"; if (S.view === "map") place(); paint(el);
   }
-  function bestLine() { const c = GH_LEVELS[S.lv]; if (!c) return S.lv === "level" ? "Graded, but it pays no P-points." : S.lv === "lab" ? "Try what is new: " + LAB.NOW.sub + ". You cannot die in here." : "Try the guns, the allies and the empty Tempest."; const o = LV.loadSave().levels[S.lv]; return (c.brief ? esc(c.brief) + "<br>" : "") + (heroFor(S.lv, S.hero) !== S.hero ? '<b style="color:#ffe14a">First flight is in the Comet.</b> ' : "") + (o ? "Best: " + o.rank + "   " + LV.fmt(o.time) + "   style " + o.style : "Not played yet") + "   ·   S time " + LV.fmt(c.time.S); }
+  const SCREEN = {
+    play: () => top("backToTopMenu()", "Play") + '<div class="gh-two"><button class="gh-big" data-gp-default="1" onclick="UI.view(\'slots\')"><b>Story</b><span>Galiant, Badger and the war for Kestrel. Three saves.</span></button><button class="gh-big" onclick="UI.view(\'practice\')"><b>Practice</b><span>The survival test, the playground and the test lab.</span></button></div>',
+    slots: () => top("UI.view('play')", "Story") + '<div class="gh-slots">' + Array.from({ length: LV.SLOTS }, (_, i) => slotCard(i + 1)).join("") + "</div>",
+    practice: () => top("UI.view('play')", "Practice", true) + '<div class="gh-hub">' + heroes() + '<div class="gh-sys">Where</div><div class="gh-levels">' + PRACTICE.map(([k, n, d]) => '<button class="gh-lv sm' + (S.lv === k ? " on" : "") + '" onclick="UI.pickLevel(\'' + k + '\')"><span class="gh-lt">' + n + '</span><span class="gh-lk">' + d() + "</span></button>").join("") + "</div></div>" + foot('<p id="lvBest">' + bestLine() + "</p>"),
+    map: () => top("UI.view('slots')", esc(GH_MAP.system) + " system", true) + '<div class="gh-map" id="mapArea">' + mapNodes() + "</div>" + foot('<div class="gh-info"><div class="gh-it"><b>' + esc(GH_LEVELS[S.lv].name) + "</b> " + badge(LV.bestOf(S.lv)) + (seenOf(S.lv).length ? '<button class="gh-ghost gh-re" onclick="UI.watch()">Watch the scene</button>' : "") + '</div><p id="lvBest">' + bestLine() + "</p></div>" + ships()),
+  };
+  // the scenes of a mission that you have already seen
+  const seenOf = (id) => [GH_LEVELS[id].intro, GH_LEVELS[id].outro].filter(k => k && CUT.seen(k));
+  function watch() { click(); const l = seenOf(S.lv), go = () => { const k = l.shift(); if (k) CUT.play(k, go); else hub(); }; go(); }
+  const heroes = () => '<div class="gh-heroes">' + HEROES.map(h => '<button class="gh-hero' + (h.id === S.hero ? " on" : "") + '" onclick="UI.pickHero(\'' + h.id + '\')"><canvas data-ship="' + h.id + '" width="220" height="150"></canvas><span class="gh-hn">' + h.id + '</span><span class="gh-hr">' + h.role + '</span><span class="gh-hs">' + ["SPEED", "HULL", "REACH"].map((n, i) => "<em>" + n + "</em>" + bar(h.s[i])).join("") + "</span></button>").join("") + '</div><div class="gh-pass"><b>' + HEROES.find(h => h.id === S.hero).pas + "</b> " + HEROES.find(h => h.id === S.hero).d + "</div>";
+  // the ship you take. A mission is flown first in the ship the story gives you
+  const ships = () => { const c = GH_LEVELS[S.lv], own = LV.bestOf(S.lv) && !c.skin; return own ? '<div class="gh-ships">' + HEROES.map(h => '<button class="gh-ship' + (h.id === S.hero ? " on" : "") + '" title="' + h.id + '" onclick="UI.pickHero(\'' + h.id + '\')"><canvas data-ship="' + h.id + '" width="150" height="102"></canvas><span>' + h.id + "</span></button>").join("") + "</div>" : ""; };
+  function mapNodes() {
+    const nw = MAP.news(), sd = GH_MAP.sides; return MAP.ids().map((k, i) => { const l = GH_LEVELS[k], o = LV.isOpen(k), n = nw.find(q => q[0] === k), r = LV.bestOf(k); return '<button class="gh-node' + (k === S.lv ? " on" : "") + (o ? "" : " shut") + (GH_MAP.places[k].at[1] > 0.5 ? " low" : "") + '" data-id="' + k + '" onclick="UI.pickLevel(\'' + k + '\')" aria-label="' + esc(l.name) + '">' + (n ? '<i class="gh-news">' + esc(n[1]) + "</i>" : "") + '<span class="gh-nn">' + (r ? '<b style="color:' + COL[r] + '">' + r + "</b> " : "") + (i + 1) + ". " + esc(l.name) + '</span><span class="gh-np">' + esc(GH_MAP.places[k].place) + "</span></button>"; }).join("")
+      + '<div class="gh-key">' + Object.values(sd).map(([n, c]) => '<span style="--c:' + c + '">' + n + "</span>").join("") + "</div>";
+  }
+  function place() { const a = $("mapArea"); if (!a) return; MAP.measure(a); const A = a.getBoundingClientRect(), r = Math.min(A.height * 0.135, A.width * 0.038); a.style.setProperty("--r", r + "px"); a.querySelectorAll(".gh-node").forEach(b => { const p = MAP.pos(b.getAttribute("data-id")); b.style.left = p[0] * 100 + "%"; b.style.top = p[1] * 100 + "%"; }); MAP.S.sel = S.lv; }
+  addEventListener("resize", () => { if (MAP.S.on) setTimeout(place, 60); });
+  function slotCard(n) {
+    const d = LV.peek(n); if (!d) return '<div class="gh-slot"><div class="gh-sn">' + n + '</div><div class="gh-st">New story</div><p>From the beginning.</p><button class="gh-go"' + (n === LV.slot() ? ' data-gp-default="1"' : "") + ' onclick="UI.begin(' + n + ')">Start</button></div>';
+    const l = levels(), v = l.filter(q => d.levels[q.id]), p = v.filter(q => d.levels[q.id].rank === "P").length, nx = l.find(q => !d.levels[q.id] && (q.order || 0) > Math.max(0, ...v.map(z => z.order || 0))) || l.find(q => !d.levels[q.id]);
+    return '<div class="gh-slot' + (n === LV.slot() ? " on" : "") + '"><div class="gh-sn">' + n + '</div><div class="gh-st">Act 1: Lab Rat</div><p>' + v.length + " of " + l.length + " missions<br>" + p + " P rank" + (p === 1 ? "" : "s") + ", " + (d.pts || 0) + " P<br>" + (nx ? "Next: " + esc(nx.name) : "Act 1 finished") + '</p><button class="gh-go"' + (n === LV.slot() ? ' data-gp-default="1"' : "") + ' onclick="UI.resume(' + n + ')">Continue</button><button class="gh-era" onclick="UI.erase(' + n + ')">' + (S.ask === n ? "Press again to erase it" : "Erase") + "</button></div>";
+  }
+  function resume(n) { click(); LV.useSlot(n); S.lv = "l01"; load(); if (!GH_LEVELS[S.lv] || !LV.isOpen(S.lv)) S.lv = MAP.front() || "l00"; const f = MAP.front(); if (f && LV.bestOf(S.lv)) S.lv = f; S.view = "map"; hub(); refocus("#storyMenu [data-gp-default]"); }
+  function begin(n) { click(); initAudio(); LV.eraseSlot(n); const s = LV.useSlot(n); s.begun = 1; S.hero = "Comet"; S.lv = "l00"; keep(); S.view = "map"; hub(); CUT.play("opening", () => fly("l00")); }
+  function erase(n) { click(); if (S.ask !== n) { S.ask = n; hub(); return; } S.ask = 0; LV.eraseSlot(n); hub(); }
+  function bestLine() { const c = GH_LEVELS[S.lv]; if (c && !LV.isOpen(S.lv)) return "Finish " + esc(GH_LEVELS[MAP.front()].name) + " first."; if (!c) return S.lv === "level" ? "Graded, but it pays no P-points." : S.lv === "lab" ? "Try what is new: " + LAB.NOW.sub + ". You cannot die in here." : "Try the guns, the allies and the empty Tempest."; const o = LV.loadSave().levels[S.lv]; return (c.brief ? esc(c.brief) + "<br>" : "") + (c.skin ? '<b style="color:#ffe14a">Flown in the ' + c.skin + ".</b> " : heroFor(S.lv, S.hero) !== S.hero ? '<b style="color:#ffe14a">First flight is in the Comet.</b> ' : "") + (o ? "Best: " + o.rank + "   " + LV.fmt(o.time) + "   style " + o.style : "Not played yet") + "   ·   S time " + LV.fmt(c.time.S); }
   function paint(root) {                                         // his ship art on the hero buttons
     root.querySelectorAll("canvas[data-ship]").forEach(cv => {
       const n = cv.getAttribute("data-ship"), img = getImage(SHIPS[n].image), go = () => { const c = cv.getContext("2d"); c.clearRect(0, 0, cv.width, cv.height); { c.save(); c.translate(cv.width / 2 - 4, cv.height / 2); c.rotate(Math.PI); const ok = MDL.big(n, c, cv.width * 0.84, 0, 0); c.restore(); if (ok) return; const im = getImage(MDL.DEF[n].big); if (!im.complete) im.addEventListener("load", go, { once: true }); } const k = LOOK.sprite(img, 190, 142, ""), s = Math.min(cv.width * 0.92 / k.dw, cv.height * 0.92 / k.dh); c.save(); c.translate(cv.width / 2, cv.height / 2); c.scale(-1, 1); c.drawImage(k.cv, -k.dw * s / 2, -k.dh * s / 2, k.dw * s, k.dh * s); SKIN.over(c, { dw: k.dw * s, dh: k.dh * s }, { _mir: true, w: 190, h: 142 }, SKIN.get(img, 40), 0); c.restore(); };
@@ -45,12 +66,15 @@ const UI = (function () {
   }
   const refocus = (sel) => { const e = document.querySelector(sel); if (e) { try { e.focus({ preventScroll: true }); } catch (er) {} } };
   const warm = () => { if (typeof SKIN !== "undefined") SKIN.warm(S.lv, heroFor(S.lv, S.hero)); };
-  function pickHero(h) { click(); S.hero = h; keep(); warm(); MDL.load(heroFor(S.lv, h)); const y = $("storyMenu").querySelector(".gh-hub").scrollTop; hub(); $("storyMenu").querySelector(".gh-hub").scrollTop = y; refocus(".gh-hero.on"); }
-  function pickLevel(l) { click(); if (S.lv === l) { launch(); return; } S.lv = l; keep(); warm(); MDL.load(heroFor(l, S.hero)); const y = $("storyMenu").querySelector(".gh-hub").scrollTop; hub(); $("storyMenu").querySelector(".gh-hub").scrollTop = y; refocus(".gh-lv.on"); }
+  const redo = (f) => { const q = () => $("storyMenu").querySelector(".gh-hub"), y = q() ? q().scrollTop : 0; hub(); if (q()) q().scrollTop = y; refocus(f); };
+  function pickHero(h) { click(); S.hero = h; keep(); warm(); MDL.load(heroFor(S.lv, h)); redo(S.view === "map" ? ".gh-ship.on" : ".gh-hero.on"); }
+  function pickLevel(l) { if (S.lv === l && LV.isOpen(l)) { click(); launch(); return; } if (LV.isOpen(l)) click(); else SND.play("empty", { ui: true }); S.lv = l; if (LV.isOpen(l)) { keep(); warm(); MDL.load(heroFor(l, S.hero)); } redo(S.view === "map" ? ".gh-node.on" : ".gh-lv.on"); }
   // an act is flown for the first time in the ship it gives you. After that, any ship
   const FIRST = { 1: "Comet" };
-  const heroFor = (lv, h) => { const c = GH_LEVELS[lv]; return c && FIRST[c.act] && !LV.loadSave().levels[lv] ? FIRST[c.act] : h; };
-  function launch() { initAudio(); keep(); startStory(heroFor(S.lv, S.hero), S.lv === "free" ? undefined : S.lv); }
+  const heroFor = (lv, h) => { const c = GH_LEVELS[lv]; if (!HEROES.some(q => q.id === h)) h = S.hero; return c && c.skin ? "Comet" : c && FIRST[c.act] && !LV.loadSave().levels[lv] ? FIRST[c.act] : h; };
+  function launch() { initAudio(); if (!LV.isOpen(S.lv)) { SND.play("empty", { ui: true }); return; } keep(); if (GH_LEVELS[S.lv]) fly(S.lv); else startStory(heroFor(S.lv, S.hero), S.lv === "free" ? undefined : S.lv); }
+  // to a mission, through its scene if you have not seen it. A retry never comes this way
+  function fly(id) { S.lv = id; S.view = "map"; const c = GH_LEVELS[id], go = () => startStory(heroFor(id, S.hero), id); if (CUT.wants(c.intro)) CUT.play(c.intro, go); else go(); }
 
   // ── Armory ─────────────────────────────────────────────────
   function ensure(id) { let el = $(id); if (!el) { el = document.createElement("div"); el.id = id; el.className = "menu gh-screen"; el.style.display = "none"; document.body.appendChild(el); } return el; }
@@ -98,7 +122,7 @@ const UI = (function () {
   // ── The scene behind the menus ─────────────────────────────
   const scn = { x: 0, sh: null, n: 0 };
   function scene(c) {                                            // a slow flight past a planet, drawn with the same pieces as the game
-    if (INTRO.draw(c)) return;
+    if (INTRO.draw(c) || CUT.draw(c)) return; if (MAP.S.on && $("storyMenu").style.display !== "none" && S.view === "map" && MAP.draw(c)) return;
     S.t++; const W = GAME_W, H = GAME_H, t = S.t, cam = ST.S.cam; cam.zt = GAME_H / 480; cam.x = 1500 + t * 0.6; cam.y = 1500 + Math.sin(t * 0.002) * 60; const qw = window.quadW, qh = window.quadH; window.quadW = 9000; window.quadH = 3000; LOOK.backdrop(c); window.quadW = qw; window.quadH = qh;
     const px = W * 0.8 - (t * 0.02) % (W * 0.4), py = H * 0.42, r = H * 0.42; c.save(); ART.titlePlanet(c, px, py, r);
     HEROES.forEach((h, i) => { const img = getImage(SHIPS[h.id].image); if (!img.complete || !img.naturalWidth) return; const w = [92, 112, 134][i], x = W * (0.62 + i * 0.1) + Math.sin(t * 0.008 + i * 2) * 14, y = H * (0.36 + i * 0.17) + Math.cos(t * 0.011 + i) * 9, a = -0.12 + Math.sin(t * 0.01 + i) * 0.03; SKIN.doll(c, "home" + i, img, h.id, x, y, w, a, t / 60, { fire: 0.75, col: ["#6fb4ff", "#ff5a6a", "#ffc65a"][i], bank: Math.cos(t * 0.01 + i) * 0.6, speed: 0.35 + 0.35 * Math.sin(t * 0.006 + i * 2) }); });
@@ -138,5 +162,5 @@ const UI = (function () {
     i.textContent = !story ? "" : LV.on() ? LV.cur().name + "   " + LV.fmt(LV.S.clock) + "   " + LV.S.kills + "/" + LV.S.total + "   deaths " + LV.S.deaths : "Playground";
   }
 
-  return { S, heroFor, HEROES, settings, tab, restart, pauseInfo, enter, hub, pickHero, pickLevel, launch, open, close, armory, gun, buy, fit, help, endCard, scene, levels };
+  return { watch, view, begin, resume, erase, fly, S, heroFor, HEROES, settings, tab, restart, pauseInfo, enter, hub, pickHero, pickLevel, launch, open, close, armory, gun, buy, fit, help, endCard, scene, levels };
 })();

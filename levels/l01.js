@@ -6,7 +6,7 @@
 //   An encounter that is cleared saves a checkpoint (if `checkpoint`). The gate opens when all are cleared.
 window.GH_LEVELS = window.GH_LEVELS || {};
 GH_LEVELS.l01 = {
-  id: "l01", act: 1, name: "THE BROKEN BELT", kind: "linear", system: "Kestrel", heat: 1.1, bite: 1.25, order: 1,
+  id: "l01", act: 1, name: "THE BROKEN BELT", kind: "linear", system: "Kestrel", heat: 1.1, bite: 1.25, order: 4,
   brief: "Fly the length of the belt, clear the patrols, break the wall at the end, reach the gate.",
   world: { w: 12000, h: 3200 },
   start: { x: 500, y: 1600 },

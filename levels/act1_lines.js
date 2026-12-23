@@ -5,6 +5,13 @@
 //   GH_LINES.<level>.boss          when the last fight wakes up       .end             after it is won
 // Each line is ["WHO", "what they say"]. These play while you fly. The scenes of the last level are further down.
 window.GH_LINES = {
+  // the simulator (sim.js): after the lessons, after waves 1 and 3, and when you pass the record
+  sim: {
+    ready: [["GALIANT", "Lessons. Every time. Fine. Start the run."]],
+    w1: [["GALIANT", "Badger always opens with the left one. That's where he loses half a second."]],
+    w3: [["GALIANT", "In here I can see all of it before it happens. Why isn't it like that outside?"]],
+    record: [["GALIANT", "Nineteen four hundred. That's his. That was his."]],
+  },
   l01: {
     start: [["BADGER", "Test pilot Galiant. How is the lab rat life?"], ["GALIANT", "The left thruster runs two degrees hot. Did you know that?"], ["BADGER", "I said hi, man."]],
     e1: [["GALIANT", "I missed four of those shots."], ["BADGER", "You hit nine. Nobody else counts the misses, G."]],
@@ -34,7 +41,7 @@ window.GH_LINES = {
   },
   l07: {
     start: [["BADGER", "I hate corridors."], ["GALIANT", "The doors will shut behind us. It's an old Harvester loading design."], ["BADGER", "You're enjoying this."], ["GALIANT", "A little."]],
-    e1: [["GALIANT", "They put me on test duty after I failed the last exam."], ["BADGER", "I know. I was there."], ["GALIANT", "It's where they put people who don't matter if they die."], ["BADGER", "You matter to me, dummy. Next door."]],
+    e1: [["GALIANT", "They put me on test duty after I failed the last exam."], ["BADGER", "I know. I read the report. You apologized to the wall."], ["GALIANT", "It's where they put people who don't matter if they die."], ["BADGER", "You matter to me, dummy. Next door."]],
     e3: [["BADGER", "Nice shooting."], ["GALIANT", "That was you."], ["BADGER", "Half of it was me."]],
     end: [["BADGER", "I still hate corridors."]],
   },

@@ -57,13 +57,14 @@ const LV = (function () {
     close();
     CUR = key && defs()[key] ? defs()[key] : L; S.key = CUR === L ? "level" : key;
     Object.assign(S, { on: true, hero, clock: 0, scriptT: 0, next: 0, boss: false, kills: 0, total: totalEnemies(), deaths: 0, cps: [], cpCount: 0, cpFlash: 0, done: false, endT: 0, shown: false, result: null, spawnedSinceCp: 0, enc: {}, wave: {}, calm: 0, gate: false, saved: null });
+    if (CUR.skin) { player.img = getImage(SHIPS[CUR.skin].image); player._skin = CUR.skin; } SIM.begin(CUR);
     if (lin()) { player.x = CUR.start.x - player.w / 2; player.y = CUR.start.y - player.h / 2; TER.load(CUR); buildRocks(); S.rockHits = 0; ART.bakeAll(rocks, CUR.start.x, CUR.start.y); for (const p of (CUR.env && CUR.env.planets) || []) { if (p.dim === undefined) p.dim = 0.5; ART.planet(p); } }      // paint everything now, not in the middle of a fight
     else { rocks = []; TER.load(null); }
     S.start = { x: player.x, y: player.y };
     for (const [t, x, y, o] of (lin() && CUR.allies) || []) WING.spawn(t, x, y, o); HX.escort(); if (lin()) ACT.begin(S.key); S.wing0 = WING.pack();
   }
   function close() {
-    S.on = false; ACT.close(); TER.load(null); if (S.key) CUR = L; S.done = false; S.shown = false;
+    S.on = false; ACT.close(); SIM.close(); TER.load(null); if (S.key) CUR = L; S.done = false; S.shown = false;
     const el = document.getElementById("lvEnd"); if (el) el.remove();
     if (_key) { document.removeEventListener("keydown", _key, true); _key = null; }
   }
@@ -142,15 +143,15 @@ const LV = (function () {
   function updateLinear() {
     if (S.cpFlash > 0) S.cpFlash--;
     if (player && player.dead) return;
-    S.clock++;
+    if (!SIM.teaching()) S.clock++;                            // lessons are not on the clock
     if (ST.S.deadT > 0) return;
-    rockStep();
+    rockStep(); SIM.tick();
     ACT.tick(); let allClear = true;
     for (const en of encs()) {
       const st = S.enc[en.id] || 0;
       if (en.act) { if (st !== 2) allClear = false; continue; }      // act1.js says when
       if (st === 0) {
-        if (!en.run) allClear = false;
+        if (!en.run) allClear = false; if (en.after && S.enc[en.after] !== 2) continue;
         if (Math.hypot(pcx() - en.at.x, pcy() - en.at.y) <= en.r) wake(en);
       } else if (st === 1) {
         allClear = false;
@@ -158,6 +159,7 @@ const LV = (function () {
         else if (l === 0) { S.enc[en.id] = 2; if (en.checkpoint) saveCheckpoint(); }
       }
     }
+    if (CUR.arena) { if (allClear && !S.done) finish(); return; }      // no gate: it is over when the last one is
     if (allClear && !S.gate) { S.gate = true; FX.label(CUR.exit.x, CUR.exit.y - CUR.exit.r - 30, "GATE OPEN", "#7dff8a", 16, 90); ST.buzz(40, "gate"); }
     if (S.gate && !S.done && Math.hypot(pcx() - CUR.exit.x, pcy() - CUR.exit.y) <= CUR.exit.r && !ACT.outro()) finish();
   }
@@ -271,7 +273,7 @@ const LV = (function () {
   }
   function finish() {
     S.done = true; S.endT = 120; S.result = result();
-    if (lin()) { LRN.keep(); S.saved = recordRun(CUR.id, S.result); }
+    if (lin()) { if (!CUR.sim) LRN.keep(); S.saved = recordRun(CUR.id, S.result); }
     ST.buzz(120, "levelEnd");
   }
   const frozen = () => active() && S.done && S.shown;
@@ -280,19 +282,21 @@ const LV = (function () {
   let _key = null;
   const fmt = (f) => { const s = f / 60, m = Math.floor(s / 60); return m + ":" + (s - m * 60 < 9.995 ? "0" : "") + (s - m * 60).toFixed(2); };
   function showEnd() {
-    if (S.shown) return;
-    S.shown = true; const r = S.result || (S.result = result());
+    if (S.shown) return; S.shown = true; if (CUT.wants(CUR.outro)) { try { Input.releaseAll(); } catch (e) {} CUT.play(CUR.outro, card); } else card();      // the scene after it, the first time
+  }
+  function card() {
+    const r = S.result || (S.result = result());
     try { Input.releaseAll(); } catch (e) {}
     let el = document.getElementById("lvEnd"); if (el) el.remove();
     el = document.createElement("div"); el.id = "lvEnd";
     el.className = "gh-endwrap"; el.setAttribute("data-gp-layer", "1");
-    const nx = nextOf(S.key), card = UI.endCard(r, S.saved, CUR.name, nx); el.innerHTML = card;
+    const nx = nextOf(S.key); el.innerHTML = UI.endCard(r, S.saved, CUR.name, nx);
     document.body.appendChild(el);
     const retry = () => { const h = S.hero, k = S.key || "level"; close(); ST.start(h, k); };
     const leave = () => { close(); ST.leave(); };
     document.getElementById("lvRetry").addEventListener("click", retry);
     document.getElementById("lvLeave").addEventListener("click", leave);
-    const next = () => { const h = UI.heroFor(nx.id, S.hero); close(); UI.S.lv = nx.id; ST.start(h, nx.id); }, nb = document.getElementById("lvNext"); if (nb) nb.addEventListener("click", next);
+    const next = () => { close(); UI.fly(nx.id); }, nb = document.getElementById("lvNext"); if (nb) nb.addEventListener("click", next);
     try { (nb || document.getElementById("lvRetry")).focus({ preventScroll: true }); } catch (e) {}
     const t0 = performance.now(), go = nx ? next : retry;
     _key = (ev) => { if (ev.code === "Enter" || ev.code === "Space") { ev.preventDefault(); ev.stopPropagation(); if (ev.repeat || ev.code === "Space" && performance.now() - t0 < 700) return; const f = document.activeElement; if (f && f.id === "lvRetry") retry(); else if (f && f.id === "lvLeave") leave(); else go(); } else if (ev.code === "KeyR") { ev.preventDefault(); ev.stopPropagation(); retry(); } else if (ev.code === "Escape") { ev.preventDefault(); ev.stopPropagation(); leave(); } };
@@ -308,8 +312,8 @@ const LV = (function () {
   function target() {
     if (!lin()) { if (S.boss && !S.done) { const b = enemies.find(q => q._boss && !q.dead); return b ? { x: b.x + b.w / 2, y: b.y + b.h / 2, t: "KILL THE " + b.type.toUpperCase() } : null; } return null; }
     const at = ACT.target(); if (at) return at;
-    for (const en of encs()) if (!en.run && !en.act && (!S.enc[en.id] || S.enc[en.id] === 1)) { if (S.enc[en.id] === 1) { const e = enemies.find(q => q._lv && !q.dead && q._enc === en.id); return e ? { x: e.x + e.w / 2, y: e.y + e.h / 2, t: "CLEAR " + en.name } : { x: en.at.x, y: en.at.y, t: en.name }; } return { x: en.at.x, y: en.at.y, t: "ADVANCE" }; }
-    return { x: CUR.exit.x, y: CUR.exit.y, t: S.gate ? "REACH THE GATE" : "CLEAR THE AREA" };
+    if (SIM.teaching()) return null; for (const en of encs()) if (!en.run && !en.act && (!S.enc[en.id] || S.enc[en.id] === 1)) { if (S.enc[en.id] === 1) { const e = enemies.find(q => q._lv && !q.dead && q._enc === en.id); return e ? { x: e.x + e.w / 2, y: e.y + e.h / 2, t: "CLEAR " + en.name } : { x: en.at.x, y: en.at.y, t: en.name }; } return { x: en.at.x, y: en.at.y, t: "ADVANCE" }; }
+    if (CUR.arena) return null; return { x: CUR.exit.x, y: CUR.exit.y, t: S.gate ? "REACH THE GATE" : "CLEAR THE AREA" };
   }
   // ── Backdrop and world drawing (linear levels) ─────────────
   function drawBackdrop(c2) {                         // inside the screen transform, after the stars
@@ -345,7 +349,7 @@ const LV = (function () {
       if (k.hot || k.cry) { const on = k.lit > 0, p = 0.5 + 0.5 * Math.sin(frameCount * 0.07 + k.x); c2.globalCompositeOperation = "lighter"; LOOK.light(c2, k.x, k.y, k.r * (on ? 2 : 1.35), k.hot ? "#ff5a1a" : "#7fd8ff", k.hot ? 0.3 + 0.2 * p + (on ? 0.4 : 0) : k.cd > 0 ? 0.08 : 0.35 + 0.15 * p); c2.globalCompositeOperation = "source-over"; c2.globalAlpha = 1; }
     }
     const g = CUR.exit;
-    if (Math.abs(g.x - cam.x) < vw + g.r && Math.abs(g.y - cam.y) < vh + g.r) {
+    if (!CUR.arena && Math.abs(g.x - cam.x) < vw + g.r && Math.abs(g.y - cam.y) < vh + g.r) {
       const pulse = 0.5 + 0.5 * Math.sin(frameCount * 0.08), col = S.gate ? "125,255,138" : "255,77,110";
       if (!GEAR.gate(c2, g.x, g.y, g.r, S.gate)) { c2.lineWidth = 8; c2.strokeStyle = "rgba(" + col + "," + (0.45 + pulse * 0.4) + ")"; c2.beginPath(); c2.arc(g.x, g.y, g.r, 0, 6.2832); c2.stroke(); }
       c2.fillStyle = "rgba(" + col + ",0.9)"; c2.font = "bold 22px monospace"; c2.textAlign = "center"; c2.fillText(S.gate ? "GATE" : "LOCKED", g.x, g.y + 8);
@@ -354,15 +358,19 @@ const LV = (function () {
   }
 
   // ── Story save, version 3 (starts clean) ───────────────────
-  const SAVE_KEY = "gh_story_v3";
-  let _save = null;
+  const SAVE_KEY = "gh_story_v3", SLOT_KEY = "gh_story_slot", SLOTS = 3;      // three stories. Slot 1 is the save everybody already had
+  const slotKey = (n) => (n === 1 ? SAVE_KEY : SAVE_KEY + "_" + n);
+  let _save = null, _slot = 1; try { _slot = Math.max(1, Math.min(SLOTS, +localStorage.getItem(SLOT_KEY) || 1)); } catch (e) {}
+  function useSlot(n) { _slot = n; _save = null; try { localStorage.setItem(SLOT_KEY, n); } catch (e) {} return loadSave(); }
+  function peek(n) { let d = null; if (n === _slot && _save) d = _save; else try { d = JSON.parse(localStorage.getItem(slotKey(n)) || "null"); } catch (e) {} return d && d.v === 3 && (d.begun || d.pts || Object.keys(d.levels || {}).length) ? d : null; }      // null = nothing in it yet
+  function eraseSlot(n) { try { localStorage.removeItem(slotKey(n)); } catch (e) {} if (n === _slot) _save = null; }
   function loadSave() {
     if (_save) return _save;
-    let d = null; try { d = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); } catch (e) {}
+    let d = null; try { d = JSON.parse(localStorage.getItem(slotKey(_slot)) || "null"); } catch (e) {}
     if (!d || d.v !== 3 || typeof d !== "object") d = { v: 3, pts: 0, levels: {} };
     d.levels = d.levels || {}; d.pts = +d.pts || 0; _save = d; return d;
   }
-  function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(loadSave())); } catch (e) {} }
+  function writeSave() { try { localStorage.setItem(slotKey(_slot), JSON.stringify(loadSave())); } catch (e) {} }
   const RANK_PTS = { D: 0, C: 1, B: 2, A: 4, S: 7, P: 12 };
   function recordRun(id, r) {
     const sv = loadSave(), rank = r.p ? "P" : r.overall, old = sv.levels[id], prev = old ? old.rank : null;
@@ -379,6 +387,8 @@ const LV = (function () {
     refreshMenu();
     return { best, isBest: isBest && !!old, gain, pts: sv.pts };
   }
+  // a story opens one mission at a time. Everything up to the one after the furthest you have beaten is open
+  function isOpen(id) { const l = defs()[id]; if (!l) return true; if (bestOf(id)) return true; let far = 0; for (const q of Object.values(defs())) if (bestOf(q.id)) far = Math.max(far, q.order || 0); if ((l.order || 0) <= far) return true; const nx = Object.values(defs()).filter(q => (q.order || 0) > far).sort((a, b) => a.order - b.order)[0]; return !!nx && nx.id === id; }
   function bestOf(id) { const o = loadSave().levels[id]; return o ? o.rank : null; }
   function wipeSave() { _save = { v: 3, pts: 0, levels: {} }; writeSave(); refreshMenu(); }
   function refreshMenu() { const m = document.getElementById("storyMenu"); if (typeof UI !== "undefined" && m && m.style.display !== "none") UI.hub(); }
@@ -388,5 +398,5 @@ const LV = (function () {
 
   function info() { return { on: S.on, clock: S.clock, scriptT: S.scriptT, next: S.next, boss: S.boss, kills: S.kills, total: S.total, deaths: S.deaths, cps: S.cps.length, cpCount: S.cpCount, done: S.done, shown: S.shown, alive: alive(), result: S.result, key: S.key, enc: S.enc, gate: S.gate, rocks: rocks.length, drawn: S.drawn, rockHits: S.rockHits }; }
 
-  return { recount, L, S, ORDER, begin, close, update, rollback, onKill, finish, gradeOf, result, drawHUD, frozen, info, showEnd, on: active, saveCheckpoint, alive, fmt, has, worldOf, drawBackdrop, drawWorld, loadSave, writeSave, nextOf, wavesOf, block, anchorAt, crystals, struck, shootLine, blow, recordRun, bestOf, wipeSave, target, defs, cur: () => CUR, rocks: () => rocks };
+  return { SLOTS, useSlot, peek, eraseSlot, isOpen, slot: () => _slot, recount, L, S, ORDER, begin, close, update, rollback, onKill, finish, gradeOf, result, drawHUD, frozen, info, showEnd, on: active, saveCheckpoint, alive, fmt, has, worldOf, drawBackdrop, drawWorld, loadSave, writeSave, nextOf, wavesOf, block, anchorAt, crystals, struck, shootLine, blow, recordRun, bestOf, wipeSave, target, defs, cur: () => CUR, rocks: () => rocks };
 })();

@@ -1,7 +1,7 @@
 // levels/l04.js - Kestrel 6 (R9, V1.13.3). You climb instead of crossing: the ring's rocks stream past from the side. A Tempest is parked on the way.
 window.GH_LEVELS = window.GH_LEVELS || {};
 GH_LEVELS.l04 = {
-  id: "l04", act: 1, name: "LONG SHADOW", kind: "linear", system: "Kestrel", heat: 1.45, bite: 1.5, order: 6,
+  id: "l04", act: 1, name: "LONG SHADOW", kind: "linear", system: "Kestrel", heat: 1.45, bite: 1.5, order: 9,
   brief: "Straight up through the ring. The rocks move. There is an empty Tempest on the way, take it.",
   world: { w: 4400, h: 11500 }, start: { x: 2200, y: 11000 }, exit: { x: 2200, y: 520, r: 150 },
   env: {

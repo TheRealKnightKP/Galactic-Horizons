@@ -524,9 +524,9 @@ const out3 = await page.evaluate(async () => {
   {
     hideLayers(); setState('menu'); document.getElementById('topMenu').style.display = 'block'; poll();
     const focus = () => { const f = document.querySelector('.gpfocus'); return f ? f.textContent.trim() : null; };
-    add('menu: a menu focuses its main button', focus() === 'Story Mode', focus());
+    add('menu: a menu focuses its main button', focus() === 'Play', focus());
     tap('DDown'); add('menu: d-pad down moves focus', focus() === 'Settings', focus());
-    tap('DUp'); add('menu: d-pad up moves back', focus() === 'Story Mode', focus());
+    tap('DUp'); add('menu: d-pad up moves back', focus() === 'Play', focus());
     stick(0, 1, 0, 0); poll(); stick(0, 0, 0, 0); poll();
     add('menu: the left stick walks menus too (Arena and Universe are hidden now)', focus() === 'Settings', focus());
     tap('DUp'); tap('A');
@@ -1189,7 +1189,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     const run = n => { for (let i = 0; i < n; i++) gameLoop(); };
     const vis = id => [...document.querySelectorAll('#topMenu button')].filter(b => b.style.display !== 'none').map(b => b.textContent.trim());
     document.getElementById('topMenu').style.display = 'block';
-    add('r1 menu: the top menu shows Story Mode, Settings, Account', JSON.stringify(vis()) === JSON.stringify(['Story Mode', 'Settings', 'Account']), vis().join(','));
+    add('r1 menu: the top menu shows Play, Settings, Account', JSON.stringify(vis()) === JSON.stringify(['Play', 'Settings', 'Account']), vis().join(','));
     add('r1 menu: Arena, Universe and Base are hidden but still in the page', document.querySelectorAll('#topMenu .legacyBtn').length === 3);
     enterStoryMenu();
     add('r1 menu: Story Mode opens its own menu', document.getElementById('storyMenu').style.display === 'flex' && document.getElementById('topMenu').style.display === 'none');
@@ -2233,7 +2233,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     // ── free playground ──
     ST.stop(); document.getElementById('topMenu').style.display = 'block'; startStory('Comet'); quiet(); run(2);
     add('r4 free: the free playground has no level and keeps the spawn button, the style meter still runs', !LV.S.on && enemies.length > 0 && !enemies.some(e => e._lv) && document.getElementById('stSpawn').style.display !== 'none' && STY.S.on);
-    add('r4 menu: the story menu starts the level and the free playground', (enterStoryMenu(), /pickLevel\('level'\)/.test(document.getElementById('storyMenu').innerHTML) && /pickLevel\('free'\)/.test(document.getElementById('storyMenu').innerHTML)));
+    add('r4 menu: the story menu starts the level and the free playground', (enterStoryMenu(), UI.view('practice'), /pickLevel\('level'\)/.test(document.getElementById('storyMenu').innerHTML) && /pickLevel\('free'\)/.test(document.getElementById('storyMenu').innerHTML)));
     // ── drawing and cost ──
     lvl('Vengeance'); lvstep(130); STY.add(1000); let drawErr = ''; try { render(); } catch (e) { drawErr = e.message; }
     add('r4 hud: style panel, level timer and kill counter draw without errors', drawErr === '', drawErr);
@@ -2846,7 +2846,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     localStorage.setItem('gh_story_v3', JSON.stringify({ v: 2, pts: 999, levels: { l01: { rank: 'S' } } })); LV.wipeSave(); 
     add('r5 save: wipe starts clean, and an old-version save is not read', LV.loadSave().pts === 0 && Object.keys(LV.loadSave().levels).length === 0 && JSON.parse(localStorage.getItem('gh_story_v3')).v === 3);
     LV.close(); localStorage.setItem('gh_story_v3', JSON.stringify({ v: 2, pts: 999 })); const loaded = (() => { const m = {}; return m; })();
-    UI.S.lv = 'l01'; enterStoryMenu(); LV.wipeSave(); add('r5 menu: the story menu shows the level and its best', /Not played yet/.test(document.getElementById('lvBest').textContent) && /pickLevel\('l01'\)/.test(document.getElementById('storyMenu').innerHTML));
+    LV.wipeSave(); LV.loadSave().levels.l00 = { rank: 'C', time: 1, kills: 1, style: 1 }; enterStoryMenu(); UI.view('map'); UI.S.lv = 'l01'; UI.hub(); add('r5 menu: the map shows the level and its best', /Not played yet/.test(document.getElementById('lvBest').textContent) && /pickLevel\('l01'\)/.test(document.getElementById('storyMenu').innerHTML));
     // ── rocks ──
     lvl5('Comet'); const rk = LV.rocks().find(k => k.x > 2000); warp(rk.x + rk.r * 0.9 + 30, rk.y); player.vx = -8; player.vy = 0; const mom0 = 50; ST.S.mom = mom0;
     let minD = 1e9; for (let i = 0; i < 20; i++) { player.vx = -8; player.hp = player.maxHp; gameLoop(); minD = Math.min(minD, Math.hypot(player.x + player.w / 2 - rk.x, player.y + player.h / 2 - rk.y) - rk.r * 0.9); }
@@ -3444,10 +3444,10 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     const dealt = (e) => 1e6 - e.hp;
     try { localStorage.removeItem('gh_story_v3'); } catch (e) {} LV.wipeSave();
     // ── screens ──
-    document.getElementById('topMenu').style.display = 'block'; enterStoryMenu(); const sm = document.getElementById('storyMenu');
-    add('r11 hub: three heroes, every level, survival, the playground and the test lab', sm.querySelectorAll('.gh-hero').length === 3 && sm.querySelectorAll('.gh-lv').length === Object.keys(GH_LEVELS).length + 3, sm.querySelectorAll('.gh-lv').length);
+    document.getElementById('topMenu').style.display = 'block'; enterStoryMenu(); UI.view('practice'); LV.loadSave().levels.l00 = { rank: 'C', time: 1, kills: 1, style: 1 }; const sm = document.getElementById('storyMenu');
+    add('r11 hub: three heroes, survival, the playground and the test lab', sm.querySelectorAll('.gh-hero').length === 3 && sm.querySelectorAll('.gh-lv').length === 3, sm.querySelectorAll('.gh-lv').length);
     UI.pickHero('Vengeance'); add('r11 hub: picking a hero shows its passive and is remembered', /RAGE/.test(sm.innerHTML) && LV.loadSave().hero === 'Vengeance');
-    UI.S.lv = 'free'; UI.pickLevel('l01'); add('r11 hub: the first press picks a level', state === 'menu' && sm.querySelector('.gh-lv.on .gh-lt').textContent === 'THE BROKEN BELT'); 
+    UI.view('map'); add('r11 map: every mission is on it', sm.querySelectorAll('.gh-node').length === Object.keys(GH_LEVELS).length); UI.S.lv = 'l00'; UI.pickLevel('l01'); add('r11 map: the first press picks a level', state === 'menu' && /THE BROKEN BELT/.test(sm.querySelector('.gh-node.on .gh-nn').textContent)); 
     UI.launch(); quiet(); run(2); add('r11 hub: Launch starts that level with that hero', state === 'playing' && LV.S.key === 'l01' && currentShipName === 'Vengeance', LV.S.key + currentShipName);
     pauseGame(); add('r11 pause: the pause menu names the level and offers a restart', /BROKEN BELT/.test(document.getElementById('pauseInfo').textContent) && document.getElementById('pauseRestart').style.display !== 'none');
     UI.open('help'); add('r11 help: opens over the pause menu, lists the rules and the keys', document.getElementById('helpMenu').style.display === 'flex' && /insides/.test(document.getElementById('helpMenu').textContent) && /kbd/.test(document.getElementById('helpMenu').innerHTML) && gamePaused);
@@ -3457,7 +3457,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     ST.leave(); add('r11 leave: you land back on the story screen', document.getElementById('storyMenu').style.display === 'flex' && state === 'menu');
     let err = ''; try { for (let i = 0; i < 5; i++) UI.scene(ctx); render(); } catch (e) { err = e.message; } add('r11 menus: the moving scene draws', err === '', err);
     quiet(); document.getElementById('topMenu').style.display = 'block'; if (document.activeElement) document.activeElement.blur(); key('ArrowDown'); const f1 = document.activeElement.textContent.trim(); key('ArrowDown'); const f2 = document.activeElement.textContent.trim(); key('ArrowUp'); const f3 = document.activeElement.textContent.trim();
-    add('r11 keys: the arrow keys walk the title menu', f1 === 'Story Mode' && f2 === 'Settings' && f3 === 'Story Mode', [f1, f2, f3].join());
+    add('r11 keys: the arrow keys walk the title menu', f1 === 'Play' && f2 === 'Settings' && f3 === 'Play', [f1, f2, f3].join());
     openSettings('top'); UI.tab('sound'); add('r11 settings: tabs, one open at a time', [...document.querySelectorAll('#settingsBody section')].filter(q => q.style.display !== 'none').length === 1 && /Music/.test(document.getElementById('settingsBody').textContent)); setMusicVolume(0.4); add('r11 settings: music has its own volume and it is saved', gameSettings.music === 0.4 && JSON.parse(localStorage.getItem('gh_settings')).music === 0.4); setMusicVolume(0.7); closeSettings();
     // ── armory ──
     enterStoryMenu(); add('r11 armory: nothing to spend, nothing bought', VAR.points() === 0 && !VAR.buy('burst', 1) && VAR.fitted('burst') === 0);
@@ -3816,7 +3816,7 @@ oldL01 = false;
     const R = [], add = (n, ok, d = '') => R.push([n, !!ok, ok ? '' : String(d)]); window.requestAnimationFrame = () => 0; loginGuest(); const run = n => { for (let i = 0; i < n; i++) gameLoop(); }, heal = () => { player.hp = player.maxHp; player.shields = player.maxShields; };
     const at = (x, y) => { player.x = x - player.w / 2; player.y = y - player.h / 2; player.vx = player.vy = 0; ST.S.cam.x = x; ST.S.cam.y = y; }, until = (f, n) => { let i = 0; while (!f() && i++ < n) { heal(); if (EV.on() && EV.S.line) EV.next(); run(1); } return f(); };
     const say = Object.values(GH_LEVELS).filter(l => l.act === 1);
-    add('r18 act: seven levels belong to it, and each one has lines', say.length === 7 && say.every(l => GH_LINES[l.id] && GH_LINES[l.id].start && (GH_LINES[l.id].end || l.haven)), say.map(l => l.id + ':' + Object.keys(GH_LINES[l.id] || {})));
+    add('r18 act: seven levels belong to it, and each one has lines', say.filter(l => !l.sim).length === 7 && say.filter(l => !l.sim).every(l => GH_LINES[l.id] && GH_LINES[l.id].start && (GH_LINES[l.id].end || l.haven)), say.map(l => l.id + ':' + Object.keys(GH_LINES[l.id] || {})));
     const all = []; for (const k in GH_LINES) for (const q in GH_LINES[k]) all.push(...GH_LINES[k][q]); for (const k in GH_SCENES) if (Array.isArray(GH_SCENES[k])) all.push(...GH_SCENES[k]); add('r18 lines: every one has a speaker and fits the box', all.length > 60 && all.every(l => Array.isArray(l) && l[0] && l[1] && l[1].length < 150), JSON.stringify(all.find(l => !l[1] || l[1].length >= 150)));
     LV.wipeSave(); add('r18 heroes: the first flight is in the Comet', UI.heroFor('l01', 'Retribution') === 'Comet'); const sv = LV.loadSave(); sv.levels.l01 = { best: 'S' }; LV.writeSave(); add('r18 heroes: after that, your choice', UI.heroFor('l01', 'Retribution') === 'Retribution' && UI.heroFor('l02', 'Retribution') === 'Comet'); LV.wipeSave();
     startStory('Comet', 'l01'); run(5); const B = ACT.badger(); add('r18 Badger: he is there from the start, in a Comet of his own', B && B.type === 'Badger'); add('r18 Badger: only one of him', allies.filter(a => a.type === 'Badger').length === 1);
@@ -4041,7 +4041,7 @@ oldL01 = false;
     { go(); const B = put('Rouge', 300, 0); B.hp = B.maxHp = 1e5; const p = KIT.at(B, 'pod'); let n = 0; while (KIT.has(B, 'pod') && n++ < 40) strike(B, 1, 50, p.x, p.y); run(3); add('r25 explosive: burst sets a missile pod off', !KIT.has(B, 'pod') && RX.S.n.blast >= 1, JSON.stringify([n, RX.S.n])); const q = KIT.at(B, 'podB'); RX.st(B).how = 'cut'; KIT.breakPart(B, 'podB', true); const d = debris.find(z => z._live === 'bomb'); add('r25 explosive: cut off it is a bomb, and the next explosion sets it off', !!d, JSON.stringify(debris.map(z => z._live))); if (d) { d._free = 0; RX.blast(d.x, d.y, 100, 1); run(12); add('r25 explosive: chain', d.dead && RX.S.n.bomb === 1, JSON.stringify(RX.S.n)); } }
     { go(); const C = put('Corsair', 200, 0); C.hp = C.maxHp = 1e5; const n = playerBullets.length; const b = { damage: 10, _gm: 3, _ally: true, x: 0, y: 0, w: 1, h: 1 }; add('r25: what an ally shoots is left alone, and so is anything outside the story', RX.before(C, b) === b && (() => { window.gameMode = 'arena'; const r = RX.before(C, { damage: 10, _gm: 3, x: 0, y: 0 }); window.gameMode = 'story'; return r.damage === 10; })()); }
     // learning
-    { const by = Object.values(GH_LEVELS).filter(l => l.order).sort((a, b) => a.order - b.order).map(l => { startStory('Comet', l.id); quiet(); return LRN.power(); }); add('r25 learn: every level has its own fixed strength, none in the first, more each time', by[0] === 0 && by.every((v, i) => !i || v > by[i - 1]) && by[by.length - 1] <= 0.7, JSON.stringify(by)); }
+    { const by = Object.values(GH_LEVELS).filter(l => l.order).sort((a, b) => a.order - b.order).map(l => { startStory('Comet', l.id); quiet(); return LRN.power(); }); add('r25 learn: every level has its own fixed strength, none before the Broken Belt, more each time after it', by[0] === 0 && by[1] === 0 && by.every((v, i) => i < 2 || v > by[i - 1]) && by[by.length - 1] <= 0.7, JSON.stringify(by)); }
     { go(); LRN.reset(); LRN.S.force = 0; LRN.used('g1', 5); LRN.decide(); const a = LRN.S.know; LRN.S.force = 0.6; LRN.decide(); const b = LRN.S.know; LRN.used('g3', 30); LRN.decide(); const c = LRN.S.know; add('r25 learn: what they learn is what you lean on, and it changes when you do', a === null && b === 'g1' && c === 'g3', JSON.stringify([a, b, c])); LRN.reset(); LRN.S.force = 0.6; for (const g of ['g0', 'g1', 'g2', 'g3']) LRN.used(g, 1); LRN.decide(); add('r25 learn: mix it up and there is nothing to learn', LRN.S.know === null); }
     { go(); LRN.reset(); LRN.S.force = 5; LRN.S.know = 'g1'; const E = put('Raptor', 220, 0); E.hp = E.maxHp = 1e5; E._fb.cd = 1e6; let hop = 0; for (let i = 0; i < 40 && !LRN.S.dodges; i++) { E._lrT = 0; playerBullets.length = 0; playerBullets.push({ x: E.x - 90, y: E.y + E.h / 2 - 4, w: 9, h: 9, vx: 14, vy: 0, damage: 1, category: 'ballistic', _gc: true, _gm: 1, _isPlayerBullet: true }); LRN.tick(); } add('r25 learn: they step out of the way of a shell', LRN.S.dodges > 0, LRN.S.dodges);
       LRN.S.know = 'g2'; for (let i = 0; i < 40 && !LRN.S.flares; i++) { E._lrT = 0; playerBullets.length = 0; playerBullets.push({ x: E.x - 90, y: E.y, w: 18, h: 8, vx: 8, vy: 0, damage: 1, category: 'missile', missile: true, _gn: 'missile', _gm: 2 }); LRN.tick(); } add('r25 learn: and drop flares for missiles', LRN.S.flares > 0);
@@ -4189,13 +4189,39 @@ oldL01 = false;
   for (const [n, ok, d] of out) report(n, ok, d); report('r29: no uncaught page errors', errs.length === 0, errs.slice(0, 2).join(' | ')); await ctx.close();
 }
 
+// R30 (1.26): three saves, the map, the scenes, the simulator, and who the raiders want
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } }), pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message)); await pg.goto(`http://localhost:${port}/index.html?nointro=1`); await pg.waitForTimeout(900);
+  const out = await pg.evaluate(async () => {
+    const R = [], add = (n, ok, d) => R.push([n, !!ok, d]); window.requestAnimationFrame = () => 0; loginGuest(); const quiet = () => document.querySelectorAll('.menu,.toast').forEach(n => { if (n.id !== 'storyUI') n.style.display = 'none'; });
+    const pcx = () => player.x + player.w / 2, pcy = () => player.y + player.h / 2, run = (n, f) => { for (let i = 0; i < n; i++) { player.dodgeIFrames = 5; if (f) f(i); gameLoop(); } }, film = () => { let n = 0; while (CUT.S.on && n++ < 9000) CUT.step(1 / 30); return n / 30; }, sm = document.getElementById('storyMenu');
+    localStorage.setItem('gh_story_v3', JSON.stringify({ v: 3, pts: 24, levels: { l01: { rank: 'P', time: 9000, kills: 20, style: 17000 }, l02: { rank: 'P', time: 9000, kills: 20, style: 17000 }, l05: { rank: 'S', time: 9000, kills: 20, style: 17000 } }, flags: {} })); LV.useSlot(1); UI.S.loaded = false;
+    // the way in
+    enterStoryMenu(); add('r30 play: story or practice', sm.querySelectorAll('.gh-big').length === 2 && /Play/.test(document.querySelector('#topMenu .gh-go').textContent)); UI.view('slots'); add('r30 slots: three, and the save you had is the first', sm.querySelectorAll('.gh-slot').length === 3 && /2 P ranks/.test(sm.textContent) && LV.peek(1) && !LV.peek(2) && !LV.peek(3) && (sm.textContent.match(/New story/g) || []).length === 2, sm.textContent.slice(0, 200));
+    UI.resume(1); add('r30 map: old progress stays open, and the new first mission too', UI.S.view === 'map' && ['l00', 'l01', 'l03', 'l06', 'l05'].every(LV.isOpen) && LV.loadSave().pts === 24); { const b = [...sm.querySelectorAll('.gh-node')].map(n => n.getBoundingClientRect()); add('r30 map: every mission is on the screen and none on top of another', b.every(q => q.left >= -4 && q.right <= innerWidth + 4 && q.top >= 0 && q.bottom <= innerHeight) && b.every((q, i) => b.every((z, j) => i === j || Math.hypot(q.left - z.left, q.top - z.top) > q.width * 0.8)), JSON.stringify(b.map(q => [q.left | 0, q.top | 0]))); } add('r30 map: whose it is follows what you finished', MAP.side('l01') === 'W' && MAP.side('l03') === 'X' && MAP.side('l05') === 'H'); { UI.scene(ctx); add('r30 map: it is drawn', MAP.S.t > 0 && !window.__ghErrors); }
+    // a new story
+    UI.view('slots'); UI.begin(2); add('r30 new: slot 2 starts with the opening, slot 1 is not touched', CUT.S.on && CUT.S.id === 'opening' && LV.slot() === 2 && JSON.parse(localStorage.getItem('gh_story_v3')).pts === 24 && LV.loadSave().pts === 0); const t = film(); add('r30 scene: it plays by itself and goes straight into the simulator', state === 'playing' && LV.S.key === 'l00' && t > 15 && t < 45, t); quiet();
+    add('r30 sim: an old ship, two guns, nobody with you', player._skin === 'Starlight' && /Starlight/.test(player.img.src) && currentShipName === 'Comet' && GN.lim() === 2 && !allies.length); { GN.pick(1); const a = GN.S.mode; const b = GN.pick(2), c = GN.quick('hook'), d = GN.quick('device'); GN.swap(1); const e = GN.S.mode; GN.swap(-1); add('r30 guns: the ones you do not have cannot be picked, cycled to or cast', a === 1 && !b && !c && !d && e === 0 && GN.S.mode === 1, JSON.stringify([a, b, c, d, e, GN.S.mode])); GN.pick(0); }
+    { run(60); add('r30 lessons: one at a time, off the clock', SIM.teaching() && SIM.S.L[SIM.S.i] === 'move' && LV.S.clock === 0 && !LV.S.enc.w1); run(120, i => { player.vx = 6 * (i < 60 ? 1 : -1); }); run(60); const q = SIM.S.L[SIM.S.i]; for (const e of SIM.S.dummies) e.dead = true; run(60); const w = SIM.S.L[SIM.S.i]; for (let i = 0; i < 2; i++) { ST.dash(); run(40); } run(30); const z = SIM.S.L[SIM.S.i]; run(200, () => {}); add('r30 lessons: moving, shooting and dashing pass them', q === 'fire' && w === 'dash' && z === 'parry', [q, w, z].join()); add('r30 lessons: a slow shot comes to be parried', enemyBullets.length + GN.S.parried > 0 || SIM.S.gun > 0); GN.S.parried++; run(60); GN.pick(1); run(60); const y = SIM.S.L[SIM.S.i]; for (const e of SIM.S.dummies) e.dead = true; run(80); add('r30 lessons: then the waves, and the clock starts', y === 'alt' && !SIM.teaching() && LV.S.enc.w1 === 1 && LV.S.clock > 0 && !LV.S.enc.w2, [y, LV.S.clock, JSON.stringify(LV.S.enc)].join()); }
+    { const s0 = SIM.score(); add('r30 board: Badger is first', s0 < LV.cur().record); let n = 0; while (!LV.S.done && n++ < 60) { for (const e of enemies) if (e._lv && !e.dead) GN.K.strike(e, e.x + e.w / 2, e.y + e.h / 2, 0, 1e6, 50, 'laser', 9, '#fff', {}); run(12); } add('r30 board: finishing always beats him', LV.S.done && SIM.score() > LV.cur().record && SIM.S.beat > 0, SIM.score()); run(125); add('r30 end: the scene comes before the card, once', LV.S.shown && CUT.S.id === 'sim_end' && CUT.S.on && !document.getElementById('lvEnd')); film(); add('r30 end: then the card, with the next mission', !!document.getElementById('lvNext') && /BROKEN BELT/.test(document.getElementById('lvNext').textContent) && LV.bestOf('l00')); add('r30 sim: what you do in there teaches nobody anything', !LV.loadSave().know); document.getElementById('lvRetry').click(); quiet(); run(5); add('r30 retry: no scene, no lessons', !CUT.S.on && LV.S.key === 'l00' && !SIM.teaching()); ST.leave(); }
+    { UI.S.view = 'map'; UI.hub(); add('r30 map: one mission opens at a time', LV.isOpen('l01') && !LV.isOpen('l02')); UI.S.lv = 'l02'; UI.hub(); UI.launch(); add('r30 map: a closed one does not start, and says why', state === 'menu' && /Finish/.test(document.getElementById('lvBest').textContent)); UI.fly('l01'); quiet(); run(2); add('r30 next: the Comet again, with all six guns', !player._skin && /Comet/.test(player.img.src) && GN.lim() === 6 && LV.S.key === 'l01'); ST.leave(); CUT.play('sim_end'); const sk = CUT.S.skips; dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })); add('r30 scene: Esc skips it', !CUT.S.on && CUT.S.skips === sk + 1 && !document.body.classList.contains('cut')); }
+    { UI.view('slots'); UI.erase(2); const a = !!LV.peek(2); UI.erase(2); add('r30 slots: erasing takes two presses and only that one', a && !LV.peek(2) && !!LV.peek(1)); LV.useSlot(1); UI.resume(1); }
+    // the scenes: every one plays to the end without an error
+    { const bad = []; for (const id in GH_CUTS) { CUT.play(id); let n = 0; while (CUT.S.on && n < 400) CUT.draw(ctx, 1000 + n++ * 200); if (CUT.S.on || CUT.S.err || n * 0.1 > 60) bad.push(id + CUT.S.err); if (CUT.S.on) CUT.stop(true); } add('r30 scenes: all of them draw to the end', !bad.length, bad.join()); }
+    // raiders
+    { startStory('Comet'); quiet(); enemies.length = 0; allies.length = 0; run(5); const h = WING.spawn('Hauler', pcx() + 500, pcy(), { name: 'ONE' }), e = ST.spawnAt('Raptor', 0, 0); e.x = pcx() + 80; e.y = pcy() + 40; e._raid = true; const a = WING.foeOf(e) === h; e.shields = 0; GN.S.src = { mode: 0 }; GN.K.strike(e, e.x + e.w / 2, e.y + e.h / 2, 0, 5, 10, 'laser', 5, '#fff', {}); GN.S.src = null; const b = WING.foeOf(e) === null; frameCount += 500; const c = WING.foeOf(e) === h; h.dead = true; add('r30 raiders: the civilians first, even next to you. Hit one and it wants you, for a while', a && b && c && WING.foeOf(e) === null, [a, b, c].join()); }
+    add('r30 lab: it is about this version', document.querySelector('#topMenu .gh-note').textContent.includes(LAB.NOW.ver)); add('r30: no errors inside frames', !window.__ghErrors, window.__ghErrors); return R;
+  });
+  for (const [n, ok, d] of out) report(n, ok, d); report('r30: no page errors', !errs.length, errs.join('; ')); await ctx.close();
+}
+
   // r9: a device the browser calls a phone still plays with a real mouse and keyboard (touchscreen laptops, Android with a mouse)
   for (const [label, uaOpt] of [['phone-detected PC', { userAgent: 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36' }], ['plain PC', {}]]) {
     const ctx9 = await browser.newContext({ viewport: { width: 1600, height: 900 }, ...uaOpt }); const pg9 = await ctx9.newPage(); const e9 = [];
     pg9.on('pageerror', e => e9.push(e.message));
     await pg9.goto(`http://localhost:${port}/index.html?nointro=1`); await pg9.waitForTimeout(1500);
     await pg9.getByText('Play as guest').click(); await pg9.waitForTimeout(400);
-    await pg9.getByRole('button', { name: 'Story Mode' }).click(); await pg9.waitForTimeout(400);
+    await pg9.getByRole('button', { name: 'Play', exact: true }).click(); await pg9.waitForTimeout(400); await pg9.locator('.gh-big', { hasText: 'Practice' }).click(); await pg9.waitForTimeout(300);
     await pg9.locator('#storyMenu button:visible', { hasText: 'Comet' }).first().click(); await pg9.getByRole('button', { name: 'Launch' }).click(); await pg9.waitForTimeout(1500);
     await pg9.mouse.move(900, 300); await pg9.waitForTimeout(200); const a0 = await pg9.evaluate(() => aimCursor.sx); await pg9.mouse.move(1100, 320); await pg9.waitForTimeout(200);
     const aim = await pg9.evaluate(() => [aimCursor.sx, aimCursor.sy, ST.isTouch()]);
@@ -4215,7 +4241,7 @@ oldL01 = false;
     pg9.on('pageerror', e => e9.push(e.message));
     await pg9.goto(`http://localhost:${port}/index.html?nointro=1`); await pg9.waitForTimeout(1500);
     await pg9.getByText('Play as guest').click(); await pg9.waitForTimeout(400);
-    await pg9.getByRole('button', { name: 'Story Mode' }).click(); await pg9.waitForTimeout(400);
+    await pg9.getByRole('button', { name: 'Play', exact: true }).click(); await pg9.waitForTimeout(400); await pg9.locator('.gh-big', { hasText: 'Practice' }).click(); await pg9.waitForTimeout(300);
     await pg9.locator('#storyMenu button:visible', { hasText: 'Comet' }).first().click(); await pg9.getByRole('button', { name: 'Launch' }).click(); await pg9.waitForTimeout(1500);
     await pg9.mouse.move(300, 200); await pg9.waitForTimeout(200); await pg9.mouse.move(1300, 700); await pg9.waitForTimeout(300);
     const m = await pg9.evaluate(() => [aimCursor.sx, aimCursor.sy, Input.info().aim]);

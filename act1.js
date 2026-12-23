@@ -25,7 +25,7 @@ const ACT = (function () {
 
   // ── Level life ─────────────────────────────────────────────
   function begin(key) { S.key = key; S.ev = null; S.barkT = 400; clear(); if (mine()) join(); }
-  function join(x, y) { if (!mine() || badger() || S.gone) return; const a = player.rotation || 0, b = WING.spawn("Badger", x === undefined ? px() - Math.cos(a) * 70 + Math.sin(a) * 60 : x, y === undefined ? py() - Math.sin(a) * 70 + Math.cos(a) * 60 : y, { name: "BADGER", rot: a }); if (b) b._warp = 16; return b; }
+  function join(x, y) { if (!mine() || badger() || S.gone || cur().alone) return; const a = player.rotation || 0, b = WING.spawn("Badger", x === undefined ? px() - Math.cos(a) * 70 + Math.sin(a) * 60 : x, y === undefined ? py() - Math.sin(a) * 70 + Math.cos(a) * 60 : y, { name: "BADGER", rot: a }); if (b) b._warp = 16; return b; }
   function close() { clear(); S.key = null; S.gone = false; S.ev = null; }
   const pack = () => ({ branch: S.branch, mode: S.mode, hurt: S.hurt, gone: !!S.gone, saved: S.saved.slice(), at: S.hunt ? S.hunt.x + S.hunt.w / 2 : null });
   // the chase has its own music, whatever the fight around you is doing: hunted, holding the line, running for the gate
@@ -56,7 +56,7 @@ const ACT = (function () {
   function park() { if (S.ships.some(a => !a.dead)) return; const h = cur().haven; S.ships = T.names.map((n, i) => { const a = WING.spawn("Hauler", h.x + (i % 2) * 300, h.y + (i - 1.5) * 205, { name: n, rot: 0 }); a.hx = a.x; a.hy = a.y; return a; }); }
   function hold() { S.branch = "stay"; S.mode = "hold"; S.t = 0; S.waves = 0; S.lost = []; S.saved = []; S.ships = []; for (let i = allies.length - 1; i >= 0; i--) if (allies[i].type === "Hauler") allies.splice(i, 1); park(); if (!S.hunt || S.hunt.dead) { hunt(cur().haven.line - 1500); S.mode = "hold"; } LV.S.enc.haven = 1; LV.recount(); }
   function raid(n) {                                             // small ships that go for the haulers
-    const h = cur().haven, w = [["Raptor", "Raptor", "Sprite", "Sprite"], ["Raptor", "Rouge", "Sprite", "Sprite", "Sprite"], ["Rouge", "Corsair", "Raptor", "Raptor"], ["Raptor", "Raptor", "Rouge", "Sprite", "Sprite", "Sprite"]][n]; w.forEach((t, i) => { const y = h.y + (i % 2 ? 1 : -1) * (820 + i * 60), x = h.x + 200 - i * 150, e = ST.spawnAt(t, x, y); if (!e) return; e.x = x - e.w / 2; e.y = Math.max(20, Math.min(window.quadH - e.h - 20, y)); e._opt = true; e._raid = true; LOOK.warp(e); }); FX.label(px(), player.y - 34, "THEY WANT THE HAULERS", "#ffb04a", 13, 70);
+    const h = cur().haven, w = [["Raptor", "Raptor", "Sprite", "Sprite"], ["Raptor", "Rouge", "Sprite", "Sprite", "Sprite"], ["Rouge", "Corsair", "Raptor", "Raptor"], ["Raptor", "Raptor", "Rouge", "Sprite", "Sprite", "Sprite"]][n]; w.forEach((t, i) => { const y = h.y + (i % 2 ? 1 : -1) * (820 + i * 60), x = h.x + 200 - i * 150, e = ST.spawnAt(t, x, y); if (!e) return; e.x = x - e.w / 2; e.y = Math.max(20, Math.min(window.quadH - e.h - 20, y)); e._opt = true; e._raid = true; LOOK.warp(e); }); FX.label(px(), player.y - 34, "THEY WANT THE HAULERS. DRAW THEM OFF", "#ffb04a", 13, 70);
   }
   function holdStep() {
     S.t++; const n = [200, 1150, 2050, 2850]; if (S.waves < 4 && S.t >= n[S.waves]) raid(S.waves++);

@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.25.0";
+const CACHE = "galactic-horizons-v1.26.0";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -30,6 +30,9 @@ const ASSETS = [
   "./variants.js",
   "./art.js",
   "./ui.js",
+  "./cut.js",
+  "./map.js",
+  "./sim.js",
   "./intro.js",
   "./ships_dominion.js",
   "./ships.js",
@@ -40,6 +43,9 @@ const ASSETS = [
   "./music.js",
   "./style.js",
   "./levels/act1_lines.js",
+  "./levels/act1_scenes.js",
+  "./levels/act1_map.js",
+  "./levels/l00.js",
   "./levels/l01.js",
   "./levels/l02.js",
   "./levels/l03.js",
@@ -474,4 +480,8 @@ Every ship paints its light every few frames instead of all of them, and if your
 -V1.23.0 - THE STORM EYE. The Prometheus at the end of Low Sky is a real boss now too, and her tricks are all electricity. PHASE 1, THE FENCE: she sends out four live drones that fly round her with lightning between them, and while they do she is POWERED and barely feels you. They are all on one wire, so one Precision shot into any of them takes the whole fence down and she gets the shock. Or hook one out of the ring and throw it back, it is a live bomb. PHASE 2, THE CLAWS: she comes for you. PARRY it and a claw snaps off right onto your rope, and now you have a bone blade: let go and it cuts through her and flies back to you. Miss the parry and she holds you in front of her cannon. Dash out. PHASE 3, THE STORM: her eye opens and drinks lightning, and the lightning goes where YOU are. So be over the eye when it is aimed and be gone when it lands. Three and the eye bursts. A Beacon device works as a lightning rod. If nobody does anything the eye fires all the way round. Low Sky gives you 25 more seconds for every grade because of her. She also has armor and insides now, her bays explode, and her skull cannon charges like any other turret. Big ships shove scrap out of the way instead of getting stuck on it. The TEST LAB is about her, with the list in the corner so you can see her.
 -V1.24.0 - THE DOMINION. The last boss of Act 1 that was still just a big ship. PHASE 1, THE BROADSIDE: its front pods swell up before they fire three walls of shells. A swollen pod is charged, so Precision or enough Burst blows it up, and the hook takes it right off the ship. Then it is your rocket: let go and it flies home. PHASE 2, THE TOWLINE: it has a hook too. It reels you into its ram. Throw a blade down the line to cut it and the end whips back, or boost away as hard as you can until its nose comes off. PHASE 3, THE RAY: its heart fires one enormous line, and you know what a ball does to light. Put one in the way and the ray goes back where it came from. Rocks are cover. No phase can be skipped, and the heart can't be sniped through the ribs before the end anymore. This is only the boss of Long Shadow (and of the survival test), any other Dominion fights like it always did. The TEST LAB is about it.
 -V1.25.0 - THE SMALL ONES. The ships you meet the most have reactions now too. RAPTOR: kill one with Burst, a missile, a blade or something you threw and it doesn't fall apart, it spins out and keeps going, on fire, into whoever is ahead of it. Line them up. It never hurts you. ROUGE: its missile pods are charged while they wind up, you can see it. Precision blows one. The hook takes it off with the missiles still in it, and when you let go they fly at whatever you're aiming at. HEALER: that green beam is a wire. A Precision shot into the Healer or across the beam runs down it and burns the patient. A blade cuts it. And if you're hurt, fly into it, the medicine is yours and the patient gets nothing. TEST LAB: a whole squad to try it on.
+-V1.26.0 - story mode has a real menu now. "Play" on the title, then story or practice. Story has 3 save slots (your old save is slot 1, nothing lost)
+and between missions there is a map of Kestrel: who controls what, the route, little news. New first mission: the SIMULATOR. Old ship, old arena, two guns, a few lessons
+and Badger's name at the top of the board. New stories start with an opening, and there are cutscenes with rooms and people (black shapes for now). You can hold to skip
+and watch them again from the map. Raiders in Bone Throne go for the haulers now, until you hit them. Then they want you. Test lab has that to try.
 */

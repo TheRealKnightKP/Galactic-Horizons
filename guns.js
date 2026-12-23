@@ -123,6 +123,7 @@ const GN = (function () {
   }
   function viewDiag() { return Math.hypot(window.viewW || GAME_W, window.viewH || GAME_H); }
   const mode = () => MODES[S.mode];
+  const lim = () => { const c = typeof LV !== "undefined" && LV.on() && LV.cur(); return c && c.guns || MODES.length; };      // the first missions hand the guns out a few at a time (level.guns)
 
   // ── Lifecycle ──────────────────────────────────────────────
   function reset(keepMode) {
@@ -144,7 +145,7 @@ const GN = (function () {
 
   // ── Mode swap ──────────────────────────────────────────────
   function pick(i) {
-    if (!player || player.dead || i < 0 || i >= MODES.length || i === S.mode) return false;
+    if (!player || player.dead || i < 0 || i >= lim() || i === S.mode) return false;
     const idle = frameCount - S.usedAt[i];
     S.lastMode = S.mode; S.mode = i; S.swaps++; S.last = "swap"; if (S.arc) arcOff();
     cancelCharge(); S.swapCd = T.swapDelay; S.flash = 14;
@@ -155,7 +156,7 @@ const GN = (function () {
     buzz(8, "swap"); SND.play("swap", { pitch: 0.85 + 0.07 * i });
     return true;
   }
-  function swap(dir) { if (S.mend) return false; return pick((S.mode + (dir || 1) + MODES.length) % MODES.length); }
+  function swap(dir) { if (S.mend) return false; return pick((S.mode + (dir || 1) + lim()) % lim()); }
 
   // ── Weapon wheel ───────────────────────────────────────────
   // Hold the swap control (Q or pad Y) and a wheel opens where the pointer is while time slows down. Move toward a slice and let go to switch,
@@ -179,7 +180,7 @@ const GN = (function () {
     if (down && !W.open) { W.open = true; W.seen = true; W.t = 0; W.sel = -1; W.cast = false; W.altWas = true; W.at = performance.now(); W.ax = p ? p.x : GAME_W / 2; W.ay = p ? p.y : GAME_H / 2; if (Input.info().aim === "pad" && Input.info().on) { W.ax = GAME_W / 2; W.ay = GAME_H / 2; } }
     if (W.open && down) {
       W.t++;
-      if (p) { const dx = p.x - W.ax, dy = p.y - W.ay; W.sel = Math.hypot(dx, dy) < WHEEL.dead ? -1 : (((Math.round((Math.atan2(dy, dx) + Math.PI / 3) / (Math.PI / 3)) % 6) + 6) % 6) % MODES.length; }
+      if (p) { const dx = p.x - W.ax, dy = p.y - W.ay; W.sel = Math.hypot(dx, dy) < WHEEL.dead ? -1 : (((Math.round((Math.atan2(dy, dx) + Math.PI / 3) / (Math.PI / 3)) % 6) + 6) % 6) % MODES.length; if (W.sel >= lim()) W.sel = -1; }
       const al = Input.altHeld(); if (al && !W.altWas && W.sel >= 0) { S.castReq = { id: GID[MODES[W.sel].id], f: frameCount }; W.cast = true; buzz(14, "wheelCast"); } W.altWas = al;      // alt while a slice is lit casts that gun's alt and keeps yours out
     } else if (W.open) {
       W.open = false;
@@ -187,7 +188,7 @@ const GN = (function () {
       W.sel = -1; W.ptr = null; W.cast = false;
     }
   }
-  function swapLast() { if (!S.mend) pick(S.lastMode === S.mode ? (S.mode + 1) % MODES.length : S.lastMode); }      // a quick tap goes back to the gun you had before
+  function swapLast() { if (!S.mend) pick(S.lastMode === S.mode ? (S.mode + 1) % lim() : S.lastMode); }      // a quick tap goes back to the gun you had before
   function _icon(c, id, x, y, r, col, al) {
     c.save(); if (al !== undefined) c.globalAlpha = al; c.translate(x, y); c.strokeStyle = col; c.fillStyle = col; c.lineWidth = 2; c.lineCap = "round"; c.lineJoin = "round";
     if (id === "precision") {                                                   // scope: ring, four ticks, centre dot
@@ -220,7 +221,7 @@ const GN = (function () {
     c2.save(); c2.globalAlpha = fade; c2.textAlign = "center";
     c2.fillStyle = "rgba(4,10,18,0.55)"; c2.beginPath(); c2.arc(cx, cy, R + 6, 0, 6.2832); c2.fill();
     const mid = WMID, gap = 0.05, hw = Math.PI / 6;
-    for (let i = 0; i < MODES.length; i++) {
+    for (let i = 0; i < lim(); i++) {
       const m = MODES[i], on = i === W.sel, cur = i === S.mode, ro = R + (on ? 7 : 0), a0 = mid[i] - hw + gap, a1 = mid[i] + hw - gap;
       c2.beginPath(); c2.arc(cx, cy, ro, a0, a1); c2.arc(cx, cy, rI, a1, a0, true); c2.closePath();
       c2.fillStyle = m.color; c2.globalAlpha = fade * (on ? 0.8 : 0.2); c2.fill();
@@ -1172,7 +1173,7 @@ const GN = (function () {
   // That is what makes a combo two presses instead of a trip through the wheel. Returns true when it went off.
   const GID = { precision: "snap", burst: "ball", missile: "mark", utility: "hook", beacon: "device", saw: "recall" };
   function cast(id) {
-    if (!player || player.dead || S.mend || window.gameMode !== "story") return false;
+    if (!player || player.dead || S.mend || window.gameMode !== "story" || MODES.findIndex(m => GID[m.id] === id) >= lim()) return false;
     const src = (k) => { S.src = { mode: IX[k], alt: true }; }, was = S.mode;
     let ok = false;
     if (id === "ball") { if (S.ballCd <= 0) { src("burst"); FIRE.blast(MODES[IX.burst].alt, aimAngle()); S.usedAt[IX.burst] = frameCount; S.shots++; S.ballCd = T.ball.cd; ok = true; } }
@@ -1589,5 +1590,5 @@ const GN = (function () {
       exposed: S.exposed, devs: S.dev.filter(d => !d.dead).length, saws: typeof SAW !== "undefined" ? SAW.info() : null, arc: S.arc ? S.arc.kind : null, over: S.over, overBoom: S.overBoom, overloads: S.overloads, combos: S.combos, chains: S.chains, shocks: S.shocks, balls: liveBalls().length, overHuge: !!S.overHuge, perfects: S.perfects, reloadMisses: S.reloadMisses, swaps: S.swaps, shots: S.shots, cd: S.cds[S.mode], swapCd: S.swapCd, last: S.last };
   }
 
-  return { MODES, HERO, COMBO, T, S, shock, trace, liveBalls, onLanded, explode, reset, update, pick, swap, swapLast, wheelTick, tapAt, detonate, surge, healHull, mendTick, boomMissile, applyOC, launchBall, orbCount, placeDevice, devSlots, tearPart, cast, quick: (id) => { S.castReq = { id, f: frameCount }; }, snap, icon: _icon, K: { pc, ws, isVeng, shotCol, vx, buzz, aimAngle, bcx, bcy, strike, castRay, segDist, segX, enemyAt, boom, boomMissile, isMsl, applyOC, launchBall, healHull, cool, addHeat, mode, hero }, toNuke, enemyAt, ball: () => { S.ballReq = true; }, releaseHook, wheelPtr, drawWheel, wheel: W, parry, parryReady, drawWorld, drawHUD, info, castRay, reloadFrac, fracOf: (i) => { const m = MODES[i]; return m.res === "saws" ? SAW.frac() : m.res === "heat" ? 1 - S.heat / T.heat.max : m.res === "mag" ? (S.reloadT > 0 ? reloadFrac() : S.mag / S.magMax) : S.miss / S.missMax; } };
+  return { lim, MODES, HERO, COMBO, T, S, shock, trace, liveBalls, onLanded, explode, reset, update, pick, swap, swapLast, wheelTick, tapAt, detonate, surge, healHull, mendTick, boomMissile, applyOC, launchBall, orbCount, placeDevice, devSlots, tearPart, cast, quick: (id) => { S.castReq = { id, f: frameCount }; }, snap, icon: _icon, K: { pc, ws, isVeng, shotCol, vx, buzz, aimAngle, bcx, bcy, strike, castRay, segDist, segX, enemyAt, boom, boomMissile, isMsl, applyOC, launchBall, healHull, cool, addHeat, mode, hero }, toNuke, enemyAt, ball: () => { S.ballReq = true; }, releaseHook, wheelPtr, drawWheel, wheel: W, parry, parryReady, drawWorld, drawHUD, info, castRay, reloadFrac, fracOf: (i) => { const m = MODES[i]; return m.res === "saws" ? SAW.frac() : m.res === "heat" ? 1 - S.heat / T.heat.max : m.res === "mag" ? (S.reloadT > 0 ? reloadFrac() : S.mag / S.magMax) : S.miss / S.missMax; } };
 })();
