@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.27.1";
+const CACHE = "galactic-horizons-v1.28.0";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -34,6 +34,7 @@ const ASSETS = [
   "./map.js",
   "./sim.js",
   "./job.js",
+  "./rival.js",
   "./intro.js",
   "./ships_dominion.js",
   "./ships.js",
@@ -49,6 +50,7 @@ const ASSETS = [
   "./levels/l00.js",
   "./levels/l08.js",
   "./levels/l09.js",
+  "./levels/echo.js",
   "./levels/l01.js",
   "./levels/l02.js",
   "./levels/l03.js",
@@ -497,4 +499,8 @@ you. LANTERN: a patrol around a warden post, the beacon and the blades, and then
 it will matter later. New stations and civilian ships (made in 3D), a hangar for the scenes, and the end of Lantern changes with who you saved. Test lab: boats and a race.
 -V1.27.1 - fixes from playing it. The battle music stops when a cutscene starts (and stays off on the card after it), the move stick no longer gets stuck after a level, and the
 opening waits until everything has loaded and then plays from the start, every time you open the game (tap to skip).
+-V1.28.0 - there is something on the map that is not on any list. It shows up next to the academy once you have finished the simulator and three more missions. SIMULATOR 5: Galiant
+built it when he was fifteen, and it flies like whoever flies it. So it flies like YOU: your guns, your distance, your dashes, your parries, counted from how you really play. It reads what you
+always do, so change guns. Your last six seconds come back as a ghost and shoot again (and they hurt it too). You can rally shots back and forth. Every time you beat it there is a new version.
+After it you get a flight report about yourself. Test lab has it too.
 */

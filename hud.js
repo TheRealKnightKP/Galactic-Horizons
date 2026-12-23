@@ -40,13 +40,13 @@ const HUD = (function () {
   }
   function bossBar(c, boss, x, y) {
     const u = U();
-    const st = DRD.status(boss) || EYE.status(boss) || DOM.status(boss), w = Math.min(420, GAME_W * 0.42), bx = x - w / 2, by = y + 9 * u, k = clamp(boss.hp / boss.maxHp, 0, 1), s = boss.maxShields > 0 ? clamp((boss.shields || 0) / boss.maxShields, 0, 1) : 0; S.bossS += (k - S.bossS) * 0.06; c.globalAlpha = 0.5; c.fillStyle = "#050a14"; slant(c, bx - 10, by - 4 * u, w + 20, (st ? 50 : 30) * u, 8); c.fill(); c.globalAlpha = 1;
+    const st = DRD.status(boss) || EYE.status(boss) || DOM.status(boss) || (boss.type === "Echo" ? RIV.status(boss) : null), w = Math.min(420, GAME_W * 0.42), bx = x - w / 2, by = y + 9 * u, k = clamp(boss.hp / boss.maxHp, 0, 1), s = boss.maxShields > 0 ? clamp((boss.shields || 0) / boss.maxShields, 0, 1) : 0; S.bossS += (k - S.bossS) * 0.06; c.globalAlpha = 0.5; c.fillStyle = "#050a14"; slant(c, bx - 10, by - 4 * u, w + 20, (st ? 50 : 30) * u, 8); c.fill(); c.globalAlpha = 1;
     text(c, boss._name || (LV.bossName ? LV.bossName(boss) : boss.type.toUpperCase()), x, by + 8 * u, "#ff6a7a", 10 * u, "center"); c.globalAlpha = 0.55; c.fillStyle = "#12060a"; slant(c, bx, by + 12 * u, w, 9 * u, 4); c.fill(); c.globalAlpha = 0.85; c.fillStyle = "#fff"; slant(c, bx, by + 12 * u, w * S.bossS, 9 * u, 4); c.fill(); c.globalAlpha = 1; c.fillStyle = "#ff3a52"; slant(c, bx, by + 12 * u, w * k, 9 * u, 4); c.fill(); c.fillStyle = "#4ab8ff"; slant(c, bx, by + 9.5 * u, w * s, 1.8 * u, 1); c.fill();
     const ph = boss.phases || (boss.type === "Dreadnaught" || boss.type === "Prometheus" || DOM.is(boss) ? [0.33, 0.66] : null); if (ph) for (const q of ph) { c.fillStyle = "#12060a"; c.fillRect(bx + w * q, by + 12 * u, 2, 9 * u); }
     if (st) { text(c, st[0], x, by + 35 * u, st[1], 10.5 * u, "center", 0.8 + 0.2 * Math.sin(frameCount * 0.25)); if (st[2] > 0) { c.globalAlpha = 0.6; c.fillStyle = "#12060a"; c.fillRect(x - 80 * u, by + 40 * u, 160 * u, 5 * u); c.globalAlpha = 1; c.fillStyle = st[1]; c.fillRect(x - 80 * u, by + 40 * u, 160 * u * clamp(st[2], 0, 1), 5 * u); } }
   }
   function objective(c) {
-    if (!LV.on()) { const b = enemies.find(e => !e.dead && e.w > 400 && e.maxHp); if (b) bossBar(c, b, GAME_W / 2, 36 * U()); return; } const L = LV.S, u = U(), x = GAME_W / 2, cam = ST.S.cam; let y = 16 * u;
+    if (!LV.on()) { const b = enemies.find(e => !e.dead && (e.w > 400 || e.type === "Echo") && e.maxHp); if (b) bossBar(c, b, GAME_W / 2, 36 * U()); return; } const L = LV.S, u = U(), x = GAME_W / 2, cam = ST.S.cam; let y = 16 * u;
     text(c, LV.fmt(L.clock), x - 8, y, "#ffffff", 13 * u, "right"); text(c, L.kills + "/" + L.total, x + 8, y, "#a9bdd4", 11 * u); if (L.deaths) text(c, "DEATHS " + L.deaths, x + 62 * u, y, "#ff8a6a", 8.5 * u);
     const t = LV.target(), boss = enemies.find(e => e._boss && !e.dead);
     if (boss) bossBar(c, boss, x, y);                            // a boss gets the whole top

@@ -57,14 +57,14 @@ const LV = (function () {
     close();
     CUR = key && defs()[key] ? defs()[key] : L; S.key = CUR === L ? "level" : key;
     Object.assign(S, { on: true, hero, clock: 0, scriptT: 0, next: 0, boss: false, kills: 0, total: totalEnemies(), deaths: 0, cps: [], cpCount: 0, cpFlash: 0, done: false, endT: 0, shown: false, result: null, spawnedSinceCp: 0, enc: {}, wave: {}, calm: 0, gate: false, saved: null });
-    if (CUR.skin) { player.img = getImage(SHIPS[CUR.skin].image); player._skin = CUR.skin; } SIM.begin(CUR); JOB.begin();
+    if (CUR.skin) { player.img = getImage(SHIPS[CUR.skin].image); player._skin = CUR.skin; } SIM.begin(CUR); JOB.begin(); RIV.begin();
     if (lin()) { player.x = CUR.start.x - player.w / 2; player.y = CUR.start.y - player.h / 2; TER.load(CUR); buildRocks(); S.rockHits = 0; ART.bakeAll(rocks, CUR.start.x, CUR.start.y); for (const p of (CUR.env && CUR.env.planets) || []) { if (p.dim === undefined) p.dim = 0.5; ART.planet(p); } }      // paint everything now, not in the middle of a fight
     else { rocks = []; TER.load(null); }
     S.start = { x: player.x, y: player.y };
     for (const [t, x, y, o] of (lin() && CUR.allies) || []) WING.spawn(t, x, y, o); HX.escort(); if (lin()) ACT.begin(S.key); S.wing0 = WING.pack();
   }
   function close() {
-    S.on = false; ACT.close(); SIM.close(); TER.load(null); if (S.key) CUR = L; S.done = false; S.shown = false;
+    RIV.keep(); S.on = false; ACT.close(); SIM.close(); TER.load(null); if (S.key) CUR = L; S.done = false; S.shown = false;
     const el = document.getElementById("lvEnd"); if (el) el.remove();
     if (_key) { document.removeEventListener("keydown", _key, true); _key = null; }
   }
@@ -248,7 +248,7 @@ const LV = (function () {
   // Called from ST.respawn. Puts the level back to the last checkpoint and uses that checkpoint up.
   function rollback() {
     if (!active() || S.done) return null;
-    S.deaths++;
+    S.deaths++; RIV.S.deaths++;
     if (lin()) {
       const cpl = S.cps.length ? S.cps.pop() : null;
       const stl = cpl || { enc: {}, kills: 0, earned: 0, x: S.start.x, y: S.start.y };
@@ -272,12 +272,12 @@ const LV = (function () {
   // ── Kills ──────────────────────────────────────────────────
   function onKill(e) {
     if (!active() || !e || !e._lv) return;
-    S.kills++;
+    S.kills++; if (e.type === "Echo") RIV.down(e);
     if (e._boss && !S.done && !lin()) finish();
   }
   function finish() {
     S.done = true; S.endT = 120; S.result = result();
-    if (lin()) { if (!CUR.sim) LRN.keep(); JOB.keep(); S.saved = recordRun(CUR.id, S.result); }
+    if (lin()) { if (!CUR.sim) LRN.keep(); JOB.keep(); RIV.keep(); S.saved = recordRun(CUR.id, S.result); }
     ST.buzz(120, "levelEnd");
   }
   const frozen = () => active() && S.done && S.shown;
@@ -308,7 +308,7 @@ const LV = (function () {
   }
 
   // the level after this one, in the order they are played
-  function nextOf(key) { const o = defs()[key]; if (!o) return null; return Object.values(defs()).filter(l => (l.order || 0) > (o.order || 0)).sort((a, b) => a.order - b.order)[0] || null; }
+  function nextOf(key) { const o = defs()[key]; if (!o || !o.order) return null; return Object.values(defs()).filter(l => (l.order || 0) > (o.order || 0)).sort((a, b) => a.order - b.order)[0] || null; }
 
   const drawHUD = (c2) => HUD.objective(c2);
 
@@ -392,7 +392,7 @@ const LV = (function () {
     return { best, isBest: isBest && !!old, gain, pts: sv.pts };
   }
   // a story opens one mission at a time. Everything up to the one after the furthest you have beaten is open
-  function isOpen(id) { const l = defs()[id]; if (!l) return true; if (bestOf(id)) return true; let far = 0; for (const q of Object.values(defs())) if (bestOf(q.id)) far = Math.max(far, q.order || 0); if ((l.order || 0) <= far) return true; const nx = Object.values(defs()).filter(q => (q.order || 0) > far).sort((a, b) => a.order - b.order)[0]; return !!nx && nx.id === id; }
+  function isOpen(id) { const l = defs()[id]; if (!l) return true; if (l.secret) return RIV.open(); if (bestOf(id)) return true; let far = 0; for (const q of Object.values(defs())) if (bestOf(q.id)) far = Math.max(far, q.order || 0); if ((l.order || 0) <= far) return true; const nx = Object.values(defs()).filter(q => (q.order || 0) > far).sort((a, b) => a.order - b.order)[0]; return !!nx && nx.id === id; }
   function bestOf(id) { const o = loadSave().levels[id]; return o ? o.rank : null; }
   function wipeSave() { _save = { v: 3, pts: 0, levels: {} }; writeSave(); refreshMenu(); }
   function refreshMenu() { const m = document.getElementById("storyMenu"); if (typeof UI !== "undefined" && m && m.style.display !== "none") UI.hub(); }

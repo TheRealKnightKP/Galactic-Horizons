@@ -116,3 +116,8 @@ The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter
 - `music.js`: scenes between missions, and the card after one, have the quiet song. Scenes inside a level drop the fight at once.
 - `touch.js`, `cut.js`: every held control lets go when a scene, the end card or a new level starts.
 - `intro.js`: the film is fetched whole and held until the page has loaded, then plays in full.
+
+## V1.28.0: Simulator 5
+- `rival.js`: counts how the player fights (`save.me`), and an enemy (`Echo`) that flies with those numbers, dodges and parries the guns it has seen most, replays the player's last six seconds and rallies shots.
+- `levels/echo.js`: the mission. `secret: true` levels have no order, are not part of the act and open when `RIV.open()` says so.
+- `cut.js`: the `report` set draws the flight report from the real numbers.

@@ -34,7 +34,7 @@ const SIM = (function () {
       if (S.L[S.i] === "parry") { if (S.gun > 0) S.gun--; else if (!S.ok) { S.gun = 105; turret(); } }
       if (S.ok) { if (++S.ok > 46) lesson(S.i + 1); } else if (l.prog() >= 1 || l.max && S.t > l.max) { S.ok = 1; SND.play("check", { ui: true }); enemyBullets.length = 0; }
     }
-    const c = LV.cur(); if (!S.beat && score() > c.record) { S.beat = frameCount; FX.label(px(), p.y - 40, "NEW RECORD", "#ffe14a", 20, 110); SND.play("perfect"); say("record"); }
+    const c = LV.cur(); if (c.record && !S.beat && score() > c.record) { S.beat = frameCount; FX.label(px(), p.y - 40, "NEW RECORD", "#ffe14a", 20, 110); SND.play("perfect"); say("record"); }
     for (const k of ["w1", "w3"]) if (LV.S.enc[k] === 2 && !EV.S.said["talk_sim_" + k]) say(k);
   }
   // something slow and fair to parry: one round shot from the front, well announced
@@ -42,17 +42,17 @@ const SIM = (function () {
 
   // ── The look ───────────────────────────────────────────────
   function backdrop(c) {
-    if (!live()) return false; const cam = ST.S.cam, z = cam.zt, W = GAME_W, H = GAME_H; c.globalAlpha = 1; c.fillStyle = "#00000c"; c.fillRect(0, 0, W, H);
+    if (!live()) return false; const cam = ST.S.cam, z = cam.zt, W = GAME_W, H = GAME_H, L = LV.cur(); c.globalAlpha = 1; c.fillStyle = L.space || "#00000c"; c.fillRect(0, 0, W, H);
     if (!S.dots) { S.dots = []; for (let i = 0; i < 170; i++) S.dots.push([Math.random() * 3000, Math.random() * 1800, 0.9 + Math.random() * 1.9]); } c.fillStyle = "#ffffff";
     for (const [x, y, s] of S.dots) { const X = ((x - cam.x * 0.5 * z * (s / 2)) % (W + 40) + W + 40) % (W + 40) - 20, Y = ((y - cam.y * 0.5 * z * (s / 2)) % (H + 40) + H + 40) % (H + 40) - 20; c.globalAlpha = 0.35 + s * 0.28; c.fillRect(X, Y, s, s); }
-    const sx = (x) => W / 2 + (x - cam.x) * z, sy = (y) => H / 2 + (y - cam.y) * z; c.globalAlpha = 0.2; c.strokeStyle = "#2f6fc0"; c.lineWidth = 1; c.beginPath(); for (let x = 0; x <= window.quadW; x += 115) { c.moveTo(sx(x), sy(0)); c.lineTo(sx(x), sy(window.quadH)); } for (let y = 0; y <= window.quadH; y += 108.34) { c.moveTo(sx(0), sy(y)); c.lineTo(sx(window.quadW), sy(y)); } c.stroke(); c.globalAlpha = 0.8; c.lineWidth = 2; c.strokeRect(sx(0), sy(0), window.quadW * z, window.quadH * z); c.globalAlpha = 1; return true;
+    const sx = (x) => W / 2 + (x - cam.x) * z, sy = (y) => H / 2 + (y - cam.y) * z; c.globalAlpha = L.grid ? 0.42 : 0.2; c.strokeStyle = L.grid || "#2f6fc0"; c.lineWidth = 1; c.beginPath(); for (let x = 0; x <= window.quadW; x += 115) { c.moveTo(sx(x), sy(0)); c.lineTo(sx(x), sy(window.quadH)); } for (let y = 0; y <= window.quadH; y += 108.34) { c.moveTo(sx(0), sy(y)); c.lineTo(sx(window.quadW), sy(y)); } c.stroke(); c.globalAlpha = 0.8; c.lineWidth = 2; c.strokeRect(sx(0), sy(0), window.quadW * z, window.quadH * z); c.globalAlpha = 1; return true;
   }
   let scan = null;
   function drawHUD(c) {
     if (!live()) return; const u = HUD.U(), W = GAME_W, H = GAME_H, L = LV.cur(); c.save();
     if (!scan) { scan = document.createElement("canvas"); scan.width = 4; scan.height = 4; const q = scan.getContext("2d"); q.fillStyle = "rgba(0,0,0,0.2)"; q.fillRect(0, 0, 4, 1); } c.fillStyle = c.createPattern(scan, "repeat"); c.fillRect(0, 0, W, H);
     // the board
-    const me = score(), beat = me > L.record, r = [["BADGER", L.record, "#ffffff"], ["GALIANT", me, "#7fd0ff"]]; if (beat) r.reverse(); const ph = ST.S.touch, w = (ph ? 112 : 128) * u, x = ph ? W / 2 - 84 * u : W - 14; let y = (ph ? 13 : 46) * u; c.globalAlpha = 0.55; c.fillStyle = "#050a14"; c.fillRect(x - w - 8, y - 12 * u, w + 14, 45 * u); HUD.text(c, "TOP PILOTS", x, y, "#7fd8ff", 8 * u, "right"); r.forEach(([n, v, col], i) => { y += 13 * u; HUD.text(c, (i + 1) + " " + n, x - w, y, col, 9.5 * u, "left"); HUD.text(c, v.toLocaleString("en-US"), x, y, col, 9.5 * u, "right"); });
+    if (L.record) { const me = score(), beat = me > L.record, r = [["BADGER", L.record, "#ffffff"], ["GALIANT", me, "#7fd0ff"]]; if (beat) r.reverse(); const ph = ST.S.touch, w = (ph ? 112 : 128) * u, x = ph ? W / 2 - 84 * u : W - 14; let y = (ph ? 13 : 46) * u; c.globalAlpha = 0.55; c.fillStyle = "#050a14"; c.fillRect(x - w - 8, y - 12 * u, w + 14, 45 * u); HUD.text(c, "TOP PILOTS", x, y, "#7fd8ff", 8 * u, "right"); r.forEach(([n, v, col], i) => { y += 13 * u; HUD.text(c, (i + 1) + " " + n, x - w, y, col, 9.5 * u, "left"); HUD.text(c, v.toLocaleString("en-US"), x, y, col, 9.5 * u, "right"); }); }
     // the lesson
     if (!S.taught && S.i >= 0 && S.i < S.L.length && !EV.on()) { const l = LESSON[S.L[S.i]]; box(c, { n: l.n, how: l.how(), k: l.prog(), ok: S.ok > 0, t: S.t, top: "LESSON " + (S.i + 1) + " / " + S.L.length }); }
     c.restore();

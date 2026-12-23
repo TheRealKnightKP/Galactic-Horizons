@@ -28,7 +28,7 @@ const ST = (function () {
       Comet: 42, Vengeance: 54, Retribution: 80,      // V1.18.0: a size up, so you can see them
       ShadowComet: 32, ShadowVengeance: 41,
       Raptor: 60, Sprite: 60, Turret: 118, Rouge: 96, Corsair: 172, Bulwark: 240, Healer: 240,
-      Ghost: 84, Spectre: 640,
+      Ghost: 84, Spectre: 640, Echo: 46,
       Prometheus: 460, Dominion: 620, Dreadnaught: 1260,
     },
     hurt: { Comet: 32, Vengeance: 41, Retribution: 62 },      // what can be hit did not grow with the picture
@@ -354,7 +354,7 @@ const ST = (function () {
     updatePlayer(); HX.tick(); RIG.tick(); GN.update(); WING.update(); updateEnemies(); FOE.air(); KIT.tick(); updateBullets(); checkCollisions();
     if (player && !player.dead && frameCount % 2 === 0) spawnThrusterParticles(player, true, currentShipName);      // the flame itself is drawn by look.js, these are the sparks it leaves
     updateThrusterParticles(); FX.update();
-    tick(); STY.tick(); LV.update();
+    tick(); STY.tick(); LV.update(); RIV.watch(); RIV.note();
     if (S.deadT > 0) { if (--S.deadT === 0) respawn(); }
     else if (player.hp <= 0) { if (WING.S.boarded) WING.eject(true); else death(); }      // a ship you boarded dies under you, not with you
   }

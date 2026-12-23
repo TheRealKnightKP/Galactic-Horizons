@@ -36,7 +36,7 @@ const LOOK = (function () {
   function whiteOf(s) { let w = _white.get(s); if (w) return w; w = document.createElement("canvas"); w.width = s.cv.width; w.height = s.cv.height; const c = w.getContext("2d"); c.drawImage(s.cv, 0, 0); c.globalCompositeOperation = "source-in"; c.fillStyle = "#fff"; c.fillRect(0, 0, w.width, w.height); if (_white.size > 80) _white.clear(); _white.set(s, w); return w; }
 
   // ── Ships ──────────────────────────────────────────────────
-  const jetName = (o, isP) => isP && WING.S.boarded ? WING.S.boarded.type : isP ? o._skin || currentShipName : o.type === "CometAlly" ? "Comet" : o.type === "VenganceAlly" ? "Vengeance" : o.type;
+  const jetName = (o, isP) => isP && WING.S.boarded ? WING.S.boarded.type : isP ? o._skin || currentShipName : o._as ? o._as : o.type === "CometAlly" ? "Comet" : o.type === "VenganceAlly" ? "Vengeance" : o.type;
   function flame(c, o, isP) {                                    // engine fire behind the ship, as long as it is pushing
     const sp = Math.hypot(o.vx || 0, o.vy || 0), k = Math.min(1.5, sp / Math.max(0.6, o.maxSpeed || o.speed || 3)), boost = isP && (ST.S.boostOn || ST.S.dashT > 0); if (k < 0.08) return;
     const fl = 0.85 + 0.15 * Math.sin(frameCount * 1.3 + o.x), L = o.w * (0.18 + 0.5 * k) * (boost ? 1.8 : 1) * (o.w > 140 ? 0.55 : 1) * fl, col = isP ? (o._flameColor || (typeof getThrusterColor === "function" ? getThrusterColor(currentShipName) : "#8084ff")) : o.isAlly ? "#7fd0ff" : "#ffb04a", W = o.h * 0.15, x0 = -o.w * 0.43;
@@ -88,7 +88,8 @@ const LOOK = (function () {
     if (!o._noFlame && !(o.stunTimer > 0)) flame(c, o, P);
     c.rotate(o.spriteAngleOffset || 0); if (!m3) c.scale(1, 1 - SKIN.T.bank * Math.abs(bank)); if (o._warp > 0) { o._warp--; const k = 1 - o._warp / 16; c.scale(0.3 + 0.7 * k, 1.6 - 0.6 * k); }      // it arrives stretched
     const dodge = P && o.dodgeIFrames > 0; c.globalAlpha = dodge ? 0.55 : o._cloak ? o._cloak : 1;
-    if (m3) {                                                    // modelled in 3D (model.js)
+    if (o.type === "Echo" && RIV.paint(c, o, th, nm)) { /* your ship, made of light */ }
+    else if (m3) {                                                    // modelled in 3D (model.js)
       const rg = P && RIG.on() && MDL.broken() ? RIG.picture() : null, s = rg ? sprite(rg, o.w, o.h, "") : MDL.outline(nm, o.w); if (P) aura(c, s); MDL.draw(c, o, th, P, nm); if (o.hp < o.maxHp * 0.8) SKIN.wear(c, o.w, o.w * 0.75, o, SKIN.get(rg || o.img, o.w)); if (o._hitF > 0) { const g = c.globalAlpha; c.globalAlpha = 0.16 * o._hitF; c.drawImage(whiteOf(s), -s.dw / 2, -s.dh / 2, s.dw, s.dh); c.globalAlpha = g; }
     } else if (o.mod && SH.drawBody(o)) { /* drawn in parts */ }
     else if (o.kit && typeof KIT !== "undefined" && KIT.drawBody(c, o)) { RX.dress(c, o); GEAR.dress(c, o, th); /* a sliced ship draws the pieces it has left */ }

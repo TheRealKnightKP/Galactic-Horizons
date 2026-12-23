@@ -39,6 +39,19 @@ window.GH_CUTS = {
       lines: [["GALIANT", "You said you'd call."], ["BADGER", "It's classified."], ["GALIANT", "You could have called and said it's classified."], ["BADGER", "...That's actually really smart."], ["BADGER", "Everyone who came here with me is gone, G. I didn't want you to come looking."], ["GALIANT", "I didn't come looking. I hit a wall."], ["BADGER", "Best news I've had all year."]] },
   ],
 
+  // SIMULATOR 5 (not one of the ten): before, and after. The report is what it really counted about you
+  echo_in: [
+    { set: "sim", board: "five", title: "WARDEN ACADEMY, 4 AM", pod: [-24, 66], sounds: [[0.4, "warn", 0.4]], cam: [14, 44, 1.05, -6, 54, 1.18],
+      cast: [{ who: "GALIANT", x: -30, y: 66, h: 45, pose: "pod", face: 1 }],
+      lines: [["GALIANT", "I built this one when I was fifteen. Nobody wanted to fly against me at four in the morning."], ["GALIANT", "So I made somebody. It watches how I fly, and then it flies like that."], ["GALIANT", "...I never turned it off."]] },
+  ],
+  echo_out: [
+    { set: "report", t: 8.5, sounds: [[0.3, "check", 0.5]], cam: [0, 52, 1.0, 0, 52, 1.03] },
+    { set: "sim", board: "five", pod: [-24, 66], cam: [4, 50, 1.02, -8, 55, 1.2],
+      cast: [{ who: "GALIANT", x: -30, y: 66, h: 45, pose: "podup", face: 1 }],
+      lines: [["GALIANT", "So that's what I look like from the outside."], ["SIM 5", "New version ready."], ["GALIANT", "Of course it is."]] },
+  ],
+
   // LANTERN: before and after. After depends on who got away
   lantern_in: [
     { set: "patrol", t: 5, wait: 1.4, title: "PICKET STATION, THREE WEEKS LATER", sounds: [[0.6, "flyby", 0.5]], cam: [-4, 50, 1.0, 4, 51, 1.08],

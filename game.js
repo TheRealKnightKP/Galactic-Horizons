@@ -1915,6 +1915,7 @@ function endGame(won) {
 // FX reads what a hit changed (damage numbers, shield breaks, the chromatic hit flash) and never alters it.
 function applyDamage(target,bullet) {
   if (target._god) { ACT.deaf(target, bullet); return; }
+  if (target.type === "Echo" && RIV.dodge(target, bullet)) return;
   if (target._inv > 0 && window.gameMode === "story") { FOE.absorb(target, bullet); return; }      // V1.14: an Ascendant out of phase
   if (window.gameMode === "story") bullet = RX.before(target, bullet);      // V1.21: what the ship is made of has a say
   if (bullet._elec && window.gameMode === "story" && target !== player && !target.isAlly) GN.shock(target, bullet._elecF);   // R4b: electric drops the shield first, so this very hit gets through
@@ -3601,6 +3602,7 @@ function updateEnemies() {
   enemies.forEach(e=>{
     const _foe=_wing?WING.foeOf(e):null, pcx=_foe?_foe.x+_foe.w/2:_PX, pcy=_foe?_foe.y+_foe.h/2:_PY;   // Story Mode: an enemy may go for one of your allies instead
     if(CB.tick(e)) return;
+    if(e.type==="Echo"){ RIV.think(e); return; }   // V1.28: it flies like you (rival.js)
     if(e._fb){ FOE.tick(e,pcx,pcy,_foe); return; }   // R9: Story Mode ships think for themselves (foes.js)
     if(e.isShadowComet){ updateShadowCometAI(e); regenShieldFaces(e, 0.01); return; }
     if(e.isShadowVengance){ updateShadowVenganceAI(e); regenShieldFaces(e, 0.008); return; }
@@ -3980,7 +3982,7 @@ function render() {
   if(!_isUni && pdcDisabledThisWave){ ctx.save();ctx.globalAlpha=0.7;ctx.fillStyle="#ff2200";ctx.font="bold 13px monospace"; ctx.fillText("TURRETS DISABLED",10,GAME_H-30);ctx.restore(); }
   drawDebris(); CB.draw();
   const _story = window.gameMode === "story";
-  drawThrusterParticles(); if (_story) { FOE.draw(ctx); enemies.forEach(LOOK.ship); allies.forEach(LOOK.ship); } else { enemies.forEach(drawEntity); allies.forEach(drawEntity); }
+  drawThrusterParticles(); if (_story) { FOE.draw(ctx); enemies.forEach(LOOK.ship); allies.forEach(LOOK.ship); RIV.draw(ctx); } else { enemies.forEach(drawEntity); allies.forEach(drawEntity); }
   if(isDeployed && capitalShipObj && !capitalDestroyed) drawEntity(capitalShipObj);
   try{ if(typeof descentDrawWorld==="function") descentDrawWorld(); }catch(e){}
   if (_story) { WING.draw(ctx); RIG.draw(ctx); LOOK.ship(player); LOOK.telegraphs(); LOOK.bullets(); GN.drawWorld(ctx); }

@@ -18,6 +18,7 @@ const MUS = (function () {
     l00:   { bpm: 126, root: -12, mode: "minor", ch: [0, 5, 3, 4], seed: 7 },
     l08:   { bpm: 142, root: -9, mode: "dorian", ch: [0, 3, 0, 4], seed: 83 },
     l09:   { bpm: 134, root: -6, mode: "minor", ch: [0, 5, 6, 4], seed: 97 },
+    echo:  { bpm: 172, root: -7, mode: "minor", ch: [0, 5, 2, 6], seed: 111 },
     l01:   { bpm: 148, root: -7, mode: "minor", ch: [0, 5, 2, 6], seed: 11 },
     l02:   { bpm: 160, root: -5, mode: "phryg", ch: [0, 1, 0, 6], seed: 23 },
     l03:   { bpm: 138, root: -3, mode: "dorian", ch: [0, 3, 5, 4], seed: 31 },
@@ -53,7 +54,7 @@ const MUS = (function () {
   // then the guitars take over for twelve
   const RIFF = { from: 4, vol: 1.1 };
   const mix = (k) => S.hero ? 0 : S.level === 2 && S.riff && (k === "fight" || k === "heavy") ? (k === "heavy" ? RIFF.vol : 0) : RMIX[k][S.level];
-  const BASE = "l01", KEY = { menu: -3, l00: -5, l08: 0, l09: -2, l01: 0, l02: -1, l03: 1, l06: -2, l07: -3, l04: -4, l05: 2 }, rate = () => Math.pow(2, (KEY[S.song] || 0) / 12);
+  const BASE = "l01", KEY = { menu: -3, l00: -5, l08: 0, l09: -2, echo: 0, l01: 0, l02: -1, l03: 1, l06: -2, l07: -3, l04: -4, l05: 2 }, rate = () => Math.pow(2, (KEY[S.song] || 0) / 12);
   const own = (k) => k !== "hero" && k !== BASE && !!REC[k], base = () => own(S.song) ? S.song : BASE;      // the levels that matter have their own song, recorded in their own key
   const PRE = 0.5, BLEND = { hero: 0.8, back: 1.0, song: 0.5, up: 0.1 },      // seconds, as time constants: a blend is over after about three of them
     HERO = { rank: 4, keep: 64, cycle: 8, quiet: 24, up: 32 }, bank = {}, live = { base: null, hero: null };      // bank: loaded files. live: what is running
@@ -122,7 +123,8 @@ const MUS = (function () {
     if (live.base) for (const k in live.base.g) live.base.g[k].gain.setTargetAtTime(mix(k), when, tau); if (live.hero) live.hero.g.hero.gain.setTargetAtTime(S.hero ? RMIX.hero[S.level] : 0, when, tau);
   }
   // your style is S or better, in a fight that is still going
-  function flying() { if (typeof state === "undefined" || state !== "playing" || window.gameMode !== "story" || !metal() || S.force !== null || ST.S.deadT > 0 || EV.on() || CUT.on() || !STY.S.on || STY.S.rank < HERO.rank) return false; return !LV.frozen() || S.hero; }
+  function flying() { if (typeof state === "undefined" || state !== "playing" || window.gameMode !== "story" || !metal() || S.force !== null || ST.S.deadT > 0 || EV.on() || CUT.on() || !STY.S.on || STY.S.rank < HERO.rank && !(LV.S.key === "echo" && RIV.on())) return false;      // against yourself, it is your own theme from the first bar
+    return !LV.frozen() || S.hero; }
   // (never in the quiet part or the part that is a tone higher: those only come if you hold S long enough)
   // Galiant's theme picks up where it stopped, on the bar that has the same chord as the level's music right now
   function heroBar(step) { const n = REC.hero.bars, c = HERO.cycle; let b = S.heroAt || 0; if (b >= HERO.quiet - c) b = 0; const want = Math.floor(step / 16) % c; b += ((want - b % c) + c) % c; return b % n; }

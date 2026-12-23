@@ -235,6 +235,7 @@ const FOE = (function () {
   const angOf = (e, b) => (typeof b.a2 === "number" ? b.a2 : e.rotation);
   // ships that only exist in Story Mode (createEnemyObject asks here). 
   const EXTRA = {
+    Echo: { hp: 7800, shields: 2600, armor: 100, speed: 6, score: 0, fireRate: 60, weaponType: "laser_repeater", weaponSize: 3, armorType: "medium", size: 2, image: "Comet.png", color: "#ff4a62" },
     Ghost: { hp: 1500, shields: 900, armor: 100, speed: 3.1, score: 900, fireRate: 60, weaponType: "laser_repeater", weaponSize: 3, armorType: "medium", size: 2, image: "Ghost.png", color: "#00ffc0" },
     Spectre: { hp: 26000, shields: 16000, armor: 200, speed: 0.55, score: 12000, fireRate: 60, weaponType: "laser_repeater", weaponSize: 5, armorType: "supercapital", size: 10, image: "Spectre.png", color: "#00ffc0" },
     Turret: { hp: 520, shields: 0, armor: 120, speed: 0.6, score: 200, fireRate: 90, weaponType: "laser_repeater", weaponSize: 3, armorType: "medium", size: 2, image: "code:turret", color: "#ff8844" } };
