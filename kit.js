@@ -128,7 +128,7 @@ const KIT = (function () {
   function clipPath(c, P, w, h) { c.beginPath(); P.forEach(([x, y], i) => c[i ? "lineTo" : "moveTo"](x * w, y * h)); c.closePath(); }
   function piece(e, q) {
     const sp = LOOK.sprite(e.img, e.w, e.h, ""), k = e.type + "|" + q.id + "|" + sp.cv.width; let a = art.get(k); if (a) return a; const w = sp.cv.width, h = sp.cv.height, b = q.box, cv = document.createElement("canvas"); cv.width = Math.max(2, Math.ceil((b[2] - b[0]) * w)); cv.height = Math.max(2, Math.ceil((b[3] - b[1]) * h));
-    const c = cv.getContext("2d"); c.translate(-b[0] * w, -b[1] * h); c.save(); clipPath(c, q.poly, w, h); c.clip(); c.drawImage(sp.cv, 0, 0); c.restore(); char(c, q.poly, w, h);
+    const c = cv.getContext("2d"); c.translate(-b[0] * w, -b[1] * h); c.save(); clipPath(c, q.poly, w, h); c.clip(); c.drawImage(sp.cv, 0, 0); c.restore(); char(c, q.poly, w, h); GEAR.stamp(c, e.type, q.id, w, h);
     a = { cv, w: (b[2] - b[0]) * sp.dw, h: (b[3] - b[1]) * sp.dh }; art.set(k, a); return a;
   }
   function char(c, P, w, h) { c.globalCompositeOperation = "source-atop"; clipPath(c, P, w, h); c.lineJoin = "round"; const z = Math.max(1.1, Math.min(5, w / 110)); c.strokeStyle = "rgba(12,7,7,0.92)"; c.lineWidth = z * 3.4; c.stroke(); c.strokeStyle = "rgba(255,110,36,0.8)"; c.lineWidth = z * 0.8; c.stroke(); c.globalCompositeOperation = "source-over"; }

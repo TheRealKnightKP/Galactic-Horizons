@@ -216,7 +216,7 @@ const SAW = (function () {
       if (w.kick > 0) { c2.globalAlpha = 0.32 + 0.12 * Math.sin(w.t * 0.5); c2.fillStyle = "#ff8a2a"; c2.beginPath(); c2.arc(x, y, w.r + 11, 0, 6.2832); c2.fill(); }
       if (w.zap > 0) { c2.globalAlpha = 0.8; c2.strokeStyle = "#d8b0ff"; c2.lineWidth = 1.6; c2.beginPath(); for (let k = 0; k <= 18; k++) { const an = k / 18 * 6.2832 + w.t * 0.2, q = w.r + 7 + (((k * 7 + w.t * 3) % 5) - 2) * 1.8; c2[k ? "lineTo" : "moveTo"](x + Math.cos(an) * q, y + Math.sin(an) * q); } c2.stroke(); }
       c2.globalAlpha = 1; const cv = disc(w.r, col), s = cv.width / 2; c2.save(); c2.translate(x, y); c2.rotate(w.spin); c2.drawImage(cv, -s / 2, -s / 2, s, s); c2.restore();
-      for (let k = 0; k < w.riders.length; k++) { const an = w.spin * 0.4 + k * 1.5708; c2.save(); c2.translate(x + Math.cos(an) * (w.r + 5), y + Math.sin(an) * (w.r + 5)); c2.rotate(an); c2.fillStyle = "#ff7a5a"; c2.fillRect(-3, -2.5, 9, 5); c2.fillStyle = "#fff"; c2.fillRect(5, -1.5, 3, 3); c2.restore(); }
+      for (let k = 0; k < w.riders.length; k++) { const an = w.spin * 0.4 + k * 1.5708; c2.save(); c2.translate(x + Math.cos(an) * (w.r + 5), y + Math.sin(an) * (w.r + 5)); c2.rotate(an); GEAR.put(c2, "missile", 0, 0, 0, 13, an); c2.restore(); }
       if (w.load > 0) { c2.fillStyle = "#9cff8a"; for (let k = 0; k < Math.min(8, w.load); k++) { const an = -w.spin * 0.6 + k * 0.785; c2.fillRect(x + Math.cos(an) * (w.r + 4) - 1.5, y + Math.sin(an) * (w.r + 4) - 1.5, 3, 3); } }
     }
     c2.restore();

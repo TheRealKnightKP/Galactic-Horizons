@@ -347,8 +347,7 @@ const LV = (function () {
     const g = CUR.exit;
     if (Math.abs(g.x - cam.x) < vw + g.r && Math.abs(g.y - cam.y) < vh + g.r) {
       const pulse = 0.5 + 0.5 * Math.sin(frameCount * 0.08), col = S.gate ? "125,255,138" : "255,77,110";
-      c2.lineWidth = 8; c2.strokeStyle = "rgba(" + col + "," + (0.45 + pulse * 0.4) + ")"; c2.beginPath(); c2.arc(g.x, g.y, g.r, 0, 6.2832); c2.stroke();
-      c2.lineWidth = 2; c2.strokeStyle = "rgba(" + col + ",0.5)"; c2.beginPath(); c2.arc(g.x, g.y, g.r * (S.gate ? 0.6 + pulse * 0.2 : 0.7), 0, 6.2832); c2.stroke();
+      if (!GEAR.gate(c2, g.x, g.y, g.r, S.gate)) { c2.lineWidth = 8; c2.strokeStyle = "rgba(" + col + "," + (0.45 + pulse * 0.4) + ")"; c2.beginPath(); c2.arc(g.x, g.y, g.r, 0, 6.2832); c2.stroke(); }
       c2.fillStyle = "rgba(" + col + ",0.9)"; c2.font = "bold 22px monospace"; c2.textAlign = "center"; c2.fillText(S.gate ? "GATE" : "LOCKED", g.x, g.y + 8);
     }
     c2.restore();

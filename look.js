@@ -88,7 +88,7 @@ const LOOK = (function () {
     if (m3) {                                                    // modelled in 3D (model.js)
       const rg = P && RIG.on() && MDL.broken() ? RIG.picture() : null, s = rg ? sprite(rg, o.w, o.h, "") : MDL.outline(nm, o.w); if (P) aura(c, s); MDL.draw(c, o, th, P, nm); if (o.hp < o.maxHp * 0.8) SKIN.wear(c, o.w, o.w * 0.75, o, SKIN.get(rg || o.img, o.w)); if (o._hitF > 0) { const g = c.globalAlpha; c.globalAlpha = 0.16 * o._hitF; c.drawImage(whiteOf(s), -s.dw / 2, -s.dh / 2, s.dw, s.dh); c.globalAlpha = g; }
     } else if (o.mod && SH.drawBody(o)) { /* drawn in parts */ }
-    else if (o.kit && typeof KIT !== "undefined" && KIT.drawBody(c, o)) { /* a sliced ship draws the pieces it has left */ }
+    else if (o.kit && typeof KIT !== "undefined" && KIT.drawBody(c, o)) { GEAR.dress(c, o, th); /* a sliced ship draws the pieces it has left */ }
     else if (o.img && o.img.complete && o.img.naturalWidth > 0) {
       const s = sprite(P && RIG.on() ? RIG.picture() : o.img, o.w, o.h, ""); if (P) aura(c, s); SKIN.show(c, s, o, SKIN.get(P && RIG.on() ? RIG.picture() : o.img, o.w), th, jetName(o, P));
       if (o._hitF > 0) { c.globalAlpha = 0.16 * o._hitF; c.drawImage(whiteOf(s), -s.dw / 2, -s.dh / 2, s.dw, s.dh); }
@@ -125,7 +125,7 @@ const LOOK = (function () {
       const foe = list === enemyBullets, a = Math.atan2(b.vy || 0, b.vx || 1), ca = Math.cos(a), sa = Math.sin(a), sz = Math.max(2.4, Math.min(11, Math.min(b.w || 4, b.h || 4) * 0.62 + (b.weaponSize || 1) * 0.3)), cat = b.category || "laser";
       if (b._mortar) { c.globalAlpha = 0.5; c.strokeStyle = b.color; c.lineWidth = 1; c.setLineDash([4, 5]); c.beginPath(); c.arc(x + b.vx * b._mortar, y + b.vy * b._mortar, b._maoe, 0, 6.2832); c.stroke(); c.setLineDash([]); }
       const col = b.vengeanceShot ? "#ff2a3a" : b._ally && !b._rig ? "#7dffb0" : foe && b._fc ? b._fc : foe ? (cat === "ballistic" ? "#ffa03a" : cat === "distortion" ? "#c070ff" : "#ff4a5a") : (b.color || "#9fe8ff");
-      if (b.missile) { c.globalAlpha = 1; c.save(); c.translate(x, y); c.rotate(a); c.globalCompositeOperation = "lighter"; light(c, -12, 0, 13 + (frameCount % 3) * 2, "#ff8a3a", 0.8); c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; c.fillStyle = "#d8dee6"; c.fillRect(-9, -3, 14, 6); c.fillStyle = col; c.fillRect(-5, -3, 3, 6); c.fillStyle = "#ff3a2a"; c.beginPath(); c.moveTo(5, -3); c.lineTo(11, 0); c.lineTo(5, 3); c.closePath(); c.fill(); c.restore(); continue; }
+      if (b.missile) { GEAR.missile(c, foe ? "foemissile" : "missile", x, y, a, foe ? 30 : 26, foe ? "" : col); continue; }
       c.globalCompositeOperation = "lighter"; light(c, x, y, sz * (foe ? 3.4 : 3.8), col, foe ? 0.62 : 0.7); c.globalCompositeOperation = "source-over";
       if (cat === "ballistic") {                                 // a shell: round head, short hot tail
         c.globalAlpha = 0.7; c.strokeStyle = col; c.lineWidth = sz * 1.2; c.beginPath(); c.moveTo(x - ca * sz * 3.4, y - sa * sz * 3.4); c.lineTo(x, y); c.stroke();

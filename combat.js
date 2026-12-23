@@ -583,14 +583,17 @@ const CB = (function () {
       const p = 0.6 + 0.4 * Math.sin(fc() * 0.1), fade = c.life < 60 ? c.life / 60 : 1;
       ctx.globalAlpha = 0.35 * fade; ctx.strokeStyle = COL.weak; ctx.setLineDash([5, 6]); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(c.x, c.y, c.R + 14, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
       ctx.globalAlpha = fade; ctx.fillStyle = "rgba(255,225,74," + (0.25 + 0.2 * p) + ")"; ctx.beginPath(); ctx.arc(c.x, c.y, 13 + 3 * p, 0, TAU); ctx.fill();
+      if (window.gameMode === "story" && GEAR.put(ctx, "cache", c.x, c.y + Math.sin(fc() * 0.06) * 2, 0, 30, 0)) continue;
       ctx.strokeStyle = COL.weak; ctx.lineWidth = 2; ctx.beginPath(); for (let k = 0; k < 8; k++) { const a = TAU * k / 8 + fc() * 0.02; ctx[k ? "lineTo" : "moveTo"](c.x + Math.cos(a) * 11, c.y + Math.sin(a) * 11); } ctx.closePath(); ctx.stroke();
       ctx.fillStyle = COL.weak; ctx.fillRect(c.x - 2, c.y - 2, 4, 4);
     }
     for (const m of mines) {
       const armed = m.arm <= 0, primed = m.fuse > 0, blink = primed ? (fc() % 4 < 2) : armed ? (fc() % 30 < 6) : (fc() % 12 < 6);
       if (primed) { ctx.globalAlpha = 0.55; ctx.strokeStyle = "#ff3b2e"; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(m.x, m.y, T.mineR * (1 - m.fuse / (T.mineFuse * 1.6)), 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.arc(m.x, m.y, T.mineR, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
-      ctx.globalAlpha = 1; ctx.fillStyle = "#2c3038"; ctx.strokeStyle = "#8b93a1"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, TAU); ctx.fill(); ctx.stroke();
-      for (let k = 0; k < 6; k++) { const a = TAU * k / 6 + m.id; ctx.beginPath(); ctx.moveTo(m.x + Math.cos(a) * m.r, m.y + Math.sin(a) * m.r); ctx.lineTo(m.x + Math.cos(a) * (m.r + 3), m.y + Math.sin(a) * (m.r + 3)); ctx.stroke(); }
+      ctx.globalAlpha = 1; if (window.gameMode !== "story" || !GEAR.put(ctx, "mine", m.x, m.y, 0, m.r / 0.36, 0, (fc() * 0.12 + m.id * 3) | 0)) {
+        ctx.fillStyle = "#2c3038"; ctx.strokeStyle = "#8b93a1"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, TAU); ctx.fill(); ctx.stroke();
+        for (let k = 0; k < 6; k++) { const a = TAU * k / 6 + m.id; ctx.beginPath(); ctx.moveTo(m.x + Math.cos(a) * m.r, m.y + Math.sin(a) * m.r); ctx.lineTo(m.x + Math.cos(a) * (m.r + 3), m.y + Math.sin(a) * (m.r + 3)); ctx.stroke(); }
+      }
       ctx.fillStyle = blink ? (armed ? "#ff3b2e" : "#ffb347") : "#3a1410"; ctx.beginPath(); ctx.arc(m.x, m.y, 2.4, 0, TAU); ctx.fill();
     }
     ctx.globalAlpha = 1; ctx.fillStyle = "#ffb347";

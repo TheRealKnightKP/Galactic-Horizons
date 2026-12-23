@@ -1487,10 +1487,9 @@ const GN = (function () {
       const x = bcx(d), y = bcy(d), oc = d.oc > 0, col = oc ? "#6fb4ff" : "#c46bff", st = d.st === "stuck";
       if (d.st === "free" && !d.pair) { c2.strokeStyle = col; c2.globalAlpha = 0.35; c2.lineWidth = 1; c2.setLineDash([3, 4]); c2.beginPath(); c2.arc(x, y, 18 + 2 * Math.sin(t * 0.15), 0, 6.2832); c2.stroke(); c2.setLineDash([]); }
       c2.globalAlpha = 0.3; c2.fillStyle = col; c2.beginPath(); c2.arc(x, y, st ? 13 : 10, 0, 6.2832); c2.fill();
-      c2.globalAlpha = 1; c2.fillStyle = "#1a0a26"; c2.strokeStyle = col; c2.lineWidth = 2; c2.beginPath(); c2.moveTo(x, y - 7); c2.lineTo(x + 7, y); c2.lineTo(x, y + 7); c2.lineTo(x - 7, y); c2.closePath(); c2.fill(); c2.stroke();
-      c2.fillStyle = "#fff"; c2.beginPath(); c2.arc(x, y, 2, 0, 6.2832); c2.fill();
+      c2.globalAlpha = 1; if (!GEAR.put(c2, "beacon", x, y, 0, 24, 0, (t * (oc ? 0.5 : 0.2) + (d.id || 0)) | 0)) { c2.fillStyle = col; c2.fillRect(x - 5, y - 5, 10, 10); }
       const f = Math.max(0, d.life / (st ? T.bcn.stuckLife : T.bcn.life));
-      c2.strokeStyle = "#fff"; c2.globalAlpha = 0.5; c2.lineWidth = 1.5; c2.beginPath(); c2.arc(x, y, 13, -1.5708, -1.5708 + 6.2832 * f); c2.stroke();
+      c2.strokeStyle = "#fff"; c2.globalAlpha = 0.5; c2.lineWidth = 1.5; c2.beginPath(); c2.arc(x, y, 16, -1.5708, -1.5708 + 6.2832 * f); c2.stroke();
       if (S.hook && S.hook.st === "on" && S.hook.ref === d) { c2.strokeStyle = "#ffe14a"; c2.globalAlpha = 0.8; c2.lineWidth = 2; c2.beginPath(); c2.arc(x, y, 17, 0, 6.2832); c2.stroke(); }
     }
     c2.restore();
@@ -1526,17 +1525,7 @@ const GN = (function () {
       } else if (g === "missile") {                                            // a proper missile: flame, fins, body with a colour band, red nose
         if (b._oc) { c2.fillStyle = "#ffd24a"; c2.globalAlpha = 0.22 + 0.06 * b._oc; c2.beginPath(); c2.arc(x, y, 12 + 3 * b._oc, 0, 6.2832); c2.fill(); c2.globalAlpha = 1; }
         if (b._nuke) { c2.fillStyle = "#ff3a1a"; c2.globalAlpha = 0.22 + 0.08 * Math.sin(frameCount * 0.3); c2.beginPath(); c2.arc(x, y, 34, 0, 6.2832); c2.fill(); c2.globalAlpha = 1; }
-        c2.save(); c2.translate(x, y); c2.rotate(ang); if (b._nuke) c2.scale(1.9, 1.9); else if (b._big) c2.scale(1.45, 1.45); else if (b._small) c2.scale(0.66, 0.66);
-        const fl = 7 + (frameCount % 3) * 3;
-        c2.globalAlpha = 0.85; c2.fillStyle = "#ff6a3a"; c2.beginPath(); c2.moveTo(-13, 0); c2.lineTo(-13 - fl, -3); c2.lineTo(-13 - fl * 1.5, 0); c2.lineTo(-13 - fl, 3); c2.closePath(); c2.fill();
-        c2.fillStyle = "#ffe08a"; c2.beginPath(); c2.moveTo(-13, 0); c2.lineTo(-13 - fl * 0.6, -1.5); c2.lineTo(-13 - fl * 0.9, 0); c2.lineTo(-13 - fl * 0.6, 1.5); c2.closePath(); c2.fill();
-        c2.globalAlpha = 1; c2.fillStyle = "#8a98a8";
-        c2.beginPath(); c2.moveTo(-5, -4); c2.lineTo(-13, -10); c2.lineTo(-13, -3); c2.closePath(); c2.fill(); c2.beginPath(); c2.moveTo(-5, 4); c2.lineTo(-13, 10); c2.lineTo(-13, 3); c2.closePath(); c2.fill();
-        c2.fillStyle = "#dfe5ec"; c2.fillRect(-13, -4, 18, 8);
-        c2.fillStyle = b.color || "#fa4"; c2.fillRect(-8, -4, 3.5, 8);
-        c2.fillStyle = "#ff4a3a"; c2.beginPath(); c2.moveTo(5, -4); c2.quadraticCurveTo(12, -3, 16, 0); c2.quadraticCurveTo(12, 3, 5, 4); c2.closePath(); c2.fill();
-        c2.strokeStyle = "rgba(0,0,0,0.45)"; c2.lineWidth = 0.8; c2.strokeRect(-13, -4, 18, 8);
-        c2.restore();
+        GEAR.missile(c2, b._nuke ? "nuke" : "missile", x, y, ang, b._nuke ? 62 : b._big ? 44 : b._small ? 20 : 31, b._ally ? "#7dffb0" : b.color === "#fa4" ? "" : b.color);
       } else if (g === "reflect") {
         c2.strokeStyle = "#9fe8ff"; c2.globalAlpha = 0.4; c2.lineWidth = 7; c2.beginPath(); c2.moveTo(x - ca * 20, y - sa * 20); c2.lineTo(x, y); c2.stroke();
         c2.globalAlpha = 1; c2.strokeStyle = "#fff"; c2.lineWidth = 3; c2.beginPath(); c2.moveTo(x - ca * 12, y - sa * 12); c2.lineTo(x + ca * 3, y + sa * 3); c2.stroke();
@@ -1564,7 +1553,7 @@ const GN = (function () {
       c2.strokeStyle = "#9cff8a"; c2.globalAlpha = 0.35; c2.lineWidth = 6; c2.beginPath(); c2.moveTo(c.x, c.y);
       if (taut) c2.lineTo(hx, hy); else { const sag = Math.min(40, (h.L - d) * 0.6), mx = (c.x + hx) / 2, my = (c.y + hy) / 2 + sag; c2.quadraticCurveTo(mx, my, hx, hy); }
       c2.stroke(); c2.globalAlpha = 1; c2.lineWidth = 2; c2.strokeStyle = taut ? "#eaffe0" : "#9cff8a"; c2.stroke();
-      c2.fillStyle = "#eaffe0"; c2.beginPath(); c2.arc(hx, hy, 5, 0, 6.2832); c2.fill(); c2.strokeStyle = "#9cff8a"; c2.lineWidth = 2; c2.beginPath(); c2.arc(hx, hy, 9, 0, 6.2832); c2.stroke();
+      { const on = h.st === "on", ha = Math.atan2(hy - c.y, hx - c.x); if (!GEAR.put(c2, "claw", hx - Math.cos(ha) * 6, hy - Math.sin(ha) * 6, ha, 30, ha, on ? 1 : 0)) { c2.fillStyle = "#eaffe0"; c2.beginPath(); c2.arc(hx, hy, 5, 0, 6.2832); c2.fill(); } }
     }
     // charge ring and parry arc around the ship
     if (player && !player.dead) {

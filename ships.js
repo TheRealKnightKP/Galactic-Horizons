@@ -365,13 +365,13 @@ const SH = (function () {
     }
     for (const g of m.guns) {
       if (g.dead) { continue; }
-      const loc = g.aim - th, ch = g.charge;
-      ctx.save(); ctx.translate(g.x, g.y);
+      const loc = g.aim - th, ch = g.charge, hv = g.kind === "cannon";
+      if (!GEAR.put(ctx, hv ? "heavy" : "light", g.x, g.y, loc, hv ? 22.5 : 25, g.aim, 0, s)) { ctx.save(); ctx.translate(g.x, g.y);
       ctx.fillStyle = g.flash > 0 ? "#ff3322" : "#2c2c34"; ctx.strokeStyle = "#060203"; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(0, 0, GUN_R, 0, 6.2832); ctx.fill(); ctx.stroke();
       ctx.rotate(loc);
       ctx.fillStyle = g.kind === "cannon" ? "#55555f" : "#3d3d46"; ctx.beginPath(); ctx.rect(0, g.kind === "cannon" ? -4.5 : -2.5, g.kind === "cannon" ? 25 : 21, g.kind === "cannon" ? 9 : 5); ctx.fill(); ctx.stroke();
-      ctx.restore();
+      ctx.restore(); } else if (g.flash > 0) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.5; ctx.fillStyle = "#ff3322"; ctx.beginPath(); ctx.arc(g.x, g.y, GUN_R, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; }
       if (ch > 0) { ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = g.kind === "cannon" ? "rgba(255,170,60," + (0.25 + 0.6 * ch) + ")" : "rgba(255,70,70," + (0.25 + 0.6 * ch) + ")";
         ctx.beginPath(); ctx.arc(g.x + Math.cos(loc) * 22, g.y + Math.sin(loc) * 22, 4 + 9 * ch, 0, 6.2832); ctx.fill(); ctx.globalCompositeOperation = "source-over"; }
     }

@@ -136,7 +136,7 @@ const SKIN = (function () {
   // for the title and the film: a ship that is not in a fight. a: where its nose points, t: seconds
   const dolls = {}; function doll(c, id, img, name, x, y, w, a, t, f) {
     if (!img.complete || !img.naturalWidth) return false; const o = dolls[id] || (dolls[id] = { _skS: 1 + Object.keys(dolls).length * 2.3 }); o.w = w; o.h = w * 0.75; o._clk = t * 60; o._skP = (t * 0.4 + o._skS) % 1; o._bank = f.bank || 0; o._skV = f.speed === undefined ? 0.5 : f.speed; o._skH = f.hot || 0; o._tgActive = f.hot > 0 ? 1 : 0; o.maxSpeed = 1; o.vx = o._skV; const s = LOOK.sprite(img, w, w * 0.75, "");
-    c.save(); c.globalAlpha = f.alpha === undefined ? 1 : f.alpha; c.translate(x, y); c.rotate(a); if (f.fire) { const g = c.globalAlpha; fire(c, o, false, f.col || "#6fb4ff", f.fire, f.fire > 1, name); c.globalAlpha = g; } c.rotate(Math.PI); if (MDL.big(name, c, w, o._bank, o._skV)) { c.restore(); return true; } c.scale(1, 1 - T.bank * Math.abs(o._bank)); show(c, s, o, get(img, Math.max(w, 60)), a + Math.PI, name); c.restore(); return true;
+    c.save(); c.globalAlpha = f.alpha === undefined ? 1 : f.alpha; c.translate(x, y); c.rotate(a); if (f.fire) { const g = c.globalAlpha; fire(c, o, false, f.col || "#6fb4ff", f.fire, f.fire > 1, name); c.globalAlpha = g; } c.rotate(Math.PI); if (MDL.big(name, c, w, o._bank, o._skV)) { c.restore(); return true; } c.scale(1, 1 - T.bank * Math.abs(o._bank)); show(c, s, o, get(img, Math.max(w, 60)), a + Math.PI, name); o.type = name; GEAR.dress(c, o, a + Math.PI, true); c.restore(); return true;
   }
   // one flame for every engine. Turned with the ship, nose to the right
   function fire(c, o, isP, col, k, boost, name) {

@@ -31,6 +31,7 @@ const FOE = (function () {
   // ── Shots ──────────────────────────────────────────────────
   function lead(x, y, sp, D, k) { const d = Math.hypot(D.x - x, D.y - y), t = Math.min(50, d / sp) * (k === undefined ? 0.8 : k); return Math.atan2(D.y + D.vy * t - y, D.x + D.vx * t - x); }
   function shot(e, x, y, a, kind, o) {
+    e._shotF = frameCount;
     o = o || {}; const sp = (o.sp || T.sp[kind]) * (0.9 + 0.1 * heat()), sh = kind === "shell", w = o.w || (sh ? 11 : 6);
     enemyBullets.push(Object.assign({ x: x - w / 2, y: y - w / 2, w, h: w, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, damage: (o.dmg || T.dmg[kind]) * pool() * (e._dmgK || 1), category: sh ? "ballistic" : "laser", weaponSize: sh ? 6 : 3, penetration: sh ? 14 : 6, color: sh ? "#ffa03a" : "#ff4a5a", maxRange: o.range || 1100, distTraveled: 0, _foe: e.type }, o.ex || {}));
     if (ASC[e.type]) enemyBullets[enemyBullets.length - 1]._fc = sh ? "#7a5cff" : "#00ffc0";
@@ -148,7 +149,7 @@ const FOE = (function () {
 
   // ── Things in the air ──
   function ring(e, x, y, R, sp) { S.rings.push({ e, x, y, r: 20, R, sp, hit: false }); }
-  function mark(e, x0, y0, x, y, t, r, kind) { S.marks.push({ e, x0, y0, x, y, t, T: t, r, kind: kind || "shell" }); }
+  function mark(e, x0, y0, x, y, t, r, kind) { e._shotF = frameCount; S.marks.push({ e, x0, y0, x, y, t, T: t, r, kind: kind || "shell" }); }
   function swat(e, word) { S.swats++; STY.feed("parry", 60); ST.addMomentum(10); player.hp = Math.min(player.maxHp, player.hp + player.maxHp * 0.03); FX.label(px(), player.y - 14, word, "#9fe8ff", 13, 40); FX.ring("ring", px(), py(), 8, 70, 12, "#9fe8ff", 1, 4); FX.shake("heavyFire", 2); SND.play("parry"); }
   function touch(e, b) {                                         // a ramming ship meets you
     if (b.hit || player.dead) return; const d = Math.hypot(px() - ex(e), py() - ey(e)), r = Math.min(e.w, e.h) * 0.45 + ST.hurtW() * 0.42;
@@ -223,19 +224,13 @@ const FOE = (function () {
     c.restore(); KIT.drawGibs(c);
   }
   const angOf = (e, b) => (typeof b.a2 === "number" ? b.a2 : e.rotation);
-  // ships that only exist in Story Mode (createEnemyObject asks here). The turret is drawn in code, in the same hand as his ships: dark plates, orange, yellow scribbles
+  // ships that only exist in Story Mode (createEnemyObject asks here). 
   const EXTRA = {
     Ghost: { hp: 1500, shields: 900, armor: 100, speed: 3.1, score: 900, fireRate: 60, weaponType: "laser_repeater", weaponSize: 3, armorType: "medium", size: 2, image: "Ghost.png", color: "#00ffc0" },
     Spectre: { hp: 26000, shields: 16000, armor: 200, speed: 0.55, score: 12000, fireRate: 60, weaponType: "laser_repeater", weaponSize: 5, armorType: "supercapital", size: 10, image: "Spectre.png", color: "#00ffc0" },
     Turret: { hp: 520, shields: 0, armor: 120, speed: 0.6, score: 200, fireRate: 90, weaponType: "laser_repeater", weaponSize: 3, armorType: "medium", size: 2, image: "code:turret", color: "#ff8844" } };
   function paint() {
-    if (imgCache["code:turret"]) return; const cv = document.createElement("canvas"); cv.width = 640; cv.height = 480; const c = cv.getContext("2d"); c.lineJoin = "round"; c.lineCap = "round"; let s = 9; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-    const poly = (P, f) => { c.beginPath(); P.forEach(([x, y], i) => c[i ? "lineTo" : "moveTo"](x, y)); c.closePath(); c.fillStyle = f; c.fill(); c.strokeStyle = "#060203"; c.lineWidth = 6; c.stroke(); };
-    const oct = (R, f) => poly([...Array(8)].map((_, i) => { const a = i * 0.7854 + 0.3927; return [390 + Math.cos(a) * R, 240 + Math.sin(a) * R]; }), f), scr = (n, x0, y0, w, h) => { c.strokeStyle = "#fef451"; c.lineWidth = 3.5; for (let i = 0; i < n; i++) { let x = x0 + r() * w, y = y0 + r() * h; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 3; k++) { const nx = x + (r() - 0.5) * 60, ny = y + (r() - 0.5) * 34; c.quadraticCurveTo(x + (r() - 0.5) * 30, y + (r() - 0.5) * 30, nx, ny); x = nx; y = ny; } c.stroke(); } };
-    oct(215, "#25252a"); c.save(); c.beginPath(); c.arc(390, 240, 200, 0, 6.3); c.clip(); scr(10, 230, 70, 320, 340); c.restore(); oct(150, "#ef4a06");
-    for (const y of [168, 312]) { poly([[10, y - 20], [330, y - 34], [330, y + 34], [10, y + 20]], "#46464f"); poly([[10, y - 28], [52, y - 28], [52, y + 28], [10, y + 28]], "#1c0303"); poly([[150, y - 34], [210, y - 38], [210, y + 38], [150, y + 34]], "#ef4a06"); }
-    poly([[270, 120], [470, 140], [530, 240], [470, 340], [270, 360], [300, 240]], "#e7654a"); c.save(); c.beginPath(); c.moveTo(270, 120); c.lineTo(530, 240); c.lineTo(270, 360); c.closePath(); c.clip(); scr(9, 290, 140, 220, 200); c.restore(); c.beginPath(); c.arc(410, 240, 44, 0, 6.3); c.fillStyle = "#1a0a06"; c.fill(); c.lineWidth = 6; c.strokeStyle = "#060203"; c.stroke(); c.beginPath(); c.arc(410, 240, 20, 0, 6.3); c.fillStyle = "#ff5a2a"; c.fill();
-    const im = new Image(); im.src = cv.toDataURL(); imgCache["code:turret"] = im;
+    imgCache["code:turret"] = imgCache["code:turret"] || getImage("Turret3D.webp");      // modelled with the rest (gear.js)
   }
   return { T, S, B, EXTRA, ASC, absorb, paint, wants, attach, tick, air, draw, onPart, snipe, reach, reset, sweep, seen, may, shot, missile, ring, mark, drone, end };
 })();

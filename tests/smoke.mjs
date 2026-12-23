@@ -3977,6 +3977,30 @@ oldL01 = false;
   for (const [n, ok, d] of out) report(n, ok, d);
   report('r22: no page errors', errsR.length === 0, errsR.slice(0, 2).join(' | ')); await pg.close();
 }
+// R23 (1.19.0): turrets, launchers, eyes, missiles, the tower and the gate are 3D pictures on top of the drawings
+{
+  const pg = await browser.newPage({ viewport: { width: 1280, height: 720 } }); const errsR = []; pg.on('pageerror', e => errsR.push(e.message));
+  await pg.goto(`http://localhost:${port}/index.html?nointro=1`); await pg.waitForTimeout(1000);
+  const out = await pg.evaluate(async () => {
+    const R = [], add = (n, ok, d = '') => R.push([n, !!ok, ok ? '' : String(d)]); window.requestAnimationFrame = () => 0; loginGuest(); enterStoryMenu(); const run = n => { for (let i = 0; i < n; i++) gameLoop(); };
+    await Promise.all(['Gear3D.webp', 'Turret3D.webp', 'Gate3D.webp', ...Object.values(ENEMIES).map(d => d.image)].map(f => getImage(f).decode().catch(() => 0)));
+    const im = getImage('Gear3D.webp'), out = Object.keys(GEAR.AT).filter(k => { const [x, y, w, h, , , f, l, file] = GEAR.AT[k], q = file ? getImage(file) : im; return !(x + w * f * l <= q.naturalWidth && y + h <= q.naturalHeight); }); add('r23 sheet: every thing is inside it', out.length === 0, out);
+    const miss = []; for (const t in GEAR.ON) for (const m of GEAR.ON[t]) if (!GEAR.AT[m.g]) miss.push(t); add('r23 mounts: all of them exist', !miss.length, miss);
+    startStory('Comet'); ST.S.quiet = true; enemies.length = 0; allies.length = 0; run(3); const put = (t, dx, dy) => { const e = ST.spawnAt(t, player.x + dx, player.y + dy); e.x = player.x + dx; e.y = player.y + dy; e.warpIn = 0; e._warp = 0; return e; };
+    // it looks at you
+    { const e = put('Prometheus', 300, 0); e.rotation = Math.PI; const look = (px, py) => { player.x = px; player.y = py; for (let i = 0; i < 60; i++) { frameCount++; render(); } return e._gear.a[2]; }; const cx = e.x + e.w / 2, cy = e.y + e.h / 2, up = look(cx - 100, cy - 260), dn = look(cx - 100, cy + 200); add('r23 eye: follows you round', up > 0.5 && dn < -0.5, [up, dn]); e.stunTimer = 1e6; const a = e._gear.a[2]; look(cx - 100, cy - 260); add('r23 eye: stunned, it stops', e._gear.a[2] === a); enemies.length = 0; }
+    // a gun that broke off is not drawn
+    { const e = put('Bulwark', 200, 0); const n = () => { const a = GEAR.S.drawn; frameCount++; render(); return GEAR.S.drawn - a; }; n(); const a = n(); KIT.breakPart(e, 'pod', true); const b = n(); add('r23 gun: gone with its part', a - b === 1, [a, b]); enemies.length = 0; }
+    // the kick
+    { const e = put('Rouge', 200, 0); FOE.shot(e, e.x, e.y, 0, 'bolt'); add('r23 gun: a shot is noted for the kick', e._shotF === frameCount); enemies.length = 0; enemyBullets.length = 0; }
+    { const n = GEAR.S.drawn; FOE.missile({}, player.x + 60, player.y, 0); frameCount++; render(); add('r23 missiles: drawn from the sheet', GEAR.S.drawn > n); enemyBullets.length = 0; }
+    { const e = put('Turret', 200, 0); run(2); add('r23 tower: the model is the picture, and its barrels still break', /Turret3D/.test(e.img.src) && KIT.breakPart(e, 'gun', true) !== undefined && !KIT.has(e, 'gun') && KIT.has(e, 'gunB')); enemies.length = 0; }
+    add('r23 the heroes and small drones carry nothing extra', !GEAR.ON.Comet && !GEAR.ON.Sprite); GEAR.S.on = false; run(3); add('r23 without the sheet the game still draws', !window.__ghErrors); GEAR.S.on = true;
+    add('r23: no frame errors', !window.__ghErrors, JSON.stringify(window.__ghErrors)); ST.leave(); return R;
+  });
+  for (const [n, ok, d] of out) report(n, ok, d);
+  report('r23: no page errors', errsR.length === 0, errsR.slice(0, 2).join(' | ')); await pg.close();
+}
   // r9: a device the browser calls a phone still plays with a real mouse and keyboard (touchscreen laptops, Android with a mouse)
   for (const [label, uaOpt] of [['phone-detected PC', { userAgent: 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36' }], ['plain PC', {}]]) {
     const ctx9 = await browser.newContext({ viewport: { width: 1600, height: 900 }, ...uaOpt }); const pg9 = await ctx9.newPage(); const e9 = [];
