@@ -17,9 +17,10 @@ rm=ir(.42,220,8500,1,.004); hall=ir(2.6,300,6500,2,.03)
 TR={0:(0,3,7),-4:(-4,0,3),3:(3,7,10),-2:(-2,2,5),5:(5,8,12),7:(7,11,14),1:(1,5,8)}
 tr=lambda r,k=0:(TR[r] if r in TR else TR[r-k] and tuple(x+k for x in TR[r-k]))
 exec(src[src.index("MEL=[["):src.index("def leadn")])
+def wet(x,h,g): return (x+g*np.stack([fftconvolve(x[:,c].astype(np.float32),h[:,c].astype(np.float32))[:N] for c in(0,1)],1)).astype(np.float32)
 class Song:
     def __init__(s):
-        g=globals(); exec(_buf,g); s.GT=[]; s.BN=[]; s.pad=np.zeros((N,2)); s.vox=np.zeros((N,2)); s.bells=np.zeros((N,2)); s.lead=np.zeros((N,2)); s.arp=np.zeros((N,2)); s.fx=np.zeros((N,2)); s.brass=np.zeros((N,2)); s.clean=np.zeros((N,2))
+        g=globals(); exec(_buf,g); s.GT=[]; s.BN=[]; s.pad=np.zeros((N,2),np.float32); s.vox=np.zeros((N,2),np.float32); s.bells=np.zeros((N,2),np.float32); s.lead=np.zeros((N,2),np.float32); s.arp=np.zeros((N,2),np.float32); s.fx=np.zeros((N,2),np.float32); s.brass=np.zeros((N,2),np.float32); s.clean=np.zeros((N,2),np.float32)
     def riff(s,b,L,bass=True):
         s.GT.append((b,L)); 
         if bass: s.BN+=[(b,q[0],q[1],q[2],1100,1.) for q in L]
@@ -68,14 +69,14 @@ class Song:
         for k in kicks:
             if k+L<N: duck[k:k+L]=np.minimum(duck[k:k+L],env)
         mix=np.zeros((N,2)); e=int(BARS_*BAR*SR); used={}
-        for k,v in st.items():
-            a=v[np.abs(v).max(1)>1e-3]
+        for k in list(st):
+            v=st.pop(k).astype(np.float32); a=v[np.abs(v).max(1)>1e-3]
             if k not in lv or len(a)<100: continue
-            v=v*10**(lv[k]/20)/np.sqrt(np.mean(a**2)); dd=duck if k in('bass','pad','arp') else 1-(1-duck)*.35 if k in('gtr','vox','brass') else np.ones(N); v=v*dd[:,None]; mix+=v; used[k]=v
+            v=v*10**(lv[k]/20)/np.sqrt(np.mean(a**2)); dd=duck if k in('bass','pad','arp') else 1-(1-duck)*.35 if k in('gtr','vox','brass') else np.ones(N); v=v*dd[:,None]; mix+=v; used[k]=v.astype(np.float32)
         if auto: mix*= (10**(np.interp(np.arange(N)/SR/BAR,*zip(*auto))/20))[:,None]
         mix=bp(mix,28)
         if loop: y=mix[:e].copy(); y[:N-e]+=mix[e:]; reps=np.concatenate([y,y,y])
-        else: reps=mix
+        else: reps=mix.astype(np.float32); del mix,duck,gtr,d
         reps=comp(reps,-12,2,.01,.12,2.5); m=pl.Meter(SR); g=10**((lufs-m.integrated_loudness(reps))/20); x=np.tanh(reps*g*.82)/.82; M=len(x); pk=np.abs(resample_poly(x,2,1,axis=0)).max(1)[::2][:M]; Wn=int(.004*SR); gr=uniform_filter1d(np.minimum(1,.89/maximum_filter1d(pk,Wn*2+1)),Wn); x=x*gr[:,None]
         return x,e,used
 def save(name,x,e=None,kb=160,title=None):
@@ -327,8 +328,29 @@ def end():
 # Then it sees you, and high strings slide from each note into the next: up a scream, and then it sags. Under that five notes run against sixteen steps, so it never settles.
 # The chimes are its voice: they answer the strings, and they gather faster and faster before every charged shot. The key climbs a semitone at a time from D to the D above, and that last step is Badger.
 # 0 it is there | 8 one shot | 12 it turns | 20 run | 36 it climbs | 52 it hit you | 60 run | 76 no way out | 92 Badger
+# a singing voice with no words, made harmonic by harmonic: how loud each one is comes from the shape of the mouth. V: the five resonances (Hz, width, dB) of a vowel
+V={'a':((800,90,0),(1150,100,-5),(2900,140,-17),(3900,160,-20),(4950,200,-40)),'o':((450,60,0),(800,90,-9),(2830,130,-19),(3800,150,-22),(4950,200,-44)),'u':((330,60,0),(700,80,-15),(2700,170,-30),(3800,190,-36),(4950,200,-55)),'i':((300,60,0),(2100,110,-13),(2950,140,-16),(3900,160,-24),(4950,200,-44)),
+   'A':((620,80,0),(1040,90,-6),(2250,140,-9),(2500,150,-10),(2900,170,-19)),'O':((400,60,0),(750,80,-10),(2400,130,-18),(2650,140,-20),(2950,160,-32))}
+def voice(pch,vow,seed,air=.05,tilt=1.0):          # pch: semitones over D4 per sample. vow: [(0..1, vowel), ...]
+    r=np.random.default_rng(seed); n=len(pch); H=64; m=n//H+2; ti=np.arange(m)*H; f=293.66*2**(pch/12)*2**(np.interp(np.arange(n),np.arange(0,n+4000,2000),np.cumsum(r.normal(0,2.2,len(np.arange(0,n+4000,2000))))*.35)/1200)
+    fc=np.interp(ti,np.arange(n),f); u=ti/n; W=[np.interp(u,[a for a,_ in vow],[float(j==k) for j in range(len(vow))]) for k in range(len(vow))]
+    def env(x):
+        o=0
+        for w,(_,v) in zip(W,vow):
+            e=0
+            for q,(F,bw,db) in enumerate(V[v]): F_=np.maximum(F,fc*1.02) if q==0 else F; e=e+10**(db/20)/np.sqrt(1+((x-F_)/(bw*1.3))**2)      # high notes: a singer opens the mouth until the first resonance is on the note
+            o=o+w*e
+        return o
+    ph=2*np.pi*np.cumsum(f)/SR; y=np.zeros(n); K=int(min(60,9500/fc.min()))
+    for k in range(1,K+1):
+        a=env(k*fc)*k**-tilt*(k*fc<10500)*(1+.05*np.sin(2*np.pi*(3+r.random()*3)*ti/SR+k)); y+=np.interp(np.arange(n),ti,a)*np.sin(k*ph+r.random()*6)
+    z=r.standard_normal(n); b=sum(10**(db/20)*bp(z,F*.85,F*1.15) for F,bw,db in V[vow[-1][1]][:4]); return y+air*b*3
+def whisper(dur,seed):                             # nobody is saying anything. It only sounds like it
+    r=np.random.default_rng(seed); n=int(dur*SR); o=np.zeros(n); x=0
+    while x<n: l=int(r.uniform(.07,.24)*SR); v=V[r.choice(list('aoui'))]; z=r.standard_normal(l); y=sum(10**(db/40)*bp(z,F*.8,F*1.2) for F,_,db in v[:4])+.25*bp(z,5000,9000)*(r.random()<.4); y*=np.sin(np.pi*np.linspace(0,1,l))**.7*r.uniform(.4,1); k=min(l,n-x); o[x:x+k]+=y[:k]; x+=int(l*r.uniform(.75,1.2))+int(SR*.12*(r.random()<.16))
+    return o*np.sin(np.pi*np.linspace(0,1,n))**.5
 def ghost():
-    s=Song(); cry=np.zeros((N,2)); spic=np.zeros((N,2)); sir=np.zeros((N,2)); tk=np.zeros((N,2)); boom=np.zeros((N,2)); far=np.zeros((N,2)); chm=np.zeros((N,2)); thr=np.zeros((N,2)); g5=lambda i:MOT[i%5]+12*(i//5)
+    s=Song(); cry=np.zeros((N,2),np.float32); spic=np.zeros((N,2),np.float32); sir=np.zeros((N,2),np.float32); tk=np.zeros((N,2),np.float32); boom=np.zeros((N,2),np.float32); far=np.zeros((N,2),np.float32); chm=np.zeros((N,2),np.float32); thr=np.zeros((N,2),np.float32); g5=lambda i:MOT[i%5]+12*(i//5)
     def slide(b,q,l,p0,p1,g,trem=0,wide=20,late=.38):   # a section of high strings bowing too hard: from one note into the next
         n=int((l*S16+.12)*SR); t=np.arange(n)/SR; T=l*S16; r=np.random.default_rng(int(b*16+q)*7+p0); u=np.clip((t/T-late)/(.86-late),0,1); u=u*u*(3-2*u); o=np.zeros((n,2))
         for i in range(14):
@@ -338,6 +360,40 @@ def ghost():
         e=np.minimum(1,t/.03)*(.45+.55*np.minimum(1,t/T)**1.4)*np.minimum(1,np.maximum(0,(n/SR-t))/.10)
         if trem: e=e*(.55+.45*np.abs(np.sin(np.pi*trem*t)))
         add(cry,o*e[:,None],at(b,q),g)
+    ACC=(0,3,6,8,11,14); sop=np.zeros((N,2),np.float32); cho=np.zeros((N,2),np.float32); wsp=np.zeros((N,2),np.float32)
+    def sing(b,q,l,p0,p1,g,vow=((0,'u'),(.3,'o'),(1,'a')),pan=0,seed=1,late=.34,air=.05,buf=None):      # one singer, from one note into the next
+        n=int((l*S16+.14)*SR); t=np.arange(n)/SR; T=l*S16; u=np.clip((t/T-late)/.42,0,1); u=u*u*(3-2*u); vb=np.minimum(1,np.maximum(0,t-.22)*2.6)*.42*np.sin(2*np.pi*(5.5+.25*np.sin(t*2))*t+seed); x=voice(p0+(p1-p0)*u-1.3*np.exp(-t*15)+vb,vow,seed+int(b*16+q),air); e=np.minimum(1,t/.07)*(.6+.4*np.sin(np.pi*np.minimum(1,t/T))**.8)*np.minimum(1,np.maximum(0,n/SR-t)/.14); add(sop if buf is None else buf,x*e,at(b,q),g,pan)
+    def aria(b,g,k=1.,tr=0,**kw):
+        for st,l,i in ((0,20,0),(20,12,1),(32,14,2),(46,18,3)): x=st*k; sing(b+int(x)//16,x%16,l*k,MOT[i]+tr,MOT[i+1]+tr,g,seed=3+i,**kw)
+    _h={}
+    def hah(b,q,ps,g,l=1.7,v='A',M=5):                  # a crowd that hits the note and lets go
+        for j,p in enumerate(ps):
+            for m in range(M):
+                key=(p,m,l,v)
+                if key not in _h: n=int(l*S16*SR); t=np.arange(n)/SR; z=np.random.default_rng(m*31+p+99); _h[key]=voice(np.full(n,p+z.uniform(-.16,.16))-2.2*np.exp(-t*38),((0,v),(1,v)),m*17+p+200,.16,.85)*np.minimum(1,t/.008)*np.exp(-t*3)*np.minimum(1,(n/SR-t)/.05)
+                add(cho,_h[key],at(b,q)+int(abs(R.normal(0,.009))*SR),g*(1 if j<2 else .7),(m/(M-1)-.5)*1.7)
+    def crowd(b,l,ps,g,v0='O',v1='A'):                  # and a crowd that holds it
+        for j,p in enumerate(ps):
+            for m in range(5):
+                n=int((l*BAR+.2)*SR); t=np.arange(n)/SR; z=np.random.default_rng(m*7+p+int(b)); x=voice(p+z.uniform(-.13,.13)+.16*np.sin(2*np.pi*z.uniform(4.6,5.8)*t+z.random()*6)*np.minimum(1,t),((0,v0),(.6,v1),(1,v1)),m*13+p+int(b*3)+400,.07,.95); add(cho,x*np.minimum(1,t/.3)*np.minimum(1,(n/SR-t)/.3),at(b),g*(1 if j<2 else .75),(m/4-.5)*1.8)
+    def inhale(b,q,secs,g): n=int(secs*SR); u=np.linspace(0,1,n); z=R.standard_normal(n); add(wsp,(bp(z,700,1900)+.7*bp(z,2300,4200))*u**2.4*np.minimum(1,(1-u)*30),at(b,q)-0,g)
+    # who sings: she is alone, close, and in no hurry. The crowd is not
+    for b,l,pn,sd in ((1,4,-.8,1),(3.6,3.6,.85,2),(11,1.8,-.7,3),(53,4,.8,4),(56,3.6,-.8,5)): add(wsp,whisper(l*BAR,sd),at(b),.5,pn)
+    sing(3,0,46,0,7,.42,((0,'u'),(.5,'o'),(1,'o')),-.25,late=.4,air=.12); sing(6,0,30,7,6,.5,((0,'o'),(1,'a')),-.2)
+    inhale(7,1,1.0,1.); inhale(11,0,1.2,.9); inhale(51,1,1.0,1.); inhale(91,1,1.0,1.)
+    aria(12,.55,1,0); aria(16,.62,1,0); aria(24,.8,1,0); aria(32,.85,1,0)
+    for b in range(28,36): [hah(b,q,(-24,-12),.30) for q in ((0,11) if b<32 else (0,3,11))]
+    for b in range(36,52):
+        k=(b-36)//4; [hah(b,q,(k-24,k-12,k-5),.34 if q else .46) for q in ((0,6,11) if b<44 else ACC)]
+        if b%4==3: hah(b,12,(k-11,k+1),.5,3.4)
+    aria(40,.62,1,1); aria(48,.75,1,3)
+    aria(53,.62,1.7,0,vow=((0,'u'),(.5,'o'),(1,'o')),pan=.15,air=.14)        # you cannot hear anything else. It is almost kind
+    for j in range(4):
+        k=4+j; b=60+4*j; crowd(b,4,(k-12,k-5,k-6,k),.13+.02*j); [hah(b+c,q,(k-24,k-12),.42) for c in range(4) for q in (0,3,11)]
+        if j%2: aria(b,.72,1,k)
+    for b in range(76,92): k=4+(b-60)//4; [hah(b,q,(k-24,k-12,k-5,k),.40 if q%8 else .55) for q in (ACC if b<84 else (0,2,4,6,8,10,12,14))]
+    for j in range(3): k=8+j; crowd(76+4*j,4,(k-12,k-6,k),.17+.03*j)
+    aria(76,.62,1,8); aria(80,.66,1,9); aria(84,.72,1,10); sing(88,0,60,11,23,.72,((0,'o'),(.4,'a'),(1,'a')),0,late=.2)      # she goes up the whole octave, and is cut off
     _b={}
     def ch(t0,p,g,pan=0,d=1.7):                         # one chime: the far bell, close, with a glass octave on top. t0 in steps
         if (p,d) not in _b: x=bell(p,d); y=bell(p+12,d)*np.exp(-t_(d)*2.2); _b[(p,d)]=x+.5*y
@@ -453,7 +509,7 @@ def ghost():
     s.riser(86,92,.4); charge(90,0,2*BAR-S16*3,.9)
     # 92. the twelfth semitone is home, and it is not the Ascendant who gets there. Badger's half of the tune, bent out of shape, at half speed
     X=92; crash(X,4,.6,0); crash(X,4,.5,1); W=lambda st:(X+int(st+4)//16,(st+4)%16)
-    warp=np.zeros((N,2))
+    warp=np.zeros((N,2),np.float32)
     for i,bar in enumerate(ANS):
         for q,l,p in bar:
             b,qq=W((i*16+q)*2); s.leadn(b,qq,l*2,p,.34,warp); s.leadn(b,qq,l*2,p-12,.24,warp); s.brassn(b,qq,l*2,p-12,.34)
@@ -465,8 +521,8 @@ def ghost():
     for i,b in enumerate((93,95,97)): add(s.vox,choir(MOT[i]-12,2.4*BAR,880+i,.7),at(b),.2-.05*i); cue(b,8,0,2,.34-.1*i,12)      # its voice between his notes, further away every time
     s.hit(100); ch(100*16+8,19,.42,-.3,3.4); ch(101*16+2,18,.42,.3,3.8)
     for b in (20,28,36,44,60,68,76,84,88): crash(b,0,.42,0); crash(b,0,.36,1)
-    s.ex=dict(cry=wet(delay(cry,3,.35,.18),hall,.34),spic=wet(spic,rm,.25),sir=wet(sir,hall,.4),tk=wet(tk,hall,.3),boom=wet(boom,hall,.45),far=far,chm=wet(delay(chm,3,.45,.42),hall,.5),thr=wet(delay(thr,6,.4,.25),hall,.55))
-    lv=dict(drum=-16.4,cym=-27,mach=-26,gtr=-17.4,bass=-21,pad=-25,arp=-30.5,vox=-23,bells=-23.5,fx=-30,brass=-22.5,lead=-20.5,cry=-19.6,spic=-20.5,sir=-25,tk=-21,boom=-17,far=-33,chm=-20,thr=-23.5)
+    s.ex=dict(cry=wet(delay(cry,3,.35,.18),hall,.34),spic=wet(spic,rm,.25),sop=wet(delay(sop,6,.4,.22),hall,.5),cho=wet(cho,hall,.32),wsp=wet(wsp,hall,.35),sir=wet(sir,hall,.4),tk=wet(tk,hall,.3),boom=wet(boom,hall,.45),far=far,chm=wet(delay(chm,3,.45,.42),hall,.5),thr=wet(delay(thr,6,.4,.25),hall,.55))
+    lv=dict(drum=-16.4,cym=-27,mach=-26,gtr=-17.4,bass=-21,pad=-25,arp=-30.5,vox=-23,bells=-23.5,fx=-30,brass=-22.5,lead=-20.5,cry=-20.8,spic=-20.5,sir=-25,tk=-21,boom=-17,far=-33,chm=-20.5,thr=-26.5,sop=-18.5,cho=-19.5,wsp=-29)
     au=[(0,-11),(6,-7),(7.95,-5),(8,5),(9,3),(9.8,-5),(12,-5),(19.9,-2.5),(20,-2.2),(35.9,-1.6),(36,-1.2),(51.9,0),(52,3.5),(53.2,-4),(57,-4),(59.9,-1.6),(60,-.4),(75.9,.3),(76,.5),(91.7,1.3),(92,2.8),(110,2.8)]
     x,e,u=s.out(lv,-11.8,False,100,au); f=int((102.2*BAR+2.2)*SR); x=x[:f]*np.minimum(1,(len(x[:f])-np.arange(len(x[:f])))/SR/1.5)[:,None]; save('ascendant.mp3',x,None,256,'The Ascendant (chase)'); return x,u
 def look(x,secs):
