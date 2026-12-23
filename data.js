@@ -994,6 +994,7 @@ const INPUT_ACTIONS = {
   lastGun:      { label: "Last gun (Story)", kind: "press" },
   mend:         { label: "Mend: hold to burn momentum for hull (Story)", kind: "hold" },
   surge:        { label: "Surge: reload, vent, dash charge (Story)", kind: "press" },
+  duo:          { label: "With Badger: Crossfire (Story)", kind: "press" },
   mode1:        { label: "Gun mode 1 (Story)", kind: "press" },
   mode2:        { label: "Gun mode 2 (Story)", kind: "press" },
   mode3:        { label: "Gun mode 3 (Story)", kind: "press" },
@@ -1010,14 +1011,14 @@ const DEFAULT_BINDINGS = {
     fire: ["Space"], missile: ["KeyF"], boost: ["ShiftLeft", "ShiftRight"],
     reload: ["KeyV"], special: ["KeyQ"], ping: ["KeyR"], formation: ["KeyE"], cycleMissile: ["KeyT"], deploy: ["KeyG"],
     pause: ["Escape", "KeyP"], dash: ["ShiftLeft", "ShiftRight"], boostToggle: ["KeyC"],
-    alt: ["KeyX"], parry: ["KeyE"], swapMode: ["KeyQ"], ball: ["KeyF", "KeyB"], hook: ["KeyR"], device: ["KeyG"], mark: ["KeyV"], recall: ["KeyT"], snap: ["KeyY"], lastGun: [], mend: ["KeyH"], surge: ["KeyZ"], mode1: ["Digit1"], mode2: ["Digit2"], mode3: ["Digit3"], mode4: ["Digit4"], mode5: ["Digit5"], mode6: ["Digit6"],
+    duo: ["KeyX"], alt: ["KeyN"], parry: ["KeyE"], swapMode: ["KeyQ"], ball: ["KeyF", "KeyB"], hook: ["KeyR"], device: ["KeyG"], mark: ["KeyV"], recall: ["KeyT"], snap: ["KeyY"], lastGun: [], mend: ["KeyH"], surge: ["KeyZ"], mode1: ["Digit1"], mode2: ["Digit2"], mode3: ["Digit3"], mode4: ["Digit4"], mode5: ["Digit5"], mode6: ["Digit6"],
   },
   gamepad: {
     moveUp: ["DUp"], moveDown: ["DDown"], moveLeft: ["DLeft"], moveRight: ["DRight"],
     fire: ["RT"], missile: ["LT"], boost: ["A"],
     reload: ["B"], special: ["X"], ping: ["Y"], formation: ["RB"], cycleMissile: ["LB"], deploy: ["Back"],
     pause: ["Start"], dash: ["B"], boostToggle: ["L3"],
-    alt: ["LT"], parry: ["RB"], swapMode: ["Y"], ball: ["A"], hook: ["LB"], device: ["DUp"], mark: ["DRight"], recall: ["DLeft"], snap: ["DDown"], lastGun: [], mend: ["X"], surge: ["R3"], mode1: [], mode2: [], mode3: [], mode4: [], mode5: [], mode6: [],
+    duo: ["Back"], alt: ["LT"], parry: ["RB"], swapMode: ["Y"], ball: ["A"], hook: ["LB"], device: ["DUp"], mark: ["DRight"], recall: ["DLeft"], snap: ["DDown"], lastGun: [], mend: ["X"], surge: ["R3"], mode1: [], mode2: [], mode3: [], mode4: [], mode5: [], mode6: [],
   },
 };
 // Index = Gamepad API standard-mapping button index. The sticks move (axes 0,1) and aim (axes 2,3).

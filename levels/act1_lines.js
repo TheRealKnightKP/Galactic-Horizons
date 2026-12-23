@@ -103,7 +103,9 @@ window.GH_SCENES = {
   end_go: [["BADGER", "Where were you?"], ["GALIANT", "They ordered us to..."], ["BADGER", "There were kids on those ships!"], ["GALIANT", "I thought you were behind me."], ["BADGER", "I went back. Alone. And I wasn't enough."], ["GALIANT", "I would have made it worse. You know how I fly."], ["BADGER", "That's the thing. You didn't even try. You'd rather be useless than be wrong."], ["GALIANT", "Badger."], ["BADGER", "Don't call me."]],
 };
 // short shouts from his ship while you fight
-window.GH_BARKS = { s: ["SHOW-OFF!", "WHO TAUGHT YOU THAT?", "OKAY, G!"], low: ["PULL OUT, G!", "I'VE GOT YOU, MOVE!"], down: ["I'M HIT! KEEP GOING!", "NOT DEAD! VERY MAD!"], back: ["MISS ME?", "BACK IN IT."], fell: ["G? COME ON, G!"] };
+window.GH_BARKS = { s: ["SHOW-OFF!", "WHO TAUGHT YOU THAT?", "OKAY, G!"], low: ["PULL OUT, G!", "I'VE GOT YOU, MOVE!"], down: ["I'M HIT! KEEP GOING!", "NOT DEAD! VERY MAD!"], back: ["MISS ME?", "BACK IN IT."], fell: ["G? COME ON, G!"],
+  cross: ["ON YOUR LEFT!", "NOW, G!", "THROUGH HIM!"], ride: ["MERRY-GO-ROUND, G!", "ROUND AND ROUND!"], after: ["AGAIN! AGAIN!", "DID YOU SEE THAT?"], toss: ["HEADS UP, G!"], save: ["NOT TODAY, G!"],
+  teach: [["BADGER", "G! Remember the thing? The two of us, right through the middle!"], ["GALIANT", "We never got that to work."], ["BADGER", "We were eleven! Go!"]] };
 // GALIANT, when one gun stops getting through on something big (V1.21). By gun: Precision, Burst, missiles, Utility, Beacon, blades
 window.GH_FADE = {
   0: ["Precision isn't getting through anymore."], 1: ["Burst isn't getting through anymore.", "It's soaking up the Burst. Something else."], 2: ["It's shrugging off the missiles. Change it up."],

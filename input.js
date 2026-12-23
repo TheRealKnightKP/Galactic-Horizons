@@ -158,6 +158,7 @@ const Input = (function () {
     snap()         { if (window.gameMode === "story") GN.quick("snap"); },
     lastGun()      { if (window.gameMode === "story") GN.swapLast(); },
     surge()        { if (window.gameMode === "story") GN.surge(); },
+    duo()          { if (window.gameMode === "story") DUO.press(); },
     mode1()        { if (window.gameMode === "story") GN.pick(0); },
     mode2()        { if (window.gameMode === "story") GN.pick(1); },
     mode3()        { if (window.gameMode === "story") GN.pick(2); },

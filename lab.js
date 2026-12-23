@@ -1,4 +1,4 @@
-// lab.js - the test lab (V1.21.0, now about V1.28). Module LAB. Story Mode, under Practice.
+// lab.js - the test lab (V1.21.0, now about V1.29). Module LAB. Story Mode, under Practice.
 //
 // Whatever is new in this version, set up so you can try it: ships that come back, a list of things to do that ticks itself off, and a few switches.
 // EVERY UPDATE CHANGES `NOW`: the title, the list, the ships and the switches. Nothing else in here needs touching.
@@ -6,23 +6,23 @@
 const LAB = (function () {
   "use strict";
   const n = (k) => (RX.S.n[k] || 0) > 0;
-  const echo = () => enemies.find(e => e.type === "Echo" && !e.dead);
+  const him = () => allies.find(a => a.type === "Badger" && !a.dead);
   const NOW = {
-    ver: "1.28", title: "THE ONE THAT FLIES LIKE YOU", sub: "simulator 5: it reads you, so keep changing",
+    ver: "1.29", title: "TWO OF YOU", sub: "one button, two pilots: fly with Badger",
     list: [
-      ["blind", "Hit it with a gun it cannot read (the line under its name)", () => { const e = echo(); return !!e && !!e.r && RIV.known(e.r) < 0.16 && e.hp < e.maxHp * 0.98 && Input.fire(); }],
-      ["ball", "Shoot its yellow ball before it does", () => S.saw.ball],
-      ["rally", "Parry what it parried", () => RIV.S.best >= 2],
-      ["blade", "Parry its blade", () => S.saw.blade],
-      ["mend", "Interrupt it while it mends", () => S.saw.mend],
-      ["echo", "Let it fly into its own echo", () => S.saw.echo],
+      ["fill", "Shoot what Badger shoots until the ring is half full", () => S.saw.half],
+      ["cross", "Press it: Crossfire", () => DUO.S.moves > 0],
+      ["pass", "Throw a ball at Badger", () => DUO.S.passes > 0],
+      ["sling", "Hook Badger, let him swing you, let go", () => DUO.S.slings > 0],
+      ["ride", "Fill it all, press it next to the Dominion", () => DUO.S.rides > 0],
+      ["save", "Let yourself die once (switch it on up there)", () => DUO.S.saves > 0],
     ],
-    ships: [["Echo", 460, 0, 1]],
-    born: () => { S.saw = {}; },
-    watch: () => { for (const l of RIV.S.told.splice(0)) S.saw[l] = true; },
+    ships: [["Raptor", 420, -0.5, 2], ["Rouge", 480, 0.6, 1], ["Dominion", 1000, 3.14, 1]],
+    born: () => { S.saw = S.saw || {}; if (!him()) { DUO.reset(true); WING.spawn("Badger", player.x - 80, player.y + 70, { name: "BADGER" }); } },
+    watch: () => { const b = him(); if (DUO.S.m >= DUO.T.half && S.val.ring === 0) S.saw.half = true; if (b && b.down > 0 && b.down < 9999 && --b.down === 0) { b.vanguardActive = false; if (S.done.save) DUO.S.saves = 0; } if (S.val.ring === 1) DUO.S.m = Math.max(DUO.S.m, DUO.S.act ? 0 : DUO.T.half); if (S.val.ring === 2) DUO.S.m = DUO.S.act ? 0 : DUO.T.max; },
     switches: [
-      ["know", "IT KNOWS", [["YOU", -1], ["NOTHING", 0.03], ["EVERYTHING", 0.92]], (v) => { const e = echo(); if (e && e.r) e.r.know = e.r.know.map((_, i) => v < 0 ? Math.min(0.92, Math.max(0.03, e.r.p.g[i] * 1.7)) : v); }],
-      ["phase", "HULL", [["FULL", 1], ["TWO THIRDS", 0.65], ["ONE THIRD", 0.32]], (v) => { const e = echo(); if (e) { e.hp = e.maxHp * v; e.shields = 0; } }],
+      ["ring", "THE RING", [["YOU FILL IT", 0], ["ALWAYS HALF", 1], ["ALWAYS FULL", 2]], () => {}],
+      ["him", "BADGER", [["FLYING", 0], ["SHOT DOWN", 99999]], (v) => { const b = him(); if (b) { b.down = v; b.vanguardActive = !!v; } }],
       ["die", "YOU CAN DIE", [["NO", 0], ["YES", 1]], (v) => { S.safe = !v; }],
     ],
   };

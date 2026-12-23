@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.28.1";
+const CACHE = "galactic-horizons-v1.29.0";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -35,6 +35,7 @@ const ASSETS = [
   "./sim.js",
   "./job.js",
   "./rival.js",
+  "./duo.js",
   "./intro.js",
   "./ships_dominion.js",
   "./ships.js",
@@ -505,4 +506,9 @@ always do, so change guns. Your last six seconds come back as a ghost and shoot 
 After it you get a flight report about yourself. Test lab has it too.
 -V1.28.1 - the ship in SIMULATOR 5 looked broken: it was one flat red blob that came apart every time you hit it. Now it is your ship in red, with every plate, its gun (it changes and
 kicks like yours) and wings that only fold when it dashes. The shots of your echo warn you a bit longer.
+-V1.29.0 - you and Badger fly TOGETHER now. There is a ring next to your guns (a new button on the phone, X on the keyboard, Back on a pad). It fills when you shoot what he shoots and finish what he
+started. Half full: CROSSFIRE, you both cut straight through the target. All full and something big in front of you: you go round it, on opposite sides, with everything. And without the button: a ball
+near him gets passed on to the closest enemy, sometimes he throws you one, hook him and he swings you round and lets you go like a stone, and once in a mission he takes the shot that would have killed
+you (that costs you the P). When he is hurt or gone, all of that is gone too. It works in every mission he is in, old ones included. Alt fire on the keyboard moved from X to N (right click is the same).
+Simulator 5: no more cheese. It cuts the rope, it stops throwing blades you send back, and any trick works well once and worse every time after. Test lab is about flying with Badger.
 */

@@ -121,10 +121,10 @@ const ST = (function () {
     const mag = Math.min(1, Math.hypot(nx, ny));
     const c = S.cam;
     let wide = LV.on() && LV.cur() && LV.cur().wide || 0; const hw0 = HX.wide(); wide = 1 - (1 - wide) * (1 - hw0); for (const e of enemies) if (!e.dead && e.w > 700) wide = Math.max(wide, clamp(1 - (Math.hypot(e.x + e.w / 2 - pcx, e.y + e.h / 2 - pcy) - 900) / 500, 0, 1) * Math.max(e._dr ? 0.42 : 0.36, hw0 + 0.24));   // a giant is near: step back so you can see it
-    const zTarget = zBase() * (1 - T.zoomOutMax * mag * mag) * (1 - wide);
-    c.zt += (zTarget - c.zt) * (snap ? 1 : T.zoomSmooth);
+    const dc = DUO.cam(), zTarget = dc ? dc.z : zBase() * (1 - T.zoomOutMax * mag * mag) * (1 - wide);
+    c.zt += (zTarget - c.zt) * (snap ? 1 : dc ? 0.09 : T.zoomSmooth);
     c.zoomOut = 1 - c.zt / zBase();
-    const tx = pcx + (sx - hw) / c.zt * T.lead, ty = pcy + (sy - hh) / c.zt * T.lead;
+    const tx = dc ? dc.x : pcx + (sx - hw) / c.zt * T.lead, ty = dc ? dc.y : pcy + (sy - hh) / c.zt * T.lead;
     c.x += (tx - c.x) * (snap ? 1 : T.camSmooth); c.y += (ty - c.y) * (snap ? 1 : T.camSmooth);
     const vw = GAME_W / c.zt, vh = GAME_H / c.zt;
     const mx = vw * T.edgeMargin, my = vh * T.edgeMargin;
@@ -232,7 +232,7 @@ const ST = (function () {
     if (!player || target === player || target.isAlly) return;
     const lost = (h0 - target.hp) + (s0 - (target.shields || 0));
     if (lost <= 0) return;
-    target._byAlly = !!(bullet && bullet._ally && !bullet._rig); if (bullet && bullet._ally) { LOOK.hurt(target); return; }      // an ally's hit is an ally's hit: no style, no momentum
+    target._byAlly = !!(bullet && bullet._ally && !bullet._rig); if (bullet && bullet._ally) { if (bullet._bd) DUO.hisHit(target); LOOK.hurt(target); return; } DUO.myHit(target);      // an ally's hit is an ally's hit: no style, no momentum
     if (target._raid) WING.provoke(target); GN.onLanded(bullet); LOOK.hurt(target); HUD.hit(target, target.hp <= 0); if (bullet._scorch) CB.addStatus(target, "burn", 110, { dps: GN.K.ws().damage * 0.55 });
     const f = Math.hypot(player.vx, player.vy) / Math.max(0.01, player.maxSpeed);
     if (f >= T.mom.hitFrac) addMomentum(T.mom.hit);
@@ -240,9 +240,9 @@ const ST = (function () {
 
   // every animation frame, before the game steps (game.js): the weapon wheel answers at full speed even while time is slow
   function poll() { if (S.on && typeof player !== "undefined" && player && !gamePaused) GN.wheelTick(); }
-  function timeK() { const W = GN.wheel; return S.on && W.open && performance.now() - W.at < T.wheelSlowMs ? T.wheelSlow : 1; }
+  function timeK() { const W = GN.wheel; return S.on && W.open && performance.now() - W.at < T.wheelSlowMs ? T.wheelSlow : S.on ? DUO.slow() : 1; }
 
-  function onKill(e) { if (!active() || !e || e.isAlly) return; if (!e._byAlly) { STY.onKill(e); HX.onKill(e); } LV.onKill(e); }
+  function onKill(e) { if (!active() || !e || e.isAlly) return; DUO.killed(e); if (!e._byAlly) { STY.onKill(e); HX.onKill(e); } LV.onKill(e); }
 
   // ── Haptics ────────────────────────────────────────────────
   // navigator.vibrate works on Android Chrome. iOS Safari has no vibration API, so it is simply silent there.
@@ -286,7 +286,7 @@ const ST = (function () {
     p.hp = p.maxHp; p.shields = p.maxShields; p.armor = p.maxArmor; if (p.shieldFaces) initShieldFaces(p);
     p.x = S.spawnPoint.x; p.y = S.spawnPoint.y; p.vx = p.vy = 0; p.dodgeIFrames = 90;
     enemyBullets.length = 0; S.mom = 0; STY.restore(STY.S.earned); S.charges = S.maxCharges; S.fuel = S.maxFuel; S.fuelLock = false;
-    GN.reset(true);                                          // same gun mode, fresh heat, magazine and missiles
+    DUO.reset(); GN.reset(true);                                          // same gun mode, fresh heat, magazine and missiles
     const back = LV.rollback(); if (back) { p.x = back.x; p.y = back.y; S.spawnPoint = { x: back.x, y: back.y }; }   // a level sends you to the last checkpoint
     RIG.restore(); HX.escort(); camUpdate(true);
   }
@@ -318,7 +318,7 @@ const ST = (function () {
     S.mom = 0; S.tier = 0; S.deadT = 0; S.spawnIdx = 0; S.vibes = 0;
     player.x = window.quadW / 2 - player.w / 2; player.y = window.quadH / 2 - player.h / 2;
     S.spawnPoint = { x: player.x, y: player.y };
-    WING.reset(); HX.reset(); RIG.reset(); GN.reset(); HUD.reset(); FOE.reset(); EV.reset(); MUS.force(null);
+    WING.reset(); DUO.reset(true); HX.reset(); RIG.reset(); GN.reset(); HUD.reset(); FOE.reset(); EV.reset(); MUS.force(null);
     aimCursor.sx = GAME_W * 0.7; aimCursor.sy = GAME_H * 0.5; aimCursor.initialised = true; aimCursor.active = true;
     S.cam.zt = zBase(); S.cam.x = player.x + player.w / 2; S.cam.y = player.y + player.h / 2; camUpdate(true);
     STY.reset(); LV.close();
@@ -354,9 +354,9 @@ const ST = (function () {
     updatePlayer(); HX.tick(); RIG.tick(); GN.update(); WING.update(); updateEnemies(); FOE.air(); KIT.tick(); updateBullets(); checkCollisions();
     if (player && !player.dead && frameCount % 2 === 0) spawnThrusterParticles(player, true, currentShipName);      // the flame itself is drawn by look.js, these are the sparks it leaves
     updateThrusterParticles(); FX.update();
-    tick(); STY.tick(); LV.update(); RIV.watch(); RIV.note();
+    tick(); DUO.tick(); STY.tick(); LV.update(); RIV.watch(); RIV.note();
     if (S.deadT > 0) { if (--S.deadT === 0) respawn(); }
-    else if (player.hp <= 0) { if (WING.S.boarded) WING.eject(true); else death(); }      // a ship you boarded dies under you, not with you
+    else if (player.hp <= 0) { if (WING.S.boarded) WING.eject(true); else if (!DUO.save()) death(); }      // a ship you boarded dies under you, not with you
   }
 
   // ── Backdrop and HUD (screen space) ────────────────────────

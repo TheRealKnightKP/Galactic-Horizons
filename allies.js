@@ -96,8 +96,8 @@ const WING = (function () {
   function shoot(a, ang, k, cat, v, size) {
     const w = GN.K.ws(); if (/^WINGMAN/.test(a._name)) k *= 0.6;      // they are always there, so they hit softer
     const x = mx(a) + Math.cos(ang) * a.w * 0.42, y = my(a) + Math.sin(ang) * a.w * 0.42; S.shots++;
-    if (cat === "missile") { playerBullets.push({ x: x - 9, y: y - 4, w: 18, h: 8, vx: Math.cos(ang) * v * 0.6, vy: Math.sin(ang) * v * 0.6, damage: w.damage * k, category: "missile", missile: true, weaponSize: size, aoeRadius: 60, color: "#7dffb0", _gn: "missile", _allyShot: true, _ally: true, _sp: v, _turn: 0.09, _tgt: a.foe, _age: 0, maxRange: 1600, distTraveled: 0 }); return; }
-    const r = size > 4 ? 9 : 5; playerBullets.push({ x: x - r / 2, y: y - r / 2, w: r, h: r, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, damage: w.damage * k, category: cat, weaponSize: size, penetration: w.penetration * 0.7, color: "#7dffb0", maxRange: 900, distTraveled: 0, _ally: true });
+    if (cat === "missile") { playerBullets.push({ x: x - 9, y: y - 4, w: 18, h: 8, vx: Math.cos(ang) * v * 0.6, vy: Math.sin(ang) * v * 0.6, damage: w.damage * k, category: "missile", missile: true, weaponSize: size, aoeRadius: 60, color: "#7dffb0", _gn: "missile", _allyShot: true, _ally: true, _bd: a.type === "Badger", _sp: v, _turn: 0.09, _tgt: a.foe, _age: 0, maxRange: 1600, distTraveled: 0 }); return; }
+    const r = size > 4 ? 9 : 5; playerBullets.push({ x: x - r / 2, y: y - r / 2, w: r, h: r, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, damage: w.damage * k, category: cat, weaponSize: size, penetration: w.penetration * 0.7, color: "#7dffb0", maxRange: 900, distTraveled: 0, _ally: true, _bd: a.type === "Badger" });
   }
   function lead(a, f, v) { const d = dist(a, f), t = Math.min(40, d / v); return Math.atan2(my(f) + (f.vy || 0) * t - my(a), mx(f) + (f.vx || 0) * t - mx(a)); }
   function turrets(o, tc, n, k) {                                // small guns that pick their own target (capital ships, yours when you fly one)

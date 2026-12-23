@@ -684,7 +684,7 @@ const GN = (function () {
     for (const b of playerBullets) if (!b.dead && b._gn === "missile" && Math.hypot(bcx(b) - x, bcy(b) - y) <= 20) return { kind: "missile", ref: b };
     for (const b of playerBullets) if (!b.dead && b._ball && Math.hypot(bcx(b) - x, bcy(b) - y) <= 26) return { kind: "ball", ref: b };
     for (const b of enemyBullets) if (!b.dead && b.missile && Math.hypot(bcx(b) - x, bcy(b) - y) <= 20) return { kind: "missile", ref: b };
-    const lk = S.hook && S.hook.lock; if (!lk || lk._anchor) { const an = LV.anchorAt(x, y, 0); if (an) return { kind: "rock", ref: an }; }      // rock and wall: something to swing round. Not when you were going for something else
+    const lk = S.hook && S.hook.lock; if (lk && lk._duo) { const an = DUO.anchor(x, y, 0); return an ? { kind: "rock", ref: an } : null; } if (!lk || lk._anchor) { const an = LV.anchorAt(x, y, 0); if (an) return { kind: "rock", ref: an }; }      // rock and wall: something to swing round. Not when you were going for something else
     return null;
   }
   function hookPick(x, y) {                                    // what a tap means: the nearest thing under the finger, forgiving, missiles most of all
@@ -698,7 +698,7 @@ const GN = (function () {
     for (const b of enemyBullets) if (!b.dead && b.missile) { const d = Math.hypot(bcx(b) - x, bcy(b) - y); if (d <= 46) consider("missile", b, d - 30); }
     for (const e of enemies) { if (e.dead || e.isAlly) continue; const d = Math.hypot(e.x + e.w / 2 - x, e.y + e.h / 2 - y) - Math.min(e.w, e.h) * 0.5; if (d <= T.hook.pad) consider("enemy", e, d); }
     if (typeof debris !== "undefined") for (const d of debris) { if (d.dead) continue; const dd = Math.hypot(d.x + d.w / 2 - x, d.y + d.h / 2 - y) - Math.min(d.w, d.h) * 0.5; if (dd <= (d._rig || d._from ? 70 : T.hook.pad)) consider("debris", d, d._rig ? dd - 45 : d._from ? dd - 40 : dd); }      // your own torn-off parts are easy to catch
-    if (!best) { const an = LV.anchorAt(x, y, 18); if (an) best = { kind: "rock", ref: an }; }
+    if (!best) { const an = DUO.anchor(x, y, 18) || LV.anchorAt(x, y, 18); if (an) best = { kind: "rock", ref: an }; }
     return best;
   }
   function tapHook(x, y) {
@@ -741,7 +741,7 @@ const GN = (function () {
         h.x += h.vx / 2; h.y += h.vy / 2; h.trav += T.hook.speed / 2;
         const lk = h.lock, g = lk && !lk.dead && (lk._ball || lk._gn === "missile" || lk._dev || lk._saw || lk._rig) && Math.hypot(bcx(lk) - h.x, bcy(lk) - h.y) <= 26 ? { kind: lk._ball ? "ball" : lk._dev ? "device" : lk._saw ? "saw" : lk._rig ? "debris" : "missile", ref: lk } : lk && lk._rig && !lk.dead ? null : grabAt(h.x, h.y);   // what you tapped is what you get, even with a ship round it
         if (g) {
-          const r = g.ref, tx = r.x + r.w / 2, ty = r.y + r.h / 2, heavy = g.kind === "rock" || g.kind === "enemy" && r.w * r.h > player.w * player.h * T.hook.heavyRatio;
+          const r = g.ref, tx = r.x + r.w / 2, ty = r.y + r.h / 2, heavy = g.kind === "rock" || r.type === "Echo" || g.kind === "enemy" && r.w * r.h > player.w * player.h * T.hook.heavyRatio;
           Object.assign(h, { st: "on", kind: g.kind, ref: r, heavy, L: Math.max(T.hook.minL, Math.min(T.hook.maxL, Math.hypot(tx - c.x, ty - c.y))), t: T.hook.life, lx: r.x, ly: r.y, w: heavy ? T.hook.wHeavy : g.kind === "missile" ? T.hook.wMissile : g.kind === "ball" || g.kind === "device" || g.kind === "saw" ? T.hook.wBall : T.hook.wLight, cd: 0, tearCd: T.tear.first });
           if (g.kind === "missile") { r._hooked = true; r._tgt = null; r._orbit = null; r._loiter = null; r._noHit = false; }
           if (g.kind === "device" || g.kind === "saw") { r._hooked = true; r.vx = 0; r.vy = 0; }

@@ -80,7 +80,7 @@ const LV = (function () {
     const g = { time: gradeOf("time", timeV), kills: gradeOf("kills", killV), style: gradeOf("style", styV) };
     const avg = Math.round((ORDER.indexOf(g.time) + ORDER.indexOf(g.kills) + ORDER.indexOf(g.style)) / 3);
     const allS = g.time === "S" && g.kills === "S" && g.style === "S";
-    return { grades: g, overall: ORDER[avg], p: allS && S.deaths === 0, deaths: S.deaths, time: timeV, kills: S.kills, total: S.total, killFrac: killV, style: styV };
+    return { grades: g, overall: ORDER[avg], p: allS && S.deaths === 0 && !DUO.S.saves, deaths: S.deaths, saved: DUO.S.saves, time: timeV, kills: S.kills, total: S.total, killFrac: killV, style: styV };
   }
 
   // ── Spawning ───────────────────────────────────────────────

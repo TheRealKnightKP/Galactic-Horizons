@@ -124,3 +124,8 @@ The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter
 
 ## V1.28.1: the rival's ship
 - `rival.js`, `model.js`: the hero models can be drawn in another hue, with a gun of their own.
+
+## V1.29.0: Two of you
+- `duo.js`: everything the player and Badger do together. The ring (`DUO.S.m`), `press()` (Crossfire at 50, the merry-go-round at 100 on something big), passes, the slingshot (he is a hook anchor, `DUO.anchor`), and `save()`, which `story.js` asks before the player dies. `DUO.state()` is `on`, `down`, `gone` or null.
+- New action `duo` in `data.js`, new phone button `stDuo` in `touch.js`.
+- `rival.js`: `trick()` makes every repeated trick worth less, `rope()` answers the hook.

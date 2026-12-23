@@ -11,8 +11,8 @@
 const TCH = (function () {
   "use strict";
   const T = { slide: 38, show: 15, stickR: 56, sens: 3.0, accel: 0.9, tapMs: 190, stick: 0.62, tapPx: 12, dblMs: 280, altHold: 95, powHold: 210, dashHold: 300, wheelMs: 380 };
-  const LAY_IDS = ["stStick", "stFire", "stAlt", "stParry", "stDash", "stPower"];
-  const LAY_NAME = { stStick: "Move stick", stFire: "Fire (slide = swap)", stAlt: "Alt (slide = cast)", stParry: "Parry", stDash: "Dash", stPower: "Mend / Surge" };
+  const LAY_IDS = ["stStick", "stFire", "stAlt", "stParry", "stDash", "stPower", "stDuo"];
+  const LAY_NAME = { stStick: "Move stick", stFire: "Fire (slide = swap)", stAlt: "Alt (slide = cast)", stParry: "Parry", stDash: "Dash", stPower: "Mend / Surge", stDuo: "With Badger" };
   const ALT = { precision: "CHARGE", burst: "BALL", missile: "MARK", utility: "HOOK", beacon: "DEVICE", saw: "RECALL" };
   const GID = { precision: "snap", burst: "ball", missile: "mark", utility: "hook", beacon: "device", saw: "recall" };
   let ui = null, lay = null, editing = false; const S = { casts: 0, swaps: 0, dashes: 0, locks: 0, autoFire: false, hint: 0 };
@@ -86,6 +86,7 @@ const TCH = (function () {
     const parry = mk("stParry", "right:14px;bottom:114px;" + glass("159,232,255", 0.14), 80, "PARRY");
     const dash = mk("stDash", "right:14px;bottom:16px;" + glass("170,220,255", 0.14), 90, "DASH<span style='font-size:9px;opacity:.7'>HOLD BOOST</span>");
     const pow = mk("stPower", "left:14px;top:116px;" + glass("125,255,138", 0.12), 68, "SURGE<span style='font-size:9px;opacity:.75'>HOLD MEND</span>");
+    const duo = mk("stDuo", "left:92px;top:104px;" + glass("127,208,255", 0.12) + "border-width:0;", 62, "<canvas width=124 height=124 style='width:100%;height:100%;pointer-events:none'></canvas>");
     const spawn = document.createElement("div"); spawn.id = "stSpawn"; spawn.style.cssText = "position:absolute;pointer-events:auto;touch-action:none;left:50%;margin-left:-36px;top:84px;width:72px;height:26px;border-radius:8px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.3);color:#bcd;font:bold 10px monospace;display:flex;align-items:center;justify-content:center"; spawn.textContent = "+ENEMY"; ui.appendChild(spawn);
     const on = (el, ev, f) => el.addEventListener(ev, f), cap = (el, e) => { try { el.setPointerCapture(e.pointerId); } catch (er) {} };
     const lit = (el, v) => { el.style.boxShadow = v ? "0 0 22px 4px " + getComputedStyle(el).borderTopColor : "none"; };
@@ -151,11 +152,12 @@ const TCH = (function () {
     on(pow, "pointerdown", e => { if (editing) return; e.preventDefault(); initAudio(); lit(pow, true); held.power = { mend: false }; clearTimeout(tm.pow); tm.pow = setTimeout(() => { if (held.power) { held.power.mend = true; Input.setVirtual("mend", true); buzz(10); } }, T.powHold); });
     const powEnd = e => { clearTimeout(tm.pow); if (held.power && !held.power.mend && e.type === "pointerup") Input.tap("surge"); held.power = null; Input.setVirtual("mend", false); lit(pow, false); };
     on(pow, "pointerup", powEnd); on(pow, "pointercancel", powEnd);
+    on(duo, "pointerdown", e => { if (editing) return; e.preventDefault(); initAudio(); Input.tap("duo"); });
     on(spawn, "pointerdown", e => { e.preventDefault(); ST.spawnNext(); });
     document.body.appendChild(ui);
 
-    const els = { stStick: stick, stFire: fire, stAlt: alt, stParry: parry, stDash: dash, stPower: pow };
-    const ORG = { stStick: ["0", "100%"], stPower: ["0", "0"], stFire: ["100%", "0"], stAlt: ["100%", "0"], stParry: ["100%", "100%"], stDash: ["100%", "100%"] };
+    const els = { stStick: stick, stFire: fire, stAlt: alt, stParry: parry, stDash: dash, stPower: pow, stDuo: duo };
+    const ORG = { stStick: ["0", "100%"], stPower: ["0", "0"], stDuo: ["0", "0"], stFire: ["100%", "0"], stAlt: ["100%", "0"], stParry: ["100%", "100%"], stDash: ["100%", "100%"] };
     for (const id of LAY_IDS) els[id]._def = { left: els[id].style.left, right: els[id].style.right };
     lay = { els, ORG, sel: null, knob, zL, zR, home: null };
     ui.addEventListener("pointerdown", e => {                                    // edit mode: buttons are dragged, not pressed
@@ -174,8 +176,13 @@ const TCH = (function () {
 
   // ── Per step: labels, the ammo ring round FIRE, auto fire ──
   let _key = "";
+  let _dk = "";
+  function duoBtn(force) {                                       // the ring fills as you fight together. Grey when he is not there to answer
+    const D = DUO.S, st = DUO.state(), on = st === "on", rdy = on && D.m >= DUO.T.half, full = on && D.m >= DUO.T.max, k = st + (D.m | 0) + (rdy ? frameCount >> 3 & 1 : 0) + editing; if (!force && k === _dk) return; _dk = k; const el = lay.els.stDuo; el.style.display = st || editing ? "flex" : "none"; const c = el.firstChild.getContext("2d"), B = full ? "#ffe14a" : rdy ? "#7fd0ff" : "#5a86b0"; c.clearRect(0, 0, 124, 124); c.lineCap = "butt"; c.lineWidth = 10; c.strokeStyle = "rgba(255,255,255,0.16)"; c.beginPath(); c.arc(62, 62, 55, 0, 6.2832); c.stroke();
+    if (on && D.m > 0) { c.strokeStyle = B; c.beginPath(); c.arc(62, 62, 55, -1.5708, -1.5708 + 6.2832 * D.m / DUO.T.max); c.stroke(); } c.strokeStyle = "#0a1220"; c.lineWidth = 4; c.beginPath(); c.moveTo(62, 110); c.lineTo(62, 124); c.stroke(); c.globalAlpha = on ? (rdy ? 1 : 0.55) : 0.25; DUO.icon(c, 62, 60, 30, "#7fd0ff", on ? "#ffffff" : "#4a5566"); c.globalAlpha = 1; el.style.boxShadow = rdy ? "0 0 " + (frameCount >> 3 & 1 ? 20 : 12) + "px 3px " + B : "none";
+  }
   function refresh(force) {
-    if (!lay) return; const m = GN.S.mode, M = GN.MODES[m], f = GN.fracOf ? GN.fracOf(m) : 1, warn = GN.S.lock && M.res === "heat", rdy = ST.S.mom >= GN.T.surge.cost, key = m + "|" + Math.round(f * 24) + "|" + warn + "|" + rdy + "|" + ST.S.charges + "|" + ST.S.boostOn;
+    if (!lay) return; duoBtn(force); const m = GN.S.mode, M = GN.MODES[m], f = GN.fracOf ? GN.fracOf(m) : 1, warn = GN.S.lock && M.res === "heat", rdy = ST.S.mom >= GN.T.surge.cost, key = m + "|" + Math.round(f * 24) + "|" + warn + "|" + rdy + "|" + ST.S.charges + "|" + ST.S.boostOn;
     if (!force && key === _key) return; _key = key;
     const F = lay.els.stFire, A = lay.els.stAlt, c = warn ? "#ff5a3a" : M.color;
     F.innerHTML = '<span style="font-size:17px">' + M.short + '</span><span style="font-size:9px;opacity:.8">' + (warn ? "HOT" : m === 0 ? "HOLD = CHARGE" : "SLIDE = SWAP") + '</span>'; F.style.color = c; F.style.borderColor = "transparent";
