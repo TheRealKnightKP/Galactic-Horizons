@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.32.6";
+const CACHE = "galactic-horizons-v1.32.7";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -648,4 +648,5 @@ the engine that iPhones use, without one error.
 -V1.32.4 - The Pause button works on phones. It never did! The invisible part of the screen where you aim was lying on top of it, so a finger never got to it, and nobody noticed because on a computer it's fine. It's a bit bigger now too. Leaving a mission doesn't say anymore that all your progress will be lost, because it isn't, and the test lab just lets you go. The lab's switches fold into one button on a phone, they were covering your health and Pause. And if your phone is saving battery it only shows 30 frames whatever the game does, and the game thought it was too slow and made itself blurry for nothing. Now it notices that and stays sharp.
 -V1.32.5 - Two things for phones. In the browser on Android the game goes full screen when you start a mission and holds the phone sideways, so the address bar doesn't eat the little space there is. If you leave full screen it stays that way, and there's a switch in Settings, Screen. (An iPhone doesn't let websites do that, put the game on your home screen and it's the same.) And the screen stays on while you fly. If you played with a controller nobody was touching the phone, so it went dark after half a minute.
 -V1.32.6 - If your phone has a notch or a camera hole, nothing hides under it anymore. SURGE and a piece of the stick were exactly there on an iPhone held sideways. The buttons, Pause, your health and your rank move in a bit, but your thumbs can still start right at the edge of the glass. No notch, nothing changes.
+-V1.32.7 - Full screen by itself only happens on Android now. An iPad could do it too, but it puts an X on top of your health bar and leaves again every time you swipe down, so there you switch it on yourself if you want it. And if something throws you out of full screen in the middle of a fight, the game pauses.
 */
