@@ -1,4 +1,4 @@
-// lab.js - the test lab (V1.21.0, now about V1.32). Module LAB. Story Mode, under Practice.
+// lab.js - the test lab (V1.21.0, now about V1.33). Module LAB. Story Mode, under Practice.
 //
 // Whatever is new in this version, set up so you can try it: ships that come back, a list of things to do that ticks itself off, and a few switches.
 // EVERY UPDATE CHANGES `NOW`: the title, the list, the ships and the switches. Nothing else in here needs touching.
@@ -7,23 +7,24 @@ const LAB = (function () {
   "use strict";
   const n = (k) => (RX.S.n[k] || 0) > 0;
   const him = () => allies.find(a => a.type === "Badger" && !a.dead);
-  const FILMS = [["THE BELT", "belt_in"], ["RED TIDE", "tide_in"], ["THE LOCKERS", "tide_out"], ["THE REEF", "reef_in"], ["ONE SECOND", "reef_out"], ["LAMP OUT", "sky_in"], ["TWO WAS ENOUGH", "sky_out"], ["THE CANS", "hall_in"], ["NINE YEARS", "shadow_in"], ["ONE LINE", "shadow_out"], ["THE BOAT", "bone_in"], ["THE END OF THE ACT", "act_end"]];
+  const FILMS = [["THE BELT", "belt_in"], ["RED TIDE", "tide_in"], ["THE LOCKERS", "tide_out"], ["THE REEF", "reef_in"], ["ONE SECOND", "reef_out"], ["LAMP OUT", "sky_in"], ["TWO WAS ENOUGH", "sky_out"], ["THE CANS", "hall_in"], ["NINE YEARS", "shadow_in"], ["ONE LINE", "shadow_out"], ["THE BOAT", "bone_in"], ["THE END OF THE ACT", "act_end"], ["THE DARK SUN", "sun_in"], ["ELEVEN SECONDS", "sun_out"]];
   const film = () => { const f = FILMS[S.val.film || 0]; Input.releaseAll(); CUT.play(f[1], () => { S.saw["f" + S.val.film] = true; S.saw.n = (S.saw.n || 0) + 1; flip("film", true); }); };
   const hide = () => { const a = Math.random() * 6.2832; BOX.begin("lab", Object.assign({}, GH_BOXES.l06, { at: [window.quadW / 2 + Math.cos(a) * 1500, Math.max(200, Math.min(window.quadH - 200, window.quadH / 2 + Math.sin(a) * 1500))] })); };
   const NOW = {
     quick: "head",
-    ver: "1.32", title: "LIGHTS OUT", sub: "an idea for Act 2: light is what they see",
+    ver: "1.33", title: "THE SNUFFER", sub: "the last fight of The Dark Sun, as often as you like",
     list: [
-      ["ball", "Throw a ball. The drones want it", () => NOX.S.baits >= 1 || playerBullets.some(b => b._chew > 60)],
+      ["wake", "Wake the Snuffer (up there)", () => SNF.S.boss > 0],
+      ["feed", "Feed it a ball, then shoot its throat", () => SNF.S.blasts >= 1],
+      ["kill", "Six times", () => !!S.saw.snf || SNF.S.dawn > 0],
       ["hide", "Headlight off, no shots: they lose you", () => NOX.S.hid >= 1],
       ["never", "Shoot one with pale eyes", () => NOX.S.never >= 1],
-      ["dev", "Put down two beacon devices", () => NOX.S.want > 0 && GN.S.dev.filter(d => !d.dead).length >= 2],
-      ["scene", "Watch a scene (up there)", () => (S.saw.n || 0) >= 1],
     ],
     ships: [["Sprite", 640, 1.6, 4], ["Raptor", 620, -0.5, 2], ["Rouge", 700, 0.6, 1], ["Corsair", 820, 2.6, 1]],
     born: () => { S.saw = S.saw || {}; if (!BOX.S.test) hide(); if (!him()) { DUO.reset(true); WING.spawn("Badger", player.x - 80, player.y + 70, { name: "BADGER" }); } },
     watch: () => { const b = him(); if (BOX.S.str > 0.02) S.saw.heard = true; if (BOX.S.str > 0.72) S.saw.warm = true; if (b && b.down > 0 && b.down < 9999 && --b.down === 0) b.vanguardActive = false; },
     switches: [
+      ["snf", "THE SNUFFER", [["ASLEEP", 0], ["AWAKE", 1]], (v) => { if (S.t > 0) SNF.lab(v); }],
       ["nox", "THE LIGHT", [["OUT", 0.965], ["ON", 0]], (v) => NOX.on(v)],
       ["head", "HEADLIGHT (L)", [["YES", 1], ["NO", 0]], (v) => { NOX.S.head = !!v; }],
       ["film", "SCENE", FILMS, () => {}],
@@ -35,7 +36,7 @@ const LAB = (function () {
   const S = { on: false, kills: 0, slots: [], val: {}, done: {}, quiet: false, safe: true, t: 0 };
   const on = () => S.on && window.gameMode === "story";
   function open() { S.on = true; S.open = false; Object.assign(NOX.S, { baits: 0, hid: 0, never: 0 }); S.kills = 0; S.saw = {}; RIV.begin(); S.t = 0; S.done = {}; S.quiet = false; S.slots = []; RX.reset(); for (const s of NOW.ships) for (let i = 0; i < s[3]; i++) S.slots.push({ s, i, e: null, t: 0 }); for (const w of NOW.switches) { S.val[w[0]] = 0; w[3](w[2][0][1]); } for (const q of S.slots) put(q); bar(); }
-  function close() { S.on = false; NOX.on(0); NOX.S.head = true;  LRN.S.force = null; const el = document.getElementById("labBar"); if (el) el.remove(); }
+  function close() { S.on = false; SNF.close(); NOX.on(0); NOX.S.head = true;  LRN.S.force = null; const el = document.getElementById("labBar"); if (el) el.remove(); }
   function put(q) { const a = q.s[2] + (q.i - (q.s[3] - 1) / 2) * 0.22, x = window.quadW / 2 + Math.cos(a) * q.s[1], y = window.quadH / 2 + Math.sin(a) * q.s[1]; q.e = ST.spawnAt(q.s[0], x, y); if (q.e && NOW.born) NOW.born(q.e); if (q.e && S.t > 0) q.e._warp = 16; }
   function again() { for (const q of S.slots) { if (q.e && !q.e.dead) q.e.dead = true; q.e = null; q.t = 0; } enemies = enemies.filter(e => !e.dead); debris = []; _debrisArea = 0; enemyBullets = []; for (const q of S.slots) put(q); }
   function flip(id, still) { const w = NOW.switches.find(q => q[0] === id); if (!w) return; S.val[id] = (S.val[id] + 1) % w[2].length; w[3](w[2][S.val[id]][1]); if (!still) SND.play("ui", { ui: true }); bar(); }
@@ -47,7 +48,7 @@ const LAB = (function () {
     el.querySelectorAll("button").forEach(b => { b.onpointerdown = (e) => { e.preventDefault(); e.stopPropagation(); }; b.onclick = (e) => { e.stopPropagation(); b.blur(); const k = b.getAttribute("data-l"); if (k === "fold") { S.open = !S.open; bar(); } else if (k === "again") { SND.play("ui", { ui: true }); again(); } else flip(k); }; });
   }
   function tick() {
-    if (!on()) return; S.t++; if (NOW.watch) NOW.watch(); for (const q of S.slots) { if (q.e && !q.e.dead && enemies.includes(q.e)) { q.t = 0; if (S.quiet && q.e._fb && !(RX.CHARGE[q.e.type])) q.e._fb.cd = Math.max(q.e._fb.cd, 20); } else if (q.t++ === 0) S.kills++; else if (q.t > 200) { q.t = 0; put(q); } }
+    if (!on()) return; S.t++; SNF.step(); if (NOW.watch) NOW.watch(); for (const q of S.slots) { if (q.e && !q.e.dead && enemies.includes(q.e)) { q.t = 0; if (S.quiet && q.e._fb && !(RX.CHARGE[q.e.type])) q.e._fb.cd = Math.max(q.e._fb.cd, 20); } else if (q.t++ === 0) S.kills++; else if (q.t > 200) { q.t = 0; put(q); } }
     if (S.quiet) enemyBullets.length = 0; if (S.safe && !player.dead) player.hp = Math.max(player.hp, player.maxHp * 0.4);
     if (S.t % 10 === 0) for (const l of NOW.list) if (!S.done[l[0]] && l[2]()) { S.done[l[0]] = S.t; SND.play("check", { ui: true }); }
   }

@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.32.7";
+const CACHE = "galactic-horizons-v1.33.0";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -41,6 +41,7 @@ const ASSETS = [
   "./dark.js",
   "./carry.js",
   "./screen.js",
+  "./snuffer.js",
   "./intro.js",
   "./ships_dominion.js",
   "./ships.js",
@@ -64,7 +65,7 @@ const ASSETS = [
   "./levels/l04.js",
   "./levels/l05.js",
   "./levels/l06.js",
-  "./levels/l07.js",
+  "./levels/l07.js", "./levels/l14.js", "./levels/act2_lines.js",
   "./level.js",
   "./act1.js",
   "./controls.js",
@@ -136,7 +137,7 @@ const ASSETS = [
   "./assets/CivShuttle.webp",
   "./assets/CivTender.webp",
   "./assets/CivLiner.webp",
-  "./assets/LanternStation.webp",
+  "./assets/Snuffer3D.webp", "./assets/Snuffer3D_glow.webp", "./assets/SnufferTail3D.webp", "./assets/Lamp3D.webp", "./assets/DeadSun.webp", "./assets/LiveSun.webp", "./assets/LanternStation.webp",
   "./assets/PicketStation.webp",
   "./assets/Ghost.png",
   "./assets/Spectre.png",
@@ -234,6 +235,12 @@ const PRINTS = {
   "./assets/CivShuttle.webp": "93c4df95b5f8",
   "./assets/CivTender.webp": "3c959951762a",
   "./assets/CivLiner.webp": "e5c439f06b5f",
+  "./assets/Snuffer3D.webp": "261a000a7249",
+  "./assets/Snuffer3D_glow.webp": "9d5e691a0e50",
+  "./assets/SnufferTail3D.webp": "d6ccc28f94a4",
+  "./assets/Lamp3D.webp": "ea8d0e000b36",
+  "./assets/DeadSun.webp": "c548f71eb458",
+  "./assets/LiveSun.webp": "8dfc5a977c11",
   "./assets/LanternStation.webp": "3113a184d409",
   "./assets/PicketStation.webp": "4f66a30a7812",
   "./assets/Ghost.png": "a851c1950ad5",
@@ -649,4 +656,5 @@ the engine that iPhones use, without one error.
 -V1.32.5 - Two things for phones. In the browser on Android the game goes full screen when you start a mission and holds the phone sideways, so the address bar doesn't eat the little space there is. If you leave full screen it stays that way, and there's a switch in Settings, Screen. (An iPhone doesn't let websites do that, put the game on your home screen and it's the same.) And the screen stays on while you fly. If you played with a controller nobody was touching the phone, so it went dark after half a minute.
 -V1.32.6 - If your phone has a notch or a camera hole, nothing hides under it anymore. SURGE and a piece of the stick were exactly there on an iPhone held sideways. The buttons, Pause, your health and your rank move in a bit, but your thumbs can still start right at the edge of the glass. No notch, nothing changes.
 -V1.32.7 - Full screen by itself only happens on Android now. An iPad could do it too, but it puts an X on top of your health bar and leaves again every time you swipe down, so there you switch it on yourself if you want it. And if something throws you out of full screen in the middle of a fight, the game pauses.
+-V1.33.0 - THE DARK SUN. Lights Out is a real mission now, and it's a first look at act 2. Finish Bone Throne and there's a black sun at the bottom of the map. Somebody put it out, and it's still there. The Snuffer is a machine with a mouth full of ribs and a long bone tail, and it only sees light. You fly alone, in the Vengeance, with a headlight (L, a button on phones, or Back on a controller, change it if you want). Three old lamps give the gate power. Stay next to one until it burns, and then get out of there, because now it knows where to eat. Go dark and it loses you, but not if you're right next to it. Throw a ball and it'd rather have that. Nothing you shoot gets through it from outside, so in the last fight you feed it a ball and shoot the ball in its throat. Six times, and it gets angrier. It puts your headlight out, and near the end it's so full that it leaks. Two new scenes, its own song. The test lab has just the last fight, as often as you like.
 */

@@ -2,7 +2,7 @@
 // Opened from Settings. Bindings go through Input.setBinding (input.js); the touch layout lives in gameSettings.touchLayout
 // and is applied by story.js (ST.layout*).
 const CTL = (() => {
-  const STORY_ACTIONS = ["moveUp", "moveDown", "moveLeft", "moveRight", "alt", "parry", "dash", "boostToggle", "swapMode", "ball", "hook", "device", "mark", "recall", "snap", "lastGun", "mend", "surge", "duo", "mode1", "mode2", "mode3", "mode4", "mode5", "mode6", "pause"];
+  const STORY_ACTIONS = ["moveUp", "moveDown", "moveLeft", "moveRight", "alt", "parry", "dash", "boostToggle", "swapMode", "ball", "hook", "device", "mark", "recall", "snap", "lastGun", "mend", "surge", "duo", "lamp", "mode1", "mode2", "mode3", "mode4", "mode5", "mode6", "pause"];
   let menu = null, bar = null, cap = null;
   const $ = id => document.getElementById(id);
   const css = "font:12px monospace;color:#9cf;text-align:left";

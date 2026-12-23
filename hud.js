@@ -46,10 +46,10 @@ const HUD = (function () {
     if (st) { text(c, st[0], x, by + 35 * u, st[1], 10.5 * u, "center", 0.8 + 0.2 * Math.sin(frameCount * 0.25)); if (st[2] > 0) { c.globalAlpha = 0.6; c.fillStyle = "#12060a"; c.fillRect(x - 80 * u, by + 40 * u, 160 * u, 5 * u); c.globalAlpha = 1; c.fillStyle = st[1]; c.fillRect(x - 80 * u, by + 40 * u, 160 * u * clamp(st[2], 0, 1), 5 * u); } }
   }
   function objective(c) {
-    if (!LV.on()) { const b = enemies.find(e => !e.dead && (e.w > 400 || e.type === "Echo") && e.maxHp); if (b) bossBar(c, b, GAME_W / 2, 36 * U()); return; } const L = LV.S, u = U(), x = GAME_W / 2, cam = ST.S.cam; let y = 16 * u;
+    if (!LV.on()) { if (SNF.S.boss && SNF.S.e) { SNF.bar(c, GAME_W / 2, 36 * U()); return; } const b = enemies.find(e => !e.dead && (e.w > 400 || e.type === "Echo") && e.maxHp); if (b) bossBar(c, b, GAME_W / 2, 36 * U()); return; } const L = LV.S, u = U(), x = GAME_W / 2, cam = ST.S.cam; let y = 16 * u;
     text(c, LV.fmt(L.clock), x - 8, y, "#ffffff", 13 * u, "right"); text(c, L.kills + "/" + L.total, x + 8, y, "#a9bdd4", 11 * u); if (L.deaths) text(c, "DEATHS " + L.deaths, x + 62 * u, y, "#ff8a6a", 8.5 * u);
     const t = LV.target(), boss = enemies.find(e => e._boss && !e.dead);
-    if (boss) bossBar(c, boss, x, y);                            // a boss gets the whole top
+    if (SNF.S.boss && SNF.S.e) SNF.bar(c, x, y); else if (boss) bossBar(c, boss, x, y);                            // a boss gets the whole top
     else { S.bossS = 1; if (t) text(c, t.t, x, y + 14 * u, "#9fe8ff", 9.5 * u, "center"); }
     if (L.cpFlash > 0) text(c, "CHECKPOINT", x, y + (boss ? 42 : 28) * u, "#7dff8a", 12 * u, "center", Math.min(1, L.cpFlash / 30));
     if (!t || L.done) return; const sx = GAME_W / 2 + (t.x - cam.x) * cam.zt, sy = GAME_H / 2 + (t.y - cam.y) * cam.zt; if (sx > 30 && sx < GAME_W - 30 && sy > 40 && sy < GAME_H - 60) return;
@@ -104,7 +104,7 @@ const HUD = (function () {
   function tick(c, x, y, g) { c.beginPath(); for (const [a, b] of [[1, 0], [-1, 0], [0, -1]]) { c.moveTo(x + a * g, y + b * g); c.lineTo(x + a * (g + 8), y + b * (g + 8)); } c.stroke(); }
   function draw(c) {
     if (!player) return; if (CUT.draw(c)) return; TER.clouds(c, true); c.save(); c.textBaseline = "alphabetic";
-    if (!(typeof EV !== "undefined" && EV.bars && EV.bars())) { threats(c); { const l = SCR.notch(); if (l) { c.save(); c.translate(l, 0); } vitals(c); style(c); if (l) c.restore(); } objective(c); LAB.draw(c); SIM.drawHUD(c); JOB.drawHUD(c); ACT.drawHUD(c); DUO.drawHUD(c); BOX.drawHUD(c); motion(c); guns(c); wing(c); AIM.draw(c); crosshair(c); GN.drawWheel(c); }
+    if (!(typeof EV !== "undefined" && EV.bars && EV.bars())) { threats(c); { const l = SCR.notch(); if (l) { c.save(); c.translate(l, 0); } vitals(c); style(c); if (l) c.restore(); } objective(c); LAB.draw(c); SIM.drawHUD(c); JOB.drawHUD(c); ACT.drawHUD(c); DUO.drawHUD(c); SNF.drawHUD(c); BOX.drawHUD(c); motion(c); guns(c); wing(c); AIM.draw(c); crosshair(c); GN.drawWheel(c); }
     EV.draw(c);
     if (ST.S.deadT > 0) { const k = 1 - ST.S.deadT / ST.T.deathFrames; c.globalAlpha = Math.min(0.75, k * 2); c.fillStyle = "#1a0206"; c.fillRect(0, 0, GAME_W, GAME_H); text(c, "DESTROYED", GAME_W / 2, GAME_H / 2, "#ff5a6a", 38, "center", Math.min(1, k * 3)); if (LV.on()) text(c, "back to the last checkpoint", GAME_W / 2, GAME_H / 2 + 24, "#c9d6e4", 12, "center", Math.min(1, k * 3)); }
     c.restore();

@@ -26,6 +26,7 @@ const MUS = (function () {
     l07:   { bpm: 152, root: -8, mode: "phryg", ch: [0, 0, 1, 6], seed: 53 },
     l04:   { bpm: 156, root: -4, mode: "minor", ch: [0, 6, 5, 4], seed: 61 },
     l05:   { bpm: 170, root: -9, mode: "phryg", ch: [0, 1, 5, 1], seed: 71 },
+    l14:   { bpm: 118, root: -11, mode: "phryg", ch: [0, 1, 0, 5], seed: 113 },
     film:  { bpm: 104, root: -7, mode: "dorian", ch: [0, 5, 3, 4], seed: 29 },
   };
   const MODE = { minor: [0, 2, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10], phryg: [0, 1, 3, 5, 7, 8, 10] };
@@ -56,7 +57,7 @@ const MUS = (function () {
   // then the guitars take over for twelve
   const RIFF = { from: 4, vol: 1.1 };
   const mix = (k) => S.hero ? 0 : S.level === 2 && S.riff && (k === "fight" || k === "heavy") ? (k === "heavy" ? RIFF.vol : 0) : RMIX[k][S.level];
-  const BASE = "l01", KEY = { menu: -3, film: 2, l00: -5, l08: 0, l09: -2, echo: 0, l01: 0, l02: -1, l03: 1, l06: -2, l07: -3, l04: -4, l05: 2 }, rate = () => Math.pow(2, (KEY[S.song] || 0) / 12);
+  const BASE = "l01", KEY = { menu: -3, film: 2, l00: -5, l08: 0, l09: -2, echo: 0, l01: 0, l02: -1, l03: 1, l06: -2, l07: -3, l04: -4, l05: 2, l14: -6 }, rate = () => Math.pow(2, (KEY[S.song] || 0) / 12);
   const own = (k) => k !== "hero" && k !== BASE && !!REC[k], base = () => own(S.song) ? S.song : BASE;      // the levels that matter have their own song, recorded in their own key
   const PRE = 0.5, BLEND = { hero: 0.8, back: 1.0, song: 0.5, up: 0.1 },      // seconds, as time constants: a blend is over after about three of them
     HERO = { rank: 4, keep: 64, cycle: 8, quiet: 24, up: 32 }, bank = {}, live = { base: null, hero: null };      // bank: loaded files. live: what is running

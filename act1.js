@@ -18,7 +18,7 @@ const ACT = (function () {
   const scene = (ls) => ls.map(([w, s]) => ({ say: s.replace("{n}", tally()), who: w }));
   const tally = () => (S.saved.length === 1 ? "One of them" : ["None", "One", "Two", "Three", "All four"][S.saved.length] + " of them");
   function events() {                                            // asked by EV every step, so it is built once per level
-    if (S.ev && S.evKey === S.key) return S.ev; const l = L(), o = []; S.evKey = S.key; S.ev = o; if (!mine()) return o;
+    if (S.ev && S.evKey === S.key) return S.ev; const l = L(), o = []; S.evKey = S.key; S.ev = o; if (!mine() && !(cur() && cur().talk)) return o;
     for (const k in l) if (!k.startsWith("say_")) o.push(talk(k, k === "start" ? { start: true } : k === "boss" ? { wake: "boss" } : k === "end" ? { clear: "boss" } : k === "shade" ? { shade: true } : k.startsWith("at_") ? { wake: k.slice(3) } : { clear: k }, l[k])); return o;
   }
   function bark(k) { const b = badger(), l = (window.GH_BARKS || {})[k]; if (!b || !l || S.barkT > 0 && k !== "down" || EV.S.line) return; S.barkT = T.bark; FX.label(b.x + b.w / 2, b.y - 26, l[Math.random() * l.length | 0], "#f4f4ec", 12, 100); }

@@ -43,7 +43,7 @@ const EV = (function () {
     if (s.ally) { for (const [t, x, y, o] of s.ally) { const a = WING.spawn(t, x, y, o); if (a && o && o.tag) S.tags[o.tag] = a; if (a) LOOK.warp(a); } return true; }
     if (s.gone) { const e = ship(s.gone); if (e && e !== player) { LOOK.warp(e); e.dead = true; } return true; }
     if (s.flag) { flags()[s.flag] = 1; LV.writeSave(); return true; }
-    if (s.act) { ACT.act(s.act); return true; } if (s.save) { LV.saveCheckpoint(); return true; } if (s.shade) { ACT.S.shade = Object.assign({ t: 0, T: s.shade.t }, s.shade, { T: s.shade.t, t: 0 }); SND.play("roar", { volume: 0.35, pitch: 0.6 }); return true; }
+    if (s.act) { if (!SNF.act(s.act)) ACT.act(s.act); return true; } if (s.save) { LV.saveCheckpoint(); return true; } if (s.shade) { ACT.S.shade = Object.assign({ t: 0, T: s.shade.t }, s.shade, { T: s.shade.t, t: 0 }); SND.play("roar", { volume: 0.35, pitch: 0.6 }); return true; }
     if (s.choice) { ask(s.choice); return false; }
     if (s.music) { if (typeof MUS !== "undefined") MUS.force(s.music); return true; }
     if (s.sound) { SND.play(s.sound); return true; } if (s.shake) { addShake(s.shake); return true; } if (s.flash) { S.flash = { c: s.flash, t: 18 }; return true; }

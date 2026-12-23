@@ -349,7 +349,7 @@ const ST = (function () {
   }
   function frame() {   // one logic step (called from _gameFrame)
     if (LV.frozen()) return;                                 // the end screen is up
-    if (EV.tick()) { camUpdate(); KIT.tick(); updateThrusterParticles(); FX.update(); updateHitEffects(); for (const e of enemies) if (e._tgActive) e._tgActive = 0; return; }      // a cutscene: only the camera and the pictures move
+    if (EV.tick()) { SNF.film(); camUpdate(); KIT.tick(); updateThrusterParticles(); FX.update(); updateHitEffects(); for (const e of enemies) if (e._tgActive) e._tgActive = 0; return; }      // a cutscene: only the camera and the pictures move
     observePlayer();
     updatePlayer(); HX.tick(); RIG.tick(); GN.update(); WING.update(); updateEnemies(); FOE.air(); KIT.tick(); updateBullets(); checkCollisions();
     if (player && !player.dead && frameCount % 2 === 0) spawnThrusterParticles(player, true, currentShipName);      // the flame itself is drawn by look.js, these are the sparks it leaves
@@ -371,7 +371,7 @@ const ST = (function () {
     c2.stroke();
     c2.strokeStyle = "rgba(255,90,90,0.35)"; c2.lineWidth = 3 / c.zt; c2.strokeRect(0, 0, window.quadW, window.quadH);
     c2.restore();
-    LV.drawWorld(c2); BOX.drawWorld(c2);                    // rocks and the exit gate
+    LV.drawWorld(c2); if (LAB.on()) SNF.draw(c2); BOX.drawWorld(c2);                    // rocks and the exit gate
   }
   function drawHUD(c2) { HUD.draw(c2); }      // hud.js
 

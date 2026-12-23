@@ -184,3 +184,10 @@ The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter
 ## V1.32.6: notches
 
 - The touch layer ends at `env(safe-area-inset-*)`, the two thumb zones reach past it to the edge of the glass; `SCR.notch()` gives the left inset in game units for the health bar and the rank.
+
+## V1.33.0: THE DARK SUN (first mission of Act 2)
+
+- `levels/l14.js`: the mission. `secret` + `after: "l05"`: opens after Bone Throne, is not one of the ten. `levels/act2_lines.js`: what is said, and the scenes `sun_in` / `sun_out` (drafts, change any line).
+- `snuffer.js` (SNF): the Snuffer (roam, hunt, wind, charge, brake, eat, gulp, stun, beam), the lamps, the first meeting, the last fight, the sun behind it. All its numbers are in `T`. It is not in `enemies`: it has its own body, bar and drawing. `SNF.lights()` tells dark.js what shines, `SNF.over()` draws what glows over the dark, `SNF.lab(1)` puts only the fight in the lab.
+- `lamp` is a normal action now (L, Back on a pad, `stLamp` on touch), so it can be rebound and moved. It only does something where it is dark.
+- Pictures: `tools/model/snuffer.html` (three.js model), `snufferbake.mjs` (renders it), `snufferpack.py` (cuts it, and paints both suns).

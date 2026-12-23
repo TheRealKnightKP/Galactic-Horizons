@@ -10,7 +10,7 @@ const MAP = (function () {
   const side = (id) => M().places[id].hold[done(id) ? 1 : 0], front = () => ids().find(k => LV.isOpen(k) && !done(k)) || null;
   // the part of the screen the map has, in canvas units. ui.js measures it
   function measure(el) { const r = el.getBoundingClientRect(), q = canvas.getBoundingClientRect(); if (!r.width || !q.width) return; const k = GAME_W / q.width, j = GAME_H / q.height; S.area = { x: (r.left - q.left) * k, y: (r.top - q.top) * j, w: r.width * k, h: r.height * j }; }
-  const pos = (id) => (id === "echo" ? M().secret.at : M().places[id].at), P = (id) => { const a = S.area, p = pos(id); return [a.x + p[0] * a.w, a.y + p[1] * a.h]; };
+  const pos = (id) => (id === "echo" ? M().secret.at : id === "l14" ? M().dark.at : M().places[id].at), P = (id) => { const a = S.area, p = pos(id); return [a.x + p[0] * a.w, a.y + p[1] * a.h]; };
   // one line of news at most for each place: what happened last behind you, and what waits ahead
   function news() { const o = [], l = ids(), f = front(), i = f ? l.indexOf(f) : l.length; for (const [k, w] of [[l[i - 1], "after"], [f, "before"], [l[i + 1], "before"]]) { const n = k && (M().places[k].news || []).find(q => q[1] === w); if (n) o.push([k, n[0]]); } return o; }
 
@@ -30,6 +30,8 @@ const MAP = (function () {
     haven(c, x, y, r, t) { ART.drawPlanet(c, PL.haven, x, y, r * 0.78); c.strokeStyle = "rgba(230,205,180,0.5)"; c.lineWidth = r * 0.05; for (let i = 0; i < 5; i++) { c.beginPath(); c.ellipse(x - r * 0.1, y, r * (0.95 + i * 0.09), r * 0.2, -0.5, 0.35 + i * 0.05, 2.5 - i * 0.12); c.stroke(); } },
   };
 
+  // a sun in another system that is not shining
+  function dark(c, t, R) { const [x, y] = P("l14"), r = R * 0.72, on = LV.bestOf("l14"), im = getImage("DeadSun.webp"); lit(c, x, y, r * 2.2, "#ff5a1a", 0.22 + 0.08 * Math.sin(t * 1.7)); if (im.complete && im.naturalWidth) c.drawImage(im, x - r * 1.14, y - r * 1.14, r * 2.28, r * 2.28); else { c.fillStyle = "#120a08"; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); } if (on) lit(c, x + r * 0.3, y - r * 0.2, r * 0.7, "#ffc24a", 0.3 + 0.2 * Math.sin(t * 3)); }
   // something that is not on any list: it comes and goes, like bad reception
   function signal(c, t, R) { const [x, y] = P("echo"), off = Math.sin(t * 1.3) * Math.sin(t * 3.7) > 0.82, r = R * 0.8; if (off) return; c.save(); c.translate(x + (Math.sin(t * 31) > 0.9 ? 4 : 0), y); lit(c, 0, 0, r * 2, "#ff2a4a", 0.35 + 0.15 * Math.sin(t * 5)); c.strokeStyle = "#ff5a72"; c.lineWidth = 1.4; for (let i = 0; i < 3; i++) { const k = (t * 0.35 + i / 3) % 1; c.globalAlpha = 0.8 * (1 - k); c.beginPath(); c.arc(0, 0, r * (0.25 + k * 1.15), 0, TAU); c.stroke(); } c.globalAlpha = 1; c.fillStyle = "#ffd0d8"; for (let i = 0; i < 9; i++) { const h = r * (0.12 + 0.5 * Math.abs(Math.sin(t * 6 + i * 1.9) * Math.sin(t * 2.3 + i))); c.fillRect(-r * 0.5 + i * r * 0.115, -h / 2, r * 0.06, h); } c.restore(); }
   function draw(c, dt) {
@@ -45,7 +47,7 @@ const MAP = (function () {
     // a trader or two on the parts of the way that are safe
     for (let i = 1; i < l.length; i++) if (done(l[i])) { const [x1, y1] = P(l[i - 1]), [x2, y2] = P(l[i]), u = (t * 0.05 + h1(i * 3)) % 1, v = 1 - u, mx = (x1 + x2) / 2, X = v * v * v * x1 + 3 * v * v * u * mx + 3 * v * u * u * mx + u * u * u * x2, Y = v * v * v * y1 + 3 * v * v * u * y1 + 3 * v * u * u * y2 + u * u * u * y2; lit(c, X, Y, 6, "#bfe6ff", 0.9); }
     // you
-    if (RIV.open()) signal(c, t, R); const me = S.sel && (M().places[S.sel] || S.sel === "echo") ? S.sel : f || l[l.length - 1]; { const [x, y] = P(me), q = R * (me === "echo" ? 0.6 : 1) * (2.42 + 0.06 * Math.sin(t * 3)); c.strokeStyle = "#ffffff"; c.globalAlpha = 0.95; c.lineWidth = 2; for (let i = 0; i < 4; i++) { const b = i * Math.PI / 2 + Math.PI / 4 + t * 0.12; c.beginPath(); c.arc(x, y, q, b - 0.24, b + 0.24); c.stroke(); } c.globalAlpha = 1; }
+    if (LV.isOpen("l14")) dark(c, t, R); if (RIV.open()) signal(c, t, R); const me = S.sel && (M().places[S.sel] || S.sel === "echo" || S.sel === "l14") ? S.sel : f || l[l.length - 1]; { const [x, y] = P(me), q = R * (me === "echo" || me === "l14" ? 0.6 : 1) * (2.42 + 0.06 * Math.sin(t * 3)); c.strokeStyle = "#ffffff"; c.globalAlpha = 0.95; c.lineWidth = 2; for (let i = 0; i < 4; i++) { const b = i * Math.PI / 2 + Math.PI / 4 + t * 0.12; c.beginPath(); c.arc(x, y, q, b - 0.24, b + 0.24); c.stroke(); } c.globalAlpha = 1; }
     c.restore(); return true;
   }
   return { S, measure, pos, ids, side, front, news, done, draw, open: () => S.on };
