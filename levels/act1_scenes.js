@@ -67,4 +67,86 @@ window.GH_CUTS = {
           .concat(n ? [["KID", "Are you heroes?"], ["GALIANT", "No. We're test pilots."], ["BADGER", "He's shy."]] : [], [["MARIGOLD", "We're moving to Haven. If you ever pass by, the soup is on me."]]) };
     },
   ],
+  // THE BROKEN BELT: why it matters
+  belt_in: [
+    { set: "mess", menu: ["-SOUP", "-BREAD", "WATER"], food: "empty", title: "PICKET STATION, MESS DECK", cam: [6, 50, 1.02, -6, 52, 1.12],
+      cast: [{ who: "BADGER", x: -13, y: 86, h: 47, pose: "sit", face: 1 }, { who: "GALIANT", x: 14, y: 86, h: 44, pose: "sit", face: -1, light: -1 }],
+      lines: [["BADGER", "No soup. No bread. No anything."], ["GALIANT", "Every trader on this side of Kestrel comes through the belt. And somebody closed the belt."], ["BADGER", "So somebody closed lunch."], ["GALIANT", "Somebody closed a trade road, Badger."], ["BADGER", "That's what I said."]] },
+  ],
+  // RED TIDE: the order, and the lockers
+  tide_in: [
+    { set: "brief", holo: "drones", title: "BRIEFING ROOM", wait: 1.2, sounds: [[0.3, "ui", 0.6]], cam: [0, 54, 1.0, 2, 57, 1.14],
+      cast: [{ who: "COMMAND", x: -44, y: 92, h: 49, pose: "back", face: 1, coat: 1 }, { who: "GALIANT", x: 40, y: 92, h: 44, pose: "stand", face: -1, light: -1 }, { who: "BADGER", x: 53, y: 92, h: 46, pose: "hips", face: -1, light: -1 }],
+      lines: [["COMMAND", "Tide Station. We left it nine days ago. The drones moved in the same night."], ["GALIANT", "How many?"], ["COMMAND", "We stopped counting at four thousand. The prototypes need a live test."], ["BADGER", "Are we the test, or are the ships the test?"], ["COMMAND", "Yes."]] },
+  ],
+  tide_out: [
+    { set: "lockers", title: "TEST PILOT QUARTERS", cam: [-14, 47, 1.08, 0, 52, 1.14],
+      cast: [{ who: "GALIANT", x: -30, y: 90, h: 44, pose: "stand", face: 1 }, { who: "BADGER", x: 34, y: 90, h: 46, pose: "back", face: -1, light: -1 }],
+      lines: [["GALIANT", "Tova and Rin. They're on the board in the sim room. Third and fourth."], ["BADGER", "Tova snored. Rin cheated at cards. Milo still has my jacket."], ["GALIANT", "Who empties the lockers?"], ["BADGER", "Nobody. I keep them shut."], ["GALIANT", "...Then nobody touches yours either."]] },
+  ],
+  // GLASS REEF: the paint, and the window
+  reef_in: [
+    { set: "bay", ships: [["Badger", 8, 58]], title: "WARDEN TEST HANGAR, LATE", cam: [14, 48, 1.1, 0, 60, 1.16],
+      cast: [{ who: "GALIANT", x: -11, y: 90, h: 41, pose: "point", face: 1 }, { who: "BADGER", x: 32, y: 91, h: 44, pose: "talk", face: -1, light: -1 }],
+      lines: [["GALIANT", "Hold the light still."], ["BADGER", "I am holding it still."], ["GALIANT", "You're dancing. And you painted it. White streaks?"], ["BADGER", "So you can find me out there."], ["GALIANT", "You're always in front of me, shouting. I can find you."], ["BADGER", "And if I stop shouting?"], ["GALIANT", "...Hold the light still."]] },
+  ],
+  reef_out: [
+    { set: "mess", menu: ["SOUP", "BREAD", "MORE SOUP"], food: "mug", shade: 4.2, t: 11.5, title: "PICKET STATION, THAT NIGHT", sounds: [[5.4, "rumble", 0.5]], cam: [0, 53, 1.13, 10, 46, 1.02],
+      cast: [{ who: "BADGER", x: -13, y: 86, h: 47, pose: "sit", face: 1 }, { who: "GALIANT", x: 14, y: 86, h: 44, pose: "sit", face: -1, light: -1 }],
+      lines: [["BADGER", "To one second."], ["GALIANT", "You're drinking to the second I froze?"], ["BADGER", "You came back from it. That's what I'm drinking to."], ["GALIANT", "Did the lights just...?"], ["BADGER", "Old station. Drink."]] },
+  ],
+  // LOW SKY: the people under it
+  sky_in: [
+    { set: "town", dark: 1, title: "KESTREL II, ELEVEN DAYS WITHOUT LIGHTS", sounds: [[1.4, "rumble", 0.5], [6.5, "rumble", 0.4]], cam: [6, 48, 1.02, 0, 58, 1.24],
+      cast: [{ who: "KID", hat: 3, kid: 1, x: -8, y: 84, h: 24, pose: "ledge", face: 1, rim: "#9fb0d0" }, { who: "GRAN", x: 14, y: 92, h: 37, pose: "slump", face: -1, coat: 1, light: -1, rim: "#9fb0d0" }],
+      lines: [["GRAN", "Lamp out, little one. They look for the lights."], ["KID", "Then how do the good ones find us?"], ["GRAN", "...Come inside."]] },
+  ],
+  sky_out: [
+    { set: "town", t: 9, wait: 2.2, title: "THAT EVENING", sounds: [[1.5, "flyby", 0.5]], cam: [-4, 52, 1.08, 3, 54, 1.2],
+      cast: [{ who: "KID", hat: 3, kid: 1, x: -8, y: 84, h: 24, pose: "ledge2", face: 1, rim: "#ffc890" }, { who: "GRAN", x: 12, y: 84, h: 36, pose: "sit", face: -1, light: -1, rim: "#ffc890" }],
+      lines: [["KID", "There's only two of them."], ["GRAN", "Two was enough."], ["KID", "I'm going to fly one of those."], ["GRAN", "Soup first."]] },
+  ],
+  // THE LONG HALL: he has a plan
+  hall_in: [
+    { set: "mess", night: 1, cans: 1, menu: ["SOUP", "SOUP", "-PEAS"], title: "MESS DECK, 4 AM", cam: [-10, 50, 1.02, 4, 60, 1.32],
+      cast: [{ who: "GALIANT", x: 0, y: 86, h: 44, pose: "sit", face: 1 }, { who: "BADGER", x: 37, y: 91, h: 47, pose: "hips", face: -1, light: -1 }],
+      lines: [["BADGER", "It's four in the morning. Are those my cans?"], ["GALIANT", "It's the loading hall. The cans are doors. They shut behind you, one after the other."], ["BADGER", "And the peas?"], ["GALIANT", "Us."], ["BADGER", "Why am I the small one?"], ["GALIANT", "You're the fast one."], ["BADGER", "...I like this plan."]] },
+  ],
+  // LONG SHADOW: nobody has done it in nine years
+  shadow_in: [
+    { set: "brief", holo: "tower", title: "BRIEFING ROOM", wait: 1.2, sounds: [[0.3, "ui", 0.6]], cam: [0, 50, 1.0, 0, 55, 1.14],
+      cast: [{ who: "COMMAND", x: -44, y: 92, h: 49, pose: "back", face: 1, coat: 1 }, { who: "GALIANT", x: 42, y: 92, h: 44, pose: "stand", face: -1, light: -1 }, { who: "BADGER", x: 55, y: 92, h: 46, pose: "hips", face: -1, light: -1 }],
+      lines: [["COMMAND", "Nobody has brought down a Dominion in nine years."], ["BADGER", "Who tried?"], ["COMMAND", "People with more ships than you."], ["GALIANT", "If it goes wrong up there, who comes to get us?"], ["COMMAND", "That will be all, pilots."], ["BADGER", "That's a no, G."]] },
+  ],
+  shadow_out: [
+    () => {
+      const folk = []; for (let i = 0; i < 16; i++) { const a = i / 15, k = i % 5; folk.push({ who: "FOLK", hat: 1 + i % 3, x: (i % 2 ? 1 : -1) * (39 + a * 44), y: 86 + (i % 3) * 1.5, h: 37 + (i * 7 % 5), pose: ["talk", "hips", "stand", "point", "back"][k], face: i % 2 ? -1 : 1, rim: "#5f84ad", light: i % 2 ? -1 : 1 }); }
+      return { set: "bay", ships: [["Badger", -23, 40], ["Comet", 25, 40]], title: "THE FIRST DOMINION IN NINE YEARS", sounds: [[0.4, "perfect", 0.5]], cam: [0, 50, 1.0, 0, 61, 1.28],
+        cast: folk.concat([{ who: "COMMAND", x: -17, y: 91, h: 48, pose: "back", face: 1, coat: 1 }, { who: "BADGER", x: 6, y: 91, h: 46, pose: "hips", face: -1, light: -1 }, { who: "GALIANT", x: 20, y: 91, h: 43, pose: "slump", face: -1, light: -1 }]),
+        lines: [["COMMAND", "The Wardens thank you, Badger."], ["BADGER", "Badger and Galiant."], ["COMMAND", "The report has one line for a name."], ["BADGER", "Then write small."], ["GALIANT", "It's fine, Badger."], ["BADGER", "It's not fine. One day a whole fleet is going to shout your name, G. And I'll say I knew you when you hit a wall."]] };
+    },
+  ],
+  // BONE THRONE: the boat
+  bone_in: [
+    { set: "bay", ships: [["Badger", -32, 50], ["Comet", 36, 50]], title: "LAST RUN OF THE WEEK", cam: [-8, 55, 1.06, 0, 65, 1.3],
+      cast: [{ who: "BADGER", x: -13, y: 79, h: 43, pose: "ledge2", face: 1 }, { who: "GALIANT", x: 14, y: 79, h: 41, pose: "sit", face: -1, light: -1 }],
+      prop: (c) => { c.fillStyle = "#0c1626"; c.fillRect(-22, 80, 18, 14); c.fillRect(5, 80, 18, 14); c.fillStyle = "#31486c"; c.fillRect(-22, 80, 18, 0.5); c.fillRect(5, 80, 18, 0.5); },
+      front: (c) => { c.save(); c.translate(-5.6, 52.6); c.rotate(-0.08); c.fillStyle = "#efe8d8"; c.fillRect(-4.6, -3.6, 9.2, 7.2); c.fillStyle = "#8fc4e8"; c.fillRect(-4, -3, 8, 6); c.fillStyle = "#2f6f9c"; c.fillRect(-4, 0.9, 8, 2.1); c.fillStyle = "#ffffff"; c.beginPath(); c.moveTo(0, -2.5); c.lineTo(0, 0.5); c.lineTo(2.4, 0.5); c.closePath(); c.fill(); c.fillStyle = "#c8483a"; c.beginPath(); c.moveTo(-2.4, 0.8); c.lineTo(2.8, 0.8); c.lineTo(1.9, 1.9); c.lineTo(-1.7, 1.9); c.closePath(); c.fill(); c.restore(); },
+      lines: [["BADGER", "Look at her. One sail, two cabins. The engine's dead, so she's cheap."], ["GALIANT", "I can fix an engine."], ["BADGER", "I know you can. Why do you think I picked the one with two cabins?"], ["GALIANT", "...What's she called?"], ["BADGER", "Nothing yet. We'll think of a name when we get back."]] },
+  ],
+  // the end of the act. The first part depends on what happened at Haven
+  act_end: [
+    () => {
+      const st = LV.loadSave().story || {}, n = st.rescued || [], go = st.haven === "go", M = n.includes("MARIGOLD"), who = n[0] || "";
+      const lines = go ? [["COMMAND", "Both prototypes recovered. The board is very pleased. You're moving up a rank, pilot."], ["GALIANT", "And Haven?"], ["COMMAND", "What about Haven?"]]
+        : !n.length ? [["COMMAND", "You disobeyed an order and nothing came of it. We'll keep this out of the report."], ["GALIANT", "Marigold. Old Tomas. Second Wind. Little Sister."], ["COMMAND", "What is that?"], ["GALIANT", "Your report."]]
+          : M ? [["MARIGOLD", "Pilot? It's Marigold. We're far away and everybody is loud. I put out two bowls."], ["GALIANT", "...Just one."], ["MARIGOLD", "Then the other one waits."]]
+            : [[who, "Pilot? We got out. We're a long way off now. Marigold didn't make it."], ["GALIANT", "I know. I saw."], [who, "She told everyone your name. I thought you should know that."]];
+      return { set: "bay", ships: [["Comet", 34, 50]], title: "WARDEN TEST HANGAR", wait: 2.6, cam: [-10, 54, 1.04, 4, 64, 1.26],
+        cast: [{ who: "GALIANT", x: 14, y: 79, h: 41, pose: "slump2", face: -1, light: -1 }],
+        prop: (c) => { c.fillStyle = "#0b1424"; for (const k of [-1, 1]) { c.fillRect(-30 + k * 22 - 1.3, 38, 2.6, 39); c.fillRect(Math.min(-30 + k * 22, -30 + k * 13), 49, 9, 1.6); } c.fillStyle = "#0c1626"; c.fillRect(-22, 80, 18, 14); c.fillRect(5, 80, 18, 14); c.fillStyle = "#31486c"; c.fillRect(-22, 80, 18, 0.5); c.fillRect(5, 80, 18, 0.5); c.save(); c.translate(-13, 79.2); c.scale(0.8, 0.22); c.rotate(0.3); c.fillStyle = "#efe8d8"; c.fillRect(-4.6, -3.6, 9.2, 7.2); c.fillStyle = "#6fa8d0"; c.fillRect(-4, -3, 8, 6); c.restore(); },
+        lines };
+    },
+    { set: "galaxy", t: 18.5, sounds: [[0.2, "rumble", 0.45], [10.4, "boom", 0.3], [12.4, "perfect", 0.5], [15.2, "ui", 0.7], [15.75, "ui", 0.7]], cam: [0, 50, 1, 0, 50, 1.0] },
+  ],
 };

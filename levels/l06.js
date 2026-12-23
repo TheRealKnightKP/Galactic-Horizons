@@ -1,7 +1,7 @@
 // levels/l06.js - Kestrel 4 (R10, V1.13.4). Atmosphere: low over a planet. Spires, turrets, jet streams that carry you, and a storm that does not care who it hits.
 window.GH_LEVELS = window.GH_LEVELS || {};
 GH_LEVELS.l06 = {
-  id: "l06", act: 1, name: "LOW SKY", kind: "linear", system: "Kestrel", heat: 1.3, bite: 1.45, order: 7,
+  id: "l06", intro: "sky_in", outro: "sky_out", act: 1, name: "LOW SKY", kind: "linear", system: "Kestrel", heat: 1.3, bite: 1.45, order: 7,
   brief: "Under the clouds. Ride the jet streams, watch the circles on the ground, lightning hits them too.",
   world: { w: 12500, h: 3600 }, start: { x: 500, y: 1800 }, exit: { x: 11950, y: 1800, r: 150 },
   map: { storm: true,

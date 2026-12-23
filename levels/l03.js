@@ -1,7 +1,7 @@
 // levels/l03.js - Kestrel 3 (R9, V1.13.3). Ice and crystals. Walls and medics: learn to go round, over or through. A crystal bends a hitscan like a ball does.
 window.GH_LEVELS = window.GH_LEVELS || {};
 GH_LEVELS.l03 = {
-  id: "l03", act: 1, name: "GLASS REEF", kind: "linear", system: "Kestrel", heat: 1.3, bite: 1.4, order: 6,
+  id: "l03", intro: "reef_in", outro: "reef_out", act: 1, name: "GLASS REEF", kind: "linear", system: "Kestrel", heat: 1.3, bite: 1.4, order: 6,
   brief: "Crystals bend your shots to the nearest ship. Shield walls and medics, so pick what dies first.",
   world: { w: 11500, h: 3600 }, start: { x: 500, y: 1800 }, exit: { x: 10950, y: 1800, r: 150 },
   env: {

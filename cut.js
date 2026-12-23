@@ -11,8 +11,8 @@ const CUT = (function () {
   "use strict";
   const T = { type: 34, gap: 0.7, perChar: 0.027, fade: 0.38, hold: 0.55, bar: 0.1 };
   const S = { on: false, id: "", list: [], i: 0, t: 0, li: -1, n: 0, w: 0, out: 0, last: 0, done: null, down: 0, plays: 0, skips: 0, cue: 0, pad: 0 };
-  const COL = { GALIANT: "#7fd0ff", BADGER: "#ffffff", INSTRUCTOR: "#ffb86a", "SIM 5": "#ff5a6a", MARIGOLD: "#ffe14a", KID: "#a6f0c8" };
-  const RIM = { GALIANT: "#6fc4ff", BADGER: "#f2f6ff", INSTRUCTOR: "#ffb86a", MARIGOLD: "#ffd86a", KID: "#a6f0c8" };
+  const COL = { GALIANT: "#7fd0ff", BADGER: "#ffffff", INSTRUCTOR: "#ffb86a", "SIM 5": "#ff5a6a", MARIGOLD: "#ffe14a", KID: "#a6f0c8", COMMAND: "#ff9a8a", GRAN: "#d8b8ff" };
+  const RIM = { GALIANT: "#6fc4ff", BADGER: "#f2f6ff", INSTRUCTOR: "#ffb86a", MARIGOLD: "#ffd86a", KID: "#a6f0c8", COMMAND: "#ff9a8a", GRAN: "#c8b0e8" };
   const TAU = 6.2832, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k) => (k = clamp(k, 0, 1), k * k * (3 - 2 * k)), h1 = (n) => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
   const cuts = () => window.GH_CUTS || {}, flags = () => { const s = LV.loadSave(); return (s.flags = s.flags || {}); };
 
@@ -58,6 +58,7 @@ const CUT = (function () {
     pod:    { lean: -24, sit: 1, legs: [[80, 40], [86, 34]], arms: [[42, 88], [34, 84]], head: 14 },         // lying in a simulator, hands on the sticks
     podup:  { lean: -26, sit: 1, legs: [[80, 40], [86, 34]], arms: [[150, 176], [34, 84]], head: 4 },
     lounge: { lean: -13, sit: 1, legs: [[84, 8], [76, -6]], arms: [[-40, -22], [-46, -26]], head: 6 },        // leaning back on the hands
+    slump2: { lean: 30, sit: 1, legs: [[86, 2], [80, -4]], arms: [[26, 52], [20, 48]], head: 34 },           // elbows on the knees, looking at the floor
     sit:    { lean: 12, sit: 1, legs: [[84, 4], [80, -4]], arms: [[38, 58], [26, 52]], head: 16 },
   };
   function body(c, f, col, t) {
@@ -77,8 +78,8 @@ const CUT = (function () {
     c.save(); c.translate(X, Y); c.rotate(ha); c.scale(hd / 10, hd / 10);
     c.beginPath(); c.moveTo(-6.2, -1); c.bezierCurveTo(-6.6, -7.6, 5.4, -8.8, 5.9, -2.2); c.lineTo(6.2, -0.4); c.lineTo(7.5, 1.7); c.lineTo(6.2, 2.4); c.lineTo(6.1, 4.2); c.bezierCurveTo(5.9, 6.6, 3.6, 7.6, 1.6, 7.0); c.bezierCurveTo(-1.8, 6.4, -3, 5.6, -4.2, 4.4); c.closePath(); c.fill();
     if (f.who === "BADGER") { c.beginPath(); c.moveTo(-6, 4.6); for (const [x, y] of [[-9.8, 3.8], [-7.2, 1.2], [-11, -1.4], [-7.4, -2.8], [-10, -7], [-5.6, -6.2], [-6.2, -11], [-2, -8], [-0.6, -12.4], [2.2, -8.4], [5.8, -10.8], [5.4, -6.4], [8.6, -6], [6, -2.6]]) c.lineTo(x, y); c.closePath(); c.fill(); }      // a mess
-    else if (f.who === "INSTRUCTOR") { c.beginPath(); c.moveTo(-7.4, -4.6); c.lineTo(-8, -9.4); c.quadraticCurveTo(0, -13.6, 7.6, -9.6); c.lineTo(6.8, -5.2); c.lineTo(11.6, -3.4); c.lineTo(6, -3.6); c.closePath(); c.fill(); }      // a cap
-    else if (f.who === "MARIGOLD") { c.beginPath(); c.moveTo(-5, 6); c.bezierCurveTo(-9.4, 2, -8.6, -9, -0.6, -9.6); c.bezierCurveTo(5, -9.8, 7, -6, 6.6, -3); c.lineTo(3, -5); c.lineTo(-2, 0); c.closePath(); c.fill(); c.beginPath(); c.arc(-7.2, -7.6, 4.3, 0, TAU); c.fill(); }      // hair up in a knot
+    else if (f.who === "INSTRUCTOR" || f.who === "COMMAND") { c.beginPath(); c.moveTo(-7.4, -4.6); c.lineTo(-8, -9.4); c.quadraticCurveTo(0, -13.6, 7.6, -9.6); c.lineTo(6.8, -5.2); c.lineTo(11.6, -3.4); c.lineTo(6, -3.6); c.closePath(); c.fill(); }      // a cap
+    else if (f.who === "MARIGOLD" || f.who === "GRAN") { c.beginPath(); c.moveTo(-5, 6); c.bezierCurveTo(-9.4, 2, -8.6, -9, -0.6, -9.6); c.bezierCurveTo(5, -9.8, 7, -6, 6.6, -3); c.lineTo(3, -5); c.lineTo(-2, 0); c.closePath(); c.fill(); c.beginPath(); c.arc(-7.2, -7.6, 4.3, 0, TAU); c.fill(); }      // hair up in a knot
     else if (f.hat === 1) { c.beginPath(); c.ellipse(0, -5.6, 8, 4.4, 0, 0, TAU); c.fill(); } else if (f.hat === 2) { c.beginPath(); c.moveTo(-6, 7); c.bezierCurveTo(-13, 6, -11, -11, 0, -11); c.bezierCurveTo(8, -11, 9, -4, 7, -2); c.lineTo(0, 0); c.closePath(); c.fill(); } else if (f.hat === 3) { }      // everybody else: a wool cap, long hair, none
     else { c.beginPath(); c.moveTo(-5.4, 5); c.bezierCurveTo(-9.6, 2, -9, -8.6, -1, -9.6); c.bezierCurveTo(4.6, -10.4, 8, -6.8, 7.2, -2.6); c.lineTo(5.2, -4.6); c.lineTo(4.6, -1.8); c.lineTo(2.6, -4.4); c.lineTo(-1.4, -1.6); c.closePath(); c.fill(); }      // combed, with a fringe
     c.restore();
@@ -183,6 +184,8 @@ const CUT = (function () {
     },
   };
 
+  const FRONT = {};                                              // what stands in front of the people, by room (rooms.js)
+
   // ── Draw ───────────────────────────────────────────────────
   function wrap(c, text, w) { const out = []; let s = ""; for (const k of text.split(" ")) { const t = s ? s + " " + k : k; if (c.measureText(t).width > w && s) { out.push(s); s = k; } else s = t; } out.push(s); return out; }
   // true = it drew the whole screen (the menu and the game both ask)
@@ -191,7 +194,7 @@ const CUT = (function () {
     const s = shot(), W = GAME_W, H = GAME_H, u = H / 100, t = S.t, l = s.lines || [], cur = S.li >= 0 && S.li < l.length ? l[S.li] : null, li = cur && S.n < cur[1].length ? cur[0] : null;
     c.save(); c.globalAlpha = 1; c.globalCompositeOperation = "source-over"; c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
     let end = s.t || 0; for (const q of l) end += q[1].length / T.type + T.gap + q[1].length * T.perChar; const m = s.cam || [0, 50, 1, 0, 50, 1.05], k = ease(t / Math.max(2, end)), cx = m[0] + (m[3] - m[0]) * k, cy = m[1] + (m[4] - m[1]) * k, z = (m[2] + (m[5] - m[2]) * k) * u; S.z = Math.round(z * 4) / 4;
-    c.save(); c.translate(W / 2, H * 0.47); c.scale(z, z); c.translate(-cx, -cy); try { SETS[s.set](c, W / u, t, s, li); if (s.prop) s.prop(c, W / u, t); for (const f of s.cast || []) person(c, f, t, li); } catch (e) { window.__ghErrors = (window.__ghErrors || 0) + 1; S.err = String(e); } c.restore();
+    c.save(); c.translate(W / 2, H * 0.47); c.scale(z, z); c.translate(-cx, -cy); try { SETS[s.set](c, W / u, t, s, li); if (s.prop) s.prop(c, W / u, t); for (const f of s.cast || []) person(c, f, t, li); if (FRONT[s.set]) FRONT[s.set](c, W / u, t, s); if (s.front) s.front(c, W / u, t); } catch (e) { window.__ghErrors = (window.__ghErrors || 0) + 1; S.err = String(e); } c.restore();
     c.globalAlpha = 1; c.globalCompositeOperation = "source-over"; const v = c.createRadialGradient(W / 2, H / 2, H * 0.42, W / 2, H / 2, W * 0.66); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,0.62)"); c.fillStyle = v; c.fillRect(0, 0, W, H);
     const b = H * T.bar; c.fillStyle = "#000"; c.fillRect(0, 0, W, b); c.fillRect(0, H - b, W, b);
     if (s.title) { const a = ease(t / 0.6) * (1 - ease((t - 3.2) / 0.8)), g = c.createLinearGradient(0, 0, W * 0.5, 0); g.addColorStop(0, "rgba(0,0,0,0.75)"); g.addColorStop(1, "rgba(0,0,0,0)"); c.globalAlpha = a; c.fillStyle = g; c.fillRect(0, b + H * 0.045, W * 0.5, H * 0.06); HUD.text(c, s.title, W * 0.06, b + H * 0.085, "#dfeaf8", 15 * Math.max(1, H / 600), "left", a); }
@@ -199,5 +202,5 @@ const CUT = (function () {
     HUD.text(c, S.down > 0.12 ? "SKIPPING" : "hold to skip", W - 16, b * 0.62, "#8399b0", 11, "right", 0.85); if (S.down > 0.12) { c.globalAlpha = 0.95; c.fillStyle = "#ffe14a"; c.fillRect(W - 96, b * 0.62 + 6, 80 * clamp(S.down / T.hold, 0, 1), 2.5); }
     const f = Math.max(1 - ease(t / T.fade), S.out ? ease(S.out / T.fade) : 0); if (f > 0) { c.globalAlpha = f; c.fillStyle = "#000"; c.fillRect(0, 0, W, H); } c.restore(); return true;
   }
-  return { T, S, SETS, POSE, person, play, stop, next, seen, wants, draw, step, on: () => S.on };
+  return { T, S, SETS, FRONT, K: { X, glow, beam, poly, txt, stars, jet, h1, ease, clamp }, POSE, person, play, stop, next, seen, wants, draw, step, on: () => S.on };
 })();

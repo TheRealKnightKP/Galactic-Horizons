@@ -4,7 +4,7 @@
 //   encounters with  run: true  only get in the way: nobody counts them, and the Dreadnaught flattens what you leave behind.   on: "go" exists only if you followed orders
 window.GH_LEVELS = window.GH_LEVELS || {};
 GH_LEVELS.l05 = {
-  id: "l05", act: 1, name: "BONE THRONE", kind: "linear", system: "Kestrel", heat: 1.35, bite: 1.3, order: 10,
+  id: "l05", intro: "bone_in", outro: "act_end", act: 1, name: "BONE THRONE", kind: "linear", system: "Kestrel", heat: 1.35, bite: 1.3, order: 10,
   brief: "A quiet escort. Four haulers are waiting at Haven.",
   world: { w: 19000, h: 3600 }, start: { x: 500, y: 1800 }, exit: { x: 18300, y: 1800, r: 170 },
   hunt: { x: 900, y: 1800 }, haven: { x: 10300, y: 1800, line: 9720 },

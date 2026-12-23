@@ -31,6 +31,7 @@ const ASSETS = [
   "./art.js",
   "./ui.js",
   "./cut.js",
+  "./rooms.js",
   "./map.js",
   "./sim.js",
   "./job.js",
