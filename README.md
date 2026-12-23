@@ -142,3 +142,6 @@ The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter
 
 ## V1.31.1: Checks
 - `skin.js` forgets cut pictures nobody used for ten seconds, and everything of the last mission when a new one starts. `game.js` `audioWake()` handles suspended and interrupted audio.
+
+## V1.31.2: Safari
+- All missions, the map and the scenes were run in WebKit (WebKitGTK 2.52). Text in `cut.js` is written large and scaled down, because WebKit rounds the widths of tiny letters.

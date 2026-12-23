@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.31.1";
+const CACHE = "galactic-horizons-v1.31.2";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -528,4 +528,6 @@ to paint: the coloured clouds of the open missions cost almost nothing now (The 
 -V1.31.1 - a night of looking for trouble. The game kept every damaged version of every ship in memory, so a long session on a phone ended in a crash: it needs less than half now and does not grow anymore. Beating Simulator 5
 with its own echo broke a frame. On the iPhone the sound came back dead after a call or a locked screen, and on Android the music went on playing after you left the app. The buttons on the map are big
 enough for a thumb, and Bone Throne has its whole name again.
+-V1.31.2 - the result card tells you if there was a signal in the mission and you did not find it, and How to play explains it. The small letters in the scenes are not squeezed on the iPhone anymore. For the first time every mission was flown on
+the engine that iPhones use, without one error.
 */
