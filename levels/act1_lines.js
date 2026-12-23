@@ -75,5 +75,7 @@ window.GH_FADE = {
 // GALIANT, the first time each of the Dreadnaught's tricks shows up in a fight (V1.22, dread.js)
 window.GH_BOSS = {
   hand: ["Its hand is stuck! Hook it and pull!"], mouth: ["It's breathing in. So feed it something."], choke: ["It's choking! Everything into the open plates, now!"],
+  // the Storm Eye of Low Sky (prom.js)
+  fence: ["Those drones are on one wire. One spark and they all go."], grab: ["It's got me! Dash!"], snap: ["I've got its claw now."], storm: ["The lightning follows me. So I'll take it to the eye."], eye: ["It drank too much."],
   bones: ["It's calling its bones back. Don't let them get there."], heart: ["That's its heart. Precision, before it finishes!"],
 };

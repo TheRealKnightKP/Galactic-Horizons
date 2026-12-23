@@ -28,7 +28,7 @@ const STY = (function () {
     stallFrac: 0.2, stallFrames: 60, stallMul: 2,   // below this fraction of top speed for this long, decay doubles
     hitFrac: 0.18, hitFlat: 30,       // taking damage: lose this fraction of the meter, plus this many points
     repWin: 360, repMin: 0.25,        // the same kind of action inside this many frames pays less each time
-    rep: { swap: 0.30, parry: 0.20, part: 0.10, combo: 0.25, overload: 0.30, kill: 0.04, heart: 0.20, chain: 0.20, strip: 0.15, shock: 0.15, mark: 0.10, detonate: 0.20, hook: 0.15, crash: 0.25, ram: 0.18, graze: 0.12, rx_open: 0.12, rx_breach: 0.12, rx_arc: 0.3, rx_blast: 0.15, rx_bomb: 0.15, rx_rip: 0.15, rx_slam: 0.2, rx_arm: 0.05, rx_club: 0.12, rx_choke: 0.05, rx_heart: 0.05, rx_caught: 0.12, volley: 0.12, split: 0.2, slip: 0.25, kick: 0.25, bank: 0.25, live: 0.3, load: 0.3, ride: 0.3 },
+    rep: { swap: 0.30, parry: 0.20, part: 0.10, combo: 0.25, overload: 0.30, kill: 0.04, heart: 0.20, chain: 0.20, strip: 0.15, shock: 0.15, mark: 0.10, detonate: 0.20, hook: 0.15, crash: 0.25, ram: 0.18, graze: 0.12, rx_open: 0.12, rx_breach: 0.12, rx_arc: 0.3, rx_blast: 0.15, rx_bomb: 0.15, rx_rip: 0.15, rx_slam: 0.2, rx_arm: 0.05, rx_short: 0.05, rx_live: 0.15, rx_bang: 0.15, rx_snap: 0.05, rx_blade: 0.15, rx_slip: 0.2, rx_eye: 0.05, rx_club: 0.12, rx_choke: 0.05, rx_heart: 0.05, rx_caught: 0.12, volley: 0.12, split: 0.2, slip: 0.25, kick: 0.25, bank: 0.25, live: 0.3, load: 0.3, ride: 0.3 },
     mom: 5,                           // points per second per momentum tier
     earnRank: 0.10,                   // earned points are worth this much more per rank held
     boost: { dmg: 0.04, rel: 0.06, mom: 0.08, dash: 0.07 },   // per rank above D, as a fraction

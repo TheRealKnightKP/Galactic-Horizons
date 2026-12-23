@@ -13,7 +13,7 @@ const FOE = (function () {
     dmg: { bolt: 0.032, shell: 0.07, missile: 0.09, ram: 0.095, lance: 0.18, ring: 0.11, mortar: 0.10, claw: 0.15, sweep: 0.04 },
     sp: { bolt: 7.6, shell: 6.4, missile: 5.2 },
     tokens: { small: 4, mid: 2 }, view: 0.94,
-    hp: { Ghost: [1500, 900], Spectre: [26000, 16000], Bulwark: [2600, 2200], Healer: [1700, 1300], Prometheus: [6500, 4500], Dreadnaught: [42000, 16000] },
+    hp: { Ghost: [1500, 900], Spectre: [26000, 16000], Bulwark: [2600, 2200], Healer: [1700, 1300], Prometheus: [15000, 5000], Dreadnaught: [42000, 16000] },
   };
   const ASC = { Ghost: 1, Spectre: 1 }, tone = (e) => (ASC[e.type] ? "#00ffc0" : "#ff5a3a");      // the Ascendants fight in their own colour
   const S = { inv: 0, ate: 0, rings: [], marks: [], beams: [], links: [], shots: 0, atk: {}, swats: 0, drones: 0, phase: 0 };
@@ -103,7 +103,11 @@ const FOE = (function () {
         if (KIT.count(e, "gun") && seen(e) && b.a !== "skull" && ++b.gt % 34 === 0) for (const q of KIT.live(e, "gun")) { const w = partAt(e, q.id); shot(e, w.x, w.y, lead(w.x, w.y, 7, D, 0.5), "bolt", { sp: 7 }); } },
       atks: { launch: { wind: 44, len: 60, cd: 420, need: (e) => KIT.count(e, "bay") > 0 && brood(e) < 5, go(e, b) { if (b.t === 44) { for (const q of KIT.live(e, "bay")) for (let i = 0; i < 2; i++) { const w = partAt(e, q.id); drone(e, w.x + rnd(-20, 20), w.y + rnd(-20, 20), (e.rotation || 0) + (q.cy < 0.5 ? 1.57 : -1.57)); } pew(e, "launch"); } } },
         skull: { wind: 44, len: 108, need: (e) => KIT.count(e, "nose") > 0, go(e, b, D) { e.vx *= 0.9; e.vy *= 0.9; if (b.t < 44) { b.sa = lead(...pair(mz(e, 0.02, 0.5)), T.sp.shell, D, 0.5); return; } if ((b.t - 44) % 22 === 0 && b.t <= 88) { const w = mz(e, 0.02, 0.5), n = (b.t - 44) / 22, gap = [1, -1, 0][n]; for (let i = -3; i <= 3; i++) { if (i === gap) continue; shot(e, w.x, w.y, b.sa + i * 0.17, "shell", { sp: 6 }); } flash(w.x, w.y); pew(e, "foeShell"); addShake(1.2); b.sa = lead(w.x, w.y, T.sp.shell, D, 0.5); } } },
-        claws: { wind: 34, len: 66, cd: 60, near: 285, need: (e) => KIT.count(e, "claw") > 0, go(e, b, D) { e.vx *= 0.9; e.vy *= 0.9; if (b.t < 34) return; if (b.t === 34) { pew(e, "claw"); addShake(2.5); const w = 0.95 * (KIT.count(e, "claw") === 2 ? 1 : 0.6), off = KIT.count(e, "claw") === 2 ? 0 : KIT.has(e, "claw") ? 0.5 : -0.5; if (D.d < 275 && Math.abs(wrap(D.a - e.rotation - off)) < w && D.me) { if (GN.S.parryT > 0) swat(null, "PARRIED"); else if (hurtPlayer(T.dmg.claw)) shove(ex(e), ey(e), 13); } } } } } },
+        claws: { wind: 34, len: 66, cd: 60, near: 285, need: (e) => KIT.count(e, "claw") > 0, go(e, b, D) { e.vx *= 0.9; e.vy *= 0.9; if (b.t < 34) return; if (b.t === 34) { pew(e, "claw"); addShake(2.5); const w = 0.95 * (KIT.count(e, "claw") === 2 ? 1 : 0.6), off = KIT.count(e, "claw") === 2 ? 0 : KIT.has(e, "claw") ? 0.5 : -0.5; if (D.d < 275 && Math.abs(wrap(D.a - e.rotation - off)) < w && D.me) { if (GN.S.parryT > 0) { swat(null, "PARRIED"); EYE.snap(e); } else if (hurtPlayer(T.dmg.claw)) shove(ex(e), ey(e), 13); } } } },
+        // prom.js has the rest of these three
+        fence: { wind: 40, len: 56, cd: 780, need: (e) => EYE.is(e) && e._fb.ph < 3 && !EYE.ring(e).length && (e._fb.a === "fence" || KIT.count(e, "bay") > 0), go(e, b) { if (b.t === 1) pew(e, "charge"); if (b.t === 40) { EYE.fence(e); pew(e, "launch"); b.t = 56; } } },
+        snatch: { wind: 46, len: 104, cd: 210, near: 900, need: (e) => EYE.is(e) && e._fb.ph >= 2 && KIT.count(e, "claw") > 0 && !EYE.S.held, go(e, b, D) { e.vx *= 0.8; e.vy *= 0.8; if (b.t === 1) pew(e, "charge"); if (b.t < 30) { face(e, D.a, 2.4); b.la = e.rotation; return; } e.rotation = b.la; if (b.t === 30) pew(e, "lock"); if (b.t < 46) return; if (b.t === 46) { pew(e, "roar"); addShake(3); } if (b.t < 78) { const v = 17; if (TER.clear(ex(e), ey(e), ex(e) + Math.cos(b.la) * 200, ey(e) + Math.sin(b.la) * 200)) { e.x += Math.cos(b.la) * v; e.y += Math.sin(b.la) * v; } const n = mz(e, 0.12, 0.5); if (D.me && Math.hypot(px() - n.x, py() - n.y) < 105 + ST.hurtW() * 0.4) EYE.grab(e); } } },
+        storm: { wind: 330, len: 480, cd: 300, need: (e) => EYE.is(e) && e._fb.ph >= 3 && KIT.has(e, "eye"), go(e, b, D) { e.vx *= 0.8; e.vy *= 0.8; if (b.t === 1) pew(e, "charge"); if (b.t === 40) { pew(e, "roar"); addShake(5); } if (b.t > 40 && b.t < 280 && b.t % 52 === 0) EYE.call(e); if (b.t === 330) EYE.fire(e, D); } } } },
     // the Dreadnaught, the boss of the Kestrel system. Three phases, everything it does is on a part
     Dreadnaught: { cd: [46, 80], move(e, b, D) { keep(e, b, D, 640, 0.25); face(e, D.a, b.a === "gaze" ? 0 : 1); phase(e, b); },
       atks: {
@@ -148,7 +152,7 @@ const FOE = (function () {
     if (b.t2 === undefined || --b.t2 <= 0) { b.t2 = 30; let best = null, bs = 0.995; for (const o of enemies) { if (o === e || o.dead || o.type === "Healer" || o.type === "Sprite") continue; const d = Math.hypot(ex(o) - ex(e), ey(o) - ey(e)); if (d > 520) continue; let h = (o.hp / o.maxHp + (o.maxShields > 0 ? (o.shields || 0) / o.maxShields : 1)) / 2; if (o.mod) for (const k in o.mod.parts) { const q = o.mod.parts[k]; if (!q.gone && SH.DEF[k] && SH.DEF[k].f) h = Math.min(h, q.plate); } if (h < bs) { bs = h; best = o; } } b.mate = best; }
     const m = b.mate; if (!m || m.dead) return; m.hp = Math.min(m.maxHp, m.hp + m.maxHp * 0.00055 * n); regenShieldFaces(m, 0.03 * n); if (m.mod) SH.replate(m, 0.0006 * n); S.links.push({ e, m, n });
   }
-  function phase(e, b) { const f = e.hp / e.maxHp, p = f > 0.66 ? 1 : f > 0.33 ? 2 : 3; if (p > b.ph) { b.ph = p; b.a = null; b.cd = 70; e.stunTimer = Math.max(e.stunTimer || 0, 80); S.phase = p; if (e.type === "Dreadnaught") DRD.phase(e, p); FX.ring("ring", ex(e), ey(e), 30, 620, 34, "#ff5a3a", 1, 8); FX.label(ex(e), ey(e) - e.h * 0.3, p === 2 ? "IT IS ANGRY" : "LAST PHASE", "#ff5a3a", 20, 90); addShake(9); pew(e, "roar"); } }
+  function phase(e, b) { const f = e.hp / e.maxHp, p = f > 0.66 ? 1 : f > 0.33 ? 2 : 3; if (p > b.ph) { b.ph = p; b.a = null; b.cd = 70; e.stunTimer = Math.max(e.stunTimer || 0, 80); S.phase = p; if (e.type === "Dreadnaught") DRD.phase(e, p); EYE.phase(e, p); FX.ring("ring", ex(e), ey(e), 30, 620, 34, "#ff5a3a", 1, 8); FX.label(ex(e), ey(e) - e.h * 0.3, p === 2 ? "IT IS ANGRY" : "LAST PHASE", "#ff5a3a", 20, 90); addShake(9); pew(e, "roar"); } }
 
   // ── Things in the air ──
   function ring(e, x, y, R, sp) { S.rings.push({ e, x, y, r: 20, R, sp, hit: false }); }
@@ -163,8 +167,8 @@ const FOE = (function () {
     S.links.length = 0;
     for (let i = S.rings.length - 1; i >= 0; i--) { const q = S.rings[i]; q.r += q.sp; if (q.r > q.R) { S.rings.splice(i, 1); continue; } const d = Math.hypot(px() - q.x, py() - q.y); if (!q.hit && Math.abs(d - q.r) < q.sp + 9) { if (GN.S.parryT > 0) { q.hit = true; swat(null, "PARRIED"); } else if (player.dodgeIFrames > 0) { q.hit = true; STY.feed("graze", 25); } else if (reach(q.x, q.y, Math.atan2(py() - q.y, px() - q.x), d) >= d - 20) { q.hit = true; if (hurtPlayer(T.dmg.ring, "laser")) shove(q.x, q.y, 9); } } }
     for (let i = S.marks.length - 1; i >= 0; i--) {
-      const m = S.marks[i]; if (--m.t > 0) continue; S.marks.splice(i, 1); if (m.arm) DRD.land(m); const claw = m.kind === "claw", bolt = m.kind === "bolt", col = claw ? "#f0d8a8" : bolt ? "#cfe6ff" : "#ff9a3c"; if (claw && m.e.dead) continue;
-      if (bolt) { let x = m.x + rnd(-120, 120), y = m.y - 620; for (let k = 0; k < 9; k++) { const nx = m.x + (x - m.x) * 0.7 + rnd(-50, 50) * (k < 8 ? 1 : 0), ny = k < 8 ? y + 620 / 9 : m.y; beamFlashes.push({ x1: x, y1: y, x2: nx, y2: ny, life: 14, maxLife: 14, color: "#dff0ff", width: 7 }); x = nx; y = ny; } for (const q of enemies.slice()) { const d = Math.hypot(ex(q) - m.x, ey(q) - m.y) - Math.min(q.w, q.h) * 0.4; if (!q.dead && d < m.r) { GN.shock(q, 0.6); GN.K.strike(q, ex(q), ey(q), 0, (player.weaponStats || {}).damage * 5 || 300, 30, "ballistic", 6, "#dff0ff", { _gn: "ray", _boom: true }); } } }      // lightning does not pick sides
+      const m = S.marks[i]; if (--m.t > 0) continue; S.marks.splice(i, 1); if (m.arm) DRD.land(m); if (m.kind === "bolt") EYE.bolt(m); const claw = m.kind === "claw", bolt = m.kind === "bolt", col = claw ? "#f0d8a8" : bolt ? "#cfe6ff" : "#ff9a3c"; if (claw && m.e.dead) continue;
+      if (bolt) { let x = m.x + rnd(-120, 120), y = m.y - 620; for (let k = 0; k < 9; k++) { const nx = m.x + (x - m.x) * 0.7 + rnd(-50, 50) * (k < 8 ? 1 : 0), ny = k < 8 ? y + 620 / 9 : m.y; beamFlashes.push({ x1: x, y1: y, x2: nx, y2: ny, life: 14, maxLife: 14, color: "#dff0ff", width: 7 }); x = nx; y = ny; } for (const q of enemies.slice()) { const d = Math.hypot(ex(q) - m.x, ey(q) - m.y) - Math.min(q.w, q.h) * 0.4; if (!q.dead && d < m.r && !(m.e === q && !EYE.drinking(q))) { GN.shock(q, 0.6); GN.K.strike(q, ex(q), ey(q), 0, (player.weaponStats || {}).damage * 5 || 300, 30, "ballistic", 6, "#dff0ff", { _gn: "ray", _boom: true }); } } }      // lightning does not pick sides
       FX.ring("ring", m.x, m.y, 8, m.r, 14, col, 1, 4); FX.ring("disc", m.x, m.y, 6, m.r * 0.7, 9, "#fff0d0", 0.8); FX.burst(m.x, m.y, 14, 5, 20, 2.6, col); SND.play(claw ? "claw" : "boom", { x: m.x }); addShake(claw ? 4 : 1.6);
       const d = Math.hypot(px() - m.x, py() - m.y); if (d < m.r + ST.hurtW() * 0.3) { if (claw && GN.S.parryT > 0) swat(null, "PARRIED"); else if (hurtPlayer(claw ? T.dmg.claw : T.dmg.mortar)) shove(m.x, m.y, 8); } for (const q of allies) if (!q.dead && !q.wait && Math.hypot(ex(q) - m.x, ey(q) - m.y) < m.r + q.w * 0.3) applyDamage(q, { damage: q.maxHp * 0.12, category: "ballistic", weaponSize: 5, penetration: 10, x: ex(q), y: ey(q) });
     }
@@ -185,7 +189,7 @@ const FOE = (function () {
     e._spd0 = e.speed; e._tgActive = 0; e.turrets = []; if (player) e.rotation = Math.atan2(py() - ey(e), px() - ex(e));      // no old guns, the parts shoot now. It arrives facing you
   }
   function tick(e, tx, ty, ally) {
-    const b = e._fb, d = B[e.type]; if (e.corrosionTimer > 0) { e.corrosionTimer--; e.hp -= (e.corrosionDPS || e.maxHp * 0.0001); } if (e.staggerTimer > 0) e.staggerTimer--;
+    if (e._guard && EYE.guard(e)) return; const b = e._fb, d = B[e.type]; if (e.corrosionTimer > 0) { e.corrosionTimer--; e.hp -= (e.corrosionDPS || e.maxHp * 0.0001); } if (e.staggerTimer > 0) e.staggerTimer--;
     if (e.gravityPullTimer > 0) { e.gravityPullTimer--; const gx = (e.gravityPullX || 0) - ex(e), gy = (e.gravityPullY || 0) - ey(e), gd = Math.hypot(gx, gy) || 1; e.vx = (e.vx || 0) + gx / gd * 1.8; e.vy = (e.vy || 0) + gy / gd * 1.8; }
     regenShieldFaces(e, 0.012 * (e._shieldRegenMult || 1)); for (const k in b.cds) if (b.cds[k] > 0) b.cds[k]--;
     if (e._god) e.stunTimer = 0; if (e._inv > 0) e._inv--; if (e._flick > 0) e._flick--;
@@ -201,7 +205,8 @@ const FOE = (function () {
     e.x += e.vx; e.y += e.vy; const W = window.quadW, H = window.quadH; e.x = clamp(e.x, 0, W - e.w); e.y = clamp(e.y, 0, H - e.h); TER.push(e);
   }
   function end(e, b, A) { b.cds[b.a] = A.cd || 0; b.a = null; b.line = null; e._tgActive = 0; const c = B[e.type].cd; b.cd = rnd(c[0], c[1]) / heat() * (e._boss ? 0.9 : 1) * (b.ph > 1 ? 1.1 - 0.15 * b.ph : 1); if (e.type === "Dreadnaught") b.eyes = null; }
-  function pick(e, b, d, D) { const o = Object.keys(d.atks).filter(k => { const A = d.atks[k]; return !(b.cds[k] > 0) && (!A.need || A.need(e)) && (!A.near || D.d < A.near); }); if (!o.length) return null; if (e.type === "Dreadnaught") { const sig = ["", "slam", "inhale", "heart"][b.ph]; if (b.last !== sig && o.includes(sig) && Math.random() < 0.65) return sig; }      // the trick of the phase comes up often
+  const SIG = { Dreadnaught: ["", "slam", "inhale", "heart"], Prometheus: ["", "fence", "snatch", "storm"] };
+  function pick(e, b, d, D) { const o = Object.keys(d.atks).filter(k => { const A = d.atks[k]; return !(b.cds[k] > 0) && (!A.need || A.need(e)) && (!A.near || D.d < A.near); }); if (!o.length) return null; if (SIG[e.type]) { const sig = SIG[e.type][b.ph]; if (b.last !== sig && o.includes(sig) && Math.random() < 0.65) return sig; }      // the trick of the phase comes up often
     const near = o.filter(k => d.atks[k].near && d.atks[k].near < 400); if (near.length) return near[0]; const n = o.filter(k => k !== b.last), l = n.length ? n : o; return l[Math.random() * l.length | 0]; }
   function onPart(e, q) { const b = e._fb; if (!b) return; if (q.job === "none" || q.job === "gun" || q.job === "nose") { e.vx += rnd(-3, 3) * (120 / Math.max(60, e.w)); e.vy += rnd(-3, 3) * (120 / Math.max(60, e.w)); } }
   function sweep() { for (const k of ["rings", "marks", "beams", "links"]) S[k].length = 0; }
@@ -236,5 +241,5 @@ const FOE = (function () {
   function paint() {
     imgCache["code:turret"] = imgCache["code:turret"] || getImage("Turret3D.webp");      // modelled with the rest (gear.js)
   }
-  return { T, S, B, EXTRA, ASC, absorb, paint, wants, attach, tick, air, draw, onPart, snipe, reach, reset, sweep, seen, may, phase, hurtPlayer, shot, missile, ring, mark, drone, end };
+  return { T, S, B, EXTRA, ASC, absorb, paint, wants, attach, tick, air, draw, onPart, snipe, reach, reset, sweep, seen, may, phase, swat, hurtPlayer, shot, missile, ring, mark, drone, end };
 })();

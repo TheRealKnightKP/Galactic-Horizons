@@ -25,14 +25,15 @@ const RX = (function () {
     Bulwark: { armor: 0.55, fuel: 0.22, plates: [[[.40, .285], [.53, .27], [.575, .36], [.50, .445], [.385, .42]], [[.385, .58], [.50, .555], [.575, .64], [.53, .73], [.40, .715]], [[.60, .40], [.77, .43], [.77, .57], [.60, .60], [.56, .50]]] },
     Corsair: { armor: 0.28, fuel: 0.22, plates: [[[.47, .355], [.67, .345], [.70, .455], [.52, .47]], [[.60, .535], [.84, .55], [.84, .645], [.58, .65]]] },
     // tough: thrown things and explosions take less off it. self: what its own core takes when it blows
+    Prometheus: { armor: 0.2, fuel: 0.15, tough: 0.7, self: 0.07, plates: [[[.235, .345], [.265, .305], [.33, .29], [.35, .325], [.325, .42], [.25, .44]], [[.545, .59], [.60, .635], [.74, .645], [.86, .615], [.885, .56], [.56, .56]], [[.235, .655], [.25, .56], [.325, .58], [.35, .675], [.33, .71], [.265, .695]], [[.545, .41], [.56, .44], [.885, .44], [.86, .385], [.74, .355], [.60, .365]]] },
     Dreadnaught: { armor: 0.13, fuel: 0.09, tough: 0.5, self: 0.05, plates: [[[.415, .345], [.47, .27], [.515, .255], [.52, .33], [.49, .46], [.42, .465]], [[.55, .555], [.66, .55], [.655, .69], [.54, .69]], [[.69, .32], [.81, .35], [.82, .455], [.70, .455]], [[.415, .655], [.42, .535], [.49, .54], [.52, .67], [.515, .745], [.47, .73]], [[.54, .31], [.655, .31], [.66, .45], [.55, .445]], [[.70, .545], [.82, .545], [.81, .65], [.69, .68]]] },
   };
-  const CHARGE = { Corsair: { podT: "fan", nose: "lance" }, Dreadnaught: { eye: "gaze", eyeB: "gaze" } }, BOMB = { Rouge: ["pod", "podB"], Bulwark: ["pod", "podB"], Dreadnaught: ["rib", "ribB"] };
+  const CHARGE = { Corsair: { podT: "fan", nose: "lance" }, Dreadnaught: { eye: "gaze", eyeB: "gaze" }, Prometheus: { skull: "skull" } }, BOMB = { Rouge: ["pod", "podB"], Bulwark: ["pod", "podB"], Dreadnaught: ["rib", "ribB"], Prometheus: ["bay", "bayB"] };
   const S = { n: {}, q: [], last: null, lineT: 0, bounce: 0 };
   const on = () => window.gameMode === "story", mx = (e) => e.x + e.w / 2, my = (e) => e.y + e.h / 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ws = () => GN.K.ws();
   const note = (k, pts, sty) => { S.n[k] = (S.n[k] || 0) + 1; S.last = k; if (pts && typeof STY !== "undefined") STY.feed(sty || "rx_" + k, pts); };
   const say = (x, y, s, c, z, t) => FX.label(x, y, s, c, z || 12, t || 44), snd = (n, x, o) => SND.play(n, Object.assign({ x }, o));
-  function reset() { S.n = {}; S.q.length = 0; S.lineT = 0; S.bounce = 0; DRD.reset(); }
+  function reset() { S.n = {}; S.q.length = 0; S.lineT = 0; S.bounce = 0; DRD.reset(); EYE.reset(); }
   const st = (e) => e._rx || (DEF[e.type] && (e.armor = 0, e._armorOpen = true), e._rx = { a: DEF[e.type] ? 1 : 0, open: 0, fuel: 0, melt: false, use: {}, arc: 0, hits: 0, how: "", clang: 0, sip: 1 });
   const gunOf = (b) => (b._gm !== undefined ? b._gm : b._rx ? undefined : GN.S.src ? GN.S.src.mode : undefined);
   function kind(b) { const g = gunOf(b); return b._crash ? "slam" : b._sawCut || b._rope || g === 5 ? "cut" : b._boom || b.missile || g === 1 || g === 2 || b._rx && b.category === "ballistic" ? "heat" : g === 0 || g === 4 || b._elec ? "spark" : g === 3 ? "bullet" : ""; }
@@ -59,7 +60,7 @@ const RX = (function () {
     const p = KIT.at(e, id), was = tag(e, id); st(e).how = was === "charged" ? "spark" : "heat"; popping = true; KIT.breakPart(e, id, true); popping = false; went(e, p, was);
   }
   function went(e, p, was) {
-    if (e.dead) return; e.hp -= e.maxHp * (e.w > 400 ? 0.025 : T.blast.self); if (e.w > 400) e.stunTimer = Math.max(e.stunTimer || 0, 45); if (e.hp <= 0) killEnemy(e, "bullet"); say(p.x, p.y - 14, was === "charged" ? (e.w > 400 ? "EYE BLOWN" : "CHARGE BLOWN") : "POD BLOWN", "#ffb04a", 14, 54); note("blast", 90); crack(e, T.slam, p.x, p.y); blast(p.x, p.y, T.blast.R + e.w * 0.12, T.blast.dmg, { skip: e });
+    if (e.dead) return; e.hp -= e.maxHp * (e.w > 400 ? 0.025 : T.blast.self); if (e.w > 400) e.stunTimer = Math.max(e.stunTimer || 0, 45); if (e.hp <= 0) killEnemy(e, "bullet"); say(p.x, p.y - 14, was === "charged" ? (e.type === "Dreadnaught" ? "EYE BLOWN" : e.type === "Prometheus" ? "CANNON BLOWN" : "CHARGE BLOWN") : "POD BLOWN", "#ffb04a", 14, 54); note("blast", 90); crack(e, T.slam, p.x, p.y); blast(p.x, p.y, T.blast.R + e.w * 0.12, T.blast.dmg, { skip: e });
   }
   // a loose thing goes up
   function burst(d) { if (d.dead) return; const x = mx(d), y = my(d), c = d._live; d.dead = true; _debrisArea -= d.w * d.h; if (GN.S.hook && GN.S.hook.ref === d) { GN.S.hook = null; player._hookBoost = 0; } note("bomb", 80); say(x, y - 14, c === "charged" ? "CHARGE BLOWN" : "BOOM", "#ffb04a", 13); blast(x, y, T.blast.R + 25, T.blast.dmg * 1.25); }
@@ -80,7 +81,7 @@ const RX = (function () {
   function fits(e, k) { if (!DEF[e.type] || !k || k === "slam") return -1; const r = st(e); return k === "bullet" || k === "spark" ? (r.open > 0 ? 1 : 0) : r.a > 0 ? 1 : 0; }
   // before a hit lands: game.js applyDamage gives the shot, and takes the one that comes back
   function before(e, b) {
-    if (!on() || !e || e === player || e.isAlly || !e.kit && !e.mod || b._ally || !(b.damage > 0)) return b; const k = kind(b); if (b._rx) { st(e).how = k; return b; } const g = gunOf(b); if (!k) return b; const f = fits(e, k), r = st(e); r.how = k; let m = fade(e, g); if (m < 0.8) dull(e, b);
+    if (!on() || !e || e === player || e.isAlly || !e.kit && !e.mod || b._ally || !(b.damage > 0)) return b; const k = kind(b); if (b._rx) { st(e).how = k; return b; } const g = gunOf(b); if (!k) return b; const f = fits(e, k), r = st(e); r.how = k; let m = fade(e, g) * EYE.shield(e); if (m < 0.8) dull(e, b);
     if (f >= 0 && !shielded(e, b)) { if (f) m *= r.open && (k === "bullet" || k === "spark") ? T.inside : 1; else if (k === "bullet") { if (++r.hits % T.bounce === 0) { ricochet(e, b); m = 0; } } else { m *= T.wrong; if (r.a > 0 && !r.open) clang(e, b); } }
     return m === 1 ? b : Object.assign({}, b, { damage: b.damage * m });
   }
@@ -98,8 +99,9 @@ const RX = (function () {
   function after(e, b, lost, h0) {
     if (!on() || !e.kit && !e.mod || b._rx || b._ally) return; const k = kind(b), g = gunOf(b), r = st(e); let L = h0 - e.hp; const x = b.x + (b.w || 0) / 2 || mx(e), y = b.y + (b.h || 0) / 2 || my(e); if (!k) return;
     if (g !== undefined && g >= 0) { const u = lost / Math.max(1, e.maxHp); r.use[g] = Math.min(0.5, (r.use[g] || 0) + u); for (const q in r.use) if (+q !== g) r.use[q] = Math.max(0, r.use[q] - u * T.back); if (typeof LRN !== "undefined") LRN.used("g" + g, u * (e.w > 200 ? 3 : 1)); }
+    if (e._guard) EYE.hit(e, b, k, x, y);
     if (e.hp <= 0) return;
-    if (e.type === "Dreadnaught" && DRD.hit(e, b, k, x, y)) return;
+    if (e.type === "Dreadnaught" && DRD.hit(e, b, k, x, y)) return; if (!e._guard && EYE.hit(e, b, k, x, y)) return;
     // a spark on something charged, heat on something full
     if (k === "spark") { const c = charging(e, x, y); if (c) { const p = KIT.at(e, c); if (Math.hypot(p.x - x, p.y - y) < Math.min(170, e.w * 0.4 + 26)) { pop(e, c); return; } } }
     if (k === "heat" || k === "slam") for (const id of BOMB[e.type] || []) { if (!KIT.has(e, id)) continue; const p = KIT.at(e, id); if (Math.hypot(p.x - x, p.y - y) > e.w * 0.2 + 16) continue; const q = e.kit.p[id], P = KIT.DEF[e.type].by[id]; q.hp -= Math.max(0.12, Math.max(0, L) * 2.2 / (P.f * e.maxHp)); q.fl = 6; if (q.hp <= 0) { pop(e, id); return; } break; }
@@ -134,16 +136,16 @@ const RX = (function () {
     const c = GN.K.pc(), a = GN.K.aimAngle(), t = near(c.x, c.y, a, 1000, 0.8), q = t ? Math.atan2(my(t) + (t.vy || 0) * 8 - my(d), mx(t) + (t.vx || 0) * 8 - mx(d)) : a; d.vx = Math.cos(q) * T.toss; d.vy = Math.sin(q) * T.toss; d.vr = 0.3; d._thrown = T.tossT; d._at = t; d._free = 0; d._own = t === d._from ? 0 : frameCount + 60; GN.S.flung.push({ ref: d, kind: "debris", t: T.tossT }); say(mx(d), my(d) - 20, "THROWN", "#ffe14a", 12, 36); note("toss"); snd("hook", mx(d), { pitch: 0.7 });
   }
   function slam(e, d, x, y) {                                    // a loose thing hit a ship
-    if (!d._from && !d.art) return; if (DRD.clubbed(e, d, x, y)) return; if (d._live === "charged" && DRD.winding(e)) DRD.spark(e, 3); note("slam", 55); snd("clang", x, { pitch: 0.7 }); if (d._live) { burst(d); return; } d._n = (d._n || 0) + 1; if (d._n >= 3 && !d.dead) { d.dead = true; _debrisArea -= d.w * d.h; FX.burst(x, y, 14, 5, 22, 2.6, "#ff9a3c"); if (GN.S.hook && GN.S.hook.ref === d) { GN.S.hook = null; player._hookBoost = 0; } }
+    if (!d._from && !d.art) return; if (DRD.clubbed(e, d, x, y) || EYE.cut(e, d, x, y)) return; if (d._live === "charged" && DRD.winding(e)) DRD.spark(e, 3); note("slam", 55); snd("clang", x, { pitch: 0.7 }); if (d._live) { burst(d); return; } d._n = (d._n || 0) + 1; if (d._n >= 3 && !d.dead) { d.dead = true; _debrisArea -= d.w * d.h; FX.burst(x, y, 14, 5, 22, 2.6, "#ff9a3c"); if (GN.S.hook && GN.S.hook.ref === d) { GN.S.hook = null; player._hookBoost = 0; } }
   }
   function tick() {
-    DRD.tick(); if (S.lineT > 0) S.lineT--; for (let i = S.q.length - 1; i >= 0; i--) if (--S.q[i].t <= 0) { const f = S.q[i].f; S.q.splice(i, 1); f(); }
+    DRD.tick(); EYE.tick(); if (S.lineT > 0) S.lineT--; for (let i = S.q.length - 1; i >= 0; i--) if (--S.q[i].t <= 0) { const f = S.q[i].f; S.q.splice(i, 1); f(); }
     for (const d of debris.slice()) { if (d.dead) continue; if (d._thrown > 0) { d._thrown--; const t = d._at; if (t && !t.dead) { const a = Math.atan2(my(t) - my(d), mx(t) - mx(d)), v = Math.hypot(d.vx, d.vy) || 1, b = Math.atan2(d.vy, d.vx), n = b + clamp(Math.atan2(Math.sin(a - b), Math.cos(a - b)), -0.09, 0.09); d.vx = Math.cos(n) * v; d.vy = Math.sin(n) * v; } } if (d._fuse > 0 && --d._fuse === 0) burst(d); }
     // your sparks and explosions set off what is lying around
     if (frameCount % 2 === 0) for (const d of debris) { if (d.dead || !d._live || d._free > frameCount && d._from) continue; for (const b of playerBullets) { if (b.dead || b._ball || b._rx) continue; const k = kind(b); if (!(d._live === "bomb" ? k === "heat" : k === "spark")) continue; if (Math.abs(b.x - mx(d)) < d.w * 0.5 + 12 && Math.abs(b.y - my(d)) < d.h * 0.5 + 12) { b.dead = true; burst(d); break; } } }
   }
   // a hitscan line crossed the field (guns.js trace)
-  function lineHit(x1, y1, x2, y2) { for (const d of debris.slice()) if (!d.dead && d._live === "charged" && GN.K.segDist(mx(d), my(d), x1, y1, x2, y2) < Math.max(d.w, d.h) * 0.5 + 10) burst(d); }
+  function lineHit(x1, y1, x2, y2) { EYE.lineHit(x1, y1, x2, y2); for (const d of debris.slice()) if (!d.dead && d._live === "charged" && GN.K.segDist(mx(d), my(d), x1, y1, x2, y2) < Math.max(d.w, d.h) * 0.5 + 10) burst(d); }
 
   // ── What you see ───────────────────────────────────────────
   const holes = new Map();
@@ -159,9 +161,9 @@ const RX = (function () {
     const r = o._rx, D = DEF[o.type]; if (!r || !D || o._inv > 0) return; if (r.ping > 0) { r.ping--; } if (!r.open) return; const s = LOOK.sprite(o.img, o.w, o.h, ""); for (let i = 0; i < r.open; i++) { const q = hole(o.type, i, s.cv.width, s.cv.height, s.cv); c.drawImage(q.cv, q.x * s.dw, q.y * s.dh, q.w * s.dw, q.h * s.dh); }
     c.globalCompositeOperation = "lighter"; const f = 0.25 + 0.6 * r.fuel + 0.15 * Math.sin(frameCount * (0.12 + r.fuel * 0.4)); for (let i = 0; i < r.open; i++) { const q = slab(o.type, i); LOOK.light(c, (q.cx - 0.5) * s.dw, (q.cy - 0.5) * s.dh, o.w * 0.17, r.melt ? "#ff3a1a" : "#ff8a2a", f); } c.globalCompositeOperation = "source-over"; c.globalAlpha = 1;
   }
-  function orb(c, x, y, R, col, t) { c.fillStyle = col; c.globalAlpha = 0.28; c.beginPath(); c.arc(x, y, R * 1.75 + 2 * Math.sin(t * 0.3), 0, 6.2832); c.fill(); c.globalAlpha = 0.92; c.beginPath(); c.arc(x, y, R, 0, 6.2832); c.fill(); c.fillStyle = "#fff"; c.globalAlpha = 1; c.beginPath(); c.arc(x, y, R * 0.45, 0, 6.2832); c.fill(); }
+  function orb(c, x, y, R, col, t) { c.fillStyle = col; c.globalAlpha = 0.28; c.beginPath(); c.arc(x, y, Math.max(0.1, R * 1.75 + Math.min(2, R * 0.4) * Math.sin(t * 0.3)), 0, 6.2832); c.fill(); c.globalAlpha = 0.92; c.beginPath(); c.arc(x, y, R, 0, 6.2832); c.fill(); c.fillStyle = "#fff"; c.globalAlpha = 1; c.beginPath(); c.arc(x, y, R * 0.45, 0, 6.2832); c.fill(); }
   function draw(c) {                                             // over the ships, in the world
-    DRD.draw(c); const t = frameCount; c.save();
+    DRD.draw(c); EYE.draw(c); const t = frameCount; c.save();
     for (const e of enemies) { if (e.dead || !CHARGE[e.type]) continue; for (const id in CHARGE[e.type]) { const k = charge(e, id); if (!(k > T.minCharge)) continue; const p = id === "nose" ? KIT.pt(e, 0.02, 0.5) : KIT.at(e, id), R = 4 + 11 * k; orb(c, p.x, p.y, R, "#ffb84a", t); c.strokeStyle = "#ffffff"; c.lineWidth = 1.5; c.globalAlpha = 0.5 + 0.4 * Math.sin(t * 0.4); c.beginPath(); c.arc(p.x, p.y, R * 2.3, t * 0.12, t * 0.12 + 4.4); c.stroke(); for (let i = 0; i < 3; i++) { const a = t * 0.17 + i * 2.1, d = R * (3.4 - 2 * ((t * 0.04 + i / 3) % 1)); c.globalAlpha = 0.7; c.fillStyle = "#ffe0a0"; c.fillRect(p.x + Math.cos(a) * d - 1, p.y + Math.sin(a) * d - 1, 2.4, 2.4); } } }
     for (const d of debris) { if (d.dead || !d._live) continue; const hot = d._fuse > 0 && d._fuse < 90, x = mx(d), y = my(d); if (d._live === "charged") orb(c, x, y, 9 + (hot && t % 10 < 5 ? 4 : 0), hot && t % 10 < 5 ? "#ff3a2a" : "#ffb84a", t); else { c.globalAlpha = 0.5 + 0.4 * Math.sin(t * 0.25); c.strokeStyle = "#ff5a3a"; c.lineWidth = 2; c.beginPath(); c.arc(x, y, Math.max(d.w, d.h) * 0.5 + 6, 0, 6.2832); c.stroke(); } }
     c.restore();
@@ -170,6 +172,7 @@ const RX = (function () {
   function hint() {
     let e = null, bd = 1e9; for (const q of enemies) { if (q.dead || q.isAlly || !q.kit && !q.mod) continue; const d = Math.hypot(mx(q) - aimCursor.x, my(q) - aimCursor.y) - q.w * 0.45; if (d < 30 && d < bd) { bd = d; e = q; } } if (!e) return null; const g = GN.S.mode, k = ["spark", "heat", "heat", "bullet", "spark", "cut"][g];
     if (e.type === "Dreadnaught") { if (DRD.winding(e)) return ["HEART", "#7fe7ff", k === "spark"]; if (DRD.sucking(e)) return ["FEED IT", "#ffb04a", g === 1 || g === 2]; }
+    if (EYE.powered(e) || e._guard) return ["FENCE", "#7fe7ff", k === "spark"]; if (EYE.drinking(e)) return ["EYE", "#7fe7ff", k === "spark"];
     if (charging(e)) return ["CHARGED", "#ffb84a", k === "spark"]; if (fade(e, g) < 0.8) return ["FADING x" + fade(e, g).toFixed(1), "#8a97a6", false]; const f = fits(e, k); if (f < 0 || shielded(e, { x: mx(player), y: my(player), w: 0, h: 0 })) return null; const r = st(e); return [r.open ? "OPEN" : "ARMOR", f ? "#ffe14a" : "#8a97a6", !!f];
   }
   return { note, later, orb, openAll, speak, T, DEF, CHARGE, BOMB, S, reset, st, kind, before, after, charge, charging, tag, keeps, blast, pop, burst, crack, slab, broke, rip, toss, slam, tick, lineHit, dress, draw, hint, fade, fits, breach };

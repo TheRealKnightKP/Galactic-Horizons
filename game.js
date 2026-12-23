@@ -2270,6 +2270,7 @@ function debrisPush(obj){
       const oy = (obj.y + obj.h/2) - (d.y + d.h/2);
       const px = (obj.w + d.w)/2 - Math.abs(ox);
       const py = (obj.h + d.h)/2 - Math.abs(oy);
+      if(window.gameMode === "story" && obj !== player && obj.w * obj.h > d.w * d.h * 3){ const k = 0.12; d.x -= Math.sign(ox || 1) * px * k; d.y -= Math.sign(oy || 1) * py * k; continue; }   // a big ship shoves scrap out of the way, scrap does not stop it
       if(px < py){ obj.x += Math.sign(ox)*px; obj.vx = (obj.vx||0)*-0.25; }
       else       { obj.y += Math.sign(oy)*py; obj.vy = (obj.vy||0)*-0.25; }
     }

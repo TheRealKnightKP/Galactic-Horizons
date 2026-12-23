@@ -40,6 +40,7 @@ const KIT = (function () {
       { id: "claw", n: "Bone claw", m: true, f: 0.07, job: "claw", p: [[.21, .05], [.52, .05], [.52, .24], [.345, .30], [.345, .46], [.255, .46], [.21, .38]] },
       { id: "bay", n: "Drone bay", m: true, f: 0.07, job: "bay", p: [[.58, 0], [1, 0], [1, .325], [.80, .33], [.58, .26]] },
       { id: "gun", n: "Fore gun", m: true, f: 0.05, job: "gun", p: [[.05, .29], [.215, .29], [.215, .375], [.16, .41], [.05, .41]] },
+      { id: "eye", n: "The eye", f: 1, lock: true, job: "eye", p: [[.4555, .428], [.492, .45], [.507, .5], [.492, .55], [.4555, .572], [.419, .55], [.404, .5], [.419, .45]] },
       { id: "skull", n: "Skull cannon", f: 0.09, job: "nose", p: [[0, .41], [.16, .41], [.235, .45], [.235, .55], [.16, .59], [0, .59]] },
       { id: "engine", n: "Engine", f: 0.05, job: "engine", p: [[.885, .42], [.96, .40], [.96, .60], [.885, .58]] } ] },
     Turret: { parts: [
@@ -113,7 +114,7 @@ const KIT = (function () {
     if (k < 2) { if (small(e) && k === 0) { let bd = 1e9; D.all.forEach((q, i) => { if (e.kit.p[q.id].gone) return; const w = pt(e, q.cx, q.cy), d = Math.hypot(w.x - x, w.y - y); if (d < bd) { bd = d; k = i + 2; } }); if (bd > e.w * 0.4) return; } else return; }
     const q = D.all[k - 2], st = e.kit.p[q.id]; if (st.gone) return; st.fl = 6;
     if (q.job === "plate") { const cap = q.f * e.maxHp, sk = Math.min(L, st.hp * cap); e.hp = Math.min(e.maxHp, e.hp + sk); st.hp -= sk * Math.max(1, (b.armorStrip || 1) * 0.6) / cap; if (frameCount - (e._plT || -99) > 40) { e._plT = frameCount; FX.label(x, y - 8, "BLOCKED", "#ffe14a", 9, 26); } }
-    else st.hp -= L / (q.f * e.maxHp);
+    else if (!q.lock) st.hp -= L / (q.f * e.maxHp);      // lock: only its own trick breaks it
     if (st.hp <= 0 && e.hp > 0) breakPart(e, q.id);
   }
   function plated(e, x, y) { const k = probe(e, x, y, 2); return k > 1 && DEF[e.type].all[k - 2].job === "plate"; }
@@ -172,7 +173,7 @@ const KIT = (function () {
     for (const g of S.gibs) { if (!LOOK.edgeOn(g.x, g.y, g.a.w)) continue; const k = g.t / g.T; c.save(); c.translate(g.x, g.y); c.rotate(g.rot); c.globalAlpha = Math.min(1, k * 1.6); c.drawImage(g.a.cv, -g.a.w / 2, -g.a.h / 2, g.a.w, g.a.h); c.restore(); if (k > 0.55 && !low()) { c.globalCompositeOperation = "lighter"; LOOK.light(c, g.x, g.y, Math.min(60, g.a.w * 0.5), "#ff7a2a", (k - 0.55) * 0.9); c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; } }
   }
   // the utility hook rips a part off: the closest loose one to where it holds
-  function tear(e, x, y) { if (e._god || e._inv > 0) return undefined; let best = null, bd = 1e9; for (const q of DEF[e.type].all) { const st = e.kit.p[q.id]; if (st.gone || q.job === "plate" && st.hp > 0.35) continue; const w = pt(e, q.cx, q.cy), d = Math.hypot(w.x - x, w.y - y); if (d < bd) { bd = d; best = q.id; } } if (!best) return undefined; S.torn++; if (window.gameMode === "story") RX.st(e).how = "pull"; return breakPart(e, best, true); }
+  function tear(e, x, y) { if (e._god || e._inv > 0) return undefined; let best = null, bd = 1e9; for (const q of DEF[e.type].all) { const st = e.kit.p[q.id]; if (st.gone || q.lock || q.job === "plate" && st.hp > 0.35) continue; const w = pt(e, q.cx, q.cy), d = Math.hypot(w.x - x, w.y - y); if (d < bd) { bd = d; best = q.id; } } if (!best) return undefined; S.torn++; if (window.gameMode === "story") RX.st(e).how = "pull"; return breakPart(e, best, true); }
   const has = (e, id) => !!(e.kit && e.kit.p[id] && !e.kit.p[id].gone);
   const count = (e, job) => !e.kit ? 1 : DEF[e.type].all.filter(q => q.job === job && !e.kit.p[q.id].gone).length;
   const live = (e, job) => DEF[e.type].all.filter(q => q.job === job && !e.kit.p[q.id].gone);

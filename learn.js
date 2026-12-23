@@ -21,7 +21,7 @@ const LRN = (function () {
   function keep() { try { const s = LV.loadSave(), o = {}; for (const q in S.use) o[q] = +(S.use[q] * T.keep).toFixed(3); s.know = o; LV.writeSave(); } catch (e) {} }      // at the end of a level
   function decide() { let n = 0, b = null; for (const q in S.use) { n += S.use[q]; if (!b || S.use[q] > S.use[b]) b = q; } const k = n >= T.need && share(b) >= T.min && power() > 0 ? b : null; if (k === S.know) return; S.know = k; if (k && k !== S.said) { S.said = k; const c = GN.K.pc(); FX.label(c.x, c.y - player.h - 34, "THEY HAVE LEARNED " + WORD[k], "#ff9a5a", 14, 130); SND.play("warn"); } }
   function hop(e, a, word) { const s = Math.random() < 0.5 ? 1 : -1; R.push({ e, x: -Math.sin(a) * s * 8, y: Math.cos(a) * s * 8, t: 10 }); S.dodges++; FX.burst(mx(e), my(e), 5, 3, 12, 1.8, "#ffd2a0"); FX.label(mx(e), e.y - 8, word || "DODGED", "#c9d4e0", 10, 30); SND.play("foe", { x: mx(e), pitch: 1.5, volume: 0.4 }); }
-  const can = (e) => !e.dead && !e.isAlly && e._fb && e.w < 200 && e.type !== "Turret" && !(e.stunTimer > 0) && !e._hunt && !(RX.charging(e));
+  const can = (e) => !e.dead && !e.isAlly && !e._guard && e._fb && e.w < 200 && e.type !== "Turret" && !(e.stunTimer > 0) && !e._hunt && !(RX.charging(e));
   function tick() {
     if (!player || player.dead) return; for (let i = R.length - 1; i >= 0; i--) { const r = R[i]; if (r.e.dead || --r.t < 0) { R.splice(i, 1); continue; } const x = r.e.x + r.x, y = r.e.y + r.y; if (TER.clear(mx(r.e), my(r.e), x + r.e.w / 2, y + r.e.h / 2)) { r.e.x = x; r.e.y = y; } }
     if (++S.t % T.look === 0 || S.t === 150) decide(); const k = S.know, p = odds(); if (!(p > 0)) return;

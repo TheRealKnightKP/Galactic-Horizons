@@ -18,7 +18,7 @@ GH_LEVELS.l06 = {
     { id: "e3", name: "THE BATTERY", at: { x: 7400, y: 1800 }, r: 1000, checkpoint: true, waves: [
       [["Turret", 8300, 1200], ["Turret", 8500, 1600], ["Turret", 8500, 2000], ["Turret", 8300, 2400], ["Healer", 8900, 1800]], [["Corsair", 8900, 1300], ["Raptor", 8900, 1700], ["Raptor", 8900, 2100], ["Raptor", 8900, 2400]] ] },
     { id: "boss", name: "STORM EYE", boss: true, at: { x: 10100, y: 1800 }, r: 1000, checkpoint: false, waves: [
-      [["Prometheus", 11200, 1800, { boss: true, name: "STORM EYE", hp: 1.7 }], ["Turret", 10700, 1100], ["Turret", 10700, 2500]], [["Raptor", 11400, 1300], ["Raptor", 11400, 2300], ["Rouge", 11600, 1800]] ], rush: 2 },
+      [["Prometheus", 11200, 1800, { boss: true, name: "STORM EYE", hp: 1.9 }], ["Turret", 10700, 1100], ["Turret", 10700, 2500]], [["Raptor", 11400, 1300], ["Raptor", 11400, 2300], ["Rouge", 11600, 1800]] ], rush: 2 },
   ],
-  time:  { S: 11400, A: 15600, B: 21000, C: 28800 }, kills: { S: 0.95, A: 0.85, B: 0.70, C: 0.50 }, style: { S: 14000, A: 9500, B: 6000, C: 2500 },
+  time:  { S: 12900, A: 17100, B: 22500, C: 30300 }, kills: { S: 0.95, A: 0.85, B: 0.70, C: 0.50 }, style: { S: 14000, A: 9500, B: 6000, C: 2500 },
 };

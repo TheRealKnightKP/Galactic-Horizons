@@ -796,11 +796,11 @@ const GN = (function () {
       const selfEnemy = enemies.indexOf(r) >= 0;
       if (selfEnemy && !r.dead) strike(r, rc.x, rc.y, Math.atan2(rc.y - ey, rc.x - ex), w.damage * spd * T.hook.crashDmg * 0.5, w.penetration * 2, "ballistic", 6, "#9cff8a", { _gn: "ray", _crash: true });
       S.src = null;
-      if (!selfEnemy) RX.slam(e, r, rc.x, rc.y); FX.label(rc.x, rc.y - 16, "CRASH", "#ffe14a", 13, 40); FX.shake("heavyFire", 2); buzz(40, "crash"); if (typeof STY !== "undefined") STY.feed("crash", 80);
+      if (!selfEnemy) RX.slam(e, r, rc.x, rc.y); else EYE.bang(r, e); FX.label(rc.x, rc.y - 16, "CRASH", "#ffe14a", 13, 40); FX.shake("heavyFire", 2); buzz(40, "crash"); if (typeof STY !== "undefined") STY.feed("crash", 80);
       const swarm = playerBullets.filter(b => isMsl(b) && (b._loiter === e || b._loiter === r));
       if (swarm.length) swarmBlast(swarm, (ex + rc.x) / 2, (ey + rc.y) / 2);
       if (e.dead || (selfEnemy && r.dead)) { S.crashKills = (S.crashKills || 0) + 1; healHull(T.heal.crash, "crash kill"); }
-      r.vx = (r.vx || 0) * -0.35; r.vy = (r.vy || 0) * -0.35; break;
+      if (!(r._blade > 0)) { r.vx = (r.vx || 0) * -0.35; r.vy = (r.vy || 0) * -0.35; } break;
     }
   }
 
