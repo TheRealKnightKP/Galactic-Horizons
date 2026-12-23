@@ -1,4 +1,4 @@
-// lab.js - the test lab (V1.21.0, now about V1.23). Module LAB. Story Mode, under Practice.
+// lab.js - the test lab (V1.21.0, now about V1.24). Module LAB. Story Mode, under Practice.
 //
 // Whatever is new in this version, set up so you can try it: ships that come back, a list of things to do that ticks itself off, and a few switches.
 // EVERY UPDATE CHANGES `NOW`: the title, the list, the ships and the switches. Nothing else in here needs touching.
@@ -7,21 +7,19 @@ const LAB = (function () {
   "use strict";
   const n = (k) => (RX.S.n[k] || 0) > 0;
   const NOW = {
-    ver: "1.23", title: "THE STORM EYE", sub: "the Prometheus, the boss of Low Sky, one trick per phase",
+    ver: "1.24", title: "THE DOMINION", sub: "the boss of Long Shadow, one trick per phase",
     list: [
-      ["short", "Phase 1: one Precision shot into the drone fence", () => n("short")],
-      ["bang", "Hook a drone out of the fence and throw it back", () => n("bang")],
-      ["snap", "Phase 2: parry it when it comes for you", () => n("snap")],
-      ["blade", "Throw its claw. It cuts, and it comes back", () => n("blade")],
-      ["slip", "Let it grab you, then dash out", () => n("slip")],
-      ["eye", "Phase 3: lead the lightning over the eye, three times", () => n("eye")],
-      ["rod", "Or put a Beacon device by the eye", () => S.rod],
+      ["pod", "Phase 1: hook a pod off while it is charged", () => n("pod")],
+      ["rocket", "Let go of it, into the ship it came from", () => n("rocket")],
+      ["blow", "Or blow a charged pod up with Precision", () => n("blast")],
+      ["cut", "Phase 2: it hooks you. Cut the line with a blade", () => n("cut")],
+      ["tug", "Or boost away until its nose comes off", () => n("tug")],
+      ["turn", "Phase 3: put a ball in the line of its ray", () => n("turn")],
       ["kill", "Kill it", () => S.kills > 0],
     ],
-    heat: 1.3, bite: 1.45,                                       // as hard as Low Sky
-    ships: [["Prometheus", 520, 0, 1]],
-    watch: () => { const e = enemies.find(q => !q.dead && EYE.drinking(q)); if (e && EYE.rod(e) && EYE.O(e).over >= 1) S.rod = true; },
-    born: (e) => { if (NOW.from && NOW.from < 0.5 && e._fb) e._fb.ph = 2; e.hp = e.maxHp * (NOW.from || 1); if (NOW.from) e.shields = 0, e.shieldFaces && initShieldFaces(e); },
+    heat: 1.45, bite: 1.5,                                       // as hard as Long Shadow
+    ships: [["Dominion", 640, 0, 1]],
+    born: (e) => { e._tricks = true; if (NOW.from && NOW.from < 0.5) DOM.O(e).b.ph = 2; e.hp = e.maxHp * (NOW.from || 1); if (NOW.from) e.shields = 0, e.shieldFaces && initShieldFaces(e); },
     switches: [
       ["from", "START AT", [["PHASE 1", 0], ["PHASE 2", 0.655], ["PHASE 3", 0.325]], (v) => { NOW.from = v; if (S.t > 0) again(); }],
       ["die", "YOU CAN DIE", [["NO", 0], ["YES", 1]], (v) => { S.safe = !v; }],

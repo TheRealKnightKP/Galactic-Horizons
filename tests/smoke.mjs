@@ -2927,7 +2927,8 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     ST.S.charges = 3; ST.dash(); runp(2); add('r6 hook: dashing while hooked to a heavy keeps the hook and the speed boost', GN.S.hook === hk1 && hk1.heavy === true && player._hookBoost > 1.5, JSON.stringify([hk1.heavy, player._hookBoost]));
     GN.releaseHook();
     // ── hook: swing, crash, throw ──
-    hkSetup(); aimWorld(pcx() + 250, pcy()); const Sa = put('Raptor', 250, 0); unpin(Sa); noShield(Sa); runp(2); const hs = hookOn(Sa);
+    hkSetup(); aimWorld(pcx() + 250, pcy()); const Sa = put('Raptor', 250, 0); unpin(Sa); noShield(Sa); runp(1); Sa._fb.cd = 1e6; runp(1);      // calm: one that is diving at you leaves the rope slack
+    const hs = hookOn(Sa);
     const Ls = hs.L; let maxSp = 0, maxD = 0;
     for (let k = 0; k < 40; k++) { player.vx = 11; player.vy = 0; runp(1); }
     for (let k = 0; k < 40; k++) { player.vx = 0; player.vy = -11; runp(1); maxSp = Math.max(maxSp, vel(Sa)); maxD = Math.max(maxD, Math.hypot(Sa.x + Sa.w / 2 - pcx(), Sa.y + Sa.h / 2 - pcy())); }
@@ -4129,6 +4130,37 @@ oldL01 = false;
     add('r27 errors: no frame errors', !(window.__ghErrors && window.__ghErrors.count), JSON.stringify(window.__ghErrors)); return R;
   });
   for (const [n, ok, d] of out) report(n, ok, d); report('r27: no uncaught page errors', errs.length === 0, errs.slice(0, 2).join(' | ')); await ctx.close();
+}
+
+
+// R28 (1.24): the Dominion, the boss of Long Shadow
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } }), pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message)); await pg.goto(`http://localhost:${port}/index.html?nointro=1`); await pg.waitForTimeout(900);
+  const out = await pg.evaluate(async () => {
+    const R = [], add = (n, ok, d) => R.push([n, !!ok, d]); window.requestAnimationFrame = () => 0; loginGuest(); const quiet = () => document.querySelectorAll('.menu,.toast').forEach(n => { if (n.id !== 'storyUI') n.style.display = 'none'; });
+    const pcx = () => player.x + player.w / 2, pcy = () => player.y + player.h / 2; let E = null; const run = (n, f) => { for (let i = 0; i < n; i++) { player.hp = player.maxHp; player.dodgeIFrames = 5; if (f) f(i); gameLoop(); } }, pin = (dx, dy) => { player.x = E.x + E.w / 2 + dx - player.w / 2; player.y = E.y + E.h / 2 + dy - player.h / 2; player.vx = player.vy = 0; };
+    const go = (hp, boss) => { startStory('Comet'); quiet(); enemies.length = 0; allies.length = 0; playerBullets.length = 0; enemyBullets.length = 0; debris.length = 0; _debrisArea = 0; gameSettings.aimAssist = 'off'; E = ST.spawnAt('Dominion', 0, 0); E._tricks = boss !== false; E.x = 2600; E.y = 1300; E.rotation = Math.PI; E.shields = 0; E.shieldFaces = null; E.mod.gap = 1e6; pin(-560, 60); run(12, () => pin(-560, 60)); if (hp) { if (hp < 0.4) DOM.O(E).b.ph = 2; E.hp = E.maxHp * hp; run(14, () => pin(-560, 60)); } E.stunTimer = 0; E.mod.cur = null; E.mod.gap = 1e6; RX.S.n = {}; GN.S.hook = null; ST.S.boostOn = false; };
+    const set = (k, t) => { const A = DOM.ATK[k]; E.stunTimer = 0; E.mod.cur = { id: 1, kind: k, t: t || 0, freeze: A.freeze, fire: A.wind, len: A.len, done: 0, ang: {} }; }, strike = (m, x, y, ex) => { GN.S.src = { mode: m }; GN.K.strike(E, x, y, 0, 1, 1, 'laser', 5, '#fff', ex || {}); GN.S.src = null; };
+    { go(0, false); add('r28: only a boss does any of this', !DOM.is(E) && DOM.pick(E) === null && DOM.tough(E) === 1 && !DOM.status(E)); go(); DOM.O(E).cds.broad = 0; add('r28: and each phase is about one thing', DOM.pick(E) === 'broad'); }
+    // 1 the pods
+    { go(); set('broad', 60); run(2, () => pin(-560, 60)); add('r28 pods: they swell up before they fire', !!DOM.swollen(E) && !enemyBullets.length); set('broad', 116); run(60, () => pin(-560, 60)); add('r28 pods: and then it is three walls, with holes in them', enemyBullets.length >= 45, enemyBullets.length); }
+    { go(); set('broad', 60); const w = DOM.pod(E, 'podFT'); strike(3, w.x, w.y); const a = DOM.pods(E).length; strike(0, w.x, w.y, { charged: true }); add('r28 pods: a spark blows a charged one up, bullets do not', a === 2 && DOM.pods(E).length === 1 && RX.S.n.blast === 1 && E.stunTimer > 60, JSON.stringify([a, DOM.pods(E), RX.S.n])); go(); const v = DOM.pod(E, 'podFT'); strike(0, v.x, v.y, { charged: true }); add('r28 pods: one that is not charged is just a pod', DOM.pods(E).length === 2 && !RX.S.n.blast); }
+    { go(); set('broad', 60); const h = { st: 'on', kind: 'enemy', ref: E, x: DOM.pod(E, 'podFB').x, y: DOM.pod(E, 'podFB').y }, ok = RX.rip(h, E), d = h.ref; add('r28 pods: the hook takes one, still charged', ok && h.kind === 'debris' && d._rocket === 1 && d._live === 'charged' && E.mod.parts.podFB.gone, JSON.stringify([ok, h.kind])); const h0 = E.hp; run(1); d.x = E.x - 200; d.y = E.y + E.h / 2; RX.toss(d); d._at = E; d._own = 0; run(70, () => pin(-560, 60)); add('r28 pods: let go and it goes home', d.dead && RX.S.n.rocket === 1 && h0 - E.hp > E.maxHp * 0.05, JSON.stringify([d.dead, RX.S.n, (h0 - E.hp) / E.maxHp])); }
+    // 2 the line
+    const hooked = () => { go(0.6); set('tow', 30); for (let i = 0; i < 90 && !(DOM.S.tow && DOM.S.tow.on); i++) run(1, () => { player.dodgeIFrames = 0; player.vx = player.vy = 0; }); return DOM.S.tow && DOM.S.tow.on; };
+    { const a = hooked(), n = DOM.nose(E), d0 = Math.hypot(pcx() - n.x, pcy() - n.y); run(40); const d1 = Math.hypot(pcx() - n.x, pcy() - n.y); add('r28 line: it hooks you and reels you in', a && d1 < d0 - 50, [d0, d1]); let i = 0; for (; i < 300 && DOM.S.tow; i++) run(1); add('r28 line: all the way into its ram', !DOM.S.tow && i < 290 && Math.hypot(player.vx, player.vy) > 8, i); }
+    { hooked(); const n = DOM.nose(E), h0 = E.hp; SAW.throwOne(Math.atan2(n.y - pcy(), n.x - pcx())); run(30); add('r28 line: a blade cuts it, and it whips back', !DOM.S.tow && RX.S.n.cut === 1 && E.stunTimer > 60 && E.hp < h0, JSON.stringify(RX.S.n)); }
+    { hooked(); SAW.list.length = 0; let i = 0; for (; i < 260 && !RX.S.n.tug; i++) { run(1, () => { ST.S.fuel = 100; ST.S.boostOn = true; keys.KeyA = true; }); } keys.KeyA = false; ST.S.boostOn = false; add('r28 line: or boost away until its nose comes off', RX.S.n.tug === 1 && E.mod.parts.nose.gone && i > 60, [i, JSON.stringify(RX.S.n)]); DOM.O(E).cds.tow = 0; E.stunTimer = 0; add('r28 line: no nose, no line', DOM.pick(E) === null); }
+    // 3 the ray
+    const ball = (a, r) => { const h = DOM.heart(E); playerBullets.push({ x: h.x + Math.cos(a) * r - 10, y: h.y + Math.sin(a) * r - 10, w: 20, h: 20, vx: 0, vy: 0, damage: 1, _ball: true, _stuck: true, r: 20, life: 999, _isPlayerBullet: true, _gn: 'ray', distTraveled: 0, maxRange: 9999 }); };
+    { go(0.3); add('r28 ray: the last phase', DOM.O(E).b.ph === 3); set('ray', 120); run(12, () => pin(-520, 200)); const c = E.mod.cur; ball(c.a + 1.2, 400); add('r28 ray: a ball somewhere else does nothing', !DOM.lens(E, c.a, c.R)); playerBullets.length = 0; ball(c.a, 420); const h0 = E.hp; run(60, () => pin(-520, 200)); add('r28 ray: a ball in the line bends it back into the ribs', RX.S.n.turn === 1 && E.mod.parts.ribs.gone && h0 - E.hp > E.maxHp * 0.1 && E.stunTimer > 60, JSON.stringify([RX.S.n, (h0 - E.hp) / E.maxHp])); }
+    { go(0.3); set('ray', 120); run(14, () => pin(-520, 200)); const s0 = player.shields + player.hp + player.armor; let low = 1e9; const c = E.mod.cur; for (let i = 0; i < 70; i++) { const h = DOM.heart(E); player.x = h.x + Math.cos(c.a) * 520 - player.w / 2; player.y = h.y + Math.sin(c.a) * 520 - player.h / 2; player.vx = player.vy = 0; player.dodgeIFrames = 0; gameLoop(); low = Math.min(low, player.shields + player.hp + player.armor); } add('r28 ray: stand in it and it burns', low < s0 * 0.85, [s0, low]); }
+    // the rest
+    { go(); E.hp = E.maxHp * 0.1; run(4); add('r28 phase: none is skipped', DOM.O(E).b.ph === 2 && E.hp > E.maxHp * 0.55, [DOM.O(E).b.ph, E.hp / E.maxHp]); go(); SH.breakPart(E, 'ribs'); const h = DOM.heart(E); for (let i = 0; i < 12; i++) { E.hp = E.maxHp; GN.K.strike(E, h.x, h.y, 0, E.maxHp * 0.08, 10, 'laser', 5, '#fff', {}); } add('r28 heart: it cannot be killed through the ribs before the last phase', !E.dead && E.mod.heart.hp >= 0.2, E.mod.heart.hp); }
+    { let ok = true; try { const c = document.createElement('canvas').getContext('2d'); go(); for (const [k, t] of [['broad', 50], ['tow', 20], ['ray', 60], ['ray', 140], ['ray', 180]]) { set(k, t); E.mod.cur.a = 1; DOM.draw(c); DOM.status(E); RX.hint(); } DOM.S.tow = { e: E, x: pcx(), y: pcy(), on: true, L: 300, pull: 20 }; DOM.draw(c); HUD.objective(c); DOM.S.tow = null; } catch (e) { ok = e.message; } add('r28 draw: it all draws', ok === true, ok); add('r28 words: Galiant has something to say', ['broad', 'pod', 'tow', 'cut', 'ray', 'turn'].every(k => GH_BOSS[k])); }
+    add('r28 errors: no frame errors', !(window.__ghErrors && window.__ghErrors.count), JSON.stringify(window.__ghErrors)); return R;
+  });
+  for (const [n, ok, d] of out) report(n, ok, d); report('r28: no uncaught page errors', errs.length === 0, errs.slice(0, 2).join(' | ')); await ctx.close();
 }
 
   // r9: a device the browser calls a phone still plays with a real mouse and keyboard (touchscreen laptops, Android with a mouse)

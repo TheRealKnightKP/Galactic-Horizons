@@ -236,7 +236,7 @@ const SH = (function () {
     const L = h0 - e.hp; if (!(L > 0)) return;
     if (r.kind === "gun") { const g = r.g; g.hp -= L / (GUN_F * e.maxHp); g.flash = 6; if (g.hp <= 0) killGun(e, g, true); }
     else if (r.kind === "heart") {
-      m.heart.hp -= L / (HEART.f * e.maxHp); m.heart.flash = 8;
+      m.heart.hp = Math.max(DOM.floor(e), m.heart.hp - L / (HEART.f * DOM.tough(e) * e.maxHp)); m.heart.flash = 8;
       if (m.heart.hp <= 0 && !e.dead) { const w = toW(e, HEART.x, HEART.y); label(w.x, w.y - 12, "HEART DESTROYED", "#ff5a5a", 14); e.hp = Math.min(e.hp, 0); if (typeof STY !== "undefined") STY.feed("heart", 150); }
     } else if (r.kind === "part") {
       const f = DEF[r.id].f; if (!f) return;
@@ -436,7 +436,7 @@ const SH = (function () {
     enemyBullets.push(...arr); e._hasFired = true;
   }
   function pick(e) {
-    const m = e.mod, order = ["cannon", "laser", "rail"];
+    const m = e.mod, order = ["cannon", "laser", "rail"], trick = DOM.pick(e); if (trick) return trick;      // the boss has a few of its own (dom.js)
     if (m.beamT <= 0 && can(e, "beam")) return "beam";
     for (let i = 0; i < 6; i++) { const k = order[(m.seq++) % 3]; if (can(e, k)) return k; }
     return null;
@@ -481,10 +481,10 @@ const SH = (function () {
     if (!cur) {
       if (--m.gap > 0) return;
       const k = pick(e); if (!k) { m.gap = 60; return; }
-      const A = ATK[k]; m.n = (m.n || 0) + 1; m.cur = { id: m.n, kind: k, t: 0, freeze: A.freeze, fire: k === "cannon" ? A.volleys[0] : k === "laser" ? A.wind : A.wind, len: A.len, done: 0, ang: {} };
+      const A = ATK[k] || DOM.ATK[k]; m.n = (m.n || 0) + 1; m.cur = { id: m.n, kind: k, t: 0, freeze: A.freeze, fire: k === "cannon" ? A.volleys[0] : k === "laser" ? A.wind : A.wind, len: A.len, done: 0, ang: {} };
       return;
     }
-    const A = ATK[cur.kind]; cur.t++;
+    const A = ATK[cur.kind]; cur.t++; if (!A) { DOM.run(e, cur); return; }
     const kind = cur.kind;
     if (kind === "cannon" || kind === "laser") {
       const guns = liveGuns(m, kind);

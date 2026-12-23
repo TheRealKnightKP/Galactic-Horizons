@@ -33,7 +33,7 @@ const RX = (function () {
   const on = () => window.gameMode === "story", mx = (e) => e.x + e.w / 2, my = (e) => e.y + e.h / 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ws = () => GN.K.ws();
   const note = (k, pts, sty) => { S.n[k] = (S.n[k] || 0) + 1; S.last = k; if (pts && typeof STY !== "undefined") STY.feed(sty || "rx_" + k, pts); };
   const say = (x, y, s, c, z, t) => FX.label(x, y, s, c, z || 12, t || 44), snd = (n, x, o) => SND.play(n, Object.assign({ x }, o));
-  function reset() { S.n = {}; S.q.length = 0; S.lineT = 0; S.bounce = 0; DRD.reset(); EYE.reset(); }
+  function reset() { S.n = {}; S.q.length = 0; S.lineT = 0; S.bounce = 0; DRD.reset(); EYE.reset(); DOM.reset(); }
   const st = (e) => e._rx || (DEF[e.type] && (e.armor = 0, e._armorOpen = true), e._rx = { a: DEF[e.type] ? 1 : 0, open: 0, fuel: 0, melt: false, use: {}, arc: 0, hits: 0, how: "", clang: 0, sip: 1 });
   const gunOf = (b) => (b._gm !== undefined ? b._gm : b._rx ? undefined : GN.S.src ? GN.S.src.mode : undefined);
   function kind(b) { const g = gunOf(b); return b._crash ? "slam" : b._sawCut || b._rope || g === 5 ? "cut" : b._boom || b.missile || g === 1 || g === 2 || b._rx && b.category === "ballistic" ? "heat" : g === 0 || g === 4 || b._elec ? "spark" : g === 3 ? "bullet" : ""; }
@@ -101,7 +101,7 @@ const RX = (function () {
     if (g !== undefined && g >= 0) { const u = lost / Math.max(1, e.maxHp); r.use[g] = Math.min(0.5, (r.use[g] || 0) + u); for (const q in r.use) if (+q !== g) r.use[q] = Math.max(0, r.use[q] - u * T.back); if (typeof LRN !== "undefined") LRN.used("g" + g, u * (e.w > 200 ? 3 : 1)); }
     if (e._guard) EYE.hit(e, b, k, x, y);
     if (e.hp <= 0) return;
-    if (e.type === "Dreadnaught" && DRD.hit(e, b, k, x, y)) return; if (!e._guard && EYE.hit(e, b, k, x, y)) return;
+    if (e.type === "Dreadnaught" && DRD.hit(e, b, k, x, y)) return; if (e.mod && DOM.hit(e, b, k, x, y)) return; if (!e._guard && EYE.hit(e, b, k, x, y)) return;
     // a spark on something charged, heat on something full
     if (k === "spark") { const c = charging(e, x, y); if (c) { const p = KIT.at(e, c); if (Math.hypot(p.x - x, p.y - y) < Math.min(170, e.w * 0.4 + 26)) { pop(e, c); return; } } }
     if (k === "heat" || k === "slam") for (const id of BOMB[e.type] || []) { if (!KIT.has(e, id)) continue; const p = KIT.at(e, id); if (Math.hypot(p.x - x, p.y - y) > e.w * 0.2 + 16) continue; const q = e.kit.p[id], P = KIT.DEF[e.type].by[id]; q.hp -= Math.max(0.12, Math.max(0, L) * 2.2 / (P.f * e.maxHp)); q.fl = 6; if (q.hp <= 0) { pop(e, id); return; } break; }
@@ -128,6 +128,7 @@ const RX = (function () {
   const keeps = (e, id) => on() && !!tag(e, id);                 // too small to be a wreck otherwise
   // the hook is on a ship whose gun is winding up: it comes off, and the rope has it
   function rip(h, e) {
+    if (e.mod) return DOM.rip(h, e);
     const c = charging(e, h.x, h.y); if (!c || e._god) return false; const eye = /^eye/.test(c); const n = debris.length; st(e).how = "pull"; KIT.breakPart(e, c, true); const d = debris[debris.length - 1]; if (debris.length <= n && !(d && d._from === e && d._free > frameCount + 40)) return false; const p = GN.K.pc(), x = mx(d), y = my(d); d.vx = d.vy = 0;
     Object.assign(h, { kind: "debris", ref: d, heavy: false, L: Math.max(GN.T.hook.minL, Math.min(GN.T.hook.maxL, Math.hypot(x - p.x, y - p.y))), w: GN.T.hook.wLight, lx: d.x, ly: d.y, t: GN.T.hook.life }); say(x, y - 16, eye ? "EYE OUT, STILL CHARGED" : "RIPPED OFF, STILL CHARGED", "#9cff8a", 13, 60); note("rip", 100); snd("rip", x); FX.shake("heavyFire", 2.4); GN.K.buzz(45, "rip"); return true;
   }
@@ -136,10 +137,10 @@ const RX = (function () {
     const c = GN.K.pc(), a = GN.K.aimAngle(), t = near(c.x, c.y, a, 1000, 0.8), q = t ? Math.atan2(my(t) + (t.vy || 0) * 8 - my(d), mx(t) + (t.vx || 0) * 8 - mx(d)) : a; d.vx = Math.cos(q) * T.toss; d.vy = Math.sin(q) * T.toss; d.vr = 0.3; d._thrown = T.tossT; d._at = t; d._free = 0; d._own = t === d._from ? 0 : frameCount + 60; GN.S.flung.push({ ref: d, kind: "debris", t: T.tossT }); say(mx(d), my(d) - 20, "THROWN", "#ffe14a", 12, 36); note("toss"); snd("hook", mx(d), { pitch: 0.7 });
   }
   function slam(e, d, x, y) {                                    // a loose thing hit a ship
-    if (!d._from && !d.art) return; if (DRD.clubbed(e, d, x, y) || EYE.cut(e, d, x, y)) return; if (d._live === "charged" && DRD.winding(e)) DRD.spark(e, 3); note("slam", 55); snd("clang", x, { pitch: 0.7 }); if (d._live) { burst(d); return; } d._n = (d._n || 0) + 1; if (d._n >= 3 && !d.dead) { d.dead = true; _debrisArea -= d.w * d.h; FX.burst(x, y, 14, 5, 22, 2.6, "#ff9a3c"); if (GN.S.hook && GN.S.hook.ref === d) { GN.S.hook = null; player._hookBoost = 0; } }
+    if (!d._from && !d.art) return; if (DRD.clubbed(e, d, x, y) || EYE.cut(e, d, x, y)) return; DOM.rocket(e, d, x, y); if (d._live === "charged" && DRD.winding(e)) DRD.spark(e, 3); note("slam", 55); snd("clang", x, { pitch: 0.7 }); if (d._live) { burst(d); return; } d._n = (d._n || 0) + 1; if (d._n >= 3 && !d.dead) { d.dead = true; _debrisArea -= d.w * d.h; FX.burst(x, y, 14, 5, 22, 2.6, "#ff9a3c"); if (GN.S.hook && GN.S.hook.ref === d) { GN.S.hook = null; player._hookBoost = 0; } }
   }
   function tick() {
-    DRD.tick(); EYE.tick(); if (S.lineT > 0) S.lineT--; for (let i = S.q.length - 1; i >= 0; i--) if (--S.q[i].t <= 0) { const f = S.q[i].f; S.q.splice(i, 1); f(); }
+    DRD.tick(); EYE.tick(); DOM.tick(); if (S.lineT > 0) S.lineT--; for (let i = S.q.length - 1; i >= 0; i--) if (--S.q[i].t <= 0) { const f = S.q[i].f; S.q.splice(i, 1); f(); }
     for (const d of debris.slice()) { if (d.dead) continue; if (d._thrown > 0) { d._thrown--; const t = d._at; if (t && !t.dead) { const a = Math.atan2(my(t) - my(d), mx(t) - mx(d)), v = Math.hypot(d.vx, d.vy) || 1, b = Math.atan2(d.vy, d.vx), n = b + clamp(Math.atan2(Math.sin(a - b), Math.cos(a - b)), -0.09, 0.09); d.vx = Math.cos(n) * v; d.vy = Math.sin(n) * v; } } if (d._fuse > 0 && --d._fuse === 0) burst(d); }
     // your sparks and explosions set off what is lying around
     if (frameCount % 2 === 0) for (const d of debris) { if (d.dead || !d._live || d._free > frameCount && d._from) continue; for (const b of playerBullets) { if (b.dead || b._ball || b._rx) continue; const k = kind(b); if (!(d._live === "bomb" ? k === "heat" : k === "spark")) continue; if (Math.abs(b.x - mx(d)) < d.w * 0.5 + 12 && Math.abs(b.y - my(d)) < d.h * 0.5 + 12) { b.dead = true; burst(d); break; } } }
@@ -163,7 +164,7 @@ const RX = (function () {
   }
   function orb(c, x, y, R, col, t) { c.fillStyle = col; c.globalAlpha = 0.28; c.beginPath(); c.arc(x, y, Math.max(0.1, R * 1.75 + Math.min(2, R * 0.4) * Math.sin(t * 0.3)), 0, 6.2832); c.fill(); c.globalAlpha = 0.92; c.beginPath(); c.arc(x, y, R, 0, 6.2832); c.fill(); c.fillStyle = "#fff"; c.globalAlpha = 1; c.beginPath(); c.arc(x, y, R * 0.45, 0, 6.2832); c.fill(); }
   function draw(c) {                                             // over the ships, in the world
-    DRD.draw(c); EYE.draw(c); const t = frameCount; c.save();
+    DRD.draw(c); EYE.draw(c); DOM.draw(c); const t = frameCount; c.save();
     for (const e of enemies) { if (e.dead || !CHARGE[e.type]) continue; for (const id in CHARGE[e.type]) { const k = charge(e, id); if (!(k > T.minCharge)) continue; const p = id === "nose" ? KIT.pt(e, 0.02, 0.5) : KIT.at(e, id), R = 4 + 11 * k; orb(c, p.x, p.y, R, "#ffb84a", t); c.strokeStyle = "#ffffff"; c.lineWidth = 1.5; c.globalAlpha = 0.5 + 0.4 * Math.sin(t * 0.4); c.beginPath(); c.arc(p.x, p.y, R * 2.3, t * 0.12, t * 0.12 + 4.4); c.stroke(); for (let i = 0; i < 3; i++) { const a = t * 0.17 + i * 2.1, d = R * (3.4 - 2 * ((t * 0.04 + i / 3) % 1)); c.globalAlpha = 0.7; c.fillStyle = "#ffe0a0"; c.fillRect(p.x + Math.cos(a) * d - 1, p.y + Math.sin(a) * d - 1, 2.4, 2.4); } } }
     for (const d of debris) { if (d.dead || !d._live) continue; const hot = d._fuse > 0 && d._fuse < 90, x = mx(d), y = my(d); if (d._live === "charged") orb(c, x, y, 9 + (hot && t % 10 < 5 ? 4 : 0), hot && t % 10 < 5 ? "#ff3a2a" : "#ffb84a", t); else { c.globalAlpha = 0.5 + 0.4 * Math.sin(t * 0.25); c.strokeStyle = "#ff5a3a"; c.lineWidth = 2; c.beginPath(); c.arc(x, y, Math.max(d.w, d.h) * 0.5 + 6, 0, 6.2832); c.stroke(); } }
     c.restore();
@@ -172,6 +173,7 @@ const RX = (function () {
   function hint() {
     let e = null, bd = 1e9; for (const q of enemies) { if (q.dead || q.isAlly || !q.kit && !q.mod) continue; const d = Math.hypot(mx(q) - aimCursor.x, my(q) - aimCursor.y) - q.w * 0.45; if (d < 30 && d < bd) { bd = d; e = q; } } if (!e) return null; const g = GN.S.mode, k = ["spark", "heat", "heat", "bullet", "spark", "cut"][g];
     if (e.type === "Dreadnaught") { if (DRD.winding(e)) return ["HEART", "#7fe7ff", k === "spark"]; if (DRD.sucking(e)) return ["FEED IT", "#ffb04a", g === 1 || g === 2]; }
+    if (e.mod) { const q = DOM.hint(e); if (q) return q; }
     if (EYE.powered(e) || e._guard) return ["FENCE", "#7fe7ff", k === "spark"]; if (EYE.drinking(e)) return ["EYE", "#7fe7ff", k === "spark"];
     if (charging(e)) return ["CHARGED", "#ffb84a", k === "spark"]; if (fade(e, g) < 0.8) return ["FADING x" + fade(e, g).toFixed(1), "#8a97a6", false]; const f = fits(e, k); if (f < 0 || shielded(e, { x: mx(player), y: my(player), w: 0, h: 0 })) return null; const r = st(e); return [r.open ? "OPEN" : "ARMOR", f ? "#ffe14a" : "#8a97a6", !!f];
   }
