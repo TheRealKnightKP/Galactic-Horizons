@@ -82,7 +82,7 @@ const UI = (function () {
   function pickHero(h) { click(); S.hero = h; keep(); warm(); MDL.load(heroFor(S.lv, h)); redo(S.view === "map" ? ".gh-ship.on" : ".gh-hero.on"); }
   function pickLevel(l) { if (S.lv === l && LV.isOpen(l)) { click(); launch(); return; } if (LV.isOpen(l)) click(); else SND.play("empty", { ui: true }); S.lv = l; if (LV.isOpen(l)) { keep(); warm(); MDL.load(heroFor(l, S.hero)); } redo(S.view === "map" ? ".gh-node.on" : ".gh-lv.on"); }
   // an act is flown for the first time in the ship it gives you. After that, any ship
-  const FIRST = { 1: "Comet", 2: "Vengeance" };
+  const FIRST = { 1: "Comet", 2: "Comet" };
   const heroFor = (lv, h) => { const c = GH_LEVELS[lv]; if (!HEROES.some(q => q.id === h)) h = S.hero; return c && c.skin ? "Comet" : c && FIRST[c.act] && !LV.loadSave().levels[lv] ? FIRST[c.act] : h; };
   function launch() { initAudio(); if (!LV.isOpen(S.lv)) { SND.play("empty", { ui: true }); return; } SCR.go(); keep(); if (GH_LEVELS[S.lv]) fly(S.lv); else startStory(heroFor(S.lv, S.hero), S.lv === "free" ? undefined : S.lv); }
   // to a mission, through its scene if you have not seen it. A retry never comes this way

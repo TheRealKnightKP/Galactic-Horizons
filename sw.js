@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.33.0";
+const CACHE = "galactic-horizons-v1.33.1";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -657,4 +657,5 @@ the engine that iPhones use, without one error.
 -V1.32.6 - If your phone has a notch or a camera hole, nothing hides under it anymore. SURGE and a piece of the stick were exactly there on an iPhone held sideways. The buttons, Pause, your health and your rank move in a bit, but your thumbs can still start right at the edge of the glass. No notch, nothing changes.
 -V1.32.7 - Full screen by itself only happens on Android now. An iPad could do it too, but it puts an X on top of your health bar and leaves again every time you swipe down, so there you switch it on yourself if you want it. And if something throws you out of full screen in the middle of a fight, the game pauses.
 -V1.33.0 - THE DARK SUN. Lights Out is a real mission now, and it's a first look at act 2. Finish Bone Throne and there's a black sun at the bottom of the map. Somebody put it out, and it's still there. The Snuffer is a machine with a mouth full of ribs and a long bone tail, and it only sees light. You fly alone, in the Vengeance, with a headlight (L, a button on phones, or Back on a controller, change it if you want). Three old lamps give the gate power. Stay next to one until it burns, and then get out of there, because now it knows where to eat. Go dark and it loses you, but not if you're right next to it. Throw a ball and it'd rather have that. Nothing you shoot gets through it from outside, so in the last fight you feed it a ball and shoot the ball in its throat. Six times, and it gets angrier. It puts your headlight out, and near the end it's so full that it leaks. Two new scenes, its own song. The test lab has just the last fight, as often as you like.
+-V1.33.1 - The Dark Sun is flown in the Comet the first time, in the scenes too. The Vengeance has to wait for its moment in the story. After you clear it you can take any ship, like always.
 */
