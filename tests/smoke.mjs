@@ -4364,6 +4364,15 @@ oldL01 = false;
   });
   for (const [n, ok, d] of out) report(n, ok, d); report('r37: no page errors', !errs.length, errs.join('; ')); await ctx.close();
 }
+// R39 (1.32.3): the fingerprints in sw.js are the ones of the files (else: node tools/fingerprints.mjs)
+{
+  const { createHash } = await import('crypto'), fsx = await import('fs'), sw = fsx.readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), P = Object.fromEntries([...sw.slice(sw.indexOf('const PRINTS')).matchAll(/"\.\/(assets\/[^"]+)": "([0-9a-f]{12})"/g)].map(m => [m[1], m[2]])), L = [...new Set([...sw.slice(sw.indexOf('const ASSETS'), sw.indexOf('const PRINTS')).matchAll(/"\.\/(assets\/[^"]+)"/g)].map(m => m[1]))];
+  const bad = L.filter(f => P[f] !== createHash('sha256').update(fsx.readFileSync(new URL('../' + f, import.meta.url))).digest('hex').slice(0, 12)); report('r39 offline copy: every picture and sound has its right fingerprint', L.length > 80 && !bad.length && Object.keys(P).length === L.length, bad.slice(0, 5).join(' ') + ' ' + L.length); report('r39 offline copy: nothing in the list is missing', [...sw.slice(sw.indexOf('const ASSETS'), sw.indexOf('const PRINTS')).matchAll(/"\.\/([^"]+)"/g)].every(m => fsx.existsSync(new URL('../' + m[1], import.meta.url))));
+  // a first visit: the film first, then the first mission, then the offline copy
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } }), pg = await ctx.newPage(), errs = []; pg.on('pageerror', e => errs.push(e.message)); await pg.route(/google/, r => r.abort()); await pg.goto('http://localhost:' + port + '/index.html'); await pg.waitForFunction(() => typeof INTRO !== 'undefined' && INTRO.S.on, null, { timeout: 15000 });
+  report('r39 first visit: no offline copy while the opening plays', await pg.evaluate(async () => !(await navigator.serviceWorker.getRegistration()))); await pg.waitForFunction(() => !INTRO.S.hold, null, { timeout: 15000 }); await pg.waitForTimeout(900); report('r39 first visit: the first mission loads during the film', await pg.evaluate(() => INTRO.S.on && ['Comet3D.webp', 'Badger3D.webp', 'Starlight.png', ENEMIES.Raptor.image].every(f => f in imgCache) && !(SHIPS.Leviathan.image in imgCache)), await pg.evaluate(() => Object.keys(imgCache).length));
+  await pg.evaluate(() => INTRO.skip()); await pg.waitForTimeout(500); let reg = false; for (let i = 0; i < 24 && !reg; i++) { await pg.waitForTimeout(500); reg = await pg.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())); } report('r39 first visit: then the offline copy comes', reg); report('r39: no page errors', !errs.length, errs.join('; ')); await ctx.close();
+}
 // R38 (1.32.1): a story to another device
 {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } }), pg = await ctx.newPage(), errs = []; pg.on('pageerror', e => errs.push(e.message)); await pg.route(/google/, r => r.abort()); await pg.goto('http://localhost:' + port + '/index.html?nointro=1'); await pg.waitForTimeout(1200); await pg.evaluate(() => { loginGuest(); });

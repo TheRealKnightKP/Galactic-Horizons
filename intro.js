@@ -24,7 +24,7 @@ const INTRO = (function () {
   const noFlash = () => gameSettings.reduceFlash === true;
 
   function play(full) {
-    mode(true); reel(); if (!vid) mode(false); S.full = full; S.on = true; S.stuck = 0; S.t = full ? 0 : LOGO - 0.5; if (vid) { const v = vid, at = S.t; const go = () => { if (v !== vid) return; if (Math.abs(v.currentTime - at) > 0.02) try { v.currentTime = at; } catch (e) {} const p = v.play(); if (p && p.catch) p.catch(() => { v._bad = true; }); }; S.roll = go; } else S.roll = null; S.hold = true; S.since = 0; S.calm = 0; S.wait = 0; S.warm = 0; S.last = 0; S.plays++; S.skipped = false; S.boom = 0; document.body.classList.add("intro"); NEED.forEach(pic); if (!word) { word = new Image(); word.src = "assets/Wordmark.svg"; }
+    mode(true); reel(); if (!vid) mode(false); S.full = full; S.on = true; S.stuck = 0; S.t = full ? 0 : LOGO - 0.5; if (vid) { const v = vid, at = S.t; const go = () => { if (v !== vid) return; if (Math.abs(v.currentTime - at) > 0.02) try { v.currentTime = at; } catch (e) {} const p = v.play(); if (p && p.catch) p.catch(() => { v._bad = true; }); }; S.roll = go; } else S.roll = null; S.hold = true; S.since = 0; S.calm = 0; S.wait = 0; S.warm = 0; S.last = 0; S.plays++; S.skipped = false; S.boom = 0; document.body.classList.add("intro"); if (!vid) NEED.forEach(pic); if (!word) { word = new Image(); word.src = "assets/Wordmark.svg"; }
     addEventListener("keydown", skip, true); addEventListener("pointerdown", skip, true);
   }
   function boot() { if (/[?&]nointro=1/.test(location.search) || matchMedia("(prefers-reduced-motion: reduce)").matches) return; play(true); }
@@ -98,7 +98,8 @@ const INTRO = (function () {
   function holding(c, now, raw) {
     S.since = S.since || now; const v = vid, late = now - S.since > 10000, ready = document.readyState === "complete" && (!v || v._bad || v.readyState >= 3); S.calm = raw > 0 && raw < 0.06 ? S.calm + 1 : 0;
     c.save(); c.fillStyle = "#02040a"; c.fillRect(0, 0, GAME_W, GAME_H); if (now - S.since > 500) { c.textAlign = "center"; c.fillStyle = "#6f86a4"; c.font = Math.round(GAME_H * 0.022) + "px ui-monospace, Menlo, Consolas, monospace"; c.fillText("LOADING", GAME_W / 2, GAME_H * 0.52); c.globalAlpha = 0.8; c.fillStyle = "#4ab8ff"; const w = GAME_W * 0.1, x = (now * 0.0006 % 1) * w * 0.7; c.fillRect(GAME_W / 2 - w / 2 + x, GAME_H * 0.545, w * 0.3, 2); } c.restore();
-    if (ready && S.calm >= 12 || late) { S.hold = false; if (v && !v._bad && v.readyState >= 2) S.roll(); else if (v) { drop(); mode(false); S.t = S.full ? 0 : LOGO - 0.5; } } return true;
+    if (ready && S.calm >= 12 || late) { S.hold = false; NEED.forEach(pic); setTimeout(() => UI.early(), 400); if (v && !v._bad && v.readyState >= 2) S.roll();      // the ships of the older film are only asked for now: before, they shared a slow line with the film
+      else if (v) { drop(); mode(false); S.t = S.full ? 0 : LOGO - 0.5; } } return true;
   }
   // the film itself: the video is the clock. If it cannot start or gets stuck, the live one takes over
   function reelDraw(c, dt) {

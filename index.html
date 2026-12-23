@@ -29,13 +29,16 @@
         } else { reloading = true; location.reload(); }
       };
       navigator.serviceWorker.addEventListener("controllerchange", function () { if (hadSW) updateReady(); });
-      navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) {
+      // The very first visit: the offline copy is 32 MB, and it used to start together with the game and take the whole line from it (13 seconds of black on a phone).
+      // Now it waits until the opening is over and the pictures the game asked for are there. Whoever has been here before checks for updates right away.
+      var start = function (go) { if (hadSW) return go(); var t0 = Date.now(), quiet = 0, id = setInterval(function () { var busy = true; try { busy = document.readyState !== "complete" || INTRO.S.on || Object.keys(imgCache).some(function (k) { return !imgCache[k].complete; }); } catch (e) {} quiet = busy ? 0 : quiet + 1; if (quiet >= 4 || Date.now() - t0 > 90000) { clearInterval(id); go(); } }, 1000); };
+      start(function () { navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) {
         var check = function () { try { reg.update().catch(function () {}); } catch (e) {} };
         document.addEventListener("visibilitychange", function () { if (!document.hidden) check(); });
         window.addEventListener("online", check);
         setInterval(check, 15 * 60 * 1000);
         check();
-      }).catch(function () {});
+      }).catch(function () {}); });
     }
   </script>
   <link rel="icon" href="assets/Galactic_Horizons_SIcon.png">
@@ -77,7 +80,7 @@
 <!-- ═══ TOP-LEVEL MENU (shown after login) ═══ -->
 <div id="topMenu" class="menu" style="display:none">
   <h1><img src="assets/Wordmark.svg" alt="Galactic Horizons"></h1>
-  <p class="gh-note">v1.32.2</p>
+  <p class="gh-note">v1.32.3</p>
   <button data-gp-default="1" class="gh-go" onclick="enterStoryMenu()">Play</button>
   <button class="legacyBtn" style="display:none" onclick="enterArenaMenu()">Arena</button>
   <button class="legacyBtn" style="display:none" onclick="enterUniverseMenu()">Universe</button>

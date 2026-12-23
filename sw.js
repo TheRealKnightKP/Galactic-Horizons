@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.32.2";
+const CACHE = "galactic-horizons-v1.32.3";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -174,18 +174,126 @@ const ASSETS = [
   "./assets/sounds/music_shadow_last.mp3",
 ];
 
+// A fingerprint of every picture, sound and film (the start of its SHA-256). Written by tools/fingerprints.mjs: run it whenever something in assets/ changes.
+const PRINTS = {
+  "./assets/Galactic_Horizons_SIcon.png": "647a7b7019c2",
+  "./assets/Galactic_Horizons_Icon.png": "93a1e7b12ad7",
+  "./assets/Galactic_Horizons_MIcon.png": "d25b9fe9d6e7",
+  "./assets/Wordmark.svg": "4a992935d94e",
+  "./assets/Title_Planet.webp": "3a0472cb6ae1",
+  "./assets/Starlight.png": "63da4700a594",
+  "./assets/Nemesis.png": "ab1fc41018c1",
+  "./assets/Bulwark.png": "a5fa68e7f44d",
+  "./assets/Comet.png": "2b828b94cc7c",
+  "./assets/Corsair.png": "c67a15eda5c1",
+  "./assets/Dominion.png": "2ac858d2f8b4",
+  "./assets/EnemyBulwark.png": "be50a5ff724f",
+  "./assets/EnemyDominion.png": "b33dbf525051",
+  "./assets/EnemyPrometheus.png": "7766e828bf80",
+  "./assets/EnemyMedic.png": "5de02348153d",
+  "./assets/Prometheus.png": "cde153d83ace",
+  "./assets/Dreadnaught1.png": "adf7e9564855",
+  "./assets/Dreadnaught2.png": "a0dd7251a2cc",
+  "./assets/Dreadnaught3.png": "d70facfaf858",
+  "./assets/EldritchComet1.png": "bdea43d10b46",
+  "./assets/EldritchComet2.png": "fe21beb00f0d",
+  "./assets/EldritchComet3.png": "11fae5419bd6",
+  "./assets/EldritchVengeance1.png": "6992469418de",
+  "./assets/EldritchVengeance2.png": "2d6b5742bf89",
+  "./assets/EldritchVengeance3.png": "3e790e31d075",
+  "./assets/Galactic_Horizons_AllyRaptor.png": "28277586bcdd",
+  "./assets/Galactic_Horizons_Falcon.png": "519621e6be36",
+  "./assets/Galactic_Horizons_Marauder.png": "4631d0957f5f",
+  "./assets/Galactic_Horizons_Raptor.png": "28277586bcdd",
+  "./assets/Galactic_Horizons_Raptor_Enemy.png": "0bc026e920f6",
+  "./assets/Galactic_Horizons_Rougue.png": "0c2b9db53b89",
+  "./assets/Galactic_Horizons_Rougue_Enemy.png": "6100d6a0d8ba",
+  "./assets/Galactic_Horizons_Supernova.png": "9e378f89eab5",
+  "./assets/Galactic_Horizons_Vengeance.png": "9695b3a170f8",
+  "./assets/Galactic_Horizons_Wasp.png": "39744b808de9",
+  "./assets/Galactic_Horizons_Sprite.png": "6a708e1f5674",
+  "./assets/Harvester_Drone.png": "4a927ef3d506",
+  "./assets/Retribution.png": "8f44ed2ee953",
+  "./assets/Badger.png": "e79c887b947e",
+  "./assets/Comet3D.webp": "c9ce83065e23",
+  "./assets/Badger3D.webp": "7fdcfeee495c",
+  "./assets/Opening.mp4": "a0597d512cb4",
+  "./assets/Gear3D.webp": "05758f16d7d5",
+  "./assets/Turret3D.webp": "9c088817f4ca",
+  "./assets/Gate3D.webp": "9c00cc4a677b",
+  "./assets/Comet3D_big.webp": "d6d24caa91a9",
+  "./assets/Comet3D_guns.webp": "95ac3b96b12c",
+  "./assets/Vengeance3D.webp": "3d85e441308e",
+  "./assets/Vengeance3D_big.webp": "8bad7b3032b7",
+  "./assets/Vengeance3D_gun.webp": "9c7b33dbe728",
+  "./assets/Retribution3D.webp": "edb66dc461fd",
+  "./assets/Retribution3D_big.webp": "6a7cb4925ec0",
+  "./assets/Retribution3D_parts.webp": "ba52391a3f1f",
+  "./assets/Hauler.png": "cd1c8bfd92bd",
+  "./assets/CivShuttle.webp": "93c4df95b5f8",
+  "./assets/CivTender.webp": "3c959951762a",
+  "./assets/CivLiner.webp": "e5c439f06b5f",
+  "./assets/LanternStation.webp": "3113a184d409",
+  "./assets/PicketStation.webp": "4f66a30a7812",
+  "./assets/Ghost.png": "a851c1950ad5",
+  "./assets/Spectre.png": "872433552f12",
+  "./assets/Retribution_Parts.png": "b22616c23fd8",
+  "./assets/Leviathan.png": "769e84bf7430",
+  "./assets/Medic.png": "48d3fef4abd0",
+  "./assets/Tempest.png": "ddcdd46df24f",
+  "./assets/EldritchStation.png": "1773ac031895",
+  "./assets/HarvesterStation.png": "241df1e45f65",
+  "./assets/CivilianStation.png": "7bfd98ac1c75",
+  "./assets/WardenStation.png": "0c10f5dd802b",
+  "./assets/sounds/explode.wav": "5c4e1f83a3ce",
+  "./assets/sounds/shoot_balistic.wav": "330001c001ae",
+  "./assets/sounds/shoot_pulse.wav": "893f8db3bbd1",
+  "./assets/sounds/shoot_railgun.wav": "1172e963f6cc",
+  "./assets/sounds/hit_balistic.wav": "b2c3c3b0ac79",
+  "./assets/sounds/hit_laser.wav": "f9e762a87174",
+  "./assets/sounds/hit_distortion.wav": "9d69084bccad",
+  "./assets/sounds/music_galiant.mp3": "73542078ba10",
+  "./assets/sounds/music_belt_calm.mp3": "c9015099ab41",
+  "./assets/sounds/music_belt_fight.mp3": "3e8165b8d62f",
+  "./assets/sounds/music_belt_heavy.mp3": "def6cceb4fbf",
+  "./assets/sounds/music_belt_boss.mp3": "deb0d0e2f019",
+  "./assets/sounds/music_belt_last.mp3": "880b83a7c843",
+  "./assets/sounds/music_throne_calm.mp3": "040c18dcda81",
+  "./assets/sounds/music_throne_fight.mp3": "651cc100d130",
+  "./assets/sounds/music_throne_heavy.mp3": "6e1fd6b02c7b",
+  "./assets/sounds/music_throne_boss.mp3": "4f6271d7c698",
+  "./assets/sounds/music_throne_last.mp3": "76056b2989a5",
+  "./assets/sounds/music_throne_scene.mp3": "86ee19b3e192",
+  "./assets/sounds/music_act_end.mp3": "c25302ba039d",
+  "./assets/sounds/music_shadow_calm.mp3": "6c77d82294bd",
+  "./assets/sounds/music_shadow_fight.mp3": "5fa9649262e5",
+  "./assets/sounds/music_shadow_heavy.mp3": "aa8580113881",
+  "./assets/sounds/music_shadow_boss.mp3": "2fd60c404d69",
+  "./assets/sounds/music_shadow_last.mp3": "8b7389426b62",
+};
+
+// An update used to download everything again, 32 MB, also when only a few scripts were different. Now a file the player already has is kept if it still is what it should be:
+// its fingerprint is the one above, and the server's copy has the same size (in case somebody changed a file and forgot the fingerprints).
+const hex = (b) => Array.from(new Uint8Array(b)).map(v => v.toString(16).padStart(2, "0")).join("").slice(0, 12);
+async function kept(url) {
+  if (!PRINTS[url] || !self.crypto || !crypto.subtle) return null;
+  const r = await caches.match(new Request(url)); if (!r || !r.ok) return null;
+  const b = await r.clone().arrayBuffer(); if (hex(await crypto.subtle.digest("SHA-256", b)) !== PRINTS[url]) return null;
+  try { const h = await fetch(url, { method: "HEAD", cache: "no-store" }), n = h.ok && !h.headers.get("content-encoding") && h.headers.get("content-length"); if (n && +n !== b.byteLength) return null; } catch (e) {}
+  return r;
+}
+async function store(c, url) {
+  try {
+    const old = await kept(url); if (old) { await c.put(url, old); return; }
+    if (PRINTS[url] && self.navigator.connection && self.navigator.connection.saveData) return;      // the phone is saving data: it gets this one when the game needs it
+    await c.add(new Request(url, { cache: "no-cache" }));      // always asks the server if it changed, so nothing stale is stored, but what the page just loaded (the film) does not come twice
+  } catch (err) { console.warn("Failed to cache:", url, err); }
+}
 self.addEventListener("install", e => {
-  e.waitUntil(
-    caches.open(CACHE).then(c => {
-      return Promise.allSettled(
-        // cache:"reload" skips the browser's HTTP cache, so a new version never stores stale copies of old files
-        ASSETS.map(url => c.add(new Request(url, { cache: "reload" })).catch(err => console.warn("Failed to cache:", url, err)))
-      );
-    })
-  );
+  e.waitUntil(caches.open(CACHE).then(async c => { const q = ASSETS.slice(), one = async () => { while (q.length) await store(c, q.shift()); }; const again = (await caches.keys()).length > 1; await Promise.all((again ? [1, 2, 3, 4, 5, 6, 7, 8] : [1, 2]).map(one)); }));      // a first visit: two at a time, the player is playing
   self.skipWaiting();
 });
- 
+
 self.addEventListener("activate", e => {
   e.waitUntil(
     caches.keys().then(keys =>
@@ -535,4 +643,5 @@ the engine that iPhones use, without one error.
 -V1.32.0 - Lights out. This one is only in the test lab, it's an idea and not a mission yet: what if there's a place where the sun is gone? You get a headlight, and that's it. Everything else you only see when something lights it up: your shots, explosions, a ship that's about to fire. A ball you throw hangs there like a lantern and beacon devices light up the wall between them. And what you don't see looks at you, you always see the eyes. There's a switch for the light and one for the headlight, try it without. The rest of the game has its lights on like always.
 -V1.32.1 - You can take your story with you now. If you play on a PC and on a phone those were two separate stories, and if you cleared your browser it was all gone. Now every story has a little "To another device" button: point your phone at the picture on the screen, or send yourself the link, and your ranks, points, guns, recorders and what you decided at Haven are all there. You pick which of the three saves it goes in and it asks before it replaces one. It's a copy, so they don't update each other. It also works as a backup, just keep the link somewhere. Badger's "WITH BADGER" sign finally shuts up: it stayed in the middle of the screen the whole mission if you never used the move, now it shows for seven seconds, not while somebody is talking on a phone, and he says his line once. And Low Sky is lighter to draw, the clouds cost half of what they did and look the same.
 -V1.32.2 - The dark in the test lab is a real thing to play with now: light is what they see. Drones go for the brightest thing around, so throw a ball and they gather around it and start chewing on it, and the light gets smaller until they bite it out. Or you shoot it while they're all on it. The other ships see you as long as you shine: headlight, shooting, boosting. Turn the headlight off (L), don't shoot for a second and keep moving, and they only know where you were. Look at the eyes: orange means they have you, pale means they're looking. And if you hit one with pale eyes it never saw it coming and it's stunned. Missiles fall for a ball too. Still only in the lab, still just an idea.
+-V1.32.3 - Starting the game, especially on a phone. If you'd never opened it before it downloaded the whole game for offline play while it was trying to show you the opening, so on a slow connection you were looking at LOADING for 13 seconds and then got the old opening instead of the 3D one. Now the opening comes first, then the first mission loads while you watch it, and the offline stuff waits until you're in. On the same slow connection the film starts after 7 seconds and all the ships are there when the mission starts. And updates: every new version made you download everything again, 32 MB, even if only a few lines were different. Now your phone keeps what it already has and only gets what changed, usually about 2 MB. This is the first update that does it.
 */

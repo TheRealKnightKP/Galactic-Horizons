@@ -162,3 +162,10 @@ The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter
 ## V1.32.2: light is what they see (test lab only)
 
 - `dark.js`: `NOX.tick()` keeps whether you shine (headlight, shots, boost, dash, a ball or a device next to you) and where you were last seen; `NOX.sees(e, ally)` tells foes.js who a ship goes for (a hanging ball for drones, your last known place for the others), `NOX.lure(b)` the same for missiles, `NOX.struck(e)` the stun for a hit from the dark. All of it returns at once when the light is on, so missions are unchanged.
+
+## V1.32.3: what loads when
+
+- First visit: film, then the files of the first mission (`UI.early()`, during the film), then the story's ships, then the arcade ships, then the offline copy (sw.js registers once the opening is over and the pictures are there, and takes two files at a time).
+- Updates: sw.js keeps a file the player already has if its SHA-256 start matches `PRINTS` and the server's copy has the same size. **After changing anything in `assets/` run `node tools/fingerprints.mjs`** (the tests check it).
+- `Opening.mp4` is 2.2 MB instead of 4.8 (same size and frame rate, encoded again).
+- Measured on one shared line in a test browser, before and now: 4 Mbit/s: film after 7.3 s (before: the older drawn one after 13.9 s), everything for the first mission there after 22 s (57 s). 10 Mbit/s: 3.9 s (12.9 s) and 18 s (36 s).

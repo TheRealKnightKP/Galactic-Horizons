@@ -21,7 +21,12 @@ const UI = (function () {
   function load() { const s = LV.loadSave(); if (HEROES.some(h => h.id === s.hero)) S.hero = s.hero; if (s.last && (GH_LEVELS[s.last] || s.last === "level")) S.lv = s.last; }
   function keep() { const s = LV.loadSave(); s.hero = S.hero; s.last = S.lv; LV.writeSave(); }
 
-  function preload() { if (S.pre) return; S.pre = true; GEAR.load(); MDL.load(heroFor(S.lv, S.hero)); FOE.paint(); for (const f of ["Retribution_Parts.png", "Ghost.png", "Spectre.png", "Badger.png", "Hauler.png", "CivShuttle.webp", "CivTender.webp", "CivLiner.webp", "LanternStation.webp", "PicketStation.webp"]) getImage(f); for (const t of [ENEMIES, SHIPS, ALLY_SHIP_DEFS]) for (const k in t) if (t && t[k] && t[k].image && !/Eldritch/.test(t[k].image)) { getImage(t[k].image); for (const f of t[k].animFrames || []) getImage(f); } }   // so nothing appears as a blank shape
+  // while the opening film plays the line has nothing to do: what the first mission needs comes then (only the files, no work that could make the film stutter)
+  function early() { for (const f of ["Starlight.png", "Comet3D.webp", "Comet3D_big.webp", "Comet3D_guns.webp", "Badger3D.webp", "Badger.png", ...["Raptor", "Sprite", "Rouge", "Corsair"].map(k => ENEMIES[k].image), "Gear3D.webp", "Gate3D.webp", "LanternStation.webp", ENEMIES.Dominion.image, ENEMIES.Prometheus.image]) getImage(f); }
+  function preload() { if (S.pre) return; S.pre = true; GEAR.load(); MDL.load(heroFor(S.lv, S.hero)); FOE.paint(); for (const f of ["Retribution_Parts.png", "Ghost.png", "Spectre.png", "Badger.png", "Hauler.png", "CivShuttle.webp", "CivTender.webp", "CivLiner.webp", "LanternStation.webp", "PicketStation.webp"]) getImage(f);
+    // so nothing appears as a blank shape. The ships of the story first, the forty of the arcade modes when those are here: on a slow line they all came at the same time
+    const all = (t, w) => { for (const k in t) if (t[k] && t[k].image && !/Eldritch/.test(t[k].image) && (!w || w.includes(k))) { getImage(t[k].image); for (const f of t[k].animFrames || []) getImage(f); } }; all(ENEMIES, ["Raptor", "Sprite", "Rouge", "Corsair", "Healer", "Bulwark", "Prometheus", "Dominion", "Dreadnaught"]); all(SHIPS, ["Starlight", "Comet", "Vengeance", "Retribution"]);
+    const mine = Object.keys(imgCache), t0 = Date.now(), id = setInterval(() => { if (Date.now() - t0 < 60000 && !mine.every(k => imgCache[k].complete)) return; clearInterval(id); for (const t of [ENEMIES, SHIPS, ALLY_SHIP_DEFS]) all(t); }, 400); }
   // ── Play ── the first choice, the three stories, the map between missions, and practice. S.view says which one the screen shows
   function enter(view) { preload(); if (view) S.view = view; { const n = $("gameNotif"); if (n) n.style.opacity = "0"; } for (const id of ["topMenu", "armoryMenu", "helpMenu"]) { const e = $(id); if (e) e.style.display = "none"; } $("storyMenu").style.display = "flex"; hub(); eight(); }
   function eight() { if (S.view === "map" && BOX.ready()) CUT.play("eight", () => hub()); }      // the last recorder has something after it
@@ -171,5 +176,5 @@ const UI = (function () {
     i.textContent = !story ? "" : LV.on() ? LV.cur().name + "   " + LV.fmt(LV.S.clock) + "   " + LV.S.kills + "/" + LV.S.total + "   deaths " + LV.S.deaths : "Playground";
   }
 
-  return { tape, watch, view, begin, resume, erase, fly, S, heroFor, HEROES, settings, tab, restart, pauseInfo, enter, hub, pickHero, pickLevel, launch, open, close, armory, gun, buy, fit, help, endCard, scene, levels };
+  return { early, tape, watch, view, begin, resume, erase, fly, S, heroFor, HEROES, settings, tab, restart, pauseInfo, enter, hub, pickHero, pickLevel, launch, open, close, armory, gun, buy, fit, help, endCard, scene, levels };
 })();
