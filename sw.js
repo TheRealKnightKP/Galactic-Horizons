@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.29.0";
+const CACHE = "galactic-horizons-v1.30.0";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -162,6 +162,7 @@ const ASSETS = [
   "./assets/sounds/music_throne_boss.mp3",
   "./assets/sounds/music_throne_last.mp3",
   "./assets/sounds/music_throne_scene.mp3",
+  "./assets/sounds/music_act_end.mp3",
   "./assets/sounds/music_shadow_calm.mp3",
   "./assets/sounds/music_shadow_fight.mp3",
   "./assets/sounds/music_shadow_heavy.mp3",
@@ -512,4 +513,9 @@ started. Half full: CROSSFIRE, you both cut straight through the target. All ful
 near him gets passed on to the closest enemy, sometimes he throws you one, hook him and he swings you round and lets you go like a stone, and once in a mission he takes the shot that would have killed
 you (that costs you the P). When he is hurt or gone, all of that is gone too. It works in every mission he is in, old ones included. Alt fire on the keyboard moved from X to N (right click is the same).
 Simulator 5: no more cheese. It cuts the rope, it stops throwing blades you send back, and any trick works well once and worse every time after. Test lab is about flying with Badger.
+-V1.30.0 - every mission of Act 1 has a scene now, and the act has an END. Why the belt matters (soup), the lockers nobody opens, the paint on Badger's ship, who is under the clouds of Low Sky, the plan made
+of cans, one line for a name, and a boat. After Bone Throne you see what is left, and then the camera goes back, and back, until you see all of it. It depends on what you did at Haven. You can watch
+them all from the map (missions you finished) or in the test lab. Low Sky does not stutter anymore: it was painting its mountains while you flew past them. Its ground is sharper too, with real town
+lights. The Dreadnaught, the medic and the boats are ready before a mission starts, so nothing hangs when they show up. And the scenes have
+music of their own: two strings when the two of you are together, one when somebody is alone, and a piece for the end that I timed to the picture.
 */

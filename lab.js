@@ -1,4 +1,4 @@
-// lab.js - the test lab (V1.21.0, now about V1.29). Module LAB. Story Mode, under Practice.
+// lab.js - the test lab (V1.21.0, now about V1.30). Module LAB. Story Mode, under Practice.
 //
 // Whatever is new in this version, set up so you can try it: ships that come back, a list of things to do that ticks itself off, and a few switches.
 // EVERY UPDATE CHANGES `NOW`: the title, the list, the ships and the switches. Nothing else in here needs touching.
@@ -7,22 +7,24 @@ const LAB = (function () {
   "use strict";
   const n = (k) => (RX.S.n[k] || 0) > 0;
   const him = () => allies.find(a => a.type === "Badger" && !a.dead);
+  const FILMS = [["THE BELT", "belt_in"], ["RED TIDE", "tide_in"], ["THE LOCKERS", "tide_out"], ["THE REEF", "reef_in"], ["ONE SECOND", "reef_out"], ["LAMP OUT", "sky_in"], ["TWO WAS ENOUGH", "sky_out"], ["THE CANS", "hall_in"], ["NINE YEARS", "shadow_in"], ["ONE LINE", "shadow_out"], ["THE BOAT", "bone_in"], ["THE END OF THE ACT", "act_end"]];
+  const film = () => { const f = FILMS[S.val.film || 0]; Input.releaseAll(); CUT.play(f[1], () => { S.saw["f" + S.val.film] = true; S.saw.n = (S.saw.n || 0) + 1; flip("film", true); }); };
   const NOW = {
-    ver: "1.29", title: "TWO OF YOU", sub: "one button, two pilots: fly with Badger",
+    ver: "1.30", title: "THE REST OF ACT ONE", sub: "a scene for every mission, and how the act ends",
     list: [
-      ["fill", "Shoot what Badger shoots until the ring is half full", () => S.saw.half],
-      ["cross", "Press it: Crossfire", () => DUO.S.moves > 0],
-      ["pass", "Throw a ball at Badger", () => DUO.S.passes > 0],
-      ["sling", "Hook Badger, let him swing you, let go", () => DUO.S.slings > 0],
-      ["ride", "Fill it all, press it next to the Dominion", () => DUO.S.rides > 0],
-      ["save", "Let yourself die once (switch it on up there)", () => DUO.S.saves > 0],
+      ["one", "Pick a scene up there and press WATCH", () => (S.saw.n || 0) >= 1],
+      ["three", "Watch three of them", () => (S.saw.n || 0) >= 3],
+      ["end", "Watch the end of the act (it spoils it)", () => S.saw["f" + (FILMS.length - 1)]],
+      ["map", "Hook Badger and let him swing you", () => DUO.S.slings > 0],
+      ["duo", "Crossfire something with Badger", () => DUO.S.moves + DUO.S.rides > 0],
     ],
-    ships: [["Raptor", 420, -0.5, 2], ["Rouge", 480, 0.6, 1], ["Dominion", 1000, 3.14, 1]],
+    ships: [["Raptor", 420, -0.5, 2], ["Rouge", 480, 0.6, 1], ["Corsair", 620, 2.6, 1]],
     born: () => { S.saw = S.saw || {}; if (!him()) { DUO.reset(true); WING.spawn("Badger", player.x - 80, player.y + 70, { name: "BADGER" }); } },
-    watch: () => { const b = him(); if (DUO.S.m >= DUO.T.half && S.val.ring === 0) S.saw.half = true; if (b && b.down > 0 && b.down < 9999 && --b.down === 0) { b.vanguardActive = false; if (S.done.save) DUO.S.saves = 0; } if (S.val.ring === 1) DUO.S.m = Math.max(DUO.S.m, DUO.S.act ? 0 : DUO.T.half); if (S.val.ring === 2) DUO.S.m = DUO.S.act ? 0 : DUO.T.max; },
+    watch: () => { const b = him(); if (b && b.down > 0 && b.down < 9999 && --b.down === 0) b.vanguardActive = false; if (S.val.ring === 1) DUO.S.m = Math.max(DUO.S.m, DUO.S.act ? 0 : DUO.T.half); },
     switches: [
-      ["ring", "THE RING", [["YOU FILL IT", 0], ["ALWAYS HALF", 1], ["ALWAYS FULL", 2]], () => {}],
-      ["him", "BADGER", [["FLYING", 0], ["SHOT DOWN", 99999]], (v) => { const b = him(); if (b) { b.down = v; b.vanguardActive = !!v; } }],
+      ["film", "SCENE", FILMS, () => {}],
+      ["play", "WATCH", [["▶", 0], ["▶", 1]], () => { if (S.t > 0) film(); }],
+      ["ring", "BADGER'S RING", [["YOU FILL IT", 0], ["ALWAYS HALF", 1]], () => {}],
       ["die", "YOU CAN DIE", [["NO", 0], ["YES", 1]], (v) => { S.safe = !v; }],
     ],
   };
@@ -32,7 +34,7 @@ const LAB = (function () {
   function close() { S.on = false; LRN.S.force = null; const el = document.getElementById("labBar"); if (el) el.remove(); }
   function put(q) { const a = q.s[2] + (q.i - (q.s[3] - 1) / 2) * 0.22, x = window.quadW / 2 + Math.cos(a) * q.s[1], y = window.quadH / 2 + Math.sin(a) * q.s[1]; q.e = ST.spawnAt(q.s[0], x, y); if (q.e && NOW.born) NOW.born(q.e); if (q.e && S.t > 0) q.e._warp = 16; }
   function again() { for (const q of S.slots) { if (q.e && !q.e.dead) q.e.dead = true; q.e = null; q.t = 0; } enemies = enemies.filter(e => !e.dead); debris = []; _debrisArea = 0; enemyBullets = []; for (const q of S.slots) put(q); }
-  function flip(id) { const w = NOW.switches.find(q => q[0] === id); if (!w) return; S.val[id] = (S.val[id] + 1) % w[2].length; w[3](w[2][S.val[id]][1]); SND.play("ui", { ui: true }); bar(); }
+  function flip(id, still) { const w = NOW.switches.find(q => q[0] === id); if (!w) return; S.val[id] = (S.val[id] + 1) % w[2].length; w[3](w[2][S.val[id]][1]); if (!still) SND.play("ui", { ui: true }); bar(); }
   function bar() {
     let el = document.getElementById("labBar"); if (!el) { el = document.createElement("div"); el.id = "labBar"; el.className = "gh-lab"; document.body.appendChild(el); }
     el.innerHTML = '<button data-l="again">NEW SHIPS</button>' + NOW.switches.map(w => '<button data-l="' + w[0] + '">' + w[1] + ": <b>" + w[2][S.val[w[0]]][0] + "</b></button>").join("");

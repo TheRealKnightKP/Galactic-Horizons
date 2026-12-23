@@ -26,6 +26,7 @@ const MUS = (function () {
     l07:   { bpm: 152, root: -8, mode: "phryg", ch: [0, 0, 1, 6], seed: 53 },
     l04:   { bpm: 156, root: -4, mode: "minor", ch: [0, 6, 5, 4], seed: 61 },
     l05:   { bpm: 170, root: -9, mode: "phryg", ch: [0, 1, 5, 1], seed: 71 },
+    film:  { bpm: 104, root: -7, mode: "dorian", ch: [0, 5, 3, 4], seed: 29 },
   };
   const MODE = { minor: [0, 2, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10], phryg: [0, 1, 3, 5, 7, 8, 10] };
   const NAMES = ["menu", "travel", "fight", "heavy", "boss", "last", "scene"];
@@ -45,6 +46,7 @@ const MUS = (function () {
     l01:  { bpm: 172, bars: 16, stems: { calm: "music_belt_calm", fight: "music_belt_fight", heavy: "music_belt_heavy", boss: "music_belt_boss", last: "music_belt_last" } },
     l05:  { bpm: 172 * Math.pow(2, 2 / 12), bars: 16, stems: { calm: "music_throne_calm", fight: "music_throne_fight", heavy: "music_throne_heavy", boss: "music_throne_boss", last: "music_throne_last", scene: "music_throne_scene" } },
     l04:  { bpm: 172 * Math.pow(2, -4 / 12), bars: 16, stems: { calm: "music_shadow_calm", fight: "music_shadow_fight", heavy: "music_shadow_heavy", boss: "music_shadow_boss", last: "music_shadow_last" } },
+    film: { bpm: 172 * Math.pow(2, 2 / 12), bars: 16, stems: { calm: "music_throne_calm", scene: "music_throne_scene" } },      // the scenes between missions: two strings that answer each other, or only one
     hero: { bpm: 172, bars: 48, stems: { hero: "music_galiant" } },
   };
   const RMIX = {                                                 // how loud each loop is at each heat. boss goes on top of heavy
@@ -54,7 +56,7 @@ const MUS = (function () {
   // then the guitars take over for twelve
   const RIFF = { from: 4, vol: 1.1 };
   const mix = (k) => S.hero ? 0 : S.level === 2 && S.riff && (k === "fight" || k === "heavy") ? (k === "heavy" ? RIFF.vol : 0) : RMIX[k][S.level];
-  const BASE = "l01", KEY = { menu: -3, l00: -5, l08: 0, l09: -2, echo: 0, l01: 0, l02: -1, l03: 1, l06: -2, l07: -3, l04: -4, l05: 2 }, rate = () => Math.pow(2, (KEY[S.song] || 0) / 12);
+  const BASE = "l01", KEY = { menu: -3, film: 2, l00: -5, l08: 0, l09: -2, echo: 0, l01: 0, l02: -1, l03: 1, l06: -2, l07: -3, l04: -4, l05: 2 }, rate = () => Math.pow(2, (KEY[S.song] || 0) / 12);
   const own = (k) => k !== "hero" && k !== BASE && !!REC[k], base = () => own(S.song) ? S.song : BASE;      // the levels that matter have their own song, recorded in their own key
   const PRE = 0.5, BLEND = { hero: 0.8, back: 1.0, song: 0.5, up: 0.1 },      // seconds, as time constants: a blend is over after about three of them
     HERO = { rank: 4, keep: 64, cycle: 8, quiet: 24, up: 32 }, bank = {}, live = { base: null, hero: null };      // bank: loaded files. live: what is running
@@ -140,7 +142,7 @@ const MUS = (function () {
   // ── How hot is it? ─────────────────────────────────────────
   const quiet = () => CUT.on() || CUT.S.after && LV.frozen();      // a scene between missions, and the card after it
   function feel() {
-    if (quiet()) return 0;
+    if (quiet()) { const m = CUT.mood(); return m === "cold" && metal() ? 6 : m === "warm" ? 1 : 0; }
     if (typeof state === "undefined" || state !== "playing" || window.gameMode !== "story") return 0; if (S.force !== null) return S.force === 6 && !(metal() && REC[base()].stems.scene) ? 0 : S.force; if (LV.frozen() || ST.S.deadT > 0) return 1; if (EV.on()) return 1;
     let w = 0, boss = 0; const x = player.x + player.w / 2, y = player.y + player.h / 2; for (const e of enemies) { if (e.dead) continue; const d = Math.hypot(e.x + e.w / 2 - x, e.y + e.h / 2 - y); if (d > 1200 + e.w * 0.5) continue; if (e._boss) boss = Math.max(boss, e.hp < e.maxHp * 0.34 ? 5 : 4); w += e.w < 110 ? 1 : e.w < 200 ? 2 : 4; }
     if (boss) return boss; if (w <= 0) return 1; return w >= 8 || STY.S.rank >= 4 ? 3 : 2;
@@ -155,12 +157,19 @@ const MUS = (function () {
     if (S.rec || S.hero || waiting()) { if (S.crash > 0 && step % 4 === 0 && !waiting()) { voice("crash", "hit", 0, 0.8, when); S.crash = 0; } return; }
     for (const [k, l, s, v] of plan(step, S.level)) if (MIX[l][S.level] > 0) voice(k, l, s, v, when);
   }
-  function pickSong() { const k = typeof state !== "undefined" && !quiet() && state === "playing" && window.gameMode === "story" ? (LV.on() && SONG[LV.S.key] ? LV.S.key : "l01") : "menu"; if (k === S.song) return; silence(BLEND.song);
+  // the end of the act has a piece that is played once, in time with the picture
+  const once = { buf: {}, src: null, g: null };
+  function pre(name) { if (!ctx || once.buf[name]) return; once.buf[name] = "wait"; fetch("assets/sounds/" + name + ".mp3").then(q => { if (!q.ok) throw 0; return q.arrayBuffer(); }).then(a => new Promise((y, n) => { const p = ctx.decodeAudioData(a, y, n); if (p && p.catch) p.catch(n); })).then(d => { once.buf[name] = d; }).catch(() => { delete once.buf[name]; }); }
+  function film() {                                              // true = it has the speakers for itself
+    const [name, at] = CUT.piece(); if (once.src && !name) { once.g.gain.setTargetAtTime(0, ctx.currentTime, 0.25); try { once.src.stop(ctx.currentTime + 2); } catch (e) {} once.src = null; } if (!name) return false;
+    if (S.rec || S.hero || S.song !== "piece") { silence(0.35); for (const k in gains) gains[k].gain.setTargetAtTime(0, ctx.currentTime, 0.2); S.song = "piece"; } S.next = 0; pre(name); const b = once.buf[name]; if (!once.src && b && b !== "wait" && at < b.duration - 0.5) { once.src = ctx.createBufferSource(); once.g = ctx.createGain(); once.g.gain.value = 1.5; once.src.buffer = b; once.src.connect(once.g); once.g.connect(bus); once.src.start(0, Math.max(0, at)); } return true;
+  }
+  function pickSong() { const k = CUT.mood() ? "film" : typeof state !== "undefined" && !quiet() && state === "playing" && window.gameMode === "story" ? (LV.on() && SONG[LV.S.key] ? LV.S.key : "l01") : "menu"; if (k === S.song) return; silence(BLEND.song);
     S.song = k; S.step = 0; S.level = 0; S.low = 0; S.force = null; S.heroAt = 0; compose(); if (k !== "menu") for (const q in bank) if (q !== "hero" && q !== base()) delete bank[q]; if (metal()) load(base()); fade(ctx ? ctx.currentTime : 0, 0.05); }
   // in the menu only the song of the level you are looking at is kept in memory
   function poll() {                                              // every drawn frame
     const legacy = typeof state !== "undefined" && state !== "menu" && window.gameMode !== "story"; if (!setup()) return; if (legacy) { if (S.on) { S.on = false; silence(); bus.gain.setTargetAtTime(0, ctx.currentTime, 0.2); } return; } if (!S.on) { S.on = true; volume(); S.next = 0; }
-    if (ctx.state !== "running" || !S.ready || vol() <= 0) { S.next = 0; return; } pickSong(); if (metal()) { load("hero"); load(base()); if (S.song === "menu" && typeof UI !== "undefined") { if (own(UI.S.lv)) load(UI.S.lv); for (const q in bank) if (own(q) && q !== UI.S.lv) delete bank[q]; } } const now = ctx.currentTime;
+    if (ctx.state !== "running" || !S.ready || vol() <= 0) { S.next = 0; return; } if (CUT.on() && CUT.S.id === "act_end") pre("music_act_end"); if (film()) return; pickSong(); if (metal()) { load("hero"); load(base()); if (S.song === "menu" && typeof UI !== "undefined") { if (own(UI.S.lv)) load(UI.S.lv); for (const q in bank) if (own(q) && q !== UI.S.lv) delete bank[q]; } } const now = ctx.currentTime;
     if (S.next < now - 0.3 || S.next > now + 2) { const p = live.hero || live.base; if (p) { const n = Math.ceil((now + 0.06 - p.t0) / p.d); S.step = p.s0 + n; S.next = p.t0 + n * p.d; } else S.next = now + 0.06; }      // after a stall it finds its place in the recording again
     let g = 0; while (S.next < now + T.ahead && g++ < 12) { onStep(S.step, S.next); S.step++; S.next += 60 / bpm() / 4; }
     // under water while paused, dead, or choosing a gun

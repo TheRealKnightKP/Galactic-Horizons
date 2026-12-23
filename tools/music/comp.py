@@ -1,8 +1,8 @@
-# shared instruments come from belt.py; this file only arranges. python3 comp.py galiant | belt | throne | shadow
+# shared instruments come from belt.py; this file only arranges. python3 comp.py galiant | belt | throne | shadow | end
 import sys, json, numpy as np, pyloudnorm as pl
 src=open('belt.py').read()
 which=sys.argv[1]; TAIL=3.5
-BARS_={'galiant':48}.get(which,16)
+BARS_={'galiant':48,'end':14}.get(which,16)
 KEY={'throne':2,'shadow':-4}.get(which,0); KR=2**(KEY/12)      # a song in another key is faster or slower by the same amount, so Galiant's theme can always join it (KEY in music.js)
 head=src[:src.index('# two-bar breaks')].replace('BARS=84','BARS=%d'%BARS_).replace('+3.5)*SR)','+%g)*SR)'%TAIL)
 head=head.replace('BPM=172','BPM=172*KR').replace('base*2**(s/12)','base*KR*2**(s/12)'); assert KEY==0 or head.count('KR')==2
@@ -293,6 +293,35 @@ def shadow():
     for i,b in enumerate(range(0,16,2)): beat(b,[DBL,BRK[1],DBL,BRK[2]][i%4],1.05,1.1,2,fill=i in(3,7))
     for b in (0,4,8,12): crash(b,0,.4,b//4%2)
     x,e,_=s.out(dict(drum=-15.4,cym=-25.5,gtr=-16.6,bass=-20,arp=-30,lead=-22,vox=-25),-11.6); save('shadow_last.mp3',x,e)
+# ── THE END OF ACT ONE ── timed to the last shot (rooms.js, galaxy): seconds, not bars. His half of the tune, slow, and it grows with the picture.
+# Badger's half never comes. Eight suns go out from 10.4 s on, and each one takes something away. At 15.2 s two of the five hidden notes, very far away
+def end():
+    s=Song(); X=lambda sec: (int(sec/S16)//16, (sec/S16)%16); L=lambda sec: sec/S16; SUNS=[10.4+i*.55 for i in range(8)]
+    # the tune at a third of its speed, first one string, then a second, then horns
+    k=2.35; i0=.9; notes=[(i*16+q,l,p) for i,bar in enumerate(Q) for q,l,p in bar]; tm=lambda st: i0+st*S16*k
+    for st,l,p in notes:
+        a=tm(st); b,q=X(a); g=min(1,.55+a/14); s.cleann(b,q,l*k,p,.5*g,-.18)
+        if a>4.6: s.cleann(b,q,l*k,p-12,.30,.2)
+        if a>6.4: s.brassn(b,q,l*k*.96,p-12,.16+.03*(a-6.4))
+        if a>8.2: s.leadn(b,q,l*k*.96,p,.09+.02*(a-8.2),None,2600)
+    for j,(r,sec) in enumerate(zip([0,-4,3,-2],[0,4.05,7.3,10.35])):          # the chords under it, opening
+        b,q=X(sec); d=[4.3,3.5,3.3,2.3][j]; n=int(d*SR); t=np.arange(n)/SR; e=np.minimum(1,t/1.1)*np.minimum(1,(d-t)/.5)
+        for z,p in enumerate(TR[r]): add(s.pad,bp(saws(hz(p,146.83),n,7,13,j*7+z),130,[520,900,1700,2600][j])*e[:,None],at(b,q),.15)
+        s.BN.append((b,q,L(d)-1,r,[190,240,330,420][j],.7))
+        if j>=2:
+            for p in TR[r]: add(s.vox,choir(p,d+.3,900+j*9+p,.8),at(b,q),.16)
+    # the title: everything at once, D and A and nothing in between, and it hangs there
+    b,q=X(12.4); add(drum,K,at(b,q),1.); crash(b,q,.5,0); crash(b,q,.34,1)
+    for p in (0,7,12): s.brassn(b,q,L(2.2),p-12,.3); add(s.vox,choir(p,3.2,970+p,.9),at(b,q),.2)
+    s.BN.append((b,q,L(2.6),0,320,.9))
+    # the suns: a low bell and a thud each, one semitone lower every time
+    for i,sec in enumerate(SUNS):
+        b,q=X(sec); add(s.bells,bell(-10-i,2.2),at(b,q),.20*(1-.05*i),.7-.17*i); add(drum,K,at(b,q),.42)
+    # and somebody else
+    for sec,p in ((15.2,7),(15.75,6)): b,q=X(sec); add(s.bells,bell(p+12,3.4),at(b,q),.34,.1); add(s.bells,bell(p,3.4),at(b,q),.12,-.1)
+    au=[(0,-11),(5/BAR,-7),(9/BAR,-3),(12.3/BAR,-.5),(12.45/BAR,2.5),(14.6/BAR,-3),(15.1/BAR,-3),(20,-3)]
+    x,e,u=s.out(dict(clean=-18.5,pad=-23,bass=-23,brass=-21,lead=-27,vox=-25,bells=-24,drum=-25,cym=-28),-16.5,False,None,au)
+    f=int(19.6*SR); x=x[:f]*np.minimum(1,(f-np.arange(f))/SR/1.6)[:,None]; save('act_end.mp3',x,None,128); return x,u
 def look(x,secs):
     m=pl.Meter(SR)
     for n,a,b in secs:
@@ -304,4 +333,9 @@ if which=='galiant':
     R=np.random.default_rng(7); galiant(False)
 elif which=='throne': throne()
 elif which=='shadow': shadow()
+elif which=='end':
+    x,u=end(); o=[]
+    for a in np.arange(0,19.5,.75):
+        y=x[int(a*SR):int((a+.75)*SR)]; o.append('%4.1fs %5.1f dB  '%(a,20*np.log10(np.sqrt(np.mean(y**2))+1e-6))+' '.join('%s%.0f'%(k[:3],20*np.log10(np.sqrt(np.mean(v[int(a*SR):int((a+.75)*SR)]**2))+1e-6)) for k,v in u.items()))
+    print('\n'.join(o))
 else: belt()

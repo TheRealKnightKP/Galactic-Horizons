@@ -38,7 +38,7 @@ const UI = (function () {
     map: () => top("UI.view('slots')", esc(GH_MAP.system) + " system", true) + '<div class="gh-map" id="mapArea">' + mapNodes() + "</div>" + foot('<div class="gh-info"><div class="gh-it"><b>' + esc(GH_LEVELS[S.lv].name) + "</b> " + badge(LV.bestOf(S.lv)) + (seenOf(S.lv).length ? '<button class="gh-ghost gh-re" onclick="UI.watch()">Watch the scene</button>' : "") + '</div><p id="lvBest">' + bestLine() + "</p></div>" + ships()),
   };
   // the scenes of a mission that you have already seen
-  const seenOf = (id) => [GH_LEVELS[id].intro, GH_LEVELS[id].outro].filter(k => k && CUT.seen(k));
+  const seenOf = (id) => [GH_LEVELS[id].intro, GH_LEVELS[id].outro].filter(k => k && (CUT.seen(k) || LV.bestOf(id)));
   function watch() { click(); const l = seenOf(S.lv), go = () => { const k = l.shift(); if (k) CUT.play(k, go); else hub(); }; go(); }
   const heroes = () => '<div class="gh-heroes">' + HEROES.map(h => '<button class="gh-hero' + (h.id === S.hero ? " on" : "") + '" onclick="UI.pickHero(\'' + h.id + '\')"><canvas data-ship="' + h.id + '" width="220" height="150"></canvas><span class="gh-hn">' + h.id + '</span><span class="gh-hr">' + h.role + '</span><span class="gh-hs">' + ["SPEED", "HULL", "REACH"].map((n, i) => "<em>" + n + "</em>" + bar(h.s[i])).join("") + "</span></button>").join("") + '</div><div class="gh-pass"><b>' + HEROES.find(h => h.id === S.hero).pas + "</b> " + HEROES.find(h => h.id === S.hero).d + "</div>";
   // the ship you take. A mission is flown first in the ship the story gives you

@@ -129,3 +129,9 @@ The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter
 - `duo.js`: everything the player and Badger do together. The ring (`DUO.S.m`), `press()` (Crossfire at 50, the merry-go-round at 100 on something big), passes, the slingshot (he is a hook anchor, `DUO.anchor`), and `save()`, which `story.js` asks before the player dies. `DUO.state()` is `on`, `down`, `gone` or null.
 - New action `duo` in `data.js`, new phone button `stDuo` in `touch.js`.
 - `rival.js`: `trick()` makes every repeated trick worth less, `rope()` answers the hook.
+
+## V1.30.0: The rest of Act 1
+- `rooms.js`: more sets for `cut.js` (mess, brief, lockers, town, galaxy). `CUT.K` are the drawing helpers, `CUT.FRONT[set]` is drawn in front of the people. The words are in `levels/act1_scenes.js`.
+- `act_end` plays after Bone Throne and depends on the story save (`story.haven`, `story.rescued`).
+- `terrain.js`: rock towers are painted a few rows per frame, the closest first (`TER.tops`, `TER.paintSome`). `skin.js` `needs()` now knows allies, boats and the hunter.
+- `music.js`: `film` (loops for scenes, `music: "warm"` or `"cold"` on a shot) and `music_act_end`, a piece that is played once in time with the last shot (`tools/music/comp.py end`). Rooms have a sound (`CUT` AMB, `snd.js` room/holo/rain).

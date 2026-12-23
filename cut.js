@@ -22,7 +22,7 @@ const CUT = (function () {
     const l = cuts()[id]; if (!l) { if (then) then(); return; } TCH.releaseAll(); if (!S.on) listen(true);
     Object.assign(S, { on: true, id, list: l.map(s => typeof s === "function" ? s() : s), i: 0, t: 0, li: -1, n: 0, w: 0, out: 0, last: 0, done: then || null, down: 0, cue: 0 }); S.plays++; S.pad = 9; document.body.classList.add("cut"); try { document.activeElement.blur(); } catch (e) {}
   }
-  function stop(skipped) { if (!S.on) return; S.on = false; S.after = state === "playing"; TCH.releaseAll(); if (skipped) S.skips++; flags()["cut_" + S.id] = 1; LV.writeSave(); listen(false); document.body.classList.remove("cut"); SND.play("ui", { ui: true }); const d = S.done; S.done = null; if (d) d(); }
+  function stop(skipped) { if (!S.on) return; S.on = false; S.after = state === "playing"; TCH.releaseAll(); if (skipped) S.skips++; flags()["cut_" + S.id] = 1; LV.writeSave(); listen(false); document.body.classList.remove("cut"); amb(); SND.play("ui", { ui: true }); const d = S.done; S.done = null; if (d) d(); }
   const shot = () => S.list[S.i];
   function next() {                                              // one press: finish the line, then the next one, then the next shot
     const l = shot().lines || []; if (S.out) return; if (S.li >= 0 && S.li < l.length && S.n < l[S.li][1].length) { S.n = 1e4; return; } S.w = 1e4;
@@ -190,7 +190,7 @@ const CUT = (function () {
   function wrap(c, text, w) { const out = []; let s = ""; for (const k of text.split(" ")) { const t = s ? s + " " + k : k; if (c.measureText(t).width > w && s) { out.push(s); s = k; } else s = t; } out.push(s); return out; }
   // true = it drew the whole screen (the menu and the game both ask)
   function draw(c, now) {
-    if (!S.on) return false; now = now === undefined ? performance.now() : now; const dt = S.last ? Math.min(0.1, (now - S.last) / 1000) : 0; S.last = now; pad(); if (S.on) step(dt); if (!S.on) return false;
+    amb(); if (!S.on) return false; now = now === undefined ? performance.now() : now; const dt = S.last ? Math.min(0.1, (now - S.last) / 1000) : 0; S.last = now; pad(); if (S.on) step(dt); if (!S.on) return false;
     const s = shot(), W = GAME_W, H = GAME_H, u = H / 100, t = S.t, l = s.lines || [], cur = S.li >= 0 && S.li < l.length ? l[S.li] : null, li = cur && S.n < cur[1].length ? cur[0] : null;
     c.save(); c.globalAlpha = 1; c.globalCompositeOperation = "source-over"; c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
     let end = s.t || 0; for (const q of l) end += q[1].length / T.type + T.gap + q[1].length * T.perChar; const m = s.cam || [0, 50, 1, 0, 50, 1.05], k = ease(t / Math.max(2, end)), cx = m[0] + (m[3] - m[0]) * k, cy = m[1] + (m[4] - m[1]) * k, z = (m[2] + (m[5] - m[2]) * k) * u; S.z = Math.round(z * 4) / 4;
@@ -202,5 +202,8 @@ const CUT = (function () {
     HUD.text(c, S.down > 0.12 ? "SKIPPING" : "hold to skip", W - 16, b * 0.62, "#8399b0", 11, "right", 0.85); if (S.down > 0.12) { c.globalAlpha = 0.95; c.fillStyle = "#ffe14a"; c.fillRect(W - 96, b * 0.62 + 6, 80 * clamp(S.down / T.hold, 0, 1), 2.5); }
     const f = Math.max(1 - ease(t / T.fade), S.out ? ease(S.out / T.fade) : 0); if (f > 0) { c.globalAlpha = f; c.fillStyle = "#000"; c.fillRect(0, 0, W, H); } c.restore(); return true;
   }
-  return { T, S, SETS, FRONT, K: { X, glow, beam, poly, txt, stars, jet, h1, ease, clamp }, POSE, person, play, stop, next, seen, wants, draw, step, on: () => S.on };
+  // the sound of it. A shot can say  music: "warm" (two strings), "cold" (one), "end" (the piece for the end of the act)   and  amb: "room", "holo", "rain" or ""
+  const AMB = { mess: "room", lockers: "room", bay: "room", hall: "room", sim: "holo", brief: "holo", office: "room" }, mood = () => { const m = S.on && shot() && shot().music; return m && m !== "end" ? m : null; }, piece = () => (S.on && shot() && shot().music === "end" ? ["music_act_end", S.t] : [null, 0]);
+  function amb() { const s = S.on && shot(), k = s ? (s.amb === undefined ? AMB[s.set] || "" : s.amb) : ""; if (k === S.amb) return; if (S.amb) SND.loop(S.amb, false); S.amb = k; if (k) SND.loop(k, true); }
+  return { mood, piece, amb, T, S, SETS, FRONT, K: { X, glow, beam, poly, txt, stars, jet, h1, ease, clamp }, POSE, person, play, stop, next, seen, wants, draw, step, on: () => S.on };
 })();
