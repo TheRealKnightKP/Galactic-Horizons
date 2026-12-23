@@ -111,3 +111,8 @@ The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter
 - `levels/l08.js` First Flight, `levels/l09.js` Lantern. Who got away is saved in `story.l09` of the save slot.
 - `tools/model/station.html`, `stationbake.mjs`, `stationpack.py`: the two stations and the three civilian ships.
 - `cut.js`: rooms `bay` and `patrol`, more people. A shot can be a function, so a scene can depend on what happened.
+
+## V1.27.1: fixes
+- `music.js`: scenes between missions, and the card after one, have the quiet song. Scenes inside a level drop the fight at once.
+- `touch.js`, `cut.js`: every held control lets go when a scene, the end card or a new level starts.
+- `intro.js`: the film is fetched whole and held until the page has loaded, then plays in full.

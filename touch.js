@@ -65,7 +65,7 @@ const TCH = (function () {
     if (lay) homeStick();
   }
   const tm = { alt: 0, pow: 0, dash: 0 };
-  function homeStick() { const s = lay.els.stStick, k = lay.knob; s.style.marginLeft = s.style.marginBottom = "0px"; k.style.left = k.style.top = "50%"; lay.base = null; s.style.filter = "none"; }
+  function homeStick() { const s = lay.els.stStick, k = lay.knob; s.style.marginLeft = s.style.marginRight = s.style.marginBottom = "0px"; k.style.left = k.style.top = "50%"; lay.base = null; s.style.filter = "none"; }
 
   function build() {
     if (ui) return;
@@ -107,7 +107,7 @@ const TCH = (function () {
     });
     on(zL, "pointermove", e => { if (held.stick && e.pointerId === held.stick.id) joy(e); });
     const joyEnd = e => { if (!held.stick || e.pointerId !== held.stick.id) return; held.stick = null; mobileJoy.active = false; mobileJoy.dx = mobileJoy.dy = 0; stick.style.marginLeft = stick.style.marginRight = stick.style.marginBottom = "0px"; knob.style.left = knob.style.top = "50%"; if (Date.now() - downAt < T.tapMs && Math.hypot(e.clientX - downX, e.clientY - downY) < 22) lastUp = Date.now(); };
-    on(zL, "pointerup", joyEnd); on(zL, "pointercancel", joyEnd);
+    on(zL, "pointerup", joyEnd); on(zL, "pointercancel", joyEnd); on(zL, "lostpointercapture", joyEnd);      // whatever takes the finger away, the stick lets go
 
     // right half: drag to aim, tap a ship to jump to it
     on(zR, "pointerdown", e => { if (editing || held.aim) return; e.preventDefault(); cap(zR, e); initAudio(); held.aim = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: Date.now(), far: 0 }; });
@@ -117,7 +117,7 @@ const TCH = (function () {
       aimCursor.sx = clamp((aimCursor.sx === undefined ? GAME_W * 0.7 : aimCursor.sx) + q[0], 16, GAME_W - 16); aimCursor.sy = clamp((aimCursor.sy === undefined ? GAME_H * 0.5 : aimCursor.sy) + q[1], 16, GAME_H - 16);
     });
     const aimEnd = e => { const h = held.aim; if (!h || e.pointerId !== h.id) return; held.aim = null; if (e.type === "pointerup" && Date.now() - h.t < T.tapMs && h.far < T.tapPx && AIM.tapLock(e.clientX * kx(), e.clientY * ky())) S.locks++; };
-    on(zR, "pointerup", aimEnd); on(zR, "pointercancel", aimEnd);
+    on(zR, "pointerup", aimEnd); on(zR, "pointercancel", aimEnd); on(zR, "lostpointercapture", aimEnd);
 
     // FIRE: hold to shoot, slide to change gun
     on(fire, "pointerdown", e => { if (editing) return; e.preventDefault(); cap(fire, e); initAudio(); held.fire = { id: e.pointerId, x: e.clientX, y: e.clientY, sel: -1, at: 0 }; Input.setVirtual("fire", true); lit(fire, true); });
@@ -129,7 +129,7 @@ const TCH = (function () {
       if (performance.now() - h.at < T.wheelMs) wheelShow(h, i, false, dx, dy);
     });
     const fireEnd = e => { const h = held.fire; if (h && e.pointerId !== h.id) return; held.fire = null; Input.setVirtual("fire", false); lit(fire, false); wheelHide(); };
-    on(fire, "pointerup", fireEnd); on(fire, "pointercancel", fireEnd);
+    on(fire, "pointerup", fireEnd); on(fire, "pointercancel", fireEnd); on(fire, "lostpointercapture", fireEnd);
 
     // ALT: tap or hold = this gun's alt, slide = any gun's alt without swapping
     const altDown = () => { const h = held.alt; if (h && !h.down && h.sel < 0) { h.down = true; Input.setVirtual("alt", true); } };
@@ -142,7 +142,7 @@ const TCH = (function () {
       if (performance.now() - h.at < T.wheelMs) wheelShow(h, i, true, dx, dy); else wheelHide();
     });
     const altEnd = e => { const h = held.alt; if (h && e.pointerId !== h.id) return; clearTimeout(tm.alt); if (h && !h.down && h.sel < 0 && e.type === "pointerup") Input.tapAlt(); held.alt = null; Input.setVirtual("alt", false); lit(alt, false); wheelHide(); };
-    on(alt, "pointerup", altEnd); on(alt, "pointercancel", altEnd);
+    on(alt, "pointerup", altEnd); on(alt, "pointercancel", altEnd); on(alt, "lostpointercapture", altEnd);
 
     on(parry, "pointerdown", e => { if (editing) return; e.preventDefault(); Input.tap("parry"); initAudio(); lit(parry, true); });
     for (const k of ["pointerup", "pointercancel"]) on(parry, k, () => lit(parry, false));

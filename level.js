@@ -286,7 +286,7 @@ const LV = (function () {
   let _key = null;
   const fmt = (f) => { const s = f / 60, m = Math.floor(s / 60); return m + ":" + (s - m * 60 < 9.995 ? "0" : "") + (s - m * 60).toFixed(2); };
   function showEnd() {
-    if (S.shown) return; S.shown = true; if (CUT.wants(CUR.outro)) { try { Input.releaseAll(); } catch (e) {} CUT.play(CUR.outro, card); } else card();      // the scene after it, the first time
+    if (S.shown) return; S.shown = true; TCH.releaseAll(); if (CUT.wants(CUR.outro)) { try { Input.releaseAll(); } catch (e) {} CUT.play(CUR.outro, card); } else card();      // the scene after it, the first time
   }
   function card() {
     const r = S.result || (S.result = result());

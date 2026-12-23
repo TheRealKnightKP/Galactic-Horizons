@@ -19,10 +19,10 @@ const CUT = (function () {
   // ── Life ───────────────────────────────────────────────────
   const seen = (id) => !!flags()["cut_" + id], wants = (id) => !!(id && cuts()[id] && !seen(id));
   function play(id, then) {
-    const l = cuts()[id]; if (!l) { if (then) then(); return; } if (!S.on) listen(true);
+    const l = cuts()[id]; if (!l) { if (then) then(); return; } TCH.releaseAll(); if (!S.on) listen(true);
     Object.assign(S, { on: true, id, list: l.map(s => typeof s === "function" ? s() : s), i: 0, t: 0, li: -1, n: 0, w: 0, out: 0, last: 0, done: then || null, down: 0, cue: 0 }); S.plays++; S.pad = 9; document.body.classList.add("cut"); try { document.activeElement.blur(); } catch (e) {}
   }
-  function stop(skipped) { if (!S.on) return; S.on = false; if (skipped) S.skips++; flags()["cut_" + S.id] = 1; LV.writeSave(); listen(false); document.body.classList.remove("cut"); SND.play("ui", { ui: true }); const d = S.done; S.done = null; if (d) d(); }
+  function stop(skipped) { if (!S.on) return; S.on = false; S.after = state === "playing"; TCH.releaseAll(); if (skipped) S.skips++; flags()["cut_" + S.id] = 1; LV.writeSave(); listen(false); document.body.classList.remove("cut"); SND.play("ui", { ui: true }); const d = S.done; S.done = null; if (d) d(); }
   const shot = () => S.list[S.i];
   function next() {                                              // one press: finish the line, then the next one, then the next shot
     const l = shot().lines || []; if (S.out) return; if (S.li >= 0 && S.li < l.length && S.n < l[S.li][1].length) { S.n = 1e4; return; } S.w = 1e4;

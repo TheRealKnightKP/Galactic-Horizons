@@ -327,7 +327,7 @@ const ST = (function () {
     const hud = document.getElementById("hud"); if (hud) hud.style.display = "none";
     document.getElementById("inGameBack").style.display = "block";
     const old = document.getElementById("mobileUI"); if (old) old.style.display = "none";
-    LRN.reset(); S.touch = isTouch(); TCH.build(); TCH.show(S.touch);
+    LRN.reset(); S.touch = isTouch(); TCH.build(); TCH.releaseAll(); TCH.show(S.touch); CUT.S.after = false;
     const sp = document.getElementById("stSpawn"); if (sp) sp.style.display = S.kind === "level" || S.lab ? "none" : "";
   }
   function stop() {

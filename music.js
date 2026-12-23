@@ -122,12 +122,12 @@ const MUS = (function () {
     if (live.base) for (const k in live.base.g) live.base.g[k].gain.setTargetAtTime(mix(k), when, tau); if (live.hero) live.hero.g.hero.gain.setTargetAtTime(S.hero ? RMIX.hero[S.level] : 0, when, tau);
   }
   // your style is S or better, in a fight that is still going
-  function flying() { if (typeof state === "undefined" || state !== "playing" || window.gameMode !== "story" || !metal() || S.force !== null || ST.S.deadT > 0 || EV.on() || !STY.S.on || STY.S.rank < HERO.rank) return false; return !LV.frozen() || S.hero; }
+  function flying() { if (typeof state === "undefined" || state !== "playing" || window.gameMode !== "story" || !metal() || S.force !== null || ST.S.deadT > 0 || EV.on() || CUT.on() || !STY.S.on || STY.S.rank < HERO.rank) return false; return !LV.frozen() || S.hero; }
   // (never in the quiet part or the part that is a tone higher: those only come if you hold S long enough)
   // Galiant's theme picks up where it stopped, on the bar that has the same chord as the level's music right now
   function heroBar(step) { const n = REC.hero.bars, c = HERO.cycle; let b = S.heroAt || 0; if (b >= HERO.quiet - c) b = 0; const want = Math.floor(step / 16) % c; b += ((want - b % c) + c) % c; return b % n; }
   function tracks(step, when) {                                  // which recordings should be running. Only ever changes on a bar line
-    const fly = flying(); if (step % 4 === 0 && S.hero) S.heroLow = fly ? 0 : S.heroLow + 4; if (step % 16) return; let ch = 0, tau = 0.2;
+    const fly = flying(); if (step % 4 === 0 && S.hero) S.heroLow = fly ? 0 : S.heroLow + (EV.on() ? 16 : 4); if (step % 16) return; let ch = 0, tau = 0.2;
     if (ctx) { if (!S.rec && metal() && has(base())) { live.base = start(base(), when, step); S.rec = true; ch = 1; tau = BLEND.song; } else if (S.rec && !metal()) { end("base", when); S.rec = false; ch = 1; } }
     if (!S.hero && fly && (has("hero") || !ctx)) { S.hero = true; S.heroLow = 0; S.heroes++; S.heroS0 = step; S.heroB0 = heroBar(step); if (ctx) live.hero = start("hero", when, step, S.heroB0); ch = 1; tau = BLEND.hero; }
     else if (S.hero && (S.heroLow >= HERO.keep || S.force !== null || !metal())) { S.hero = false; S.heroAt = (S.heroB0 + (step - S.heroS0) / 16) % REC.hero.bars; ch = 2; tau = S.heroAt >= HERO.up ? BLEND.back * 0.4 : BLEND.back; if (ctx) end("hero", when, tau); }
@@ -136,7 +136,9 @@ const MUS = (function () {
   }
 
   // ── How hot is it? ─────────────────────────────────────────
+  const quiet = () => CUT.on() || CUT.S.after && LV.frozen();      // a scene between missions, and the card after it
   function feel() {
+    if (quiet()) return 0;
     if (typeof state === "undefined" || state !== "playing" || window.gameMode !== "story") return 0; if (S.force !== null) return S.force === 6 && !(metal() && REC[base()].stems.scene) ? 0 : S.force; if (LV.frozen() || ST.S.deadT > 0) return 1; if (EV.on()) return 1;
     let w = 0, boss = 0; const x = player.x + player.w / 2, y = player.y + player.h / 2; for (const e of enemies) { if (e.dead) continue; const d = Math.hypot(e.x + e.w / 2 - x, e.y + e.h / 2 - y); if (d > 1200 + e.w * 0.5) continue; if (e._boss) boss = Math.max(boss, e.hp < e.maxHp * 0.34 ? 5 : 4); w += e.w < 110 ? 1 : e.w < 200 ? 2 : 4; }
     if (boss) return boss; if (w <= 0) return 1; return w >= 8 || STY.S.rank >= 4 ? 3 : 2;
@@ -145,13 +147,13 @@ const MUS = (function () {
   function onStep(step, when) {
     tracks(step, when || 0);
     if (step % 4 === 0) {
-      S.want = feel(); if (S.want < S.level) S.low += 4; else S.low = 0; const up = S.want > S.level, down = S.want < S.level && step % 16 === 0 && (S.low >= T.calm || S.want === 0 || S.level >= 4 && S.low >= 16);
+      S.want = feel(); if (S.want < S.level) S.low += 4; else S.low = 0; const up = S.want > S.level, down = S.want < S.level && (step % 16 === 0 || EV.on()) && (EV.on() || S.low >= T.calm || S.want === 0 || S.level >= 4 && S.low >= 16);
       if (up || down) { S.level = S.want; S.low = 0; if (up && S.level >= 2) S.crash = 1; S.changes.push([step, S.level]); if (S.changes.length > 40) S.changes.shift(); fade(when || 0, S.hero ? 0.5 : S.level === 6 ? 0.7 : up ? BLEND.up : 0.4); }
     }
     if (S.rec || S.hero || waiting()) { if (S.crash > 0 && step % 4 === 0 && !waiting()) { voice("crash", "hit", 0, 0.8, when); S.crash = 0; } return; }
     for (const [k, l, s, v] of plan(step, S.level)) if (MIX[l][S.level] > 0) voice(k, l, s, v, when);
   }
-  function pickSong() { const k = typeof state !== "undefined" && state === "playing" && window.gameMode === "story" ? (LV.on() && SONG[LV.S.key] ? LV.S.key : "l01") : "menu"; if (k === S.song) return; silence(BLEND.song);
+  function pickSong() { const k = typeof state !== "undefined" && !quiet() && state === "playing" && window.gameMode === "story" ? (LV.on() && SONG[LV.S.key] ? LV.S.key : "l01") : "menu"; if (k === S.song) return; silence(BLEND.song);
     S.song = k; S.step = 0; S.level = 0; S.low = 0; S.force = null; S.heroAt = 0; compose(); if (k !== "menu") for (const q in bank) if (q !== "hero" && q !== base()) delete bank[q]; if (metal()) load(base()); fade(ctx ? ctx.currentTime : 0, 0.05); }
   // in the menu only the song of the level you are looking at is kept in memory
   function poll() {                                              // every drawn frame
@@ -160,7 +162,7 @@ const MUS = (function () {
     if (S.next < now - 0.3 || S.next > now + 2) { const p = live.hero || live.base; if (p) { const n = Math.ceil((now + 0.06 - p.t0) / p.d); S.step = p.s0 + n; S.next = p.t0 + n * p.d; } else S.next = now + 0.06; }      // after a stall it finds its place in the recording again
     let g = 0; while (S.next < now + T.ahead && g++ < 12) { onStep(S.step, S.next); S.step++; S.next += 60 / bpm() / 4; }
     // under water while paused, dead, or choosing a gun
-    const m = typeof gamePaused !== "undefined" && gamePaused ? 0.028 : window.gameMode === "story" && state === "playing" ? (ST.S.deadT > 0 ? 0.03 : LV.frozen() ? 0.07 : ST.timeK && ST.timeK() < 0.9 ? 0.09 : 1) : 1; if (Math.abs(m - S.muffle) > 0.001) { S.muffle = m; filt.frequency.setTargetAtTime(18000 * m, now, m < 1 ? 0.05 : 0.12); }
+    const m = typeof gamePaused !== "undefined" && gamePaused ? 0.028 : CUT.on() ? 1 : window.gameMode === "story" && state === "playing" ? (ST.S.deadT > 0 ? 0.03 : LV.frozen() ? 0.07 : ST.timeK && ST.timeK() < 0.9 ? 0.09 : 1) : 1; if (Math.abs(m - S.muffle) > 0.001) { S.muffle = m; filt.frequency.setTargetAtTime(18000 * m, now, m < 1 ? 0.05 : 0.12); }
   }
   function force(name) { const i = typeof name === "number" ? name : NAMES.indexOf(name); S.force = i >= 0 ? i : null; }
   // for the tests: run steps without sound

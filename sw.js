@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.27.0";
+const CACHE = "galactic-horizons-v1.27.1";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -495,4 +495,6 @@ and watch them again from the map. Raiders in Bone Throne go for the haulers now
 -V1.27.0 - two new missions, so act 1 has its ten. FIRST FLIGHT: the comet for real. Fly the rings, get the missiles and the hook, and then somebody shows up and wants to race
 you. LANTERN: a patrol around a warden post, the beacon and the blades, and then a station calls for help. Six boats leave one by one and they can die. Their names are saved,
 it will matter later. New stations and civilian ships (made in 3D), a hangar for the scenes, and the end of Lantern changes with who you saved. Test lab: boats and a race.
+-V1.27.1 - fixes from playing it. The battle music stops when a cutscene starts (and stays off on the card after it), the move stick no longer gets stuck after a level, and the
+opening waits until everything has loaded and then plays from the start, every time you open the game (tap to skip).
 */
