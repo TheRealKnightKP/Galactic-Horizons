@@ -164,7 +164,7 @@ const KIT = (function () {
   }
   function gib(a, x, y, vx, vy, rot) { if (S.gibs.length > 46) S.gibs.shift(); const t = 50 + Math.random() * 45; S.gibs.push({ a, x, y, vx, vy, rot, vr: (Math.random() - 0.5) * 0.24, t, T: t }); }
   function shatter(e) {                                          // a kill: every piece it still had
-    if (!e.kit || !DEF[e.type].map) return false; const t = tf(e); let big = 0;
+    if (!e.kit || !DEF[e.type].map) return false; if (SML.wreck(e)) return true; const t = tf(e); let big = 0;
     for (const q of DEF[e.type].all) { const st = e.kit.p[q.id]; if (st.gone || !q.box) continue; st.gone = true; const w = pt(e, q.cx, q.cy); if (e.w > 150 && big < 3) { big++; wreck(e, q, w); } else { const a = Math.atan2(w.y - t.cy, w.x - t.cx), s = 1.5 + Math.random() * 3.5; gib(piece(e, q), w.x, w.y, (e.vx || 0) * 0.6 + Math.cos(a) * s, (e.vy || 0) * 0.6 + Math.sin(a) * s, t.th); } e.kit.gone |= q.bit; }
     const s = body(e); gib({ cv: s.cv, w: s.dw, h: s.dh }, t.cx, t.cy, (e.vx || 0) * 0.5, (e.vy || 0) * 0.5, t.th); return true;
   }
