@@ -1,4 +1,4 @@
-// lab.js - the test lab (V1.21.0, now about V1.26). Module LAB. Story Mode, under Practice.
+// lab.js - the test lab (V1.21.0, now about V1.27). Module LAB. Story Mode, under Practice.
 //
 // Whatever is new in this version, set up so you can try it: ships that come back, a list of things to do that ticks itself off, and a few switches.
 // EVERY UPDATE CHANGES `NOW`: the title, the list, the ships and the switches. Nothing else in here needs touching.
@@ -6,27 +6,32 @@
 const LAB = (function () {
   "use strict";
   const n = (k) => (RX.S.n[k] || 0) > 0;
-  const hauler = () => allies.filter(a => a.type === "Hauler" && !a.dead), wanted = () => enemies.some(e => e._raid && !e.dead && e._mad > frameCount);
+  const boats = () => allies.filter(a => a._job && !a.dead), KIND = [["CivShuttle", "GOOD DOG"], ["CivLiner", "PAPER MOON"], ["CivTender", "TWO SPOONS"]];
   const NOW = {
-    ver: "1.26", title: "THE CIVILIANS", sub: "raiders go for the haulers until you hit them",
+    ver: "1.27", title: "BOATS AND RACES", sub: "three civilian ships to look after, and Badger to race",
     list: [
-      ["watch", "Leave the raiders alone: they only want the haulers", () => S.t > 420 && hauler().length < 2 || S.hurt],
-      ["near", "Fly right next to one without shooting: it does not care", () => enemies.some(e => e._raid && !e.dead && !(e._mad > frameCount) && Math.hypot(e.x + e.w / 2 - player.x - player.w / 2, e.y + e.h / 2 - player.y - player.h / 2) < 90)],
-      ["mad", "Hit one: it drops the hauler and comes for you", wanted],
-      ["three", "Have three of them on you at once", () => enemies.filter(e => e._raid && !e.dead && e._mad > frameCount).length >= 3],
-      ["save", "Kill six raiders and keep both haulers alive", () => S.kills >= 6 && S.lost === 0],
+      ["race", "Beat Badger to the far ring (he starts when you move)", () => S.race === 2],
+      ["one", "See a boat jump away safely", () => S.away >= 1],
+      ["three", "Three boats in a row without losing one", () => S.row >= 3],
+      ["mad", "Hit a raider: it drops the boat and comes for you", () => enemies.some(e => e._raid && !e.dead && e._mad > frameCount)],
+      ["save", "Kill eight raiders", () => S.kills >= 8],
     ],
-    ships: [["Raptor", 760, 0.2, 3], ["Sprite", 700, -0.7, 3], ["Rouge", 820, 2.6, 1]],
+    ships: [["Raptor", 760, 0.2, 2], ["Sprite", 700, -0.7, 2], ["Rouge", 820, 2.6, 1]],
     born: (e) => { e._raid = true; },
-    watch: () => { if (!hauler().length) { if (S.had) S.lost = 0; for (const k of [-1, 1]) WING.spawn("Hauler", window.quadW / 2 - 60, window.quadH / 2 + k * 150, { name: k < 0 ? "MARIGOLD" : "OLD TOMAS" }); S.had = true; S.kills = 0; } else if (hauler().length < 2) S.lost = 1; if (hauler().some(a => a.hp < a.maxHp * 0.8)) S.hurt = true; },
+    watch: () => {
+      const X = window.quadW / 2, Y = window.quadH / 2; if (S.t % 300 === 1 && boats().length < 3) { const [k, n] = KIND[S.sent++ % 3], a = WING.spawn(k, X - 900, Y + (S.sent % 3 - 1) * 170, { name: n }); a._job = true; a.way = [[X + 1000, Y + (S.sent % 3 - 1) * 170]]; S.fleet.push(a); }
+      for (const a of S.fleet.slice()) if (a.dead) { S.fleet.splice(S.fleet.indexOf(a), 1); if (a.away) { S.away++; S.row++; } else S.row = 0; }
+      const F = [X + 1500, Y - 500], b = S.bad || (S.bad = WING.spawn("Badger", X + 40, Y + 90, { name: "BADGER" })); b.scripted = S.race < 2; if (S.race === 0) { b.vx = b.vy = 0; if (Math.hypot(player.vx, player.vy) > 2) S.race = 1; } if (S.race !== 1) return; const dx = F[0] - b.x, dy = F[1] - b.y, d = Math.hypot(dx, dy); if (d > 12) { b.rotation = Math.atan2(dy, dx); b.vx = dx / d * player.maxSpeed * 0.96; b.vy = dy / d * player.maxSpeed * 0.96; b.x += b.vx; b.y += b.vy; } if (Math.hypot(player.x - F[0], player.y - F[1]) < 110) S.race = d > 40 ? 2 : 3; if (frameCount % 26 === 0) FX.ring("ring", F[0], F[1], 90, 120, 26, "#7fe0ff", 0.9, 5);
+    },
     switches: [
       ["learn", "THEY LEARN", [["OFF", 0], ["A LITTLE", 0.3], ["AS IN BONE THRONE", 0.66]], (v) => { LRN.S.force = v; if (!v) LRN.S.know = null; }],
+      ["again", "RACE", [["ONCE", 0], ["AGAIN", 1]], (v) => { if (v) { S.race = 0; if (S.bad) { S.bad.x = player.x; S.bad.y = player.y + 80; } } }],
       ["die", "YOU CAN DIE", [["NO", 0], ["YES", 1]], (v) => { S.safe = !v; }],
     ],
   };
   const S = { on: false, kills: 0, slots: [], val: {}, done: {}, quiet: false, safe: true, t: 0 };
   const on = () => S.on && window.gameMode === "story";
-  function open() { S.on = true; S.kills = 0; S.lost = 0; S.had = S.hurt = false; S.t = 0; S.done = {}; S.quiet = false; S.slots = []; RX.reset(); for (const s of NOW.ships) for (let i = 0; i < s[3]; i++) S.slots.push({ s, i, e: null, t: 0 }); for (const w of NOW.switches) { S.val[w[0]] = 0; w[3](w[2][0][1]); } for (const q of S.slots) put(q); bar(); }
+  function open() { S.on = true; S.kills = 0; S.sent = S.away = S.row = S.race = 0; S.bad = null; S.fleet = []; S.t = 0; S.done = {}; S.quiet = false; S.slots = []; RX.reset(); for (const s of NOW.ships) for (let i = 0; i < s[3]; i++) S.slots.push({ s, i, e: null, t: 0 }); for (const w of NOW.switches) { S.val[w[0]] = 0; w[3](w[2][0][1]); } for (const q of S.slots) put(q); bar(); }
   function close() { S.on = false; LRN.S.force = null; const el = document.getElementById("labBar"); if (el) el.remove(); }
   function put(q) { const a = q.s[2] + (q.i - (q.s[3] - 1) / 2) * 0.22, x = window.quadW / 2 + Math.cos(a) * q.s[1], y = window.quadH / 2 + Math.sin(a) * q.s[1]; q.e = ST.spawnAt(q.s[0], x, y); if (q.e && NOW.born) NOW.born(q.e); if (q.e && S.t > 0) q.e._warp = 16; }
   function again() { for (const q of S.slots) { if (q.e && !q.e.dead) q.e.dead = true; q.e = null; q.t = 0; } enemies = enemies.filter(e => !e.dead); debris = []; _debrisArea = 0; enemyBullets = []; for (const q of S.slots) put(q); }

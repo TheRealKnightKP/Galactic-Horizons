@@ -105,3 +105,9 @@ The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter
 - `cut.js` + `levels/act1_scenes.js`: cutscenes in rooms with silhouettes. All the words are in the second file.
 - `sim.js` + `levels/l00.js`: the simulator mission, its lessons and the board.
 - `allies.js`: enemies marked `_raid` target civilians (`civ: true`) until the player hits them.
+
+## V1.27.0: First Flight and Lantern
+- `job.js`: missions that are more than fights: `rings` (and the race with Badger), `learn` (a new gun), `scan` (the patrol), `rescue` (boats that leave a station). Guns are handed out with `give`.
+- `levels/l08.js` First Flight, `levels/l09.js` Lantern. Who got away is saved in `story.l09` of the save slot.
+- `tools/model/station.html`, `stationbake.mjs`, `stationpack.py`: the two stations and the three civilian ships.
+- `cut.js`: rooms `bay` and `patrol`, more people. A shot can be a function, so a scene can depend on what happened.

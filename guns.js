@@ -123,7 +123,7 @@ const GN = (function () {
   }
   function viewDiag() { return Math.hypot(window.viewW || GAME_W, window.viewH || GAME_H); }
   const mode = () => MODES[S.mode];
-  const lim = () => { const c = typeof LV !== "undefined" && LV.on() && LV.cur(); return c && c.guns || MODES.length; };      // the first missions hand the guns out a few at a time (level.guns)
+  const lim = () => { const c = typeof LV !== "undefined" && LV.on() && LV.cur(); return !c ? MODES.length : JOB.has(c) ? JOB.guns(c) : c.guns || MODES.length; };      // the first missions hand the guns out a few at a time (level.guns)
 
   // ── Lifecycle ──────────────────────────────────────────────
   function reset(keepMode) {

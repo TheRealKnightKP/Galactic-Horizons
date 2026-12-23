@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.26.0";
+const CACHE = "galactic-horizons-v1.27.0";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -33,6 +33,7 @@ const ASSETS = [
   "./cut.js",
   "./map.js",
   "./sim.js",
+  "./job.js",
   "./intro.js",
   "./ships_dominion.js",
   "./ships.js",
@@ -46,6 +47,8 @@ const ASSETS = [
   "./levels/act1_scenes.js",
   "./levels/act1_map.js",
   "./levels/l00.js",
+  "./levels/l08.js",
+  "./levels/l09.js",
   "./levels/l01.js",
   "./levels/l02.js",
   "./levels/l03.js",
@@ -121,6 +124,11 @@ const ASSETS = [
   "./assets/Retribution3D_big.webp",
   "./assets/Retribution3D_parts.webp",
   "./assets/Hauler.png",
+  "./assets/CivShuttle.webp",
+  "./assets/CivTender.webp",
+  "./assets/CivLiner.webp",
+  "./assets/LanternStation.webp",
+  "./assets/PicketStation.webp",
   "./assets/Ghost.png",
   "./assets/Spectre.png",
   "./assets/Retribution_Parts.png",
@@ -484,4 +492,7 @@ Every ship paints its light every few frames instead of all of them, and if your
 and between missions there is a map of Kestrel: who controls what, the route, little news. New first mission: the SIMULATOR. Old ship, old arena, two guns, a few lessons
 and Badger's name at the top of the board. New stories start with an opening, and there are cutscenes with rooms and people (black shapes for now). You can hold to skip
 and watch them again from the map. Raiders in Bone Throne go for the haulers now, until you hit them. Then they want you. Test lab has that to try.
+-V1.27.0 - two new missions, so act 1 has its ten. FIRST FLIGHT: the comet for real. Fly the rings, get the missiles and the hook, and then somebody shows up and wants to race
+you. LANTERN: a patrol around a warden post, the beacon and the blades, and then a station calls for help. Six boats leave one by one and they can die. Their names are saved,
+it will matter later. New stations and civilian ships (made in 3D), a hangar for the scenes, and the end of Lantern changes with who you saved. Test lab: boats and a race.
 */

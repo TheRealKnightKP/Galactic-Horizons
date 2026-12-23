@@ -12,8 +12,36 @@ window.GH_LINES = {
     w3: [["GALIANT", "In here I can see all of it before it happens. Why isn't it like that outside?"]],
     record: [["GALIANT", "Nineteen four hundred. That's his. That was his."]],
   },
+  // a line called at_<id> plays when that fight or job starts, say_<something> is said by job.js
+  l08: {
+    start: [["INSTRUCTOR", "Comet, this is range control. Fly the rings. Slowly."], ["GALIANT", "It doesn't really do slowly."]],
+    rings: [["GALIANT", "It turns before I finish thinking about it."], ["INSTRUCTOR", "Weapons check. I'm unlocking your missile rack."]],
+    missile: [["INSTRUCTOR", "Good. Now the hook. The engineers are very proud of the hook."]],
+    hook: [["GALIANT", "Who puts a grappling hook on a spaceship?"], ["INSTRUCTOR", "Nobody could stop them."]],
+    at_race: [["BADGER", "Test pilot Galiant! How is the lab rat life?"], ["GALIANT", "...Badger?"], ["BADGER", "Last one through the rings buys lunch!"]],
+    say_won: [["BADGER", "Okay. OKAY! Where was that guy at the exam?"], ["GALIANT", "You heard about the exam."], ["BADGER", "Everybody heard about the wall, G."]],
+    say_beaten: [["BADGER", "Lunch! I like soup!"], ["GALIANT", "You're alive."], ["BADGER", "And hungry."]],
+    at_e1: [["INSTRUCTOR", "Those aren't ours. Harvester scouts. Bring that prototype home."], ["BADGER", "They're between us and home."]],
+    e1: [["GALIANT", "My hands won't stop shaking."], ["BADGER", "Mine didn't either, the first time. Shoot anyway."]],
+    e2: [["GALIANT", "In the simulator you can tell it's fake."], ["BADGER", "And out here?"], ["GALIANT", "Out here I can hear you breathing."]],
+    boss: [["GALIANT", "Its left pod is loose. Look at how it turns."], ["BADGER", "I missed this. I missed exactly this."]],
+    end: [["BADGER", "Your first real one! How do you feel?"], ["GALIANT", "Like I want to sit down."]],
+  },
+  l09: {
+    start: [["BADGER", "Patrol. We fly in a circle and nothing happens. It's beautiful."], ["GALIANT", "They fitted the last two guns this morning. I read the manual twice."], ["BADGER", "There's a manual?"]],
+    say_scan1: [["GALIANT", "What did you do here, all that time?"], ["BADGER", "Flew things until they broke. Then I flew the next one."]],
+    say_scan2: [["GALIANT", "And the others who came with you?"], ["BADGER", "Look, a buoy. Go look at the buoy, G."]],
+    patrol: [["GALIANT", "Range is clear. Let me try the new ones."]],
+    beacon: [["GALIANT", "Two devices, one beam. Anything between them gets cut."], ["BADGER", "Point it that way, please."]],
+    e1: [["BADGER", "You didn't even wait for me."], ["GALIANT", "You're slow."], ["BADGER", "Who ARE you?"]],
+    at_rescue: [["MARIGOLD", "The boats leave one at a time. Please, keep those things off them!"], ["GALIANT", "They want the boats until somebody hits them. So we hit them."]],
+    say_lost1: [["MARIGOLD", "No. No, no..."], ["BADGER", "Eyes front, G. There are more."]],
+    rescue: [["MARIGOLD", "That's everyone who can fly. The rest are in here with me. The Marigold is old, so don't laugh."]],
+    boss: [["BADGER", "Big one! It wants the hauler!"], ["GALIANT", "Then it can want me instead."]],
+    end: [["MARIGOLD", "We're clear. Thank you. Who are you two?"], ["BADGER", "Nobody. We're classified."]],
+  },
   l01: {
-    start: [["BADGER", "Test pilot Galiant. How is the lab rat life?"], ["GALIANT", "The left thruster runs two degrees hot. Did you know that?"], ["BADGER", "I said hi, man."]],
+    start: [["BADGER", "The belt. It was a trade road until last month. Now somebody put a toll gate on it."], ["GALIANT", "How much is the toll?"], ["BADGER", "Your ship."]],
     e1: [["GALIANT", "I missed four of those shots."], ["BADGER", "You hit nine. Nobody else counts the misses, G."]],
     e2: [["BADGER", "Remember the sim room? You used to sleep in there."], ["GALIANT", "I didn't sleep. I was beating your lap time."], ["BADGER", "At four in the morning. In pajamas."], ["GALIANT", "They were comfortable pajamas."]],
     boss: [["BADGER", "Big door with guns on it. You read the manual on these, right?"], ["GALIANT", "Twice. The front eats everything. We go around."]],
@@ -58,6 +86,8 @@ window.GH_LINES = {
 };
 // ── The scenes of BONE THRONE ── {n} becomes how many haulers got away
 window.GH_SCENES = {
+  // LANTERN: the call. The first two lines are over the burning station
+  call: [["MARIGOLD", "Any ship, any ship! This is Lantern Station! They came out of nowhere. We have families here!"], ["COMMAND", "Test pilots, the patrol fleet is forty minutes out."], ["BADGER", "We're four. G?"], ["GALIANT", "Already turning."]],
   arrive: [["GALIANT", "That's a Dreadnaught."], ["BADGER", "How do we kill it?"], ["GALIANT", "We don't. Fly!"]],
   haven: [["MARIGOLD", "Is that the Wardens? Thank the stars. Our drives need one more minute."], ["COMMAND", "Test pilots, leave the haulers. Those prototypes are worth more than they are. Come home. That is an order."], ["BADGER", "There are families on those ships."], ["BADGER", "G? What do we do?"]],
   ask: { title: "WHAT DO YOU DO?", opts: [["stay", "Hold the line", "Protect the haulers until their drives are ready."], ["go", "Follow orders", "Leave them and run for the gate."]] },

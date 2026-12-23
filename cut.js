@@ -11,8 +11,8 @@ const CUT = (function () {
   "use strict";
   const T = { type: 34, gap: 0.7, perChar: 0.027, fade: 0.38, hold: 0.55, bar: 0.1 };
   const S = { on: false, id: "", list: [], i: 0, t: 0, li: -1, n: 0, w: 0, out: 0, last: 0, done: null, down: 0, plays: 0, skips: 0, cue: 0, pad: 0 };
-  const COL = { GALIANT: "#7fd0ff", BADGER: "#ffffff", INSTRUCTOR: "#ffb86a" };
-  const RIM = { GALIANT: "#6fc4ff", BADGER: "#f2f6ff", INSTRUCTOR: "#ffb86a" };
+  const COL = { GALIANT: "#7fd0ff", BADGER: "#ffffff", INSTRUCTOR: "#ffb86a", MARIGOLD: "#ffe14a", KID: "#a6f0c8" };
+  const RIM = { GALIANT: "#6fc4ff", BADGER: "#f2f6ff", INSTRUCTOR: "#ffb86a", MARIGOLD: "#ffd86a", KID: "#a6f0c8" };
   const TAU = 6.2832, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k) => (k = clamp(k, 0, 1), k * k * (3 - 2 * k)), h1 = (n) => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
   const cuts = () => window.GH_CUTS || {}, flags = () => { const s = LV.loadSave(); return (s.flags = s.flags || {}); };
 
@@ -20,7 +20,7 @@ const CUT = (function () {
   const seen = (id) => !!flags()["cut_" + id], wants = (id) => !!(id && cuts()[id] && !seen(id));
   function play(id, then) {
     const l = cuts()[id]; if (!l) { if (then) then(); return; } if (!S.on) listen(true);
-    Object.assign(S, { on: true, id, list: l, i: 0, t: 0, li: -1, n: 0, w: 0, out: 0, last: 0, done: then || null, down: 0, cue: 0 }); S.plays++; S.pad = 9; document.body.classList.add("cut"); try { document.activeElement.blur(); } catch (e) {}
+    Object.assign(S, { on: true, id, list: l.map(s => typeof s === "function" ? s() : s), i: 0, t: 0, li: -1, n: 0, w: 0, out: 0, last: 0, done: then || null, down: 0, cue: 0 }); S.plays++; S.pad = 9; document.body.classList.add("cut"); try { document.activeElement.blur(); } catch (e) {}
   }
   function stop(skipped) { if (!S.on) return; S.on = false; if (skipped) S.skips++; flags()["cut_" + S.id] = 1; LV.writeSave(); listen(false); document.body.classList.remove("cut"); SND.play("ui", { ui: true }); const d = S.done; S.done = null; if (d) d(); }
   const shot = () => S.list[S.i];
@@ -57,6 +57,7 @@ const CUT = (function () {
     ledge2: { lean: -8, sit: 1, legs: [[82, 14], [86, -2]], arms: [[132, 156], [-38, -16]], head: -16 },      // the same, one arm up at the sky
     pod:    { lean: -24, sit: 1, legs: [[80, 40], [86, 34]], arms: [[42, 88], [34, 84]], head: 14 },         // lying in a simulator, hands on the sticks
     podup:  { lean: -26, sit: 1, legs: [[80, 40], [86, 34]], arms: [[150, 176], [34, 84]], head: 4 },
+    lounge: { lean: -13, sit: 1, legs: [[84, 8], [76, -6]], arms: [[-40, -22], [-46, -26]], head: 6 },        // leaning back on the hands
     sit:    { lean: 12, sit: 1, legs: [[84, 4], [80, -4]], arms: [[38, 58], [26, 52]], head: 16 },
   };
   function body(c, f, col, t) {
@@ -77,6 +78,8 @@ const CUT = (function () {
     c.beginPath(); c.moveTo(-6.2, -1); c.bezierCurveTo(-6.6, -7.6, 5.4, -8.8, 5.9, -2.2); c.lineTo(6.2, -0.4); c.lineTo(7.5, 1.7); c.lineTo(6.2, 2.4); c.lineTo(6.1, 4.2); c.bezierCurveTo(5.9, 6.6, 3.6, 7.6, 1.6, 7.0); c.bezierCurveTo(-1.8, 6.4, -3, 5.6, -4.2, 4.4); c.closePath(); c.fill();
     if (f.who === "BADGER") { c.beginPath(); c.moveTo(-6, 4.6); for (const [x, y] of [[-9.8, 3.8], [-7.2, 1.2], [-11, -1.4], [-7.4, -2.8], [-10, -7], [-5.6, -6.2], [-6.2, -11], [-2, -8], [-0.6, -12.4], [2.2, -8.4], [5.8, -10.8], [5.4, -6.4], [8.6, -6], [6, -2.6]]) c.lineTo(x, y); c.closePath(); c.fill(); }      // a mess
     else if (f.who === "INSTRUCTOR") { c.beginPath(); c.moveTo(-7.4, -4.6); c.lineTo(-8, -9.4); c.quadraticCurveTo(0, -13.6, 7.6, -9.6); c.lineTo(6.8, -5.2); c.lineTo(11.6, -3.4); c.lineTo(6, -3.6); c.closePath(); c.fill(); }      // a cap
+    else if (f.who === "MARIGOLD") { c.beginPath(); c.moveTo(-5, 6); c.bezierCurveTo(-9.4, 2, -8.6, -9, -0.6, -9.6); c.bezierCurveTo(5, -9.8, 7, -6, 6.6, -3); c.lineTo(3, -5); c.lineTo(-2, 0); c.closePath(); c.fill(); c.beginPath(); c.arc(-7.2, -7.6, 4.3, 0, TAU); c.fill(); }      // hair up in a knot
+    else if (f.hat === 1) { c.beginPath(); c.ellipse(0, -5.6, 8, 4.4, 0, 0, TAU); c.fill(); } else if (f.hat === 2) { c.beginPath(); c.moveTo(-6, 7); c.bezierCurveTo(-13, 6, -11, -11, 0, -11); c.bezierCurveTo(8, -11, 9, -4, 7, -2); c.lineTo(0, 0); c.closePath(); c.fill(); } else if (f.hat === 3) { }      // everybody else: a wool cap, long hair, none
     else { c.beginPath(); c.moveTo(-5.4, 5); c.bezierCurveTo(-9.6, 2, -9, -8.6, -1, -9.6); c.bezierCurveTo(4.6, -10.4, 8, -6.8, 7.2, -2.6); c.lineTo(5.2, -4.6); c.lineTo(4.6, -1.8); c.lineTo(2.6, -4.4); c.lineTo(-1.4, -1.6); c.closePath(); c.fill(); }      // combed, with a fringe
     c.restore();
   }
@@ -92,7 +95,7 @@ const CUT = (function () {
   const poly = (c, pts, col) => { c.fillStyle = col; c.beginPath(); pts.forEach((p, i) => c[i ? "lineTo" : "moveTo"](p[0], p[1])); c.closePath(); c.fill(); };
   const txt = (c, s, x, y, col, z, al, a) => { const g = c.globalAlpha; c.globalAlpha = g * (a === undefined ? 1 : a); c.font = "bold " + z + "px 'Share Tech Mono', monospace"; c.textAlign = al || "center"; c.fillStyle = col; c.fillText(s, x, y); c.globalAlpha = g; };
   function stars(c, W, n, y1, t, seed) { for (let i = 0; i < n; i++) { const g = c.globalAlpha; c.globalAlpha = g * (0.35 + 0.6 * h1(i + seed) * (0.75 + 0.25 * Math.sin(t * 2 + i))); c.fillStyle = i % 7 ? "#dbe8ff" : "#ffd9a8"; const s = 0.16 + 0.3 * h1(i * 3.3 + seed); c.fillRect((h1(i * 1.7 + seed) - 0.5) * W * 1.2, h1(i * 2.9 + seed) * y1, s, s); c.globalAlpha = g; } }
-  function jet(c, id, name, x, y, w, a, t, o) { const im = getImage(SHIPS[name].image); if (im.complete && im.naturalWidth) SKIN.doll(c, "cut" + id, im, name, x, y, w, a, t, Object.assign({ fire: 0.6, col: "#6fb4ff", speed: 0.5 }, o)); }
+  function jet(c, id, name, x, y, w, a, t, o) { const im = getImage(name === "Badger" ? "Badger.png" : SHIPS[name].image); if (!im.complete || !im.naturalWidth) return; const z = S.z || 1; c.save(); c.translate(x, y); c.scale(1 / z, 1 / z); SKIN.doll(c, "cut" + id, im, name, 0, 0, w * z, a, t, Object.assign({ fire: 0.6, col: "#6fb4ff", speed: 0.5 }, o)); c.restore(); }      // drawn at its real size, so it is sharp
 
   // ── The rooms ──────────────────────────────────────────────  (c, W = width in units, t, s = the shot, li = who is talking)
   const SETS = {
@@ -140,6 +143,18 @@ const CUT = (function () {
       if (q > 0 && q < 0.9) { glow(c, D, 62, 26 * (1 - q), "#ffb04a", 0.95 - q); for (let i = 0; i < 16; i++) { const r = i * 0.7 + 2.2, d = q * (14 + h1(i) * 26); c.fillStyle = "#ffd890"; const g = c.globalAlpha; c.globalAlpha = g * (1 - q); c.fillRect(D + Math.cos(r) * d, 60 + Math.sin(r) * d, 0.9, 0.9); c.globalAlpha = g; } } if (q > 0.4) for (let i = 0; i < 5; i++) { const u = (q * 0.5 + i / 5) % 1; glow(c, x + 4 + u * 7, y - u * 12, 2 + u * 5, "#7a828e", 0.34 * (1 - u)); } c.restore();
       if (q > 1.0) { const z = 1 + 1.6 * Math.max(0, 1 - (q - 1) * 7); c.save(); c.translate(-W * 0.12, 40); c.rotate(-0.12); c.scale(z, z); c.globalAlpha *= clamp((q - 1) * 7, 0, 1); c.strokeStyle = "#ff3a3a"; c.lineWidth = 1.3; c.strokeRect(-31, -11, 62, 17); txt(c, "FAILED", 0, 2.6, "#ff3a3a", 15); c.restore(); }
     },
+    // a hangar. The ships stand on their tails. ships: [[name, x, length], ...]   folk: it is full of people
+    bay(c, W, t, s, li) {
+      X(c, [[0, "#070c16"], [0.6, "#101c30"], [1, "#0b1220"]], -W, -20, W * 2, 140); c.save(); c.beginPath(); c.moveTo(-W * 0.3, 74); c.lineTo(-W * 0.3, 20); c.lineTo(-W * 0.24, 9); c.lineTo(W * 0.24, 9); c.lineTo(W * 0.3, 20); c.lineTo(W * 0.3, 74); c.closePath(); c.clip(); X(c, [[0, "#050b1c"], [1, "#1c3c6c"]], -W * 0.3, 5, W * 0.6, 72); stars(c, W, 80, 66, t, 44); ART.titlePlanet(c, W * 0.2, 88, 34); const g0 = c.globalAlpha; c.globalAlpha = g0 * (0.1 + 0.03 * Math.sin(t * 3)); c.fillStyle = "#5ab8ff"; c.fillRect(-W, 0, W * 2, 90); c.globalAlpha = g0; c.restore();
+      c.strokeStyle = "#2c4264"; c.lineWidth = 2.2; c.beginPath(); c.moveTo(-W * 0.3, 76); c.lineTo(-W * 0.3, 20); c.lineTo(-W * 0.24, 9); c.lineTo(W * 0.24, 9); c.lineTo(W * 0.3, 20); c.lineTo(W * 0.3, 76); c.stroke(); for (const k of [-1, 1]) for (let i = 0; i < 4; i++) { const x = k * (W * 0.345 + i * 9); poly(c, [[x - 1.6, -10], [x + 1.6, -10], [x + 1.6, 76], [x - 1.6, 76]], "#0a1322"); c.fillStyle = "#3a6a9c"; c.globalAlpha *= 0.5; c.fillRect(x - (k > 0 ? 1.7 : -1.4), -10, 0.35, 86); c.globalAlpha /= 0.5; for (let j = 0; j < 4; j++) if (h1(i * 7 + j * 3 + k) > 0.35) glow(c, x + 4.4, 18 + j * 15, 2.2, h1(i + j) > 0.4 ? "#ffd890" : "#7fd0ff", 0.55); }
+      X(c, [[0, "#18263f"], [1, "#05080f"]], -W, 76, W * 2, 60); beam(c, [[-W * 0.28, 76], [W * 0.28, 76], [W * 0.4, 110], [-W * 0.4, 110]], "#5aa0ff", 0.14); for (let i = -7; i < 8; i++) { c.fillStyle = "#e8b23a"; c.globalAlpha *= 0.35; c.fillRect(i * 11, 78.6, 6, 0.7); c.globalAlpha /= 0.35; }
+      for (const [n, x, L] of s.ships || []) { const y = 77 - L * 0.5; beam(c, [[x - 7, -10], [x + 7, -10], [x + 24, 78], [x - 24, 78]], "#cfe6ff", 0.07); glow(c, x, 78, 26, "#6fb4ff", 0.28); c.fillStyle = "#0b1424"; for (const k of [-1, 1]) { c.fillRect(x + k * L * 0.44 - 1.3, y - L * 0.28, 2.6, L * 0.78); c.fillRect(Math.min(x + k * L * 0.44, x + k * L * 0.24), y - L * 0.06, L * 0.2, 1.6); c.fillRect(Math.min(x + k * L * 0.44, x + k * L * 0.27), y + L * 0.3, L * 0.17, 1.6); if (Math.sin(t * 3 + x + k) > 0) glow(c, x + k * L * 0.44, y - L * 0.29, 2.4, "#ff5a4a", 0.9); } jet(c, "bay" + n + x, n, x, y, L, -Math.PI / 2, t, { fire: 0, speed: 0 }); for (let i = 0; i < 4; i++) { const u = (t * 0.16 + i / 4) % 1; glow(c, x - 9 + i * 6 + Math.sin(u * 9 + i) * 2, 77 - u * 9, 3 + u * 6, "#8fa6c4", 0.13 * (1 - u)); } }
+    },
+    // two Comets round a Warden post
+    patrol(c, W, t, s, li) {
+      X(c, [[0, "#04070f"], [1, "#0b1730"]], -W, -20, W * 2, 140); stars(c, W, 140, 110, t, 61); glow(c, W * 0.38, 12, 70, "#ffb45a", 0.3); ART.titlePlanet(c, W * 0.36, 118, 52); const im = getImage("PicketStation.webp"); if (im.complete && im.naturalWidth) { const w = 92, x = -W * 0.2 - t * 0.7, y = 44; c.save(); c.translate(x, y); c.rotate(-0.12 + t * 0.004); c.drawImage(im, -w / 2, -w * 0.375, w, w * 0.75); c.globalCompositeOperation = "source-over"; c.restore(); if (Math.sin(t * 3) > 0) glow(c, x, y, 4, "#7fd0ff", 0.9); }
+      const x = -W * 0.62 + Math.min(1, t / 3.4) ** 0.6 * W * 0.62 + t * 0.9; for (const [n, dx, dy, w, k] of [["Badger", -17, -10, 17, 1], ["Comet", 8, 7, 19, 2]]) jet(c, "pat" + n, n, x + dx, 57 + dy + Math.sin(t * 1.1 + k) * 1.2, w, -0.06 + Math.sin(t * 0.9 + k) * 0.03, t, { fire: 0.75, bank: Math.sin(t * 0.9 + k) * 0.5, speed: 0.6 });
+    },
     // the instructor's office
     office(c, W, t, s, li) {
       X(c, [[0, "#150f12"], [0.7, "#2a1d1c"], [1, "#120c0e"]], -W, -20, W * 2, 140); const wx = -W * 0.08, ww = W * 0.46;
@@ -165,8 +180,8 @@ const CUT = (function () {
     if (!S.on) return false; now = now === undefined ? performance.now() : now; const dt = S.last ? Math.min(0.1, (now - S.last) / 1000) : 0; S.last = now; pad(); if (S.on) step(dt); if (!S.on) return false;
     const s = shot(), W = GAME_W, H = GAME_H, u = H / 100, t = S.t, l = s.lines || [], cur = S.li >= 0 && S.li < l.length ? l[S.li] : null, li = cur && S.n < cur[1].length ? cur[0] : null;
     c.save(); c.globalAlpha = 1; c.globalCompositeOperation = "source-over"; c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
-    let end = s.t || 0; for (const q of l) end += q[1].length / T.type + T.gap + q[1].length * T.perChar; const m = s.cam || [0, 50, 1, 0, 50, 1.05], k = ease(t / Math.max(2, end)), cx = m[0] + (m[3] - m[0]) * k, cy = m[1] + (m[4] - m[1]) * k, z = (m[2] + (m[5] - m[2]) * k) * u;
-    c.save(); c.translate(W / 2, H * 0.47); c.scale(z, z); c.translate(-cx, -cy); try { SETS[s.set](c, W / u, t, s, li); for (const f of s.cast || []) person(c, f, t, li); if (s.front) s.front(c, W / u, t); } catch (e) { window.__ghErrors = (window.__ghErrors || 0) + 1; S.err = String(e); } c.restore();
+    let end = s.t || 0; for (const q of l) end += q[1].length / T.type + T.gap + q[1].length * T.perChar; const m = s.cam || [0, 50, 1, 0, 50, 1.05], k = ease(t / Math.max(2, end)), cx = m[0] + (m[3] - m[0]) * k, cy = m[1] + (m[4] - m[1]) * k, z = (m[2] + (m[5] - m[2]) * k) * u; S.z = Math.round(z * 4) / 4;
+    c.save(); c.translate(W / 2, H * 0.47); c.scale(z, z); c.translate(-cx, -cy); try { SETS[s.set](c, W / u, t, s, li); if (s.prop) s.prop(c, W / u, t); for (const f of s.cast || []) person(c, f, t, li); } catch (e) { window.__ghErrors = (window.__ghErrors || 0) + 1; S.err = String(e); } c.restore();
     c.globalAlpha = 1; c.globalCompositeOperation = "source-over"; const v = c.createRadialGradient(W / 2, H / 2, H * 0.42, W / 2, H / 2, W * 0.66); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,0.62)"); c.fillStyle = v; c.fillRect(0, 0, W, H);
     const b = H * T.bar; c.fillStyle = "#000"; c.fillRect(0, 0, W, b); c.fillRect(0, H - b, W, b);
     if (s.title) { const a = ease(t / 0.6) * (1 - ease((t - 3.2) / 0.8)), g = c.createLinearGradient(0, 0, W * 0.5, 0); g.addColorStop(0, "rgba(0,0,0,0.75)"); g.addColorStop(1, "rgba(0,0,0,0)"); c.globalAlpha = a; c.fillStyle = g; c.fillRect(0, b + H * 0.045, W * 0.5, H * 0.06); HUD.text(c, s.title, W * 0.06, b + H * 0.085, "#dfeaf8", 15 * Math.max(1, H / 600), "left", a); }

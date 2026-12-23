@@ -25,4 +25,33 @@ window.GH_CUTS = {
       cast: [{ who: "INSTRUCTOR", x: 25, y: 91, h: 50, pose: "back", face: -1, coat: 1, light: 1 }, { who: "GALIANT", x: -12, y: 91, h: 46, pose: "slump", face: 1, light: 1, rim: "#ff9a5a" }],
       lines: [["INSTRUCTOR", "The best simulator score in the history of this academy. And you flew a real ship into a real wall."], ["GALIANT", "In the simulator the wall is four meters further back."], ["INSTRUCTOR", "There is one job left that doesn't ask for a passed exam. The last pilots didn't come back to complain about it."], ["GALIANT", "Test pilot."]] },
   ],
+
+  // FIRST FLIGHT: before and after
+  test_in: [
+    { set: "bay", ships: [["Comet", 12, 60]], title: "WARDEN TEST HANGAR", cam: [16, 50, 1.16, 4, 60, 1.0],
+      cast: [{ who: "GALIANT", x: -22, y: 90, h: 38, pose: "stand", face: 1 }, { who: "INSTRUCTOR", x: -38, y: 91, h: 41, pose: "back", face: 1, coat: 1 }],
+      lines: [["INSTRUCTOR", "The Comet. It has no manual. Nobody has brought one back in one piece to write about."], ["GALIANT", "Twin core. Folding wings. Is that a rotary gun? Can I touch it?"], ["INSTRUCTOR", "You are supposed to fly it."], ["GALIANT", "Oh. Right."]] },
+  ],
+  test_out: [
+    { set: "bay", ships: [["Badger", -30, 50], ["Comet", 34, 50]], title: "THAT NIGHT", cam: [-8, 56, 1.04, 0, 65, 1.22],
+      cast: [{ who: "BADGER", x: -13, y: 79, h: 43, pose: "lounge", face: 1 }, { who: "GALIANT", x: 14, y: 79, h: 41, pose: "sit", face: -1, light: -1 }],
+      prop: (c) => { c.fillStyle = "#0c1626"; c.fillRect(-22, 80, 18, 14); c.fillRect(5, 80, 18, 14); c.fillStyle = "#31486c"; c.fillRect(-22, 80, 18, 0.5); c.fillRect(5, 80, 18, 0.5); },
+      lines: [["GALIANT", "You said you'd call."], ["BADGER", "It's classified."], ["GALIANT", "You could have called and said it's classified."], ["BADGER", "...That's actually really smart."], ["BADGER", "Everyone who came here with me is gone, G. I didn't want you to come looking."], ["GALIANT", "I didn't come looking. I hit a wall."], ["BADGER", "Best news I've had all year."]] },
+  ],
+
+  // LANTERN: before and after. After depends on who got away
+  lantern_in: [
+    { set: "patrol", t: 5, wait: 1.4, title: "PICKET STATION, THREE WEEKS LATER", sounds: [[0.6, "flyby", 0.5]], cam: [-4, 50, 1.0, 4, 51, 1.08],
+      lines: [["BADGER", "Three weeks and you haven't hit a single wall."], ["GALIANT", "There aren't any walls out here."], ["BADGER", "See? You found the right job."]] },
+  ],
+  lantern_out: [
+    () => {
+      const st = ((LV.loadSave().story || {}).l09) || { saved: [], lost: [] }, n = st.saved.length, W = ["Nobody", "One boat", "Two boats", "Three boats", "Four boats", "Five boats", "All six"][n], folk = [];
+      for (let i = 0; i < n * 3; i++) { const a = i / Math.max(1, n * 3 - 1), k = i % 4 === 2; folk.push({ who: "FOLK", hat: 1 + i % 3, kid: k ? 1 : 0, coat: i % 5 === 0 ? 1 : 0, x: (i % 2 ? 1 : -1) * (31 + a * 46), y: 86 + (i % 3) * 1.5, h: k ? 23 : 35 + (i * 7 % 5), pose: ["stand", "hips", "talk", "back"][i % 4], face: i % 2 ? -1 : 1, rim: "#5f84ad", light: i % 2 ? -1 : 1 }); }
+      return { set: "bay", title: "PICKET STATION, THAT EVENING", cam: [6, 52, 1.0, 0, 60, 1.2],
+        cast: folk.concat([{ who: "BADGER", x: -22, y: 91, h: 45, pose: "hips", face: 1 }, { who: "GALIANT", x: -9, y: 91, h: 43, pose: n ? "stand" : "slump", face: 1 }, { who: "MARIGOLD", x: 13, y: 91, h: 43, pose: "talk", face: -1, coat: 1, light: -1 }], n ? [{ who: "KID", hat: 3, kid: 1, x: 3, y: 92, h: 25, pose: "stand", face: -1, light: -1 }] : []),
+        lines: (n === 6 ? [["MARIGOLD", "All six boats. I counted twice, because I didn't believe it."]] : n ? [["MARIGOLD", W + " made it. " + st.lost.slice(0, 2).join(" and ") + (st.lost.length > 2 ? " and the others" : "") + " didn't. I want you to know the names."], ["GALIANT", "I'll remember them."]] : [["MARIGOLD", "None of the boats made it. The people in my hold are all that's left of Lantern."], ["GALIANT", "I'm sorry."], ["MARIGOLD", "You came. Nobody else did."]])
+          .concat(n ? [["KID", "Are you heroes?"], ["GALIANT", "No. We're test pilots."], ["BADGER", "He's shy."]] : [], [["MARIGOLD", "We're moving to Haven. If you ever pass by, the soup is on me."]]) };
+    },
+  ],
 };

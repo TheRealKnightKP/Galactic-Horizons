@@ -18,6 +18,9 @@ const WING = (function () {
     // Act 1: he cannot die, he drops back (act1.js). And the people you may or may not save
     Badger:    { img: "Badger.png", w: 44, hp: 900, sh: 500, sp: 6.8, ai: "pass", gun: { k: 0.2, n: 2, gap: 7, cd: 50, v: 16, cat: "laser", size: 2 }, tough: true },
     Hauler:    { img: "Hauler.png", w: 210, hp: 5200, sh: 2800, sp: 0, ai: "hold", gun: null, civ: true },
+    CivShuttle: { img: "CivShuttle.webp", w: 74, hp: 560, sh: 260, sp: 2.5, ai: "run", gun: null, civ: true },
+    CivTender: { img: "CivTender.webp", w: 94, hp: 820, sh: 220, sp: 2.1, ai: "run", gun: null, civ: true },
+    CivLiner:  { img: "CivLiner.webp", w: 106, hp: 680, sh: 400, sp: 2.3, ai: "run", gun: null, civ: true },
     Starlight: { img: "Starlight.png", w: 40, hp: 260, sh: 160, sp: 6.4, ai: "pass", gun: { k: 0.22, n: 2, gap: 7, cd: 52, v: 15, cat: "laser", size: 2 } },
     Falcon:    { img: "Galactic_Horizons_Falcon.png", w: 48, hp: 340, sh: 240, sp: 6.2, ai: "pass", gun: { k: 0.26, n: 3, gap: 6, cd: 58, v: 15, cat: "laser", size: 2 } },
     Raptor:    { img: "Galactic_Horizons_AllyRaptor.png", w: 56, hp: 380, sh: 260, sp: 6, ai: "pass", gun: { k: 0.24, n: 3, gap: 6, cd: 55, v: 14, cat: "laser", size: 2 } },
@@ -44,7 +47,7 @@ const WING = (function () {
   const provoke = (e) => { if (!(e._mad > frameCount)) FX.label(e.x + e.w / 2, e.y - 10, "NOW IT WANTS YOU", "#ffd24a", 10, 40); e._mad = frameCount + T.mad; };
   // who does this enemy shoot at? mostly you, sometimes a closer ally, and an ally that covers you pulls fire
   function foeOf(e) {
-    if (!allies.length) return null; if (e._raid) { let h = null, hd = 1e9; for (const a of allies) if (a.def.civ && !a.dead) { const d = dist(a, e); if (d < hd) { hd = d; h = a; } } if (!h) return null; return e._mad > frameCount ? null : h; }      // they came for the civilians. Hit one and it comes for you, for a while
+    if (!allies.length) return null; if (e._raid) { let h = null, hd = 1e9; for (const a of allies) if (a.def.civ && !a.dead && !a.docked) { const d = dist(a, e); if (d < hd) { hd = d; h = a; } } if (!h) return null; return e._mad > frameCount ? null : h; }      // they came for the civilians. Hit one and it comes for you, for a while
     if (e._foeT > frameCount && (!e._foe || !e._foe.dead)) return e._foe || null;
     e._foeT = frameCount + 80 + Math.random() * 60; let best = null, bd = Math.hypot(mx(player) - mx(e), my(player) - my(e)) * (ST.S.deadT > 0 ? 9 : 1);
     for (const a of allies) { if (a.dead || a.wait) continue; const d = dist(a, e) * (a.state === "COVER" ? T.tauntCover : 1 / T.focusAlly * (0.75 + Math.random() * 0.7)); if (d < bd) { bd = d; best = a; } }
@@ -101,6 +104,7 @@ const WING = (function () {
     for (let i = 0; i < n; i++) { if (--tc[i] > 0) continue; let best = null, bd = 720; for (const e of enemies) { if (e.dead || e.isAlly) continue; const d = dist(o, e) - edge(e); if (d < bd) { bd = d; best = e; } } if (!best) { tc[i] = 20; continue; } tc[i] = 26 + Math.random() * 14; const an = lead(o, best, 15) + (Math.random() - 0.5) * 0.06, f = o.foe; o.foe = best; shoot(o, an, k, "laser", 15, 3); o.foe = f; }
   }
   function step(a) {
+    if (a.scripted) return; if (a.run || a.def.ai === "run") { JOB.sail(a); return; }
     if (a.def.ai === "hold") { a.vx = a.vy = 0; if (a.hp <= 0 && !a.dead) lose(a); return; }
     if (a.wait) {                                                // parked until you come near (a level can leave ships waiting)
       if (a.board) { if (!S.boarded) dock(a); a.vx *= 0.95; a.vy *= 0.95; a.x += a.vx; a.y += a.vy; return; }      // an empty ship: it needs a pilot
@@ -159,7 +163,7 @@ const WING = (function () {
     if (S.boarded) turrets(player, S.tc, S.boarded.def.tur || 0, 0.12);
   }
   // for checkpoints: remember who was there, and bring them back
-  const pack = () => allies.filter(a => !a.dead).map(a => [a.type, mx(a), my(a), { name: a._name, board: a.board, wait: a.wait }, a.hp / a.maxHp]);
+  const pack = () => allies.filter(a => !a.dead && !a._job).map(a => [a.type, mx(a), my(a), { name: a._name, board: a.board, wait: a.wait }, a.hp / a.maxHp]);
   function unpack(list) { allies.length = 0; for (const [t, x, y, o, h] of list || []) { const a = spawn(t, x, y, o); if (a) a.hp = Math.max(a.maxHp * 0.5, a.maxHp * h); } }
 
   function draw(c2) {

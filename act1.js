@@ -19,13 +19,13 @@ const ACT = (function () {
   const tally = () => (S.saved.length === 1 ? "One of them" : ["None", "One", "Two", "Three", "All four"][S.saved.length] + " of them");
   function events() {                                            // asked by EV every step, so it is built once per level
     if (S.ev && S.evKey === S.key) return S.ev; const l = L(), o = []; S.evKey = S.key; S.ev = o; if (!mine()) return o;
-    for (const k in l) o.push(talk(k, k === "start" ? { start: true } : k === "boss" ? { wake: "boss" } : k === "end" ? { clear: "boss" } : k === "shade" ? { shade: true } : { clear: k }, l[k])); return o;
+    for (const k in l) if (!k.startsWith("say_")) o.push(talk(k, k === "start" ? { start: true } : k === "boss" ? { wake: "boss" } : k === "end" ? { clear: "boss" } : k === "shade" ? { shade: true } : k.startsWith("at_") ? { wake: k.slice(3) } : { clear: k }, l[k])); return o;
   }
   function bark(k) { const b = badger(), l = (window.GH_BARKS || {})[k]; if (!b || !l || S.barkT > 0 && k !== "down" || EV.S.line) return; S.barkT = T.bark; FX.label(b.x + b.w / 2, b.y - 26, l[Math.random() * l.length | 0], "#f4f4ec", 12, 100); }
 
   // ── Level life ─────────────────────────────────────────────
   function begin(key) { S.key = key; S.ev = null; S.barkT = 400; clear(); if (mine()) join(); }
-  function join(x, y) { if (!mine() || badger() || S.gone || cur().alone) return; const a = player.rotation || 0, b = WING.spawn("Badger", x === undefined ? px() - Math.cos(a) * 70 + Math.sin(a) * 60 : x, y === undefined ? py() - Math.sin(a) * 70 + Math.cos(a) * 60 : y, { name: "BADGER", rot: a }); if (b) b._warp = 16; return b; }
+  function join(x, y) { if (!mine() || badger() || S.gone || cur().alone && !(cur().meet && LV.S.enc[cur().meet] >= 1)) return; const a = player.rotation || 0, b = WING.spawn("Badger", x === undefined ? px() - Math.cos(a) * 70 + Math.sin(a) * 60 : x, y === undefined ? py() - Math.sin(a) * 70 + Math.cos(a) * 60 : y, { name: "BADGER", rot: a }); if (b) b._warp = 16; return b; }
   function close() { clear(); S.key = null; S.gone = false; S.ev = null; }
   const pack = () => ({ branch: S.branch, mode: S.mode, hurt: S.hurt, gone: !!S.gone, saved: S.saved.slice(), at: S.hunt ? S.hunt.x + S.hunt.w / 2 : null });
   // the chase has its own music, whatever the fight around you is doing: hunted, holding the line, running for the gate

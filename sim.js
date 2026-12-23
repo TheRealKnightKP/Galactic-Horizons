@@ -54,8 +54,14 @@ const SIM = (function () {
     // the board
     const me = score(), beat = me > L.record, r = [["BADGER", L.record, "#ffffff"], ["GALIANT", me, "#7fd0ff"]]; if (beat) r.reverse(); const ph = ST.S.touch, w = (ph ? 112 : 128) * u, x = ph ? W / 2 - 84 * u : W - 14; let y = (ph ? 13 : 46) * u; c.globalAlpha = 0.55; c.fillStyle = "#050a14"; c.fillRect(x - w - 8, y - 12 * u, w + 14, 45 * u); HUD.text(c, "TOP PILOTS", x, y, "#7fd8ff", 8 * u, "right"); r.forEach(([n, v, col], i) => { y += 13 * u; HUD.text(c, (i + 1) + " " + n, x - w, y, col, 9.5 * u, "left"); HUD.text(c, v.toLocaleString("en-US"), x, y, col, 9.5 * u, "right"); });
     // the lesson
-    if (!S.taught && S.i >= 0 && S.i < S.L.length && !EV.on()) { const l = LESSON[S.L[S.i]], k = Math.min(1, Math.max(0, l.prog())), a = Math.min(1, S.t / 10), how = l.how(), Y = H * 0.2; c.font = HUD.F(12 * u, false); const bw = Math.min(W * 0.62, Math.max(230 * u, c.measureText(how).width + 40 * u)), X = W / 2 - bw / 2; c.globalAlpha = 0.86 * a; c.fillStyle = "#060c18"; HUD.slant(c, X, Y, bw, 48 * u, 8); c.fill(); c.globalAlpha = a; c.fillStyle = S.ok ? "#7dff8a" : "#4ab8ff"; HUD.slant(c, X, Y, 4, 48 * u, 6); c.fill(); HUD.text(c, S.ok ? "GOOD" : l.n, W / 2, Y + 19 * u, S.ok ? "#7dff8a" : "#ffffff", 14 * u, "center", a); HUD.text(c, how, W / 2, Y + 36 * u, "#c9d9ec", 10.5 * u, "center", a * (S.ok ? 0.5 : 1)); c.globalAlpha = a; c.fillStyle = "rgba(255,255,255,0.14)"; c.fillRect(X + 12, Y + 44 * u, bw - 24, 2); c.fillStyle = S.ok ? "#7dff8a" : "#4ab8ff"; c.fillRect(X + 12, Y + 44 * u, (bw - 24) * (S.ok ? 1 : k), 2); HUD.text(c, "LESSON " + (S.i + 1) + " / " + S.L.length, W / 2, Y - 6 * u, "#8fa8c4", 8 * u, "center", a); }
+    if (!S.taught && S.i >= 0 && S.i < S.L.length && !EV.on()) { const l = LESSON[S.L[S.i]]; box(c, { n: l.n, how: l.how(), k: l.prog(), ok: S.ok > 0, t: S.t, top: "LESSON " + (S.i + 1) + " / " + S.L.length }); }
     c.restore();
   }
-  return { S, LESSON, begin, close, tick, teaching, score, lesson, backdrop, drawHUD };
+  // what to try, and how far you are with it. Also for the jobs (job.js)
+  function box(c, b) {
+    const u = HUD.U(), W = GAME_W, H = GAME_H, k = Math.min(1, Math.max(0, b.k)), a = Math.min(1, b.t / 10), Y = H * 0.2 + (b.dy || 0); c.save(); c.font = HUD.F(12 * u, false); const bw = Math.min(W * 0.66, Math.max(230 * u, c.measureText(b.how).width + 40 * u)), X = W / 2 - bw / 2;
+    c.globalAlpha = 0.86 * a; c.fillStyle = "#060c18"; HUD.slant(c, X, Y, bw, 48 * u, 8); c.fill(); c.globalAlpha = a; c.fillStyle = b.ok ? "#7dff8a" : "#4ab8ff"; HUD.slant(c, X, Y, 4, 48 * u, 6); c.fill();
+    HUD.text(c, b.ok ? "GOOD" : b.n, W / 2, Y + 19 * u, b.ok ? "#7dff8a" : "#ffffff", 14 * u, "center", a); HUD.text(c, b.how, W / 2, Y + 36 * u, "#c9d9ec", 10.5 * u, "center", a * (b.ok ? 0.5 : 1)); c.globalAlpha = a; c.fillStyle = "rgba(255,255,255,0.14)"; c.fillRect(X + 12, Y + 44 * u, bw - 24, 2); c.fillStyle = b.ok ? "#7dff8a" : "#4ab8ff"; c.fillRect(X + 12, Y + 44 * u, (bw - 24) * (b.ok ? 1 : k), 2); HUD.text(c, b.top, W / 2, Y - 6 * u, "#8fa8c4", 8 * u, "center", a); c.restore();
+  }
+  return { box, S, LESSON, begin, close, tick, teaching, score, lesson, backdrop, drawHUD };
 })();
