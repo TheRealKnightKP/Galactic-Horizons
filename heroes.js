@@ -4,7 +4,7 @@
 //   Vengeance     RAGE        the lower the hull, the harder it hits, its red rounds heal more, and a kill gives a bite of hull back
 //   Retribution   FLAGSHIP    its dash is a ram, it reaches further with every gun, sees further, two wingmen always fly with it, its hangar repairs
 //                             allies close to it, and it is made of parts that tear off and go back on (rig.js)
-// None is stronger than the others on paper: Comet wants you dashing, Vengeance wants you hurt, Retribution wants you inside them.
+// Comet wants you dashing, Vengeance wants you hurt, Retribution wants you inside them. Each one also hits harder than the one before (ST.T.force, V1.34.0).
 const HX = (function () {
   "use strict";
   const T = {

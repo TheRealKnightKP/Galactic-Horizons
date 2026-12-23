@@ -33,7 +33,8 @@ const ST = (function () {
     },
     hurt: { Comet: 32, Vengeance: 41, Retribution: 62 },      // what can be hit did not grow with the picture
     aspect: 0.75,
-    force: { Comet: 108, Vengeance: 104, Retribution: 106 },      // V1.13.7: near enough the same. The Vengeance has a turret and the Retribution wing guns on top of this, so the Comet's own shots are the hardest by a hair
+    force: { Comet: 108, Vengeance: 134, Retribution: 162 },      // V1.34.0: the ships are the progress again, every new one hits harder than the last
+    quick: { Retribution: 1.12 },      // and the big one is not as slow
     // handling: [seconds to top speed, seconds to coast to 10%] (drift), boost multipliers
     handling: {
       Comet:       { top: 0.14, coast: 0.62 },      // it stops and turns when you say so
@@ -95,7 +96,7 @@ const ST = (function () {
   function forceOf(p, name) { const d = T.force[name]; if (d && p.weaponStats) p.weaponStats = Object.assign({}, p.weaponStats, { damage: d }); }
   function sizeHero(p, name) {
     const w = sizeFor(name, p.w); p.w = w; p.h = Math.round(w * T.aspect);
-    p.maxSpeed *= T.speedMul; p.speed = p.maxSpeed;
+    p.maxSpeed *= T.speedMul * (T.quick[name] || 1); p.speed = p.maxSpeed;
     const h = T.handling[name] || T.handling.Comet;
     const base = _H(h.top, h.coast);
     p.handling = Object.assign({}, p.handling || {}, base, {
@@ -349,7 +350,7 @@ const ST = (function () {
   }
   function frame() {   // one logic step (called from _gameFrame)
     if (LV.frozen()) return;                                 // the end screen is up
-    if (EV.tick()) { SNF.film(); camUpdate(); KIT.tick(); updateThrusterParticles(); FX.update(); updateHitEffects(); for (const e of enemies) if (e._tgActive) e._tgActive = 0; return; }      // a cutscene: only the camera and the pictures move
+    if (EV.tick()) { SNF.film(); A2.film(); camUpdate(); KIT.tick(); updateThrusterParticles(); FX.update(); updateHitEffects(); for (const e of enemies) if (e._tgActive) e._tgActive = 0; return; }      // a cutscene: only the camera and the pictures move
     observePlayer();
     updatePlayer(); HX.tick(); RIG.tick(); GN.update(); WING.update(); updateEnemies(); FOE.air(); KIT.tick(); updateBullets(); checkCollisions();
     if (player && !player.dead && frameCount % 2 === 0) spawnThrusterParticles(player, true, currentShipName);      // the flame itself is drawn by look.js, these are the sparks it leaves

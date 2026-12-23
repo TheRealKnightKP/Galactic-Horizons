@@ -40,7 +40,7 @@ const WING = (function () {
   function spawn(type, x, y, o) {
     const d = DEF[type]; if (!d) return null; o = o || {};
     const h = Math.round(d.w * ST.T.aspect), a = { type, shipName: type, _name: o.name || type.toUpperCase(), isAlly: true, x: x - d.w / 2, y: y - h / 2, w: d.w, h, hp: d.hp, maxHp: d.hp, shields: d.sh, maxShields: d.sh, armor: 100, maxArmor: 100, armorType: d.w > 150 ? "capital" : d.w > 70 ? "medium" : "light", img: getImage(d.img), color: "#7fd0ff",
-      vx: 0, vy: 0, rotation: o.rot === undefined ? 0 : o.rot, spriteAngleOffset: Math.PI, maxSpeed: d.sp, speed: d.sp, dodge: 0, def: d, st: null, state: "ESCORT", th: Math.random() * T.think | 0, cd: 30 + Math.random() * 40, left: 0, foe: null, ph: Math.random() * 6.28, brk: 0, board: o.board !== undefined ? !!o.board : false, dk: 0, wait: !!o.wait, tc: [], slot: S.spawned, _lookT: 60 };
+      vx: 0, vy: 0, rotation: o.rot === undefined ? 0 : o.rot, spriteAngleOffset: Math.PI, maxSpeed: d.sp, speed: d.sp, dodge: 0, def: d, st: null, state: "ESCORT", th: Math.random() * T.think | 0, cd: 30 + Math.random() * 40, left: 0, foe: null, ph: Math.random() * 6.28, brk: 0, stay: o.stay, board: o.board !== undefined ? !!o.board : false, dk: 0, wait: !!o.wait, tc: [], slot: S.spawned, _lookT: 60 };
     for (let i = 0; i < (d.tur || 0); i++) a.tc.push(20 + i * 17);
     initShieldFaces(a); allies.push(a); S.spawned++; return a;
   }
@@ -163,7 +163,7 @@ const WING = (function () {
     if (S.boarded) turrets(player, S.tc, S.boarded.def.tur || 0, 0.12);
   }
   // for checkpoints: remember who was there, and bring them back
-  const pack = () => allies.filter(a => !a.dead && !a._job).map(a => [a.type, mx(a), my(a), { name: a._name, board: a.board, wait: a.wait }, a.hp / a.maxHp]);
+  const pack = () => allies.filter(a => !a.dead && !a._job).map(a => [a.type, mx(a), my(a), { name: a._name, board: a.board, wait: a.wait, stay: a.stay }, a.hp / a.maxHp]);
   function unpack(list) { allies.length = 0; for (const [t, x, y, o, h] of list || []) { const a = spawn(t, x, y, o); if (a) a.hp = Math.max(a.maxHp * 0.5, a.maxHp * h); } }
 
   function draw(c2) {

@@ -26,6 +26,11 @@ const MUS = (function () {
     l07:   { bpm: 152, root: -8, mode: "phryg", ch: [0, 0, 1, 6], seed: 53 },
     l04:   { bpm: 156, root: -4, mode: "minor", ch: [0, 6, 5, 4], seed: 61 },
     l05:   { bpm: 170, root: -9, mode: "phryg", ch: [0, 1, 5, 1], seed: 71 },
+    l11:   { bpm: 120, root: -5, mode: "phryg", ch: [0, 0, 1, 4], seed: 131 },
+    l12:   { bpm: 158, root: -2, mode: "minor", ch: [0, 5, 6, 4], seed: 137 },
+    l13:   { bpm: 146, root: -10, mode: "minor", ch: [0, 6, 5, 5], seed: 139 },
+    l15:   { bpm: 153, root: -9, mode: "phryg", ch: [0, 5, 2, 6], seed: 149 },
+    l16:   { bpm: 164, root: -4, mode: "minor", ch: [0, 5, 2, 6], seed: 151 },
     l14:   { bpm: 118, root: -11, mode: "phryg", ch: [0, 1, 0, 5], seed: 113 },
     film:  { bpm: 104, root: -7, mode: "dorian", ch: [0, 5, 3, 4], seed: 29 },
   };
@@ -48,6 +53,7 @@ const MUS = (function () {
     l05:  { bpm: 172 * Math.pow(2, 2 / 12), bars: 16, stems: { calm: "music_throne_calm", fight: "music_throne_fight", heavy: "music_throne_heavy", boss: "music_throne_boss", last: "music_throne_last", scene: "music_throne_scene" } },
     l04:  { bpm: 172 * Math.pow(2, -4 / 12), bars: 16, stems: { calm: "music_shadow_calm", fight: "music_shadow_fight", heavy: "music_shadow_heavy", boss: "music_shadow_boss", last: "music_shadow_last" } },
     film: { bpm: 172 * Math.pow(2, 2 / 12), bars: 16, stems: { calm: "music_throne_calm", scene: "music_throne_scene" } },      // the scenes between missions: two strings that answer each other, or only one
+    l15:  { bpm: 172 * Math.pow(2, -2 / 12), bars: 16, stems: { calm: "music_badger_calm", fight: "music_badger_fight", heavy: "music_badger_heavy", boss: "music_badger_boss", last: "music_badger_last", scene: "music_badger_calm" } },      // his half of the tune
     hero: { bpm: 172, bars: 48, stems: { hero: "music_galiant" } },
   };
   const RMIX = {                                                 // how loud each loop is at each heat. boss goes on top of heavy
@@ -57,7 +63,7 @@ const MUS = (function () {
   // then the guitars take over for twelve
   const RIFF = { from: 4, vol: 1.1 };
   const mix = (k) => S.hero ? 0 : S.level === 2 && S.riff && (k === "fight" || k === "heavy") ? (k === "heavy" ? RIFF.vol : 0) : RMIX[k][S.level];
-  const BASE = "l01", KEY = { menu: -3, film: 2, l00: -5, l08: 0, l09: -2, echo: 0, l01: 0, l02: -1, l03: 1, l06: -2, l07: -3, l04: -4, l05: 2, l14: -6 }, rate = () => Math.pow(2, (KEY[S.song] || 0) / 12);
+  const BASE = "l01", KEY = { menu: -3, film: 2, l00: -5, l08: 0, l09: -2, echo: 0, l01: 0, l02: -1, l03: 1, l06: -2, l07: -3, l04: -4, l05: 2, l14: -6, l11: -5, l12: 1, l13: -3, l15: -2, l16: 3 }, rate = () => Math.pow(2, (KEY[S.song] || 0) / 12);
   const own = (k) => k !== "hero" && k !== BASE && !!REC[k], base = () => own(S.song) ? S.song : BASE;      // the levels that matter have their own song, recorded in their own key
   const PRE = 0.5, BLEND = { hero: 0.8, back: 1.0, song: 0.5, up: 0.1 },      // seconds, as time constants: a blend is over after about three of them
     HERO = { rank: 4, keep: 64, cycle: 8, quiet: 24, up: 32 }, bank = {}, live = { base: null, hero: null };      // bank: loaded files. live: what is running

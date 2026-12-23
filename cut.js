@@ -164,7 +164,7 @@ const CUT = (function () {
     // two Comets round a Warden post
     patrol(c, W, t, s, li) {
       X(c, [[0, "#04070f"], [1, "#0b1730"]], -W, -20, W * 2, 140); stars(c, W, 140, 110, t, 61); glow(c, W * 0.38, 12, 70, "#ffb45a", 0.3); ART.titlePlanet(c, W * 0.36, 118, 52); const im = getImage("PicketStation.webp"); if (im.complete && im.naturalWidth) { const w = 92, x = -W * 0.2 - t * 0.7, y = 44; c.save(); c.translate(x, y); c.rotate(-0.12 + t * 0.004); c.drawImage(im, -w / 2, -w * 0.375, w, w * 0.75); c.globalCompositeOperation = "source-over"; c.restore(); if (Math.sin(t * 3) > 0) glow(c, x, y, 4, "#7fd0ff", 0.9); }
-      const x = -W * 0.62 + Math.min(1, t / 3.4) ** 0.6 * W * 0.62 + t * 0.9; for (const [n, dx, dy, w, k] of [["Badger", -17, -10, 17, 1], ["Comet", 8, 7, 19, 2]]) jet(c, "pat" + n, n, x + dx, 57 + dy + Math.sin(t * 1.1 + k) * 1.2, w, -0.06 + Math.sin(t * 0.9 + k) * 0.03, t, { fire: 0.75, bank: Math.sin(t * 0.9 + k) * 0.5, speed: 0.6 });
+      const x = -W * 0.62 + Math.min(1, t / 3.4) ** 0.6 * W * 0.62 + t * 0.9; for (const [n, dx, dy, w, k] of s.solo ? [[s.solo, 0, 0, 19, 2]] : [["Badger", -17, -10, 17, 1], ["Comet", 8, 7, 19, 2]]) jet(c, "pat" + n, n, x + dx, 57 + dy + Math.sin(t * 1.1 + k) * 1.2, w, -0.06 + Math.sin(t * 0.9 + k) * 0.03, t, { fire: 0.75, bank: Math.sin(t * 0.9 + k) * 0.5, speed: 0.6 });
     },
     // the instructor's office
     office(c, W, t, s, li) {

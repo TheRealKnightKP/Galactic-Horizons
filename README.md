@@ -191,3 +191,12 @@ The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter
 - `snuffer.js` (SNF): the Snuffer (roam, hunt, wind, charge, brake, eat, gulp, stun, beam), the lamps, the first meeting, the last fight, the sun behind it. All its numbers are in `T`. It is not in `enemies`: it has its own body, bar and drawing. `SNF.lights()` tells dark.js what shines, `SNF.over()` draws what glows over the dark, `SNF.lab(1)` puts only the fight in the lab.
 - `lamp` is a normal action now (L, Back on a pad, `stLamp` on touch), so it can be rebound and moved. It only does something where it is dark.
 - Pictures: `tools/model/snuffer.html` (three.js model), `snufferbake.mjs` (renders it), `snufferpack.py` (cuts it, and paints both suns).
+
+## V1.34.0: Act 2, first half
+
+- The arc is Franco's: midpoint Shadow Badger, then the Vengeance, then one long operation against a Sun Eater. The plan is in the story doc, tab "Acts 2 and 3: the plan".
+- `act2.js` (A2): what only these missions do. POSTS (`set: { _post }`, `_nap`, `alarm`), FRONTS (`fronts`, allies with `stay`), TRAIL, HIM (Shadow Badger, on top of rival.js) and `friends`. `levels/l11` to `l16`, `act2_map.js`, lines and scenes in `act2_lines.js` (drafts).
+- Maps: `GH_MAPS[act]`, `MAP.page()`, `MAP.acts()`. After mission 10 a mission opens when the one before it is done. `first: "Vengeance"` in a level: the ship the story gives you.
+- `ST.T.force` (damage per ship: 108, 134, 162) and `ST.T.quick` (Retribution +12% speed).
+- Encounters: `after` can be a list, `set: {...}` puts fields on a ship.
+- `python3 comp.py badger` renders his song.

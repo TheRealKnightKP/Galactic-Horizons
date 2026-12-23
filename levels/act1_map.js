@@ -7,7 +7,6 @@ window.GH_MAP = {
   sides: { W: ["WARDENS", "#4ab8ff"], H: ["HARVESTERS", "#ff7a2a"], X: ["CONTESTED", "#ffd24a"] },
   sun: [0.5, 1.5],
   secret: { at: [0.05, 0.22] },      // SIMULATOR 5, once it has seen enough (rival.js)
-  dark: { at: [0.55, 0.985] },       // THE DARK SUN, a first look at Act 2 (levels/l14.js)
   places: {
     l00: { at: [0.07, 0.64], art: "yard", place: "Warden Academy", hold: ["W", "W"], news: [["Exam today, 8 AM", "before"]] },
     l08: { at: [0.155, 0.30], art: "range", place: "Test range", hold: ["W", "W"], news: [["New test pilot wanted", "before"], ["Harvester scouts this close to home?", "after"]] },
@@ -21,3 +20,4 @@ window.GH_MAP = {
     l05: { at: [0.945, 0.32], art: "haven", place: "Haven", hold: ["X", "H"], news: [["Four haulers wait at Haven", "before"], ["Haven does not answer", "after"]] },
   },
 };
+window.GH_MAPS = Object.assign(window.GH_MAPS || {}, { 1: window.GH_MAP });      // one page for every act (act2_map.js adds the next)

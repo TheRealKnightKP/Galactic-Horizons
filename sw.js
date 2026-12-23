@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.33.1";
+const CACHE = "galactic-horizons-v1.34.0";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -42,6 +42,7 @@ const ASSETS = [
   "./carry.js",
   "./screen.js",
   "./snuffer.js",
+  "./act2.js",
   "./intro.js",
   "./ships_dominion.js",
   "./ships.js",
@@ -65,7 +66,7 @@ const ASSETS = [
   "./levels/l04.js",
   "./levels/l05.js",
   "./levels/l06.js",
-  "./levels/l07.js", "./levels/l14.js", "./levels/act2_lines.js",
+  "./levels/l07.js", "./levels/l11.js", "./levels/l12.js", "./levels/l13.js", "./levels/l14.js", "./levels/l15.js", "./levels/l16.js", "./levels/act2_map.js", "./levels/act2_lines.js",
   "./level.js",
   "./act1.js",
   "./controls.js",
@@ -157,7 +158,7 @@ const ASSETS = [
   "./assets/sounds/hit_laser.wav",
   "./assets/sounds/hit_distortion.wav",
   "./assets/sounds/music_galiant.mp3",
-  "./assets/sounds/music_belt_calm.mp3",
+  "./assets/sounds/music_badger_calm.mp3", "./assets/sounds/music_badger_fight.mp3", "./assets/sounds/music_badger_heavy.mp3", "./assets/sounds/music_badger_boss.mp3", "./assets/sounds/music_badger_last.mp3", "./assets/sounds/music_belt_calm.mp3",
   "./assets/sounds/music_belt_fight.mp3",
   "./assets/sounds/music_belt_heavy.mp3",
   "./assets/sounds/music_belt_boss.mp3",
@@ -261,6 +262,11 @@ const PRINTS = {
   "./assets/sounds/hit_laser.wav": "f9e762a87174",
   "./assets/sounds/hit_distortion.wav": "9d69084bccad",
   "./assets/sounds/music_galiant.mp3": "73542078ba10",
+  "./assets/sounds/music_badger_calm.mp3": "30ec207cc92b",
+  "./assets/sounds/music_badger_fight.mp3": "7c32c8f84891",
+  "./assets/sounds/music_badger_heavy.mp3": "31577094b91b",
+  "./assets/sounds/music_badger_boss.mp3": "35b1359b9cdd",
+  "./assets/sounds/music_badger_last.mp3": "b55940c6c8ac",
   "./assets/sounds/music_belt_calm.mp3": "c9015099ab41",
   "./assets/sounds/music_belt_fight.mp3": "3e8165b8d62f",
   "./assets/sounds/music_belt_heavy.mp3": "def6cceb4fbf",
@@ -658,4 +664,5 @@ the engine that iPhones use, without one error.
 -V1.32.7 - Full screen by itself only happens on Android now. An iPad could do it too, but it puts an X on top of your health bar and leaves again every time you swipe down, so there you switch it on yourself if you want it. And if something throws you out of full screen in the middle of a fight, the game pauses.
 -V1.33.0 - THE DARK SUN. Lights Out is a real mission now, and it's a first look at act 2. Finish Bone Throne and there's a black sun at the bottom of the map. Somebody put it out, and it's still there. The Snuffer is a machine with a mouth full of ribs and a long bone tail, and it only sees light. You fly alone, in the Vengeance, with a headlight (L, a button on phones, or Back on a controller, change it if you want). Three old lamps give the gate power. Stay next to one until it burns, and then get out of there, because now it knows where to eat. Go dark and it loses you, but not if you're right next to it. Throw a ball and it'd rather have that. Nothing you shoot gets through it from outside, so in the last fight you feed it a ball and shoot the ball in its throat. Six times, and it gets angrier. It puts your headlight out, and near the end it's so full that it leaks. Two new scenes, its own song. The test lab has just the last fight, as often as you like.
 -V1.33.1 - The Dark Sun is flown in the Comet the first time, in the scenes too. The Vengeance has to wait for its moment in the story. After you clear it you can take any ship, like always.
+-V1.34.0 - ACT 2, the first half. The map has a second page now and there are five new missions on it, with The Dark Sun in the middle. QUIET PATROL: across the border and nobody on the radio. The posts out there look around, stay in their light too long and they call everybody. Do it quietly and it's worth style. TWO FRONTS: a battle with two sides and you can only be at one, Badger has the other. Either line can fall. LAST CALL: his signal gets weaker the closer you get. SHADOW BADGER: he flies like you, he has a Crossfire of his own, and he's got his own song, it's his half of the tune. You can parry that Crossfire, you know that one. The button with the crossed ships is grey the whole act. Keep an eye on it. MADE OF TWO: the Vengeance flies for the first time and it isn't finished. If you saved people at Haven, that matters here. Also the ships are progress again, the Vengeance hits harder than the Comet and the Retribution harder than both, and the Retribution is a bit faster.
 */

@@ -1,9 +1,9 @@
 // levels/l14.js - THE DARK SUN (V1.33.0). Mission 4 of Act 2, built before the others. Galiant is alone, and the first sun that was put out is still warm.
 // snuffer.js is the thing that did it. dark.js is the dark. Here: where the lamps are, where it shows itself the first time (meet) and where it ends (last).
-//   secret + after: it is not one of the ten of Act 1, it opens when `after` is finished.   snuffer: true turns all of it on.   talk: the lines in act2_lines.js play while you fly
+//   snuffer: true turns all of it on.   talk: the lines in act2_lines.js play while you fly
 window.GH_LEVELS = window.GH_LEVELS || {};
 GH_LEVELS.l14 = {
-  id: "l14", intro: "sun_in", outro: "sun_out", act: 2, name: "THE DARK SUN", kind: "linear", system: "Sable", heat: 1.15, bite: 1.3, secret: true, after: "l05", snuffer: true, talk: true,
+  id: "l14", intro: "sun_in", outro: "sun_out", act: 2, name: "THE DARK SUN", kind: "linear", system: "Sable", heat: 1.15, bite: 1.3, order: 14, snuffer: true, talk: true,
   brief: "Something put this sun out, and it is still here. It only sees light. So does everything else.",
   world: { w: 10600, h: 4000 }, start: { x: 620, y: 2000 }, exit: { x: 9900, y: 2000, r: 130 },
   sun: { x: 6900, y: 2300, r: 560, par: 0.3 },

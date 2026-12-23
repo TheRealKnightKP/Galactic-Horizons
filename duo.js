@@ -13,9 +13,9 @@ const DUO = (function () {
   const T = { half: 50, max: 100, share: 2, kill: 18, any: 4, pass: 9, sty: 0.012, near: 88, tossGap: [840, 1320], cross: [16, 25, 40], cut: 27, big: 170, ride: 140, shots: 3.1, saveHp: 0.35 };
   const S = { m: 0, act: null, t: 0, used: false, toss: 900, passes: 0, moves: 0, rides: 0, slings: 0, saves: 0, hint: 0, ang: null, dead: 0, flash: 0, kills: 0, was: false, ref: null, told: {} };
   const mx = (o) => o.x + o.w / 2, my = (o) => o.y + o.h / 2, TAU = 6.2832, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k) => (k = clamp(k, 0, 1), k * k * (3 - 2 * k)), WHITE = "#ffffff", BLUE = "#7fd0ff";
-  const him = () => allies.find(a => a.type === "Badger" && !a.dead), fit = () => { const b = him(); return b && !(b.down > 0) && !(b.leaving > 0) && !WING.S.boarded && (!b.scripted || S.act || S.ang !== null) ? b : null; };
+  const him = () => allies.find(a => a.type === "Badger" && !a.dead), fit = () => { const b = him(); return b && !(b.down > 0) && !(b.leaving > 0) && !WING.S.boarded && !b.stay && (!b.scripted || S.act || S.ang !== null) ? b : null; };
   // "on", "down" (he will be back), "gone" (he will not), or null where he never was
-  function state() { const b = him(); if (fit()) return "on"; if (b && b.scripted) return null; if (b && b.down > 0) return b.down > 2000 ? "gone" : "down"; if (S.was && !b) return "gone"; return b ? "down" : null; }
+  function state() { const q = A2.duo(); if (q) return q; const b = him(); if (fit()) return "on"; if (b && b.scripted) return null; if (b && b.down > 0) return b.down > 2000 ? "gone" : "down"; if (S.was && !b) return "gone"; return b ? "down" : null; }
   function reset(all) { if (S.act) release(); S.act = null; S.t = 0; S.ang = null; S.ref = null; if (all) { Object.assign(S, { m: 0, hint: 0, used: false, toss: 900, was: false, dead: 0, told: {} }); for (const k of ["passes", "moves", "rides", "slings", "saves", "kills"]) S[k] = 0; } }
   function gain(n) { if (!fit() || S.act) return; const a = S.m; S.m = Math.min(T.max, S.m + n); if (a < T.half && S.m >= T.half || a < T.max && S.m >= T.max) { S.flash = 40; SND.play("check", { ui: true, pitch: S.m >= T.max ? 1.3 : 1.1 }); ST.buzz(20, "duo"); } }
   const lines = () => (window.GH_BARKS || {}), shout = (k, f) => { const b = him(), l = lines()[k]; if (b && l) FX.label(mx(b), b.y - 26, l[Math.random() * l.length | 0], "#f4f4ec", 13, 90); };
@@ -29,8 +29,8 @@ const DUO = (function () {
   // ── The button ─────────────────────────────────────────────
   function target() { const ok = (e) => e && !e.dead && !e._god && !e._dummyNo && !(e._inv > 0), a = AIM.S.tgt; if (ok(a) && Math.hypot(mx(a) - mx(player), my(a) - my(player)) < 1000 + a.w / 2) return a; let b = null, bd = 1e9; for (const e of enemies) { if (!ok(e)) continue; const d = Math.hypot(mx(e) - mx(player), my(e) - my(player)) - e.w * 0.4; if (d > 900) continue; const q = Math.hypot(mx(e) - aimCursor.x, my(e) - aimCursor.y) - e.w * 0.4 + d * 0.3; if (q < bd) { bd = q; b = e; } } return b; }
   function press() {
-    if (!player || player.dead || ST.S.deadT > 0 || S.act || EV.on() || GN.S.mend) return false; const st = state(); if (!st) return false;
-    if (st === "gone") { if (!(S.dead > frameCount)) { S.dead = frameCount + 90; FX.label(mx(player), player.y - 26, him() ? "HE CAN'T" : "NO ANSWER", "#8a97a6", 13, 80); SND.play("empty", { ui: true }); } return false; }
+    if (!player || player.dead || ST.S.deadT > 0 || S.act || EV.on() || GN.S.mend) return false; if (A2.duo() === "on") { A2.together(); return true; } const st = state(); if (!st) return false;
+    if (st === "gone") { if (!(S.dead > frameCount)) { S.dead = frameCount + 90; FX.label(mx(player), player.y - 26, him() ? him().stay ? "HE DOESN'T ANSWER" : "HE CAN'T" : "NO ANSWER", "#8a97a6", 13, 80); SND.play("empty", { ui: true }); } return false; }
     if (st === "down" || S.m < T.half) { SND.play("empty", { ui: true }); FX.label(mx(player), player.y - 26, st === "down" ? "HE IS DOWN" : "NOT YET", "#8a97a6", 11, 34); return false; }
     const e = target(); if (!e) { SND.play("empty", { ui: true }); FX.label(mx(player), player.y - 26, "NOBODY CLOSE", "#8a97a6", 11, 34); return false; } if (GN.S.hook) GN.releaseHook(); const b = fit(), ride = S.m >= T.max && e.w > T.big && !TER.on();
     S.used = true; { const f = EV.flags(); if (!f.duo) { f.duo = 1; LV.writeSave(); } } S.m = ride ? 0 : S.m - T.half; S.t = 0; b.scripted = true; b._deg = 0; SND.play("dash"); SND.play("dash", { pitch: 1.2 }); ST.buzz(40, "duo"); addShake(2);

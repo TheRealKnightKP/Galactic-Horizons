@@ -61,10 +61,10 @@ const LV = (function () {
     if (lin()) { player.x = CUR.start.x - player.w / 2; player.y = CUR.start.y - player.h / 2; TER.load(CUR); ART.forget(8); buildRocks(); S.rockHits = 0; ART.bakeAll(rocks.filter(k => !k.tall), CUR.start.x, CUR.start.y); TER.tops(rocks.filter(k => k.tall), CUR.start.x, CUR.start.y); if (TER.kind() === "atmo") TER.cloudArt(); for (const p of (CUR.env && CUR.env.planets) || []) { if (p.dim === undefined) p.dim = 0.5; ART.planet(p); } }      // paint everything now, not in the middle of a fight
     else { rocks = []; TER.load(null); }
     S.start = { x: player.x, y: player.y };
-    for (const [t, x, y, o] of (lin() && CUR.allies) || []) WING.spawn(t, x, y, o); HX.escort(); if (lin()) ACT.begin(S.key); S.wing0 = WING.pack();
+    for (const [t, x, y, o] of (lin() && CUR.allies) || []) WING.spawn(t, x, y, o); HX.escort(); if (lin()) ACT.begin(S.key); A2.begin(); S.wing0 = WING.pack();
   }
   function close() {
-    RIV.keep(); SNF.close(); S.on = false; ACT.close(); SIM.close(); TER.load(null); if (S.key) CUR = L; S.done = false; S.shown = false;
+    RIV.keep(); SNF.close(); A2.close(); S.on = false; ACT.close(); SIM.close(); TER.load(null); if (S.key) CUR = L; S.done = false; S.shown = false;
     const el = document.getElementById("lvEnd"); if (el) el.remove();
     if (_key) { document.removeEventListener("keydown", _key, true); _key = null; }
   }
@@ -132,7 +132,7 @@ const LV = (function () {
     for (const [type, x, y, o] of list) {
       const e = ST.spawnAt(type, x, y); if (!e) continue;
       e.x = Math.max(20, Math.min(window.quadW - e.w - 20, x - e.w / 2)); e.y = Math.max(20, Math.min(window.quadH - e.h - 20, y - e.h / 2));
-      if (en.run) e._opt = true; else e._lv = true; e._enc = en.id; if (en.raid) e._raid = true; if (o) { if (o.boss) e._boss = true; if (o.name) e._name = o.name; if (o.hp) { e.hp = e.maxHp = Math.round(e.maxHp * o.hp); } if (o.size) { e.w = Math.round(e.w * o.size); e.h = Math.round(e.h * o.size); e.x = x - e.w / 2; e.y = y - e.h / 2; } }
+      if (en.run) e._opt = true; else e._lv = true; e._enc = en.id; if (en.raid) e._raid = true; if (o) { if (o.set) Object.assign(e, o.set); if (o.boss) e._boss = true; if (o.name) e._name = o.name; if (o.hp) { e.hp = e.maxHp = Math.round(e.maxHp * o.hp); } if (o.size) { e.w = Math.round(e.w * o.size); e.h = Math.round(e.h * o.size); e.x = x - e.w / 2; e.y = y - e.h / 2; } }
       LOOK.warp(e);
     }
     if (n) { FX.label(pcx(), player.y - 30, "WAVE " + (n + 1) + " OF " + wavesOf(en).length, "#ffb04a", 13, 60); return; }
@@ -145,7 +145,7 @@ const LV = (function () {
     if (player && player.dead) return;
     if (!SIM.teaching()) S.clock++;                            // lessons are not on the clock
     if (ST.S.deadT > 0) return;
-    rockStep(); SIM.tick(); JOB.tick(); SNF.step();
+    rockStep(); SIM.tick(); JOB.tick(); SNF.step(); A2.step();
     ACT.tick(); let allClear = true;
     for (const en of encs()) {
       const st = S.enc[en.id] || 0;
@@ -155,7 +155,7 @@ const LV = (function () {
         if (st === 0) { if (Math.hypot(pcx() - en.at.x, pcy() - en.at.y) <= en.r) JOB.start(en); } else if (JOB.step(en)) { S.enc[en.id] = 2; if (en.checkpoint) saveCheckpoint(); } continue;
       }
       if (st === 0) {
-        if (!en.run) allClear = false; if (en.after && S.enc[en.after] !== 2) continue;
+        if (!en.run) allClear = false; if (en.after && [].concat(en.after).some(q => S.enc[q] !== 2)) continue;
         if (Math.hypot(pcx() - en.at.x, pcy() - en.at.y) <= en.r) wake(en);
       } else if (st === 1) {
         allClear = false;
@@ -256,7 +256,7 @@ const LV = (function () {
       S.kills = 0; for (const en of real()) if (S.enc[en.id] === 2) for (const w of wavesOf(en)) S.kills += w.length; S.wave = {}; S.calm = 0; S.gate = false;      // only what is really over counts: the rest you fight again
       STY.restore(stl.earned);
       EV.unpack(stl.ev); FOE.sweep(); enemies = [];                                                    // drones, summoned ships, rings and falling shells go too
-      enemyBullets.length = 0; playerBullets.length = 0; debris.length = 0; _debrisArea = 0; WING.unpack(stl.wing || S.wing0); JOB.undo(); ACT.unpack(stl.act); recount(); player.x = stl.x; player.y = stl.y; SNF.restore();      // allies come back as they were at the checkpoint
+      enemyBullets.length = 0; playerBullets.length = 0; debris.length = 0; _debrisArea = 0; WING.unpack(stl.wing || S.wing0); JOB.undo(); ACT.unpack(stl.act); recount(); player.x = stl.x; player.y = stl.y; SNF.restore(); A2.restore();      // allies come back as they were at the checkpoint
       return { x: stl.x, y: stl.y };
     }
     const cp = S.cps.length ? S.cps.pop() : null;      // used up: the next death goes one further back
@@ -315,7 +315,7 @@ const LV = (function () {
   // objective line and an arrow to the next thing to do (screen space)
   function target() {
     if (!lin()) { if (S.boss && !S.done) { const b = enemies.find(q => q._boss && !q.dead); return b ? { x: b.x + b.w / 2, y: b.y + b.h / 2, t: "KILL THE " + b.type.toUpperCase() } : null; } return null; }
-    const at = ACT.target() || SNF.target(); if (at) return at;
+    const at = ACT.target() || SNF.target() || A2.target(); if (at) return at;
     if (SIM.teaching()) return null; { const jt = JOB.target(); if (jt) return jt; } for (const en of encs()) if (!en.run && !en.act && (!S.enc[en.id] || S.enc[en.id] === 1)) { if (S.enc[en.id] === 1) { const e = enemies.find(q => q._lv && !q.dead && q._enc === en.id); return e ? { x: e.x + e.w / 2, y: e.y + e.h / 2, t: "CLEAR " + en.name } : { x: en.at.x, y: en.at.y, t: en.name }; } return { x: en.at.x, y: en.at.y, t: en.job || en.name === "" ? "GO" : "ADVANCE" }; }
     if (CUR.arena) return null; return { x: CUR.exit.x, y: CUR.exit.y, t: S.gate ? "REACH THE GATE" : "CLEAR THE AREA" };
   }
@@ -342,7 +342,7 @@ const LV = (function () {
   }
   function drawWorld(c2) {                            // inside the camera transform
     if (!active() || !lin()) return;
-    const cam = ST.S.cam, vw = GAME_W / cam.zt / 2 + 150, vh = GAME_H / cam.zt / 2 + 150; S.drawn = 0; ART.step(); TER.paintSome(3); TER.draw(c2); JOB.drawWorld(c2);
+    const cam = ST.S.cam, vw = GAME_W / cam.zt / 2 + 150, vh = GAME_H / cam.zt / 2 + 150; S.drawn = 0; ART.step(); TER.paintSome(3); TER.draw(c2); JOB.drawWorld(c2); A2.under(c2);
     c2.save();
     const far = TER.on() && TER.kind() === "atmo" ? 1 / TER.T.ground : 1;      // a tower's foot can be in view while its top is not
     if (far > 1) rocks.sort((a, b) => Math.hypot(b.x - cam.x, b.y - cam.y) - Math.hypot(a.x - cam.x, a.y - cam.y));      // they lean away from you, so the near ones go on top
@@ -396,7 +396,7 @@ const LV = (function () {
     return { best, isBest: isBest && !!old, gain, pts: sv.pts };
   }
   // a story opens one mission at a time. Everything up to the one after the furthest you have beaten is open
-  function isOpen(id) { const l = defs()[id]; if (!l) return true; if (l.secret) return l.after ? !!bestOf(l.after) : RIV.open(); if (bestOf(id)) return true; let far = 0; for (const q of Object.values(defs())) if (bestOf(q.id)) far = Math.max(far, q.order || 0); if ((l.order || 0) <= far) return true; const nx = Object.values(defs()).filter(q => (q.order || 0) > far).sort((a, b) => a.order - b.order)[0]; return !!nx && nx.id === id; }
+  function isOpen(id) { const l = defs()[id]; if (!l) return true; if (l.secret) return l.after ? !!bestOf(l.after) : RIV.open(); if (bestOf(id)) return true; let far = 0; for (const q of Object.values(defs())) if (bestOf(q.id)) far = Math.max(far, q.order || 0); if ((l.order || 0) <= far && far <= 10) return true; if (l.order > 10) { const p = Object.values(defs()).find(q => q.order === l.order - 1); return !!p && !!bestOf(p.id) || id === "l14" && CUT.seen("sun_in"); } if (far > 10) return true; const nx = Object.values(defs()).filter(q => (q.order || 0) > far).sort((a, b) => a.order - b.order)[0]; return !!nx && nx.id === id; }
   function bestOf(id) { const o = loadSave().levels[id]; return o ? o.rank : null; }
   function wipeSave() { _save = { v: 3, pts: 0, levels: {} }; writeSave(); refreshMenu(); }
   function refreshMenu() { const m = document.getElementById("storyMenu"); if (typeof UI !== "undefined" && m && m.style.display !== "none") UI.hub(); }

@@ -1,4 +1,4 @@
-// lab.js - the test lab (V1.21.0, now about V1.33). Module LAB. Story Mode, under Practice.
+// lab.js - the test lab (V1.21.0, now about V1.34). Module LAB. Story Mode, under Practice.
 //
 // Whatever is new in this version, set up so you can try it: ships that come back, a list of things to do that ticks itself off, and a few switches.
 // EVERY UPDATE CHANGES `NOW`: the title, the list, the ships and the switches. Nothing else in here needs touching.
@@ -7,13 +7,14 @@ const LAB = (function () {
   "use strict";
   const n = (k) => (RX.S.n[k] || 0) > 0;
   const him = () => allies.find(a => a.type === "Badger" && !a.dead);
-  const FILMS = [["THE BELT", "belt_in"], ["RED TIDE", "tide_in"], ["THE LOCKERS", "tide_out"], ["THE REEF", "reef_in"], ["ONE SECOND", "reef_out"], ["LAMP OUT", "sky_in"], ["TWO WAS ENOUGH", "sky_out"], ["THE CANS", "hall_in"], ["NINE YEARS", "shadow_in"], ["ONE LINE", "shadow_out"], ["THE BOAT", "bone_in"], ["THE END OF THE ACT", "act_end"], ["THE DARK SUN", "sun_in"], ["ELEVEN SECONDS", "sun_out"]];
+  const FILMS = [["THE BELT", "belt_in"], ["RED TIDE", "tide_in"], ["THE LOCKERS", "tide_out"], ["THE REEF", "reef_in"], ["ONE SECOND", "reef_out"], ["LAMP OUT", "sky_in"], ["TWO WAS ENOUGH", "sky_out"], ["THE CANS", "hall_in"], ["NINE YEARS", "shadow_in"], ["ONE LINE", "shadow_out"], ["THE BOAT", "bone_in"], ["THE END OF THE ACT", "act_end"], ["THE DARK SUN", "sun_in"], ["ELEVEN SECONDS", "sun_out"], ["A BIG ROOM", "two_in"], ["WHEN?", "call_in"], ["MADE OF TWO", "made_in"]];
   const film = () => { const f = FILMS[S.val.film || 0]; Input.releaseAll(); CUT.play(f[1], () => { S.saw["f" + S.val.film] = true; S.saw.n = (S.saw.n || 0) + 1; flip("film", true); }); };
   const hide = () => { const a = Math.random() * 6.2832; BOX.begin("lab", Object.assign({}, GH_BOXES.l06, { at: [window.quadW / 2 + Math.cos(a) * 1500, Math.max(200, Math.min(window.quadH - 200, window.quadH / 2 + Math.sin(a) * 1500))] })); };
   const NOW = {
     quick: "head",
-    ver: "1.33", title: "THE SNUFFER", sub: "the last fight of The Dark Sun, as often as you like",
+    ver: "1.34", title: "THREE SHIPS", sub: "every new ship hits harder than the last one. And the Snuffer is still here",
     list: [
+      ["down", "Shoot three down. Then try another ship", () => S.kills >= 3],
       ["wake", "Wake the Snuffer (up there)", () => SNF.S.boss > 0],
       ["feed", "Feed it a ball, then shoot its throat", () => SNF.S.blasts >= 1],
       ["kill", "Six times", () => !!S.saw.snf || SNF.S.dawn > 0],

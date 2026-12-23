@@ -3,7 +3,7 @@ import sys, json, numpy as np, pyloudnorm as pl
 src=open('belt.py').read()
 which=sys.argv[1]; TAIL=3.5
 BARS_={'galiant':48,'end':14,'ghost':103}.get(which,16)
-KEY={'throne':2,'shadow':-4}.get(which,0); KR=2**(KEY/12)      # a song in another key is faster or slower by the same amount, so Galiant's theme can always join it (KEY in music.js)
+KEY={'throne':2,'shadow':-4,'badger':-2}.get(which,0); KR=2**(KEY/12)      # a song in another key is faster or slower by the same amount, so Galiant's theme can always join it (KEY in music.js)
 head=src[:src.index('# two-bar breaks')].replace('BARS=84','BARS=%d'%BARS_).replace('+3.5)*SR)','+%g)*SR)'%TAIL)
 head=head.replace('BPM=172','BPM=190' if which=='ghost' else 'BPM=172*KR').replace('base*2**(s/12)','base*KR*2**(s/12)'); assert KEY==0 or head.count('KR')==2
 exec(head)
@@ -525,6 +525,58 @@ def ghost():
     lv=dict(drum=-16.4,cym=-27,mach=-26,gtr=-17.4,bass=-21,pad=-25,arp=-30.5,vox=-23,bells=-23.5,fx=-30,brass=-22.5,lead=-20.5,cry=-20.8,spic=-20.5,sir=-25,tk=-21,boom=-17,far=-33,chm=-20.5,thr=-26.5,sop=-18.5,cho=-19.5,wsp=-29)
     au=[(0,-11),(6,-7),(7.95,-5),(8,5),(9,3),(9.8,-5),(12,-5),(19.9,-2.5),(20,-2.2),(35.9,-1.6),(36,-1.2),(51.9,0),(52,3.5),(53.2,-4),(57,-4),(59.9,-1.6),(60,-.4),(75.9,.3),(76,.5),(91.7,1.3),(92,2.8),(110,2.8)]
     x,e,u=s.out(lv,-11.8,False,100,au); f=int((102.2*BAR+2.2)*SR); x=x[:f]*np.minimum(1,(len(x[:f])-np.arange(len(x[:f])))/SR/1.5)[:,None]; save('ascendant.mp3',x,None,256,'The Ascendant (chase)'); return x,u
+# ── SHADOW BADGER ── (Act 2, l15) five loops. The half of the tune that never got an answer, played by what is left of him: bent, sung, and always a little late.
+# When you fly at S, Galiant's own theme comes in on the same chords, and for once both halves are there
+def badger():
+    G=['a','o','u']
+    def bend(x,d=.0024,f=.8,k=.0006,f2=6.7): j=np.arange(N); w=j+SR*d*np.sin(2*np.pi*f*j/SR)+SR*k*np.sin(2*np.pi*f2*j/SR); return np.stack([np.interp(w,j,x[:,c]) for c in(0,1)],1)
+    def his(s,b0,k,g,low=0,late=0,buf=None):
+        o=np.zeros((N,2)) if buf is None else buf
+        for i,bar in enumerate(ANS):
+            for q,l,p in bar: x=(i*16+q)*k+late; s.leadn(b0+int(x)//16,x%16,l*k,p+low,g,o,3400)
+        return o
+    def sings(buf,b0,k,g,low=-12,seed=1):              # a man who is almost still there
+        for i,bar in enumerate(ANS):
+            for q,l,p in bar:
+                x=(i*16+q)*k; n=int((l*k*S16+.12)*SR); t=np.arange(n)/SR; vb=.3*np.minimum(1,np.maximum(0,t-.2)*3)*np.sin(2*np.pi*5.1*t); y=voice(KEY+p+low-1.6*np.exp(-t*12)+vb+.25*np.sin(2*np.pi*.7*t+i),((0,'O'),(.5,'A'),(1,'O')),seed+i*9+q,.1); add(buf,y*np.minimum(1,t/.06)*np.minimum(1,(n/SR-t)/.1),at(b0+int(x)//16,x%16),g)
+    # calm: one string, his, and the room around it is breathing
+    s=Song(); w=np.zeros((N,2))
+    for b in range(0,16,2): s.padc(b,2,TR[CLIFT[b//2%8]],520,.17); s.BN.append((b,0,30,CLIFT[b//2%8],210,.7))
+    for i,bar in enumerate(ANS):
+        for q,l,p in bar: x=(i*16+q)*4; s.cleann(int(x)//16,x%16,l*4,p-12,.5,.3)
+    for b,l,pn,sd in ((0,5,-.8,11),(6,4,.8,12),(11,4.5,-.6,13)): add(w,whisper(l*BAR,sd),at(b),.5,pn)
+    s.ex=dict(wsp=wet(w,hall,.4)); s.clean=bend(s.clean,.003,.5); x,e,_=s.out(dict(clean=-18,pad=-22,bass=-25,wsp=-31),-19); save('badger_calm.mp3',x,e,128)
+    # fight: he is fast, and he drags
+    s=Song()
+    for b in range(16):
+        r=CLIFT[b%8]; s.padc(b,1,TR[r],1100,.12)
+        for q,l in ((0,2),(3,1),(5,2),(8,1),(10,2),(13,1),(14,2)): s.BN.append((b,q,l,r+(12 if q in(5,13) else 0),1100,1.))
+        for q in range(0,16,2): s.arpn(b,q,TR[r][(q//2)%3]+(12 if q%8>3 else 0),.15,2000)
+    s.lead=bend(his(s,4,1,.2,-12,1)+his(s,12,1,.2,-12,1))
+    for i,b in enumerate(range(0,16,2)): beat(b,BRK[[1,2,0,2][i%4]],1,1,1,fill=i in(3,7))
+    crash(0,0,.35,0); x,e,_=s.out(dict(drum=-15.5,cym=-27,bass=-19,pad=-27,arp=-29,lead=-24),-13.5); save('badger_fight.mp3',x,e)
+    # heavy: Galiant's chords, but the riff leans on the wrong beat
+    s=Song()
+    lean=lambda r:[(0,2,r,False),(2,1,r,True),(3,3,r+1 if r in(0,7) else r,False),(6,1,r,True),(7,3,r,False),(10,1,r,True),(11,1,r,True),(12,2,r,False),(14,1,r,True),(15,1,r,True)]
+    for b in range(16): r=CLIFT[b%8]; s.riff(b,lean(r)); s.padc(b,1,TR[r],1500,.1)
+    for i,b in enumerate(range(0,16,2)): beat(b,BRK[[0,2,1,2][i%4]],1,1,1,fill=i in(3,7))
+    for b in (0,8): crash(b,0,.4,0); crash(b,0,.34,1)
+    s.lead=bend(his(s,4,1,.22,0)+his(s,12,1,.22,0)); x,e,_=s.out(dict(drum=-15.8,cym=-26,gtr=-16.8,bass=-20.4,pad=-28,lead=-22),-12); save('badger_heavy.mp3',x,e)
+    # boss: on top of heavy. He sings it, at half speed, and a crowd that is not him sings along
+    s=Song(); v=np.zeros((N,2)); sings(v,0,2,.5); sings(v,8,2,.5); sings(v,8,2,.22,0,40)
+    for i in range(8):
+        for p in TR[CLIFT[i]][:2]: add(s.vox,choir(p-12,2*BAR+.1,740+i*3+p,.9),at(2*i),.13)
+    for b in range(16): machine(b,[(3,.84),(11,1.19)],.3)
+    s.ex=dict(sing=wet(delay(bend(v),6,.35,.25),hall,.5)); x,e,_=s.out(dict(sing=-17.5,vox=-21,mach=-27),-17.5); save('badger_boss.mp3',x,e)
+    # last: both hands on it. The tune at full speed, twice, and he sings over it
+    s=Song(); v=np.zeros((N,2)); sings(v,0,2,.5); sings(v,8,2,.55); sings(v,8,2,.3,0,40)
+    for b in range(16):
+        r=CLIFT[b%8]; s.riff(b,riffC(r) if b%2 else lean(r)); s.padc(b,1,TR[r],3000,.13)
+        for q in range(16): s.arpn(b,q,TR[r][[0,2,1,2][q%4]]+(12 if q%8>3 else 0),.12,4600)
+    s.lead=bend(his(s,0,1,.26)+his(s,4,1,.26,12)+his(s,8,1,.28)+his(s,12,1,.28,12),.0018)
+    for i,b in enumerate(range(0,16,2)): beat(b,[DBL,BRK[2],DBL,BRK[1]][i%4],1.05,1.05,2,fill=i in(3,7))
+    for b in (0,4,8,12): crash(b,0,.4,b//4%2)
+    s.ex=dict(sing=wet(delay(bend(v),6,.35,.25),hall,.5)); x,e,_=s.out(dict(drum=-15.6,cym=-26,gtr=-17,bass=-20.4,pad=-27,arp=-31,lead=-21,sing=-20),-11.8); save('badger_last.mp3',x,e)
 def look(x,secs):
     m=pl.Meter(SR)
     for n,a,b in secs:
@@ -545,4 +597,5 @@ elif which=='end':
     for a in np.arange(0,19.5,.75):
         y=x[int(a*SR):int((a+.75)*SR)]; o.append('%4.1fs %5.1f dB  '%(a,20*np.log10(np.sqrt(np.mean(y**2))+1e-6))+' '.join('%s%.0f'%(k[:3],20*np.log10(np.sqrt(np.mean(v[int(a*SR):int((a+.75)*SR)]**2))+1e-6)) for k,v in u.items()))
     print('\n'.join(o))
+elif which=='badger': badger()
 else: belt()

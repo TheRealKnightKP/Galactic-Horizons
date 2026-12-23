@@ -201,7 +201,7 @@ const FOE = (function () {
       if (A.need && !A.need(e)) { end(e, b, A); FX.label(ex(e), e.y - 10, "INTERRUPTED", "#9fe8ff", 11, 34); STY.feed("stop", 40); } else { A.go(e, b, D); if (b.a && b.t >= A.len) end(e, b, A); }
       if (e.w > 180 && b.a !== "ram") d.move(e, b, D);           // the big ones keep drifting while they fire
     } else { d.move(e, b, D); if (--b.cd <= 0) { const k = pick(e, b, d, D); if (k && may(e)) { b.a = k; b.t = 0; b.last = k; S.atk[k] = (S.atk[k] || 0) + 1; } else b.cd = 8; } }
-    if (e._hunt) { ACT.drive(e); return; }
+    if (e._hunt) { ACT.drive(e); return; } if (A2.calm(e)) return;
     apart(e); if (!e._free) { const fr = 0.93, m = e.speed * 1.12 * e._fast, v = Math.hypot(e.vx, e.vy); e.vx *= fr; e.vy *= fr; if (v > m) { const k = 1 - (1 - m / v) * 0.25; e.vx *= k; e.vy *= k; } } else if (!b.a) { e.vx *= 0.96; e.vy *= 0.96; if (Math.hypot(e.vx, e.vy) < e.speed * 1.5) e._free = false; } else if (b.a && b.t >= 48) e._free = false;
     e.x += e.vx; e.y += e.vy; const W = window.quadW, H = window.quadH; e.x = clamp(e.x, 0, W - e.w); e.y = clamp(e.y, 0, H - e.h); TER.push(e);
   }
