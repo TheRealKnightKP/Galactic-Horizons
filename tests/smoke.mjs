@@ -4406,6 +4406,15 @@ oldL01 = false;
     report(n + 'no page errors', !errs.length, errs.join('; ')); await ctx.close();
   }
 }
+// R41 (1.32.5): full screen and a screen that stays on
+{
+  for (const phone of [true, false]) {
+    const ctx = await browser.newContext(phone ? { viewport: { width: 802, height: 293 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (Linux; Android 13; Pixel 5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Mobile Safari/537.36' } : { viewport: { width: 1280, height: 720 } }), pg = await ctx.newPage(), errs = [], n = 'r41 ' + (phone ? 'phone' : 'computer') + ': '; pg.on('pageerror', e => errs.push(e.message)); await pg.route(/google/, r => r.abort());
+    await pg.addInitScript(() => { window.WL = []; Object.defineProperty(navigator, 'wakeLock', { value: { request: async () => { const l = new EventTarget(); l.release = async () => { WL.push('off'); }; WL.push('on'); return l; } } }); window.OL = []; if (screen.orientation) screen.orientation.lock = async (o) => { OL.push(o); }; }); await pg.goto('http://localhost:' + port + '/index.html?nointro=1'); await pg.waitForTimeout(1200); const J = (f) => pg.evaluate(f), go = async () => { await J(() => { enterStoryMenu(); UI.view('practice'); }); await pg.waitForTimeout(300); const b = pg.locator('#storyMenu button:has-text("Launch")').first(); phone ? await b.tap() : await b.click(); await pg.waitForTimeout(700); };
+    await J(() => { loginGuest(); }); await go(); report(n + (phone ? 'a mission fills the screen, sideways' : 'nothing changes unless you ask'), await J(() => !!document.fullscreenElement) === phone && await J(() => OL.length) === (phone ? 1 : 0) && await J(() => state === 'playing' && !gamePaused)); await J(() => SCR.wake()); const on = await J(() => WL.join()); await J(() => { pauseGame(); return SCR.wake(); }); report(n + 'the screen stays on while you fly, not while you pause', on === 'on' && await J(() => WL.join()) === 'on,off', on); await J(() => { resumeGame(); ST.leave(); });
+    if (phone) { await J(() => document.exitFullscreen()); await pg.waitForTimeout(400); await go(); report(n + 'left by hand: it does not come back by itself', await J(() => !document.fullscreenElement)); await J(() => ST.leave()); } report(n + 'no page errors', !errs.length, errs.join('; ')); await ctx.close();
+  }
+}
   // r9: a device the browser calls a phone still plays with a real mouse and keyboard (touchscreen laptops, Android with a mouse)
   for (const [label, uaOpt] of [['phone-detected PC', { userAgent: 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36' }], ['plain PC', {}]]) {
     const ctx9 = await browser.newContext({ viewport: { width: 1600, height: 900 }, ...uaOpt }); const pg9 = await ctx9.newPage(); const e9 = [];

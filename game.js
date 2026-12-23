@@ -801,12 +801,13 @@ function _glowFor(obj){ return _shadowsEnabled && (obj === player || !(_shadowsC
 
 // ── Settings (saved on this device; moves into the profile in Step 7) ──
 const QUALITY_LEVELS = ["low", "medium", "high"];
-let gameSettings = { volume: 1, mute: false, quality: IS_MOBILE ? "medium" : "high", padDeadzone: INPUT_TUNING.padDeadzone, bindings: {}, shake: 1, reduceFlash: false, dmgNumbers: "big", vibration: true, aimAssist: "auto", autoFire: false, touchSens: 1, music: 0.7, musicStyle: "metal" };
+let gameSettings = { volume: 1, mute: false, quality: IS_MOBILE ? "medium" : "high", padDeadzone: INPUT_TUNING.padDeadzone, bindings: {}, shake: 1, reduceFlash: false, dmgNumbers: "big", vibration: true, aimAssist: "auto", autoFire: false, touchSens: 1, music: 0.7, musicStyle: "metal", full: IS_MOBILE };
 try {
   const _gs = JSON.parse(localStorage.getItem("gh_settings") || "null");
   if (_gs) {
     if (typeof _gs.volume === "number" && isFinite(_gs.volume)) gameSettings.volume = Math.max(0, Math.min(1, _gs.volume));
     if (typeof _gs.mute === "boolean") gameSettings.mute = _gs.mute;
+    if (typeof _gs.full === "boolean") gameSettings.full = _gs.full;
     if (_gs.musicStyle === "arcade") gameSettings.musicStyle = "arcade";
     if (QUALITY_LEVELS.includes(_gs.quality)) gameSettings.quality = _gs.quality;
     if (typeof _gs.padDeadzone === "number" && isFinite(_gs.padDeadzone)) gameSettings.padDeadzone = Math.max(0.05, Math.min(0.5, _gs.padDeadzone));
@@ -4137,7 +4138,7 @@ function _pauseKey(e) {
   togglePause();
 }
 // Switching tab or window pauses a run by itself (works on phones too).
-window.addEventListener("blur", () => { if (canPause()) pauseGame(); });
+window.addEventListener("blur", () => { if (canPause() && !SCR.turning()) pauseGame(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden && canPause()) pauseGame(); });
 // Out of sight, out of earshot: the music stops when you leave the app and comes back with you. An iPhone calls it "interrupted" after a call or a locked screen, and only a touch wakes it
 function audioAsleep() { return !!audioCtx && audioCtx.state !== "running" && audioCtx.state !== "closed"; }

@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.32.4";
+const CACHE = "galactic-horizons-v1.32.5";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -40,6 +40,7 @@ const ASSETS = [
   "./box.js",
   "./dark.js",
   "./carry.js",
+  "./screen.js",
   "./intro.js",
   "./ships_dominion.js",
   "./ships.js",
@@ -645,4 +646,5 @@ the engine that iPhones use, without one error.
 -V1.32.2 - The dark in the test lab is a real thing to play with now: light is what they see. Drones go for the brightest thing around, so throw a ball and they gather around it and start chewing on it, and the light gets smaller until they bite it out. Or you shoot it while they're all on it. The other ships see you as long as you shine: headlight, shooting, boosting. Turn the headlight off (L), don't shoot for a second and keep moving, and they only know where you were. Look at the eyes: orange means they have you, pale means they're looking. And if you hit one with pale eyes it never saw it coming and it's stunned. Missiles fall for a ball too. Still only in the lab, still just an idea.
 -V1.32.3 - Starting the game, especially on a phone. If you'd never opened it before it downloaded the whole game for offline play while it was trying to show you the opening, so on a slow connection you were looking at LOADING for 13 seconds and then got the old opening instead of the 3D one. Now the opening comes first, then the first mission loads while you watch it, and the offline stuff waits until you're in. On the same slow connection the film starts after 7 seconds and all the ships are there when the mission starts. And updates: every new version made you download everything again, 32 MB, even if only a few lines were different. Now your phone keeps what it already has and only gets what changed, usually about 2 MB. This is the first update that does it.
 -V1.32.4 - The Pause button works on phones. It never did! The invisible part of the screen where you aim was lying on top of it, so a finger never got to it, and nobody noticed because on a computer it's fine. It's a bit bigger now too. Leaving a mission doesn't say anymore that all your progress will be lost, because it isn't, and the test lab just lets you go. The lab's switches fold into one button on a phone, they were covering your health and Pause. And if your phone is saving battery it only shows 30 frames whatever the game does, and the game thought it was too slow and made itself blurry for nothing. Now it notices that and stays sharp.
+-V1.32.5 - Two things for phones. In the browser on Android the game goes full screen when you start a mission and holds the phone sideways, so the address bar doesn't eat the little space there is. If you leave full screen it stays that way, and there's a switch in Settings, Screen. (An iPhone doesn't let websites do that, put the game on your home screen and it's the same.) And the screen stays on while you fly. If you played with a controller nobody was touching the phone, so it went dark after half a minute.
 */

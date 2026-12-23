@@ -176,3 +176,7 @@ The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter
 - The lab's switches fold into one button on touch screens, `NOW.quick` stays outside.
 - `perfWatch`: if none of its steps made the frames faster (a battery saver that shows 30 frames), everything goes back to the way it was and stays there.
 - Leaving a mission says what really happens.
+
+## V1.32.5: the phone around the game
+
+- `screen.js` (SCR): full screen + landscape from the tap that starts a mission (`gameSettings.full`, on by default on phones only), and a wake lock while flying or watching a scene.
