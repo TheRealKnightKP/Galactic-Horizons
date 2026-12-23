@@ -158,3 +158,7 @@ The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter
 - The arcade account save on the server is unchanged and still does not hold the story.
 - The team-up banner has an end (`DUO.hinting()`), and the signal meter makes room for it.
 - Low Sky's clouds are mixed on a small picture: a frame took 16.7 ms to draw in the test browser and now takes 12.4.
+
+## V1.32.2: light is what they see (test lab only)
+
+- `dark.js`: `NOX.tick()` keeps whether you shine (headlight, shots, boost, dash, a ball or a device next to you) and where you were last seen; `NOX.sees(e, ally)` tells foes.js who a ship goes for (a hanging ball for drones, your last known place for the others), `NOX.lure(b)` the same for missiles, `NOX.struck(e)` the stun for a hit from the dark. All of it returns at once when the light is on, so missions are unchanged.

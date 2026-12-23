@@ -177,7 +177,7 @@ const FOE = (function () {
     for (const b of enemyBullets) { if (!b._hm || b.dead) continue; const f = target(b), x = b.x + b.w / 2, y = b.y + b.h / 2, a = Math.atan2(b.vy, b.vx), d = wrap(Math.atan2(f.y - y, f.x - x) - a), n = a + clamp(d, -b._hm, b._hm), sp = Math.min(b._sp * 1.25, Math.hypot(b.vx, b.vy) + 0.05); b.vx = Math.cos(n) * sp; b.vy = Math.sin(n) * sp; b._hm *= 0.9975;
       for (const p of playerBullets) { if (p.dead || p._noHit || p._stuck || p._ball) continue; if (Math.hypot(p.x + p.w / 2 - x, p.y + p.h / 2 - y) < 17 + p.w * 0.4) { b.dead = true; if (!p.piercing) p.dead = !p.missile; FX.missileImpact(x, y, b); ST.addMomentum(1); break; } } }
   }
-  function target(b) { let t = { x: px(), y: py() }; if (allies.length) { let bd = Math.hypot(t.x - b.x, t.y - b.y); for (const a of allies) { if (a.dead || a.wait) continue; const d = Math.hypot(ex(a) - b.x, ey(a) - b.y) * 1.5; if (d < bd) { bd = d; t = { x: ex(a), y: ey(a) }; } } } return t; }
+  function target(b) { const z = NOX.lure(b); if (z) return z; let t = { x: px(), y: py() }; if (allies.length) { let bd = Math.hypot(t.x - b.x, t.y - b.y); for (const a of allies) { if (a.dead || a.wait) continue; const d = Math.hypot(ex(a) - b.x, ey(a) - b.y) * 1.5; if (d < bd) { bd = d; t = { x: ex(a), y: ey(a) }; } } } return t; }
   // called when the player's instant shot passes near an enemy missile (guns.js)
   function snipe(x, y, a, R) { const c = Math.cos(a), s = Math.sin(a); let n = 0; for (const b of enemyBullets) { if (!b._hm || b.dead) continue; const dx = b.x + b.w / 2 - x, dy = b.y + b.h / 2 - y, p = dx * c + dy * s; if (p > 0 && p < R && Math.abs(-dx * s + dy * c) < 16) { b.dead = true; FX.missileImpact(b.x, b.y, b); n++; } } if (n) STY.feed("graze", 20 * n); return n; }
 
@@ -194,7 +194,8 @@ const FOE = (function () {
     regenShieldFaces(e, 0.012 * (e._shieldRegenMult || 1)); for (const k in b.cds) if (b.cds[k] > 0) b.cds[k]--;
     if (e._god) e.stunTimer = 0; if (e._inv > 0) e._inv--; if (e._flick > 0) e._flick--;
     if (e.stunTimer > 0) { e.stunTimer--; if (b.a && !(e.w > 400)) { b.a = null; b.cd = Math.max(b.cd, 40); } e._tgActive = 0; b.line = null; return; }
-    e._acc = getEnemyAccel(e) * 2.1; e._fast = 1; const D = { x: tx, y: ty, vx: ally ? ally.vx || 0 : player.vx, vy: ally ? ally.vy || 0 : player.vy, me: !ally }; D.d = Math.hypot(tx - ex(e), ty - ey(e)); D.a = Math.atan2(ty - ey(e), tx - ex(e));
+    const nx = NOX.sees(e, ally); if (nx) { tx = nx.x; ty = nx.y; if (nx.lost && !b.a) b.cd = Math.max(b.cd, 26); }      // in the dark they go for what shines (dark.js)
+    e._acc = getEnemyAccel(e) * 2.1; e._fast = 1; const D = nx ? { x: tx, y: ty, vx: nx.vx, vy: nx.vy, me: false } : { x: tx, y: ty, vx: ally ? ally.vx || 0 : player.vx, vy: ally ? ally.vy || 0 : player.vy, me: !ally }; D.d = Math.hypot(tx - ex(e), ty - ey(e)); D.a = Math.atan2(ty - ey(e), tx - ex(e));
     if (b.a) {
       const A = d.atks[b.a]; b.t++; e._tgActive = b.t < A.wind ? A.wind - b.t : 0; e._tgLenCache = A.wind;
       if (A.need && !A.need(e)) { end(e, b, A); FX.label(ex(e), e.y - 10, "INTERRUPTED", "#9fe8ff", 11, 34); STY.feed("stop", 40); } else { A.go(e, b, D); if (b.a && b.t >= A.len) end(e, b, A); }

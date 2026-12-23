@@ -106,7 +106,7 @@ const LOOK = (function () {
     // hurt ships smoke and throw sparks
     if (!low() && !P && o.hp < o.maxHp * T.smoke && frameCount % 5 === 0 && typeof _thrusterParticles !== "undefined" && _thrusterParticles.length < MAX_THRUSTER_PARTICLES) _thrusterParticles.push({ x: cx + (Math.random() - 0.5) * o.w * 0.5, y: cy + (Math.random() - 0.5) * o.h * 0.5, vx: (Math.random() - 0.5) * 0.6, vy: (Math.random() - 0.5) * 0.6 - 0.2, life: 30, maxLife: 30, color: Math.random() < 0.3 ? "#ff9a3c" : "#5a5f6a", shape: "ghost", size: Math.max(4, o.w * 0.08) });
   }
-  function hurt(e) { e._lookT = T.barHold; e._hitF = T.hitF; }
+  function hurt(e) { e._lookT = T.barHold; e._hitF = T.hitF; NOX.struck(e); }
 
   // the wind-up before enemy fire: light gathers at the nose and a thin ring closes in on the ship
   function telegraphs() {

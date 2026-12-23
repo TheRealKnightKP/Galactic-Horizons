@@ -354,7 +354,7 @@ const ST = (function () {
     updatePlayer(); HX.tick(); RIG.tick(); GN.update(); WING.update(); updateEnemies(); FOE.air(); KIT.tick(); updateBullets(); checkCollisions();
     if (player && !player.dead && frameCount % 2 === 0) spawnThrusterParticles(player, true, currentShipName);      // the flame itself is drawn by look.js, these are the sparks it leaves
     updateThrusterParticles(); FX.update();
-    tick(); DUO.tick(); STY.tick(); LV.update(); BOX.tick(); RIV.watch(); RIV.note();
+    tick(); NOX.tick(); DUO.tick(); STY.tick(); LV.update(); BOX.tick(); RIV.watch(); RIV.note();
     if (S.deadT > 0) { if (--S.deadT === 0) respawn(); }
     else if (player.hp <= 0) { if (WING.S.boarded) WING.eject(true); else if (!DUO.save()) death(); }      // a ship you boarded dies under you, not with you
   }
