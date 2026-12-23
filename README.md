@@ -200,3 +200,11 @@ The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter
 - `ST.T.force` (damage per ship: 108, 134, 162) and `ST.T.quick` (Retribution +12% speed).
 - Encounters: `after` can be a list, `set: {...}` puts fields on a ship.
 - `python3 comp.py badger` renders his song.
+
+## V1.35.0: Act 2, second half
+
+- `eater.js` (EAT): tankers (`set: { _run: x }`, chain blasts), anchors (feed ships near them, hold the shield), the lance (`eater: { lance, from, until }`), `pipes`, cores (`_god` while shut), `escape: { after, t }`, `jump: [[frame, name]]`. Numbers are in `T`. `EAT.lab(1)` turns the lance on in the lab.
+- `levels/l17` to `l20`; lines and scenes in `act2_lines.js` (drafts); the scene set `eater` is in `rooms.js`.
+- `map: { look: "bone" }` paints a megastructure as the inside of a Harvester thing (terrain.js).
+- Escape and the last fight save their own checkpoint again after every death, so dying there never sends you further back.
+- Pictures: `tools/model/eater.html` (three.js), `eaterbake.mjs`, `eaterpack.py`.

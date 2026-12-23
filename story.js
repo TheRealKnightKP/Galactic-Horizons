@@ -29,7 +29,7 @@ const ST = (function () {
       ShadowComet: 32, ShadowVengeance: 41,
       Raptor: 60, Sprite: 60, Turret: 118, Rouge: 96, Corsair: 172, Bulwark: 240, Healer: 240,
       Ghost: 84, Spectre: 640, Echo: 46,
-      Prometheus: 460, Dominion: 620, Dreadnaught: 1260,
+      Prometheus: 460, Dominion: 620, Dreadnaught: 1260, Tanker: 300, Anchor: 400, Core: 400,
     },
     hurt: { Comet: 32, Vengeance: 41, Retribution: 62 },      // what can be hit did not grow with the picture
     aspect: 0.75,
@@ -243,7 +243,7 @@ const ST = (function () {
   function poll() { if (S.on && typeof player !== "undefined" && player && !gamePaused) GN.wheelTick(); }
   function timeK() { const W = GN.wheel; return S.on && W.open && performance.now() - W.at < T.wheelSlowMs ? T.wheelSlow : S.on ? DUO.slow() : 1; }
 
-  function onKill(e) { if (!active() || !e || e.isAlly) return; DUO.killed(e); if (!e._byAlly) { STY.onKill(e); HX.onKill(e); } LV.onKill(e); }
+  function onKill(e) { if (!active() || !e || e.isAlly) return; DUO.killed(e); if (!e._byAlly) { STY.onKill(e); HX.onKill(e); } LV.onKill(e); EAT.died(e); }
 
   // ── Haptics ────────────────────────────────────────────────
   // navigator.vibrate works on Android Chrome. iOS Safari has no vibration API, so it is simply silent there.
@@ -350,7 +350,7 @@ const ST = (function () {
   }
   function frame() {   // one logic step (called from _gameFrame)
     if (LV.frozen()) return;                                 // the end screen is up
-    if (EV.tick()) { SNF.film(); A2.film(); camUpdate(); KIT.tick(); updateThrusterParticles(); FX.update(); updateHitEffects(); for (const e of enemies) if (e._tgActive) e._tgActive = 0; return; }      // a cutscene: only the camera and the pictures move
+    if (EV.tick()) { SNF.film(); A2.film(); EAT.film(); camUpdate(); KIT.tick(); updateThrusterParticles(); FX.update(); updateHitEffects(); for (const e of enemies) if (e._tgActive) e._tgActive = 0; return; }      // a cutscene: only the camera and the pictures move
     observePlayer();
     updatePlayer(); HX.tick(); RIG.tick(); GN.update(); WING.update(); updateEnemies(); FOE.air(); KIT.tick(); updateBullets(); checkCollisions();
     if (player && !player.dead && frameCount % 2 === 0) spawnThrusterParticles(player, true, currentShipName);      // the flame itself is drawn by look.js, these are the sparks it leaves
@@ -372,7 +372,7 @@ const ST = (function () {
     c2.stroke();
     c2.strokeStyle = "rgba(255,90,90,0.35)"; c2.lineWidth = 3 / c.zt; c2.strokeRect(0, 0, window.quadW, window.quadH);
     c2.restore();
-    LV.drawWorld(c2); if (LAB.on()) SNF.draw(c2); BOX.drawWorld(c2);                    // rocks and the exit gate
+    LV.drawWorld(c2); if (LAB.on()) { EAT.under(c2, S.cam); SNF.draw(c2); } BOX.drawWorld(c2);                    // rocks and the exit gate
   }
   function drawHUD(c2) { HUD.draw(c2); }      // hud.js
 

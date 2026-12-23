@@ -3607,7 +3607,7 @@ function updateEnemies() {
   enemies.forEach(e=>{
     const _foe=_wing?WING.foeOf(e):null, pcx=_foe?_foe.x+_foe.w/2:_PX, pcy=_foe?_foe.y+_foe.h/2:_PY;   // Story Mode: an enemy may go for one of your allies instead
     if(CB.tick(e)) return;
-    if(e.type==="Echo"){ RIV.think(e); return; }   // V1.28: it flies like you (rival.js)
+    if(e.type==="Echo"){ RIV.think(e); return; } if(EAT.think(e)) return;   // V1.28: it flies like you (rival.js)
     if(e._fb){ FOE.tick(e,pcx,pcy,_foe); return; }   // R9: Story Mode ships think for themselves (foes.js)
     if(e.isShadowComet){ updateShadowCometAI(e); regenShieldFaces(e, 0.01); return; }
     if(e.isShadowVengance){ updateShadowVenganceAI(e); regenShieldFaces(e, 0.008); return; }
@@ -3992,7 +3992,7 @@ function render() {
   try{ if(typeof descentDrawWorld==="function") descentDrawWorld(); }catch(e){}
   if (_story) { WING.draw(ctx); RIG.draw(ctx); LOOK.ship(player); LOOK.telegraphs(); LOOK.bullets(); GN.drawWorld(ctx); }
   else { drawAffixAuras(); drawDistortMeters(); drawEntity(player); drawRailgunCharge(); drawTelegraphs(); drawDodgeAura(); drawTargetLock(); drawAimArrow(); drawAimCursor(); drawBullets(); }
-  drawNukeRings(); drawBeamFlashes(); drawHitEffects(); drawDeathEffects(); drawBeamWarnings(); CB.drawOver(); SH.drawOver(); if (_story) LOOK.explosions(ctx); FX.draw();
+  drawNukeRings(); drawBeamFlashes(); drawHitEffects(); drawDeathEffects(); drawBeamWarnings(); CB.drawOver(); SH.drawOver(); if (_story) { LOOK.explosions(ctx); EAT.over(ctx); } FX.draw();
 
   // Restore camera offset before drawing HUD (HUD is screen-space)
   if (_isUni || _shakeOn) { ctx.restore(); }

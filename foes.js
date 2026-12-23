@@ -239,9 +239,13 @@ const FOE = (function () {
     Echo: { hp: 7800, shields: 2600, armor: 100, speed: 6, score: 0, fireRate: 60, weaponType: "laser_repeater", weaponSize: 3, armorType: "medium", size: 2, image: "Comet.png", color: "#ff4a62" },
     Ghost: { hp: 1500, shields: 900, armor: 100, speed: 3.1, score: 900, fireRate: 60, weaponType: "laser_repeater", weaponSize: 3, armorType: "medium", size: 2, image: "Ghost.png", color: "#00ffc0" },
     Spectre: { hp: 26000, shields: 16000, armor: 200, speed: 0.55, score: 12000, fireRate: 60, weaponType: "laser_repeater", weaponSize: 5, armorType: "supercapital", size: 10, image: "Spectre.png", color: "#00ffc0" },
-    Turret: { hp: 520, shields: 0, armor: 120, speed: 0.6, score: 200, fireRate: 90, weaponType: "laser_repeater", weaponSize: 3, armorType: "medium", size: 2, image: "code:turret", color: "#ff8844" } };
+    Turret: { hp: 520, shields: 0, armor: 120, speed: 0.6, score: 200, fireRate: 90, weaponType: "laser_repeater", weaponSize: 3, armorType: "medium", size: 2, image: "code:turret", color: "#ff8844" },
+    // Act 2, the Sun Eater (eater.js)
+    Tanker: { hp: 2600, shields: 0, armor: 120, speed: 3, score: 700, fireRate: 60, weaponType: "laser_repeater", weaponSize: 3, armorType: "medium", size: 5, image: "code:tanker", color: "#ffb04a" },
+    Anchor: { hp: 11000, shields: 0, armor: 200, speed: 0.1, score: 5000, fireRate: 60, weaponType: "laser_repeater", weaponSize: 5, armorType: "capital", size: 8, image: "code:anchor", color: "#ffb04a" },
+    Core: { hp: 9500, shields: 0, armor: 160, speed: 0.1, score: 5000, fireRate: 60, weaponType: "laser_repeater", weaponSize: 5, armorType: "capital", size: 8, image: "code:core", color: "#ffd27a" } };
   function paint() {
-    imgCache["code:turret"] = imgCache["code:turret"] || getImage("Turret3D.webp");      // modelled with the rest (gear.js)
+    imgCache["code:turret"] = imgCache["code:turret"] || getImage("Turret3D.webp"); for (const n of ["Tanker", "Anchor", "Core"]) imgCache["code:" + n.toLowerCase()] = imgCache["code:" + n.toLowerCase()] || getImage(n + "3D.webp");      // modelled with the rest (gear.js)
   }
   return { T, S, B, EXTRA, ASC, absorb, paint, wants, attach, tick, air, draw, onPart, snipe, reach, reset, sweep, seen, may, phase, swat, hurtPlayer, shot, missile, ring, mark, drone, end };
 })();

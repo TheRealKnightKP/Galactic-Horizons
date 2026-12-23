@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.34.0";
+const CACHE = "galactic-horizons-v1.35.0";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -43,6 +43,7 @@ const ASSETS = [
   "./screen.js",
   "./snuffer.js",
   "./act2.js",
+  "./eater.js",
   "./intro.js",
   "./ships_dominion.js",
   "./ships.js",
@@ -66,7 +67,7 @@ const ASSETS = [
   "./levels/l04.js",
   "./levels/l05.js",
   "./levels/l06.js",
-  "./levels/l07.js", "./levels/l11.js", "./levels/l12.js", "./levels/l13.js", "./levels/l14.js", "./levels/l15.js", "./levels/l16.js", "./levels/act2_map.js", "./levels/act2_lines.js",
+  "./levels/l07.js", "./levels/l11.js", "./levels/l12.js", "./levels/l13.js", "./levels/l14.js", "./levels/l15.js", "./levels/l16.js", "./levels/l17.js", "./levels/l18.js", "./levels/l19.js", "./levels/l20.js", "./levels/act2_map.js", "./levels/act2_lines.js",
   "./level.js",
   "./act1.js",
   "./controls.js",
@@ -138,7 +139,7 @@ const ASSETS = [
   "./assets/CivShuttle.webp",
   "./assets/CivTender.webp",
   "./assets/CivLiner.webp",
-  "./assets/Snuffer3D.webp", "./assets/Snuffer3D_glow.webp", "./assets/SnufferTail3D.webp", "./assets/Lamp3D.webp", "./assets/DeadSun.webp", "./assets/LiveSun.webp", "./assets/LanternStation.webp",
+  "./assets/Snuffer3D.webp", "./assets/Eater3D.webp", "./assets/Eater3D_glow.webp", "./assets/Anchor3D.webp", "./assets/AnchorDead3D.webp", "./assets/Core3D.webp", "./assets/Tanker3D.webp", "./assets/Snuffer3D_glow.webp", "./assets/SnufferTail3D.webp", "./assets/Lamp3D.webp", "./assets/DeadSun.webp", "./assets/LiveSun.webp", "./assets/LanternStation.webp",
   "./assets/PicketStation.webp",
   "./assets/Ghost.png",
   "./assets/Spectre.png",
@@ -237,6 +238,12 @@ const PRINTS = {
   "./assets/CivTender.webp": "3c959951762a",
   "./assets/CivLiner.webp": "e5c439f06b5f",
   "./assets/Snuffer3D.webp": "261a000a7249",
+  "./assets/Eater3D.webp": "20641d591520",
+  "./assets/Eater3D_glow.webp": "ad000a339691",
+  "./assets/Anchor3D.webp": "390d9af9e81c",
+  "./assets/AnchorDead3D.webp": "8a3f63a32e9a",
+  "./assets/Core3D.webp": "ce66196198fc",
+  "./assets/Tanker3D.webp": "eb3db413334c",
   "./assets/Snuffer3D_glow.webp": "9d5e691a0e50",
   "./assets/SnufferTail3D.webp": "d6ccc28f94a4",
   "./assets/Lamp3D.webp": "ea8d0e000b36",
@@ -665,4 +672,5 @@ the engine that iPhones use, without one error.
 -V1.33.0 - THE DARK SUN. Lights Out is a real mission now, and it's a first look at act 2. Finish Bone Throne and there's a black sun at the bottom of the map. Somebody put it out, and it's still there. The Snuffer is a machine with a mouth full of ribs and a long bone tail, and it only sees light. You fly alone, in the Vengeance, with a headlight (L, a button on phones, or Back on a controller, change it if you want). Three old lamps give the gate power. Stay next to one until it burns, and then get out of there, because now it knows where to eat. Go dark and it loses you, but not if you're right next to it. Throw a ball and it'd rather have that. Nothing you shoot gets through it from outside, so in the last fight you feed it a ball and shoot the ball in its throat. Six times, and it gets angrier. It puts your headlight out, and near the end it's so full that it leaks. Two new scenes, its own song. The test lab has just the last fight, as often as you like.
 -V1.33.1 - The Dark Sun is flown in the Comet the first time, in the scenes too. The Vengeance has to wait for its moment in the story. After you clear it you can take any ship, like always.
 -V1.34.0 - ACT 2, the first half. The map has a second page now and there are five new missions on it, with The Dark Sun in the middle. QUIET PATROL: across the border and nobody on the radio. The posts out there look around, stay in their light too long and they call everybody. Do it quietly and it's worth style. TWO FRONTS: a battle with two sides and you can only be at one, Badger has the other. Either line can fall. LAST CALL: his signal gets weaker the closer you get. SHADOW BADGER: he flies like you, he has a Crossfire of his own, and he's got his own song, it's his half of the tune. You can parry that Crossfire, you know that one. The button with the crossed ships is grey the whole act. Keep an eye on it. MADE OF TWO: the Vengeance flies for the first time and it isn't finished. If you saved people at Haven, that matters here. Also the ships are progress again, the Vengeance hits harder than the Comet and the Retribution harder than both, and the Retribution is a bit faster.
+-V1.35.0 - ACT 2 IS DONE, all ten missions. THE BONE ROAD: convoys full of stolen sunlight, they run and you have to catch them. Blow one up and it takes the next one with it, park a fight next to one and see what happens. The one that gets away is gone. Then the last three are one long mission against a Sun Eater, and it's huge. THE SUN EATER: every ship the Wardens have, three anchors holding up its shield. It fires across the whole battle and it doesn't care whose ships are in the way, so stand where you want it to shoot. THE THROAT: inside it, halls that fill with sunlight and cores that open to breathe. When the heart goes, run. THE LAST ONE OUT: everybody jumps, except you. A true Dreadnaught, one you can actually hurt, alone. The test lab has a tanker, an anchor, a core and the lance to play with.
 */

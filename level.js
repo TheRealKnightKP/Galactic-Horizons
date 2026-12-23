@@ -61,10 +61,10 @@ const LV = (function () {
     if (lin()) { player.x = CUR.start.x - player.w / 2; player.y = CUR.start.y - player.h / 2; TER.load(CUR); ART.forget(8); buildRocks(); S.rockHits = 0; ART.bakeAll(rocks.filter(k => !k.tall), CUR.start.x, CUR.start.y); TER.tops(rocks.filter(k => k.tall), CUR.start.x, CUR.start.y); if (TER.kind() === "atmo") TER.cloudArt(); for (const p of (CUR.env && CUR.env.planets) || []) { if (p.dim === undefined) p.dim = 0.5; ART.planet(p); } }      // paint everything now, not in the middle of a fight
     else { rocks = []; TER.load(null); }
     S.start = { x: player.x, y: player.y };
-    for (const [t, x, y, o] of (lin() && CUR.allies) || []) WING.spawn(t, x, y, o); HX.escort(); if (lin()) ACT.begin(S.key); A2.begin(); S.wing0 = WING.pack();
+    for (const [t, x, y, o] of (lin() && CUR.allies) || []) WING.spawn(t, x, y, o); HX.escort(); if (lin()) ACT.begin(S.key); A2.begin(); EAT.begin(); S.wing0 = WING.pack();
   }
   function close() {
-    RIV.keep(); SNF.close(); A2.close(); S.on = false; ACT.close(); SIM.close(); TER.load(null); if (S.key) CUR = L; S.done = false; S.shown = false;
+    RIV.keep(); SNF.close(); A2.close(); EAT.close(); S.on = false; ACT.close(); SIM.close(); TER.load(null); if (S.key) CUR = L; S.done = false; S.shown = false;
     const el = document.getElementById("lvEnd"); if (el) el.remove();
     if (_key) { document.removeEventListener("keydown", _key, true); _key = null; }
   }
@@ -145,7 +145,7 @@ const LV = (function () {
     if (player && player.dead) return;
     if (!SIM.teaching()) S.clock++;                            // lessons are not on the clock
     if (ST.S.deadT > 0) return;
-    rockStep(); SIM.tick(); JOB.tick(); SNF.step(); A2.step();
+    rockStep(); SIM.tick(); JOB.tick(); SNF.step(); A2.step(); EAT.step();
     ACT.tick(); let allClear = true;
     for (const en of encs()) {
       const st = S.enc[en.id] || 0;
@@ -256,7 +256,7 @@ const LV = (function () {
       S.kills = 0; for (const en of real()) if (S.enc[en.id] === 2) for (const w of wavesOf(en)) S.kills += w.length; S.wave = {}; S.calm = 0; S.gate = false;      // only what is really over counts: the rest you fight again
       STY.restore(stl.earned);
       EV.unpack(stl.ev); FOE.sweep(); enemies = [];                                                    // drones, summoned ships, rings and falling shells go too
-      enemyBullets.length = 0; playerBullets.length = 0; debris.length = 0; _debrisArea = 0; WING.unpack(stl.wing || S.wing0); JOB.undo(); ACT.unpack(stl.act); recount(); player.x = stl.x; player.y = stl.y; SNF.restore(); A2.restore();      // allies come back as they were at the checkpoint
+      enemyBullets.length = 0; playerBullets.length = 0; debris.length = 0; _debrisArea = 0; WING.unpack(stl.wing || S.wing0); JOB.undo(); ACT.unpack(stl.act); recount(); player.x = stl.x; player.y = stl.y; SNF.restore(); A2.restore(); EAT.restore();      // allies come back as they were at the checkpoint
       return { x: stl.x, y: stl.y };
     }
     const cp = S.cps.length ? S.cps.pop() : null;      // used up: the next death goes one further back
@@ -315,7 +315,7 @@ const LV = (function () {
   // objective line and an arrow to the next thing to do (screen space)
   function target() {
     if (!lin()) { if (S.boss && !S.done) { const b = enemies.find(q => q._boss && !q.dead); return b ? { x: b.x + b.w / 2, y: b.y + b.h / 2, t: "KILL THE " + b.type.toUpperCase() } : null; } return null; }
-    const at = ACT.target() || SNF.target() || A2.target(); if (at) return at;
+    const at = ACT.target() || SNF.target() || A2.target() || EAT.target(); if (at) return at;
     if (SIM.teaching()) return null; { const jt = JOB.target(); if (jt) return jt; } for (const en of encs()) if (!en.run && !en.act && (!S.enc[en.id] || S.enc[en.id] === 1)) { if (S.enc[en.id] === 1) { const e = enemies.find(q => q._lv && !q.dead && q._enc === en.id); return e ? { x: e.x + e.w / 2, y: e.y + e.h / 2, t: "CLEAR " + en.name } : { x: en.at.x, y: en.at.y, t: en.name }; } return { x: en.at.x, y: en.at.y, t: en.job || en.name === "" ? "GO" : "ADVANCE" }; }
     if (CUR.arena) return null; return { x: CUR.exit.x, y: CUR.exit.y, t: S.gate ? "REACH THE GATE" : "CLEAR THE AREA" };
   }
@@ -338,11 +338,11 @@ const LV = (function () {
       if (p.dim === undefined) p.dim = 0.5;      // the ships in front have to stand out
       ART.drawPlanet(c2, p, sx, sy, r);
     }
-    ACT.drawBack(c2); SNF.sun(c2, cam);
+    ACT.drawBack(c2); SNF.sun(c2, cam); EAT.sky(c2, cam);
   }
   function drawWorld(c2) {                            // inside the camera transform
     if (!active() || !lin()) return;
-    const cam = ST.S.cam, vw = GAME_W / cam.zt / 2 + 150, vh = GAME_H / cam.zt / 2 + 150; S.drawn = 0; ART.step(); TER.paintSome(3); TER.draw(c2); JOB.drawWorld(c2); A2.under(c2);
+    const cam = ST.S.cam, vw = GAME_W / cam.zt / 2 + 150, vh = GAME_H / cam.zt / 2 + 150; S.drawn = 0; ART.step(); TER.paintSome(3); TER.draw(c2); JOB.drawWorld(c2); A2.under(c2); EAT.under(c2, cam);
     c2.save();
     const far = TER.on() && TER.kind() === "atmo" ? 1 / TER.T.ground : 1;      // a tower's foot can be in view while its top is not
     if (far > 1) rocks.sort((a, b) => Math.hypot(b.x - cam.x, b.y - cam.y) - Math.hypot(a.x - cam.x, a.y - cam.y));      // they lean away from you, so the near ones go on top

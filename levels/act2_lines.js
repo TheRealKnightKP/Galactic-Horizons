@@ -1,4 +1,4 @@
-// levels/act2_lines.js - Act 2: what is said, and the scenes (V1.33.0). Only THE DARK SUN so far.
+// levels/act2_lines.js - Act 2: what is said, and the scenes (V1.33.0). 
 //
 // DRAFT by Claude, from Franco's outline. Franco: change any line you like. Badger is not here anymore, so Galiant talks to nobody.
 //   start, e1, end ... play while you fly, like in act1_lines.js.  meet: the first is said before it comes, the rest after it.  say_<something>: snuffer.js says when
@@ -81,7 +81,76 @@ GH_LINES.l16 = {
   boss: [["GALIANT", "Two of you. That's how it should be."]],
   end: [["DOCK", "Dock to... what do we call you?"], ["GALIANT", "Vengeance."]],
 };
+GH_LINES.l17 = {
+  start: [["COMMAND", "Those are not warships. They carry light. A whole sun, one tank at a time."], ["GALIANT", "Where to?"], ["COMMAND", "That is what we want you to find out."]],
+  say_away: [["GALIANT", "One got through. That's somebody's summer in there."]],
+  e1: [["GALIANT", "They pop. They pop and the next one pops. Badger would have loved this."]],
+  e2: [["GALIANT", "All of them going the same way. Nobody sends this much to nowhere."]],
+  e3: [["COMMAND", "Vengeance, we have their heading. Something big is at the end of that road."], ["GALIANT", "How big?"], ["COMMAND", "We thought it was a planet."]],
+  boss: [["GALIANT", "And you're the one who counts them."]],
+  end: [["GALIANT", "Command, I see it. I see where they go."], ["GALIANT", "It's eating a sun. Right now. It's just... eating it."]],
+};
+GH_LINES.l18 = {
+  start: [["COMMAND", "All ships. Three anchors hold up its shield. Break them and it's only a machine."], ["MERCY", "Only a machine, he says."]],
+  e1: [["HAMMER", "Line is open! Go, Vengeance, go!"]],
+  say_lance: [["MERCY", "It's lighting up! Everybody off that line!"], ["GALIANT", "It doesn't care what's in the way. So let's put something in the way."]],
+  say_anchor1: [["COMMAND", "One down. The shield is flickering."]],
+  say_anchor2: [["COMMAND", "Two! One more!"], ["GALIANT", "It's shooting faster. I think it noticed."]],
+  say_anchor3: [["COMMAND", "Shield is down! The shield is DOWN!"]],
+  boss: [["GALIANT", "Of course there's a big one in front of the door."]],
+  end: [["COMMAND", "There's a gap between two of the jaws. It's narrow."], ["GALIANT", "How narrow?"], ["COMMAND", "One ship."]],
+};
+GH_LINES.l19 = {
+  start: [["GALIANT", "It's warm in here. Why is it warm in here?"], ["GALIANT", "Right. The sun."]],
+  c1: [["GALIANT", "One. It felt that. The walls moved."]],
+  hub: [["GALIANT", "Left or right. Badger, left or... Left. We always went left."]],
+  c2: [["GALIANT", "Two. It's getting louder."]],
+  c3: [["GALIANT", "Three. Something just opened up ahead. I don't like that it opened."]],
+  boss: [["GALIANT", "So that's what you did with all of them. You're keeping them."]],
+  say_open: [["GALIANT", "It opens to breathe. When it opens, hit it."]],
+  say_escape: [["COMMAND", "Vengeance, it's coming apart! Get out of there!"], ["GALIANT", "Getting out! Getting out!"]],
+  end: [["GALIANT", "I'm out. I'm OUT!"]],
+};
+GH_LINES.l20 = {
+  start: [["COMMAND", "That's it. It's burning from the inside. All ships, jump home!"], ["HAMMER", "See you at dinner, Vengeance!"], ["MERCY", "Mercy is away. Come on, boy, don't stay to watch."]],
+  end: [["GALIANT", "Four haulers."], ["GALIANT", "That was for four haulers."]],
+};
 Object.assign(GH_CUTS, {
+  road_in: [
+    { music: "cold", set: "brief", place: "THE BONE ROAD", title: "WARDEN COMMAND", cam: [4, 50, 1.02, -2, 52, 1.12],
+      cast: [{ who: "GALIANT", x: -14, y: 90, h: 46, pose: "stand", face: 1 }, { who: "COMMAND", x: 18, y: 90, h: 49, pose: "stand", face: -1, light: -1 }],
+      lines: [["COMMAND", "You built a ship out of a wreck without asking anyone."], ["GALIANT", "Yes."], ["COMMAND", "Good. Take it there."]] },
+  ],
+  road_out: [
+    { music: "cold", set: "eater", t: 9, wait: 1.6, title: "THE END OF THE ROAD", sounds: [[0.4, "rumble", 0.6]], cam: [-6, 50, 1.0, 6, 50, 1.14],
+      lines: [["GALIANT", "That's the thing that does it. That's all of it, right there."], ["GALIANT", "Command? You're going to need everybody."]] },
+  ],
+  eat_in: [
+    { music: "cold", set: "brief", place: "THE SUN EATER", title: "EVERYBODY WHO IS LEFT", cam: [-4, 50, 1.02, 2, 52, 1.14],
+      cast: [{ who: "COMMAND", x: 18, y: 90, h: 49, pose: "stand", face: -1, light: -1 }, { who: "GALIANT", x: -14, y: 90, h: 46, pose: "stand", face: 1 }],
+      lines: [["COMMAND", "It has eaten four suns. The next one on its road has nine billion people around it."], ["COMMAND", "So we are not going there to look at it."]] },
+    { music: "warm", set: "eater", fleet: true, t: 7, wait: 0.8, sounds: [[0.6, "dash", 0.5], [1.4, "dash", 0.5], [2.0, "dash", 0.4]], cam: [4, 50, 1.12, -4, 50, 1.0],
+      lines: [["COMMAND", "All fleets. One target."]] },
+  ],
+  eat_gap: [
+    { music: "cold", set: "eater", near: true, solo: true, t: 9, wait: 1.0, sounds: [[0.3, "rumble", 0.6]], cam: [-3, 50, 1.0, 8, 50, 1.3],
+      lines: [["COMMAND", "Only one ship fits in there. We can draw for it."], ["GALIANT", "I'm already inside, Command."]] },
+  ],
+  throat_in: [
+    { music: "cold", set: "eater", near: true, solo: true, t: 6, wait: 1.0, sounds: [[0.2, "rumble", 0.6]], cam: [8, 50, 1.3, 10, 50, 1.5],
+      lines: [["GALIANT", "Three cores and a heart. Kill the cores, then the heart, then leave."], ["GALIANT", "It's a list. I'm good with lists."]] },
+  ],
+  throat_out: [
+    { music: "warm", set: "eater", near: true, burn: true, solo: true, out: true, t: 7, wait: 1.0, sounds: [[0.2, "boom", 0.6], [1.3, "boom", 0.5], [2.6, "boom", 0.6]], cam: [8, 50, 1.25, 0, 50, 1.0],
+      lines: [["COMMAND", "He's out! The Vengeance is out!"], ["COMMAND", "All ships, all ships. Go home."]] },
+  ],
+  last_out: [
+    { music: "warm", set: "eater", burn: true, free: 1.6, solo: true, t: 12, wait: 2.4, title: "SABLE", sounds: [[1.6, "boom", 0.7], [2.2, "rumble", 0.6]], cam: [0, 50, 1.16, 4, 50, 1.0],
+      lines: [["GALIANT", "It's on. It's staying on."], ["GALIANT", "Badger, look at that."], ["GALIANT", "...I'll show you when I find you."]] },
+    { music: "cold", set: "brief", place: "NINE MORE", title: "THREE DAYS LATER", cam: [-4, 50, 1.02, 2, 52, 1.16],
+      cast: [{ who: "GALIANT", x: -14, y: 90, h: 46, pose: "stand", face: 1 }, { who: "COMMAND", x: 18, y: 90, h: 49, pose: "back", face: -1, light: -1 }],
+      lines: [["COMMAND", "Nobody has ever killed a Dreadnaught. Nobody. I want you to hear that before I tell you the rest."], ["GALIANT", "What's the rest?"], ["COMMAND", "It had a map in it. There are nine more of those machines."], ["COMMAND", "And the way to them goes straight through the Eldritch."], ["GALIANT", "Good."], ["GALIANT", "That's where he is."]] },
+  ],
   shadowb_in: [
     { music: "cold", set: "brief", place: "A DEAD MOON", title: "WARDEN COMMAND", cam: [-4, 50, 1.02, 2, 52, 1.14],
       cast: [{ who: "GALIANT", x: -14, y: 90, h: 46, pose: "stand", face: 1 }, { who: "COMMAND", x: 18, y: 90, h: 49, pose: "stand", face: -1, light: -1 }],
