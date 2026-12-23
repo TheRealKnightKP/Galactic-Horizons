@@ -180,3 +180,7 @@ The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter
 ## V1.32.5: the phone around the game
 
 - `screen.js` (SCR): full screen + landscape from the tap that starts a mission (`gameSettings.full`, on by default on phones only), and a wake lock while flying or watching a scene.
+
+## V1.32.6: notches
+
+- The touch layer ends at `env(safe-area-inset-*)`, the two thumb zones reach past it to the edge of the glass; `SCR.notch()` gives the left inset in game units for the health bar and the rank.

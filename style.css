@@ -106,7 +106,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .story #inGameBack button { padding: 3px 11px; font-size: 12px; margin: 0; background: rgba(6,12,22,0.55); border-color: rgba(120,190,255,0.5); border-radius: 7px; }
 .story #inGameBack button:not(#pauseBtn) { display: none; }
 /* The touch controls lie over the whole screen (z 999). Pause has to be above them, or a finger never reaches it */
-.story #inGameBack { z-index: 1002; }
+.story #inGameBack { z-index: 1002; right: calc(10px + env(safe-area-inset-right, 0px)); }
 @media (pointer: coarse) { .story #inGameBack { top: 6px; } .story #inGameBack #pauseBtn { position: relative; padding: 9px 14px; } .story #inGameBack #pauseBtn::after { content: ""; position: absolute; inset: -8px -12px -6px -14px; } }
 
 /* ── Screens (V1.13.2) ──────────────────────────────────────────────────────

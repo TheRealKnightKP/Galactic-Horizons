@@ -40,6 +40,8 @@ const TCH = (function () {
       el.style.outline = editing && lay.sel === id ? "3px solid #ffe14a" : editing ? "1px dashed rgba(255,255,255,0.5)" : "none";
     }
     lay.zL.style.left = mir ? "50%" : "0"; lay.zR.style.left = mir ? "0" : "44%"; lay.zL.style.width = mir ? "50%" : "44%"; lay.zR.style.width = mir ? "50%" : "56%";
+    // the buttons keep away from a notch or a camera hole (the layer they are in ends there), but the places for the thumbs still reach the edge of the glass
+    const a = mir ? lay.zR : lay.zL, b = mir ? lay.zL : lay.zR, SL = "env(safe-area-inset-left, 0px)", SR = "env(safe-area-inset-right, 0px)"; a.style.marginLeft = "calc(-1 * " + SL + ")"; a.style.paddingLeft = SL; a.style.paddingRight = "0px"; b.style.marginLeft = b.style.paddingLeft = "0px"; b.style.paddingRight = SR;
   }
   function layoutSelect(id) { if (lay) { lay.sel = id; layoutApply(); } if (typeof CTL !== "undefined" && CTL.onSelect) CTL.onSelect(id); }
   function layoutEdit(on) {
@@ -70,8 +72,8 @@ const TCH = (function () {
   function build() {
     if (ui) return;
     ui = document.createElement("div"); ui.id = "storyUI";
-    ui.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:999;touch-action:none;display:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none";
-    const zone = (id) => { const d = document.createElement("div"); d.id = id; d.style.cssText = "position:absolute;top:0;bottom:0;pointer-events:auto;touch-action:none"; ui.appendChild(d); return d; };
+    ui.style.cssText = "position:fixed;top:0;bottom:0;left:env(safe-area-inset-left, 0px);right:env(safe-area-inset-right, 0px);pointer-events:none;z-index:999;touch-action:none;display:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none";
+    const zone = (id) => { const d = document.createElement("div"); d.id = id; d.style.cssText = "position:absolute;top:0;bottom:0;pointer-events:auto;touch-action:none;box-sizing:content-box"; ui.appendChild(d); return d; };
     const zL = zone("stZone"), zR = zone("stPad");
     const mk = (id, css, sz, html) => {
       const d = document.createElement("div"); d.id = id; d.setAttribute("data-ctl", "1");
