@@ -2,7 +2,7 @@
 import sys, json, numpy as np, pyloudnorm as pl
 src=open('belt.py').read()
 which=sys.argv[1]; TAIL=3.5
-BARS_={'galiant':48,'end':14,'ghost':94}.get(which,16)
+BARS_={'galiant':48,'end':14,'ghost':103}.get(which,16)
 KEY={'throne':2,'shadow':-4}.get(which,0); KR=2**(KEY/12)      # a song in another key is faster or slower by the same amount, so Galiant's theme can always join it (KEY in music.js)
 head=src[:src.index('# two-bar breaks')].replace('BARS=84','BARS=%d'%BARS_).replace('+3.5)*SR)','+%g)*SR)'%TAIL)
 head=head.replace('BPM=172','BPM=190' if which=='ghost' else 'BPM=172*KR').replace('base*2**(s/12)','base*KR*2**(s/12)'); assert KEY==0 or head.count('KR')==2
@@ -325,9 +325,10 @@ def end():
     f=int(19.6*SR); x=x[:f]*np.minimum(1,(f-np.arange(f))/SR/1.6)[:,None]; save('act_end.mp3',x,None,128); return x,u
 # ── THE ASCENDANT ── the chase (Act 3). The five hidden notes, D A Ab Eb F, come out of hiding. First the way you have always heard them, far bells and a low choir.
 # Then it sees you, and high strings slide from each note into the next: up a scream, and then it sags. Under that five notes run against sixteen steps, so it never settles.
-# 0 it is there | 8 one shot | 12 it turns | 20 run | 36 it climbs | 52 it hit you | 60 run | 76 no way out | 84 Badger
+# The chimes are its voice: they answer the strings, and they gather faster and faster before every charged shot. The key climbs a semitone at a time from D to the D above, and that last step is Badger.
+# 0 it is there | 8 one shot | 12 it turns | 20 run | 36 it climbs | 52 it hit you | 60 run | 76 no way out | 92 Badger
 def ghost():
-    s=Song(); cry=np.zeros((N,2)); spic=np.zeros((N,2)); sir=np.zeros((N,2)); tk=np.zeros((N,2)); boom=np.zeros((N,2)); far=np.zeros((N,2)); g5=lambda i:MOT[i%5]+12*(i//5)
+    s=Song(); cry=np.zeros((N,2)); spic=np.zeros((N,2)); sir=np.zeros((N,2)); tk=np.zeros((N,2)); boom=np.zeros((N,2)); far=np.zeros((N,2)); chm=np.zeros((N,2)); thr=np.zeros((N,2)); g5=lambda i:MOT[i%5]+12*(i//5)
     def slide(b,q,l,p0,p1,g,trem=0,wide=20,late=.38):   # a section of high strings bowing too hard: from one note into the next
         n=int((l*S16+.12)*SR); t=np.arange(n)/SR; T=l*S16; r=np.random.default_rng(int(b*16+q)*7+p0); u=np.clip((t/T-late)/(.86-late),0,1); u=u*u*(3-2*u); o=np.zeros((n,2))
         for i in range(14):
@@ -337,6 +338,21 @@ def ghost():
         e=np.minimum(1,t/.03)*(.45+.55*np.minimum(1,t/T)**1.4)*np.minimum(1,np.maximum(0,(n/SR-t))/.10)
         if trem: e=e*(.55+.45*np.abs(np.sin(np.pi*trem*t)))
         add(cry,o*e[:,None],at(b,q),g)
+    _b={}
+    def ch(t0,p,g,pan=0,d=1.7):                         # one chime: the far bell, close, with a glass octave on top. t0 in steps
+        if (p,d) not in _b: x=bell(p,d); y=bell(p+12,d)*np.exp(-t_(d)*2.2); _b[(p,d)]=x+.5*y
+        add(chm,_b[(p,d)],int(t0*S16*SR),g,pan)
+    def cue(b,q,tr,step,g,up=0): [ch(b*16+q+i*step,MOT[i]+tr+up,g*(1 if i in(0,1) else .85),.7*(-1)**i) for i in range(5)]      # all five, quick: it has seen you
+    def loop(b0,b1,step,tr,g0,g1,up=12):                # the five notes round and round, never in step with the drums
+        n=int((b1-b0)*16/step)
+        for i in range(n): x=b0*16+i*step; b=int(x//16); ch(x,MOT[i%5]+tr(b)+up,g0+(g1-g0)*i/n,.8*np.sin(i*1.3),.9)
+    def gather(b0,b1,tr,g):                             # faster and faster: a charged shot is coming
+        x=b0*16.; i=0; e=b1*16-2
+        while x<e: u=(x-b0*16)/(e-b0*16); ch(x,MOT[i%5]+tr+12*int(u*2.4),g*(.45+.55*u),.8*(-1)**i,.8); x+=4*(1-u)**1.3+.5; i+=1
+    def ther(b,q,l,p0,p1,g):                            # the voice of every flying saucer
+        n=int((l*S16+.1)*SR); t=np.arange(n)/SR; T=l*S16; u=np.clip((t/T-.3)/.5,0,1); u=u*u*(3-2*u); pch=p0+(p1-p0)*u+.34*np.minimum(1,t*2.5)*np.sin(2*np.pi*5.4*t); w=2*np.pi*np.cumsum(hz(pch,587.33))/SR; x=np.sin(w)+.22*np.sin(2*w)+.07*np.sin(3*w); e=np.minimum(1,t/.09)*np.minimum(1,np.maximum(0,n/SR-t)/.1); add(thr,np.stack([x*.8,x],1)*e[:,None],at(b,q),g)
+    def ufo(b,g,k=1.,tr=0):
+        for st,l,i in ((0,20,0),(20,12,1),(32,14,2),(46,18,3)): x=st*k; ther(b+int(x)//16,x%16,l*k,MOT[i]+tr,MOT[i+1]+tr,g)
     def theme(b,g,k=1.,tr=0,trem=0):                    # four slides over four bars (k=1): D>A, A>Ab, Ab>Eb, Eb>F
         for st,l,i in ((0,20,0),(20,12,1),(32,14,2),(46,18,3)): x=st*k; slide(b+int(x)//16,x%16,l*k,MOT[i]+tr,MOT[i+1]+tr,g,trem)
     def sp(b,q,p,g,cut=2200,l=.9):                      # low strings, short and hard
@@ -366,11 +382,12 @@ def ghost():
     # 0. it is there. You know these notes
     drone(0,8,(-12,-11,-6),420,.2); s.BN.append((0,0,126,-12,150,.8))
     for i,b in enumerate((0,1.5,3,4.5,6)): add(s.bells,bell(MOT[i]),at(b),.3,.4*(-1)**i); add(s.vox,choir(MOT[i]-12,2*BAR,820+i,.6),at(b),.12+.03*i)
-    charge(6,4,1.75*BAR-S16*2,.9)
+    for i,b in enumerate((.75,2.25,3.75,5.25)): ch(b*16,MOT[i]+12,.10+.03*i,.6*(-1)**(i+1),2.6)
+    gather(6,8,0,.34); charge(6,4,1.75*BAR-S16*2,.9)
     # 8. one shot. Then nothing
-    shot(8,0,1.); ring(8.2,3.6,.3); beatp(10,.45); beatp(11,.6); slide(11,4,12,0,1,.10)
+    shot(8,0,1.); ring(8.2,3.6,.3); beatp(10,.45); beatp(11,.6); slide(11,4,12,0,1,.10); cue(10,8,0,3,.30)
     # 12. it turns to you
-    theme(12,.5); theme(16,.62)
+    theme(12,.5); theme(16,.62); ufo(12,.34); ufo(16,.42); cue(12,0,12,1,.5); cue(15,0,0,2,.42,12); cue(19,0,0,2,.5,12)
     for b in range(12,20):
         run(b,0,.35+.08*(b-12),600+190*(b-12),b>=16)
         for q in ((0,6,11) if b<16 else (0,3,6,8,11,14)): taiko(b,q,.75 if q==0 else .5)
@@ -385,6 +402,8 @@ def ghost():
         taiko(b,0,.7); taiko(b,11,.4)
         if b%4==3: s.brassn(b,0,6,r-12,.34); s.brassn(b,6,10,r-11,.38)
     theme(20,.62); theme(24,.62); theme(28,.7,.5); theme(30,.7,.5); theme(32,.75,1,0,13)
+    for b in (20,23,27,29,31,33,35): cue(b,2 if b>20 else 0,0,2 if b<28 else 1,.85,12)
+    loop(28,36,3,lambda b:0,.30,.5)
     for i,b in enumerate(range(20,36,2)): beat(b,BRK[[0,1,2,1][i%4]],1,1,1,fill=i in(3,7))
     # 36. it climbs, a semitone every four bars, and the choir is not hiding anymore
     for b in range(36,52):
@@ -397,7 +416,8 @@ def ghost():
         l=3 if i<4 else 4; b=36+3*i
         for p,g in ((MOT[i]-12,1),(MOT[i],.8),(MOT[i]-24,.7)): add(s.vox,choir(p+(b-36)//4,l*BAR+.2,300+i*5+p,1.),at(b),g*.5)
     for j in range(4): theme(36+4*j,.62+.05*j,1,j,13 if j>1 else 0)
-    siren(36,44,0,12,.4); siren(44,52,0,17,.6)
+    siren(36,44,0,12,.4); siren(44,52,0,17,.6); [theme(44+4*j,.30+.1*j,1,14+j) for j in range(2)]; ufo(40,.34,1,13); ufo(48,.44,1,15)
+    loop(36,50,2,lambda b:min(3,(b-36)//4),.36,.52); [cue(b,0,(b-36)//4,1,.6,24) for b in (36,40,44,48)]; gather(50,52,3,.6)
     for i,b in enumerate(range(36,52,2)): beat(b,[BRK[1],DBL,BRK[2],DBL][i%4],1,1,2,fill=i in(3,7))
     charge(50,8,1.5*BAR-S16,.8)
     # 52. it hit you. You are spinning and you cannot hear
@@ -406,42 +426,49 @@ def ghost():
     for i,b in enumerate((53.5,54.75,56,57.25,58.5)): add(s.bells,bell(MOT[i]),at(b),.26,.6*(-1)**i); add(s.bells,bell(MOT[i]-.35),at(b+.03),.16,-.6*(-1)**i)
     for b in range(57,60): run(b,0,.12+.16*(b-57),500+500*(b-57))
     slide(56,0,62,0,7,.55,13,45,.1); s.riser(57,60,.4); charge(58,0,2*BAR-S16*2,.4)
-    # 60. run. The riff has had these notes in its accents since the Broken Belt
-    up=lambda L,k:[(q,l,p+k,mu) for q,l,p,mu in L]
-    for b in range(60,84,2):
-        k=0 if b<68 else 1 if b<76 else 2+(b-76)//2; s.riff(b,up(riffA() if b%8!=2 or b>=76 else riffH(),k)); 
-        for c in (b,b+1): run(c,k,.8,3000); [taiko(c,q,.7 if q==0 else .4) for q in (0,11)]
-    for j in range(4): k=0 if j<2 else 1; theme(60+4*j,.75,1,k,13 if j%2 else 0); theme(60+4*j,.3,1,k-12)
+    ufo(54,.30,1.4,0); cue(59,6,4,2,.5,12)
+    # 60. run. The riff has had these notes in its accents since the Broken Belt. From here every four bars are higher than the last: 4 5 6 7 ... 11
+    up=lambda L,k:[(q,l,p+k,mu) for q,l,p,mu in L]; KK=lambda b:4+(b-60)//4
+    for b in range(60,92,2):
+        k=KK(b); s.riff(b,up(riffA() if b%8!=2 or b>=76 else riffH(),k if k<8 else k-12))
+        for c in (b,b+1): run(c,k,.8,3000+60*(b-60)); [taiko(c,q,.7 if q==0 else .4) for q in ((0,11) if b<76 else (0,6,11))]
+    for j in range(4): k=4+j; theme(60+4*j,.72,1,k,13 if j%2 else 0); theme(60+4*j,.3,1,k-12); theme(60+4*j,.20+.05*j,1,k+12)
+    ufo(64,.36,1,17); ufo(72,.44,1,19)
     for i in range(5):
         l=3 if i<4 else 4; b=60+3*i
-        for p,g in ((MOT[i]-12,1),(MOT[i],.8)): add(s.vox,choir(p+(1 if b>=68 else 0),l*BAR+.2,360+i*5+p,1.),at(b),g*.4)
+        for p,gg in ((MOT[i]-12,1),(MOT[i],.8)): add(s.vox,choir(p+KK(b),l*BAR+.2,360+i*5+p,1.),at(b),gg*.4)
     for i,b in enumerate(range(60,76,2)): beat(b,[DBL,BRK[1],DBL,BRK[2]][i%4],1.05,1.05,2,fill=i in(3,7))
-    # 76. no way out: the same thing at double speed, and everything goes up
-    for j in range(4): theme(76+2*j,.85,.5,2+j,13); theme(76+2*j,.4,.5,j-10)
-    for b in range(76,84):
-        for q in range(16): s.arpn(b,q,g5((b*16+q)%10)+2+(b-76)//2,.15,5200)
-        for q in range(0,16,4): s.brassn(b,q,3,MOT[(b*4+q//4)%5]-12+2+(b-76)//2,.32)
-    siren(68,84,0,31,.9)
-    for i,b in enumerate(range(76,84,2)): beat(b,DBL,1.1,1.1,2,fill=i in(1,3))
-    charge(82,0,2*BAR-S16*3,.9)
-    # 84. and somebody gets in between. His half of the tune, bent out of shape, at half speed
-    crash(84,4,.6,0); crash(84,4,.5,1); W=lambda st:(84+int(st+4)//16,(st+4)%16)
+    loop(60,76,2,KK,.30,.46); [cue(b,0,KK(b),1,.66,24) for b in (60,64,68,72)]
+    # 76. no way out: double speed, then double again, and the strings leave the ground
+    for j in range(6): k=KK(76+2*j); theme(76+2*j,.8,.5,k,13); theme(76+2*j,.34,.5,k-12); theme(76+2*j,.30+.05*j,.5,k+12,13)
+    for j in range(4): theme(88+j,.9,.25,11 if j<3 else 12); theme(88+j,.5,.25,23 if j<3 else 24)
+    ufo(76,.5,2,20); ufo(84,.5,1,22); ther(88,0,60,14,35,.55)
+    for b in range(76,92):
+        for q in range(16): s.arpn(b,q,g5((b*16+q)%10)+KK(b),.15,5200)
+        for q in range(0,16,4): s.brassn(b,q,3,MOT[(b*4+q//4)%5]-12+KK(b),.32)
+    for i in range(4):
+        for p in (0,7,6): add(s.vox,choir(p+KK(76+4*i),4*BAR+.2,700+i*7+p,1.),at(76+4*i),.24+.05*i)
+    siren(68,80,0,24,.6); siren(80,92,0,31,1.); loop(76,88,1,KK,.26,.40); loop(88,92,1,KK,.38,.46,24); [cue(b,0,KK(b),1,.7,24) for b in (76,80,84,88)]
+    for i,b in enumerate(range(76,92,2)): beat(b,DBL,1.1,1.1,2,fill=i%2==1)
+    s.riser(86,92,.4); charge(90,0,2*BAR-S16*3,.9)
+    # 92. the twelfth semitone is home, and it is not the Ascendant who gets there. Badger's half of the tune, bent out of shape, at half speed
+    X=92; crash(X,4,.6,0); crash(X,4,.5,1); W=lambda st:(X+int(st+4)//16,(st+4)%16)
     warp=np.zeros((N,2))
     for i,bar in enumerate(ANS):
         for q,l,p in bar:
             b,qq=W((i*16+q)*2); s.leadn(b,qq,l*2,p,.34,warp); s.leadn(b,qq,l*2,p-12,.24,warp); s.brassn(b,qq,l*2,p-12,.34)
     j=np.arange(N); w=j+SR*.0022*np.sin(2*np.pi*.9*j/SR)+SR*.0005*np.sin(2*np.pi*7.3*j/SR); warp=np.stack([np.interp(w,j,warp[:,c]) for c in(0,1)],1); s.lead+=np.tanh(warp*2.2)*.6
-    for i,r in enumerate([0,-4,5,7]):
+    for i,rr in enumerate([0,-4,5,7]):
         for z in (0,1):
-            b=84+2*i+z; L=[(4 if (z==0 and i==0) else 0,6,r,False),(6,3,r,True),(8,6,r,False),(14,2,r,False)]; L=[(4,4,r,False)]+L[2:] if (i==0 and z==0) else L; s.riff(b,L); s.padc(b,1,TR[r],3000,.13)
-        beat(84+2*i,("....X...X.....X.X.......X...X...","............X...........X...X.oX") if i==0 else ("X.....X...X...X.X..X....X.X.....","........X......o........X...o.oo"),1.05,1.1,2,fill=i==3)
-    for i,b in enumerate((85,87,89)): add(s.vox,choir(MOT[i]-12,2.4*BAR,880+i,.7),at(b),.2-.05*i)
-    s.hit(92); add(s.bells,bell(7+0,4),at(92,8),.34,-.2); add(s.bells,bell(6,5),at(93,2),.34,.2)
-    for b in (20,28,36,44,60,68,76): crash(b,0,.42,0); crash(b,0,.36,1)
-    s.ex=dict(cry=wet(delay(cry,3,.35,.18),hall,.34),spic=wet(spic,rm,.25),sir=wet(sir,hall,.4),tk=wet(tk,hall,.3),boom=wet(boom,hall,.45),far=far)
-    lv=dict(drum=-16.4,cym=-27,mach=-26,gtr=-17.4,bass=-21,pad=-25,arp=-30.5,vox=-23,bells=-23.5,fx=-30,brass=-22.5,lead=-20.5,cry=-19.6,spic=-20.5,sir=-25,tk=-21,boom=-17,far=-33)
-    au=[(0,-12),(6,-8),(7.95,-6),(8,5),(9,3),(9.8,-5),(12,-5),(19.9,-1),(20,0),(35.9,0),(36,.3),(51.9,.6),(52,3.5),(53.2,-3.5),(57,-3.5),(59.9,-1),(60,.4),(83.7,1.2),(83.8,1.2),(84,.6),(100,.6)]
-    x,e,u=s.out(lv,-11.8,False,92,au); f=int((93.9*BAR+2.2)*SR); x=x[:f]*np.minimum(1,(len(x[:f])-np.arange(len(x[:f])))/SR/1.5)[:,None]; save('ascendant.mp3',x,None,256,'The Ascendant (chase)'); return x,u
+            b=X+2*i+z; L=[(0,6,rr,False),(6,3,rr,True),(8,6,rr,False),(14,2,rr,False)]; L=[(4,4,rr,False)]+L[2:] if (i==0 and z==0) else L; s.riff(b,L); s.padc(b,1,TR[rr],3000,.13)
+        beat(X+2*i,("....X...X.....X.X.......X...X...","............X...........X...X.oX") if i==0 else ("X.....X...X...X.X..X....X.X.....","........X......o........X...o.oo"),1.05,1.1,2,fill=i==3)
+    for i,b in enumerate((93,95,97)): add(s.vox,choir(MOT[i]-12,2.4*BAR,880+i,.7),at(b),.2-.05*i); cue(b,8,0,2,.34-.1*i,12)      # its voice between his notes, further away every time
+    s.hit(100); ch(100*16+8,19,.42,-.3,3.4); ch(101*16+2,18,.42,.3,3.8)
+    for b in (20,28,36,44,60,68,76,84,88): crash(b,0,.42,0); crash(b,0,.36,1)
+    s.ex=dict(cry=wet(delay(cry,3,.35,.18),hall,.34),spic=wet(spic,rm,.25),sir=wet(sir,hall,.4),tk=wet(tk,hall,.3),boom=wet(boom,hall,.45),far=far,chm=wet(delay(chm,3,.45,.42),hall,.5),thr=wet(delay(thr,6,.4,.25),hall,.55))
+    lv=dict(drum=-16.4,cym=-27,mach=-26,gtr=-17.4,bass=-21,pad=-25,arp=-30.5,vox=-23,bells=-23.5,fx=-30,brass=-22.5,lead=-20.5,cry=-19.6,spic=-20.5,sir=-25,tk=-21,boom=-17,far=-33,chm=-20,thr=-23.5)
+    au=[(0,-11),(6,-7),(7.95,-5),(8,5),(9,3),(9.8,-5),(12,-5),(19.9,-2.5),(20,-2.2),(35.9,-1.6),(36,-1.2),(51.9,0),(52,3.5),(53.2,-4),(57,-4),(59.9,-1.6),(60,-.4),(75.9,.3),(76,.5),(91.7,1.3),(92,2.8),(110,2.8)]
+    x,e,u=s.out(lv,-11.8,False,100,au); f=int((102.2*BAR+2.2)*SR); x=x[:f]*np.minimum(1,(len(x[:f])-np.arange(len(x[:f])))/SR/1.5)[:,None]; save('ascendant.mp3',x,None,256,'The Ascendant (chase)'); return x,u
 def look(x,secs):
     m=pl.Meter(SR)
     for n,a,b in secs:
@@ -454,7 +481,7 @@ if which=='galiant':
 elif which=='throne': throne()
 elif which=='shadow': shadow()
 elif which=='ghost':
-    SEC=[('there',0,8),('shot',8,12),('turns',12,20),('run',20,36),('climbs',36,52),('hit',52,60),('run2',60,76),('nowayout',76,84),('badger',84,92)]; x,u=ghost(); look(x,SEC)
+    SEC=[('there',0,8),('shot',8,12),('turns',12,20),('run',20,36),('climbs',36,52),('hit',52,60),('run2',60,76),('nowayout',76,84),('top',84,92),('badger',92,100)]; x,u=ghost(); look(x,SEC)
     for k,v in u.items(): print('%-6s'%k,' '.join('%4.0f'%(20*np.log10(np.sqrt(np.mean(v[at(a):at(b)]**2))+1e-6)) for _,a,b in SEC))
     np.savez('ghost_stems.npz',**{k:v.astype(np.float32) for k,v in u.items()})
 elif which=='end':
