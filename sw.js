@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.19.0";
+const CACHE = "galactic-horizons-v1.20.0";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -96,6 +96,7 @@ const ASSETS = [
   "./assets/Badger.png",
   "./assets/Comet3D.webp",
   "./assets/Badger3D.webp",
+  "./assets/Opening.mp4",
   "./assets/Gear3D.webp",
   "./assets/Turret3D.webp",
   "./assets/Gate3D.webp",
@@ -174,6 +175,12 @@ self.addEventListener("fetch", e => {
   // Skip cross-origin requests (API calls to Cloudflare worker) — let browser handle CORS normally
   if (!e.request.url.startsWith(self.location.origin)) return;
   if (e.request.method !== "GET") return;
+
+  const range = /bytes=(\d+)-(\d*)/.exec(e.request.headers.get("range") || "");
+  if (range) {                                             // video: browsers ask for a piece at a time, and the cache only knows whole files
+    e.respondWith(caches.match(e.request.url).then(r => r ? r.arrayBuffer().then(b => { const from = +range[1], to = range[2] ? Math.min(+range[2], b.byteLength - 1) : b.byteLength - 1; if (from >= b.byteLength) return new Response("", { status: 416, headers: { "Content-Range": "bytes */" + b.byteLength } }); return new Response(b.slice(from, to + 1), { status: 206, headers: { "Content-Type": r.headers.get("Content-Type") || "video/mp4", "Content-Length": String(to - from + 1), "Content-Range": "bytes " + from + "-" + to + "/" + b.byteLength, "Accept-Ranges": "bytes" } }); }) : fetch(e.request)).catch(() => new Response("Offline", { status: 503 })));
+    return;
+  }
 
   const url = new URL(e.request.url);
   const isNav = e.request.mode === "navigate";
@@ -455,4 +462,5 @@ Every ship paints its light every few frames instead of all of them, and if your
 -V1.17.0 - The Comet and Badger are 3D models now! Well, photos of a 3D model: every lean, every wing position and six directions of light, taken beforehand, so nothing 3D runs in the game and they actually draw faster than the old ones. The wings fold in when you boost and move when you lean, Badger has his white streaks, and your gun is a real part: it kicks when you shoot, spins on rapid fire, and changing modes pulls one in and pushes the next one out. Also on the home screen, the ship menu and the opening.
 -V1.18.0 - Vengeance and Retribution are 3D now too, and all three heroes are a size bigger so you can actually see them (what can be hit stayed the same size, so it is not harder). They lean a lot more when you turn. Vengeance's struts pull on its wings and its turret turns to whatever it is shooting. Retribution really comes apart: tear a wing off and you see the frame and the pipes underneath, and the piece that floats away is the 3D one. The guns stick out bigger too. Badger grew with the Comet.
 -V1.19.0 - The enemy ships keep their drawings, but what matters on them is 3D now. Rouges, Corsairs, Bulwarks, Medics, Prometheus and the Dominion have real turrets that turn to you and kick when they fire, and they go when you break the part they sit on. The Dreadnaught carries missile launchers on its ribs. It also has eyes. So does Prometheus. They follow you. Everything that was still old got remade too: all the missiles (yours, theirs, the nuke), mines, beacons, the hook claw, the gold crates, the gun towers, and the gate at the end of a level is an actual gate you fly into.
+-V1.20.0 - THE OPENING IS A REAL CUTSCENE NOW. Shot in 3D with the actual ship models, from real camera angles: sunrise over a quiet world, the Dreadnaught goes right over your head teeth first, its eyes light up, and the Comet, Vengeance and Retribution go for it. The Dreadnaught got a real body for this, every bone in the drawing is round now (only in the film, in the game it is still the drawing). It plays in full once for everybody, and you can watch it again from the settings. New sounds for it too.
 */

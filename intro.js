@@ -1,13 +1,19 @@
-// intro.js - the opening (V1.13.7). Module INTRO.
+// intro.js - the opening (V1.13.7, filmed in 3D since V1.20.0). Module INTRO.
 //
-// A short film drawn live with the game's own ships, before the title: a quiet world, the harvesters come over it, the three heroes come through them.
+// A short film before the title: a quiet world, the Dreadnaught comes over it and wakes up, the three heroes go for it.
+// It is a video (assets/Opening.mp4), filmed beforehand with the models (tools/model/film.html), so it looks the same and runs the same everywhere. The name of
+// the game, the bars and the sounds are still made live on top. If a device cannot play it, the older film, drawn live from above, plays instead.
 // No words except the name of the game: the story is Franco's and is not told here.
 // It plays in full the first time the game is opened on a device. After that only the last seconds (the logo) play, and Settings can show it all again.
 // Anything skips it: a key, a tap, a controller button. ?nointro=1 in the address turns it off.
 const INTRO = (function () {
   "use strict";
-  const KEY = "gh_intro_seen", END = 11.4, LOGO = 8.3;                 // seconds
-  const S = { on: false, t: 0, at: 0, wait: 0, last: 0, plays: 0, skipped: false };
+  const KEY = "gh_intro_seen_3d", LIVE = { end: 11.4, logo: 8.3 }, SHOT = { end: 16.1, logo: 13.0, file: "assets/Opening.mp4" };      // seconds
+  const S = { on: false, t: 0, at: 0, wait: 0, last: 0, plays: 0, skipped: false, film: false, stuck: 0 };
+  let vid = null, LOGO = LIVE.logo, END = LIVE.end; const mode = (film) => { S.film = film; LOGO = film ? SHOT.logo : LIVE.logo; END = film ? SHOT.end : LIVE.end; };
+  const drop = () => { if (vid) { try { vid.pause(); vid.removeAttribute("src"); vid.load(); } catch (e) {} vid = null; } };
+  // the video starts loading at once. It is muted and inline, or phones would not let it start by itself
+  function reel() { drop(); try { const v = document.createElement("video"); if (!v.canPlayType || !v.canPlayType('video/mp4; codecs="avc1.640020"')) return; v.muted = v.defaultMuted = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.preload = "auto"; v.onerror = () => { v._bad = true; }; v.src = SHOT.file; vid = v; } catch (e) { vid = null; } }
   const A = {}; let word = null;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k) => (k = clamp(k, 0, 1), k * k * (3 - 2 * k)), out = (k) => 1 - Math.pow(1 - clamp(k, 0, 1), 3), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
   const FILES = { com: "Comet.png", ven: "Galactic_Horizons_Vengeance.png", ret: "Retribution.png", drone: "Harvester_Drone.png" };
@@ -18,13 +24,13 @@ const INTRO = (function () {
 
   function seen() { try { return localStorage.getItem(KEY) === "1"; } catch (e) { return true; } }
   function play(full) {
-    S.on = true; S.t = full ? 0 : LOGO - 0.5; S.wait = 0; S.warm = 0; S.last = 0; S.plays++; S.skipped = false; S.boom = 0; document.body.classList.add("intro"); NEED.forEach(pic); if (!word) { word = new Image(); word.src = "assets/Wordmark.svg"; }
+    mode(true); reel(); if (!vid) mode(false); S.full = full; S.on = true; S.stuck = 0; S.t = full ? 0 : LOGO - 0.5; if (vid) { const v = vid, at = S.t; const go = () => { if (v !== vid) return; if (at > 0) try { v.currentTime = at; } catch (e) {} const p = v.play(); if (p && p.catch) p.catch(() => { v._bad = true; }); }; if (v.readyState >= 1) go(); else v.addEventListener("loadedmetadata", go, { once: true }); } S.wait = 0; S.warm = 0; S.last = 0; S.plays++; S.skipped = false; S.boom = 0; document.body.classList.add("intro"); NEED.forEach(pic); if (!word) { word = new Image(); word.src = "assets/Wordmark.svg"; }
     addEventListener("keydown", skip, true); addEventListener("pointerdown", skip, true);
   }
   function boot() { if (/[?&]nointro=1/.test(location.search) || matchMedia("(prefers-reduced-motion: reduce)").matches) return; play(!seen()); }
   function skip(e) { if (!S.on) return; if (e && e.type) { e.preventDefault(); e.stopPropagation(); } S.skipped = true; stop(e && e.type === "pointerdown"); }
   function stop(tap) {                                           // after a tap the menu waits a moment, or the same tap would press what is under the finger
-    S.on = false; const show = () => { if (!S.on) document.body.classList.remove("intro"); }; if (tap) setTimeout(show, 380); else show(); try { localStorage.setItem(KEY, "1"); } catch (e) {} setTimeout(() => { removeEventListener("keydown", skip, true); removeEventListener("pointerdown", skip, true); }, 0);
+    drop(); S.on = false; const show = () => { if (!S.on) document.body.classList.remove("intro"); }; if (tap) setTimeout(show, 380); else show(); try { localStorage.setItem(KEY, "1"); } catch (e) {} setTimeout(() => { removeEventListener("keydown", skip, true); removeEventListener("pointerdown", skip, true); }, 0);
     setTimeout(() => { const f = document.querySelector("#loginOverlay [data-gp-default]"); if (f && Input.info().on) f.focus(); }, 30);
   }
   const padDown = () => { try { for (const p of navigator.getGamepads ? navigator.getGamepads() : []) if (p && p.buttons.some(b => b.pressed)) return true; } catch (e) {} return false; };
@@ -74,21 +80,31 @@ const INTRO = (function () {
       const g = seg(t, LOGO + 0.5, LOGO + 1.2); if (g > 0 && g < 1) { c.globalCompositeOperation = "lighter"; c.globalAlpha = Math.sin(g * Math.PI) * 0.8; const X = -w / 2 + w * g; c.drawImage(LOOK.glow("#bfe0ff"), X - w * 0.16, -h * 0.55, w * 0.32, h * 0.2); c.drawImage(LOOK.glow("#bfe0ff"), X - w * 0.1, h * 0.3, w * 0.2, h * 0.16); } }
     c.restore(); if (!noFlash()) { const f = 1 - seg(t, LOGO + 0.12, LOGO + 0.55); if (t > LOGO + 0.1 && f > 0) { c.save(); c.globalAlpha = f * 0.55; c.fillStyle = "#cfe6ff"; c.fillRect(0, 0, W, H); c.restore(); } }
   }
+  const CUE = [[3.3, "rumble"], [5.2, "rumble"], [7.28, "roar"], [8.35, "flyby"], [9.85, "dash"], [9.95, "dash"], [10.5, "flyby"], [11.65, "flyby"], [11.92, "boom"], [12.24, "boom"], [12.56, "boom"], [12.74, "boom"], [13.1, "perfect"]];
   function sounds(t) {                                           // only once the browser lets the page make noise (a replay from Settings, or an installed app)
-    const cue = [[5.4, "dash"], [6.6, "boom"], [6.95, "boom"], [7.62, "boom"], [7.8, "boom"], [LOGO + 0.1, "perfect"]]; while (S.boom < cue.length && t >= cue[S.boom][0]) { try { if (t - cue[S.boom][0] < 0.3) SND.play(cue[S.boom][1], { ui: true, volume: 0.6 }); } catch (e) {} S.boom++; }
+    const cue = S.film ? CUE : [[5.4, "dash"], [6.6, "boom"], [6.95, "boom"], [7.62, "boom"], [7.8, "boom"], [LOGO + 0.1, "perfect"]]; while (S.boom < cue.length && t >= cue[S.boom][0]) { try { if (t - cue[S.boom][0] < 0.3) SND.play(cue[S.boom][1], { ui: true, volume: 0.6 }); } catch (e) {} S.boom++; }
   }
   // called by UI.scene in place of the menu scene. true = it drew the frame
   function draw(c, now) {
     if (!S.on) return false; now = now === undefined ? performance.now() : now; const dt = S.last ? Math.min(0.1, (now - S.last) / 1000) : 0; S.last = now;
     if (padDown() && S.t > 0.4) { skip(); return false; }
+    if (S.film) return reelDraw(c, dt);
     if (S.wait < 3 && !(NEED.every(k => ok(pic(k))) && ok(word))) { S.wait += dt; c.save(); c.fillStyle = "#02040a"; c.fillRect(0, 0, GAME_W, GAME_H); c.restore(); return true; }      // the pictures first, but not for ever
     if (S.warm < NEED.length && S.wait < 4) { S.wait += dt; const k = NEED[S.warm++]; if (ok(pic(k))) SKIN.get(pic(k), { Dreadnaught: 500, Bulwark: 200 }[k] || 120); c.save(); c.fillStyle = "#02040a"; c.fillRect(0, 0, GAME_W, GAME_H); c.restore(); return true; }      // the light of every ship, one a frame, before the film rolls
     S.t += dt; at(c, S.t); sounds(S.t); if (S.t >= END) stop(); return true;
   }
+  // the film itself: the video is the clock. If it cannot start or gets stuck, the live one takes over
+  function reelDraw(c, dt) {
+    const v = vid, ready = v && v.readyState >= 2, black = () => { c.save(); c.fillStyle = "#02040a"; c.fillRect(0, 0, GAME_W, GAME_H); c.restore(); return true; };
+    if (!v || v._bad || !ready && (S.stuck += dt) > (S.t > 0.1 && S.full ? 2.5 : 5)) { const late = S.t > 1 && S.full; drop(); mode(false); S.t = S.full && !late ? 0 : LOGO - 0.5; S.boom = 0; return black(); }
+    if (!ready || v.seeking) return black(); const t = v.currentTime; if (t > S.t + 0.001) { S.t = Math.max(S.t, t); S.stuck = 0; } else if (v.ended) S.t += dt; else if ((S.stuck += dt) > 3) { v._bad = true; }
+    at(c, S.t); sounds(S.t); if (S.t >= END) stop(); return true;
+  }
+  function reelFrame(c) { const W = GAME_W, H = GAME_H, v = vid, k = Math.max(W / v.videoWidth, H / v.videoHeight), w = v.videoWidth * k, h = v.videoHeight * k; c.fillStyle = "#02040a"; c.fillRect(0, 0, W, H); c.drawImage(v, (W - w) / 2, (H - h) / 2, w, h); if (noFlash()) { const d = 1 - Math.abs(S.t - LOGO) / 0.7; if (d > 0) { c.globalAlpha = Math.min(0.85, d * 1.6); c.fillStyle = "#02040a"; c.fillRect(0, 0, W, H); c.globalAlpha = 1; } } }
   function at(c, t) {                                            // one frame of the film at time t
-    const W = GAME_W, H = GAME_H; c.save(); film(c, t); logo(c, t); const bar = H * 0.085 * (1 - ease(seg(t, END - 0.6, END))); c.globalAlpha = 1; c.fillStyle = "#000"; c.fillRect(0, 0, W, bar); c.fillRect(0, H - bar, W, bar);
-    const dark = 1 - ease(seg(t, 0, 1.3)); if (dark > 0 && S.plays) { c.globalAlpha = dark; c.fillRect(0, 0, W, H); }
+    const W = GAME_W, H = GAME_H; c.save(); if (S.on && S.film && vid && vid.videoWidth) reelFrame(c); else film(c, t); logo(c, t); const bar = H * 0.085 * (1 - ease(seg(t, END - 0.6, END))); c.globalAlpha = 1; c.fillStyle = "#000"; c.fillRect(0, 0, W, bar); c.fillRect(0, H - bar, W, bar);
+    const dark = S.film ? 0 : 1 - ease(seg(t, 0, 1.3)); if (dark > 0 && S.plays) { c.globalAlpha = dark; c.fillRect(0, 0, W, H); }
     if (t > 1.2 && t < END - 0.8) { c.globalAlpha = 0.55 * seg(t, 1.2, 2); c.fillStyle = "#a9bdd4"; c.font = Math.round(H * 0.022) + "px ui-monospace, Menlo, Consolas, monospace"; c.textAlign = "right"; c.fillText((ST.isTouch() ? "tap" : "any key") + " to skip", W - H * 0.04, H - bar * 0.38); } c.restore();
   }
-  return { S, END, LOGO, play, boot, skip, stop, draw, at };
+  return { S, get END() { return END; }, get LOGO() { return LOGO; }, SHOT, LIVE, video: () => vid, play, boot, skip, stop, draw, at };
 })();

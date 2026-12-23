@@ -1,0 +1,1 @@
+import {p,b} from './page2.mjs'; import fs from 'fs'; const L=process.argv.slice(2).map(Number); const t0=Date.now(); for(const [i,t] of L.entries()) fs.writeFileSync(`/tmp/f${i}.jpg`,Buffer.from(await p.evaluate(t=>shot(t),t),'base64')); console.log(((Date.now()-t0)/L.length/1000).toFixed(2),'s each'); await b.close();

@@ -15,6 +15,8 @@ const server = http.createServer((req, res) => {
   let p = decodeURIComponent(req.url.split('?')[0]); if (p === '/') p = '/index.html';
   const f = path.join(root, oldL01 && p === '/levels/l01.js' ? '/tests/fixtures/l01.js' : p);
   if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
+  const rg = /bytes=(\d+)-(\d*)/.exec(req.headers.range || ''), size = fs.statSync(f).size;      // video is asked for in pieces
+  if (rg) { const a = +rg[1], b = rg[2] ? +rg[2] : size - 1; res.writeHead(206, { 'Content-Type': 'video/mp4', 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${a}-${b}/${size}`, 'Content-Length': b - a + 1 }); return fs.createReadStream(f, { start: a, end: b }).pipe(res); }
   res.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
 });
 await new Promise(r => server.listen(0, r));
@@ -1160,7 +1162,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
       add('drawing: zones, statuses, mines, cache and shrapnel draw on Low and High without frame errors', errs() === er);
       const fr = (await (await fetch('index.html')).text()), sw = await (await fetch('sw.js')).text();
       add('files: combat.js is loaded by the page and cached by the service worker', /<script src="combat.js"><\/script>/.test(fr) && /"\.\/combat\.js"/.test(sw));
-      add('files: version label and cache name say 1.12.6, and the SW and index carry guns.js, ships.js, style.js, level.js and the Dominion data', /v1\.(12\.\d+|1[3-9]\.\d+)/.test(fr) && /galactic-horizons-v1\.(12\.\d+|1[3-9]\.\d+)"/.test(sw) && /"\.\/controls\.js"/.test(sw) && /<script src="controls\.js"><\/script>/.test(fr) && /"\.\/style\.js"/.test(sw) && /"\.\/level\.js"/.test(sw) && /<script src="style\.js"><\/script>/.test(fr) && /<script src="level\.js"><\/script>/.test(fr) && fr.indexOf('ships.js') < fr.indexOf('style.js') && fr.indexOf('style.js') < fr.indexOf('level.js') && fr.indexOf('level.js') < fr.indexOf('guns.js') && /"\.\/guns\.js"/.test(sw) && /<script src="guns.js"><\/script>/.test(fr) && /"\.\/ships\.js"/.test(sw) && /"\.\/ships_dominion\.js"/.test(sw) && /<script src="ships\.js"><\/script>/.test(fr) && /<script src="ships_dominion\.js"><\/script>/.test(fr) && fr.indexOf('ships_dominion.js') < fr.indexOf('ships.js') && fr.indexOf('ships.js') < fr.indexOf('game.js'));
+      add('files: version label and cache name say 1.12.6, and the SW and index carry guns.js, ships.js, style.js, level.js and the Dominion data', /v1\.(12\.\d+|(?:1[3-9]|2\d)\.\d+)/.test(fr) && /galactic-horizons-v1\.(12\.\d+|(?:1[3-9]|2\d)\.\d+)"/.test(sw) && /"\.\/controls\.js"/.test(sw) && /<script src="controls\.js"><\/script>/.test(fr) && /"\.\/style\.js"/.test(sw) && /"\.\/level\.js"/.test(sw) && /<script src="style\.js"><\/script>/.test(fr) && /<script src="level\.js"><\/script>/.test(fr) && fr.indexOf('ships.js') < fr.indexOf('style.js') && fr.indexOf('style.js') < fr.indexOf('level.js') && fr.indexOf('level.js') < fr.indexOf('guns.js') && /"\.\/guns\.js"/.test(sw) && /<script src="guns.js"><\/script>/.test(fr) && /"\.\/ships\.js"/.test(sw) && /"\.\/ships_dominion\.js"/.test(sw) && /<script src="ships\.js"><\/script>/.test(fr) && /<script src="ships_dominion\.js"><\/script>/.test(fr) && fr.indexOf('ships_dominion.js') < fr.indexOf('ships.js') && fr.indexOf('ships.js') < fr.indexOf('game.js'));
     }
     add('combat: no frame errors anywhere in the combat tests', errs() === e0, window.__ghErrors && window.__ghErrors.last);
     return R;
@@ -2858,7 +2860,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     warp(2000, 1250); run(2); try { ST.drawBackdrop(cx2); ST.drawGrid(cx2); } catch (e) { derr5 = String(e); } const nearDrawn = LV.info().drawn;
     warp(10000, 3000); run(2); try { ST.drawBackdrop(cx2); ST.drawGrid(cx2); } catch (e) { derr5 += String(e); } const farDrawn = LV.info().drawn;
     add('r5 draw: the level draws without errors, and only the rocks on screen are drawn', derr5 === '' && nearDrawn > 3 && nearDrawn < LV.rocks().length / 2 && farDrawn < nearDrawn, JSON.stringify([derr5, nearDrawn, farDrawn, LV.rocks().length]));
-    add('r5 files: index and the service worker carry levels/l01.js before level.js and the version says 1.12.6', await (async () => { const fr = await (await fetch('index.html')).text(), sw = await (await fetch('sw.js')).text(); return /v1\.(12\.\d+|1[3-9]\.\d+)</.test(fr) && /galactic-horizons-v1\.(12\.\d+|1[3-9]\.\d+)"/.test(sw) && /"\.\/levels\/l01\.js"/.test(sw) && fr.indexOf('levels/l01.js') > 0 && fr.indexOf('levels/l01.js') < fr.indexOf('level.js"') && fr.indexOf('ui.js') > 0; })());
+    add('r5 files: index and the service worker carry levels/l01.js before level.js and the version says 1.12.6', await (async () => { const fr = await (await fetch('index.html')).text(), sw = await (await fetch('sw.js')).text(); return /v1\.(12\.\d+|(?:1[3-9]|2\d)\.\d+)</.test(fr) && /galactic-horizons-v1\.(12\.\d+|(?:1[3-9]|2\d)\.\d+)"/.test(sw) && /"\.\/levels\/l01\.js"/.test(sw) && fr.indexOf('levels/l01.js') > 0 && fr.indexOf('levels/l01.js') < fr.indexOf('level.js"') && fr.indexOf('ui.js') > 0; })());
     return R;
   });
   for (const [name, ok, detail] of out12) report(name, ok, detail);
@@ -2996,7 +2998,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     free('Comet'); ST.buildTouch();
     add('r6 touch: Mend and Surge share one POWER button since 1.13', !!document.getElementById('stPower') && !document.getElementById('stMend') && ST.LAY_IDS.includes('stPower'), ST.LAY_IDS.join());
     add('r6 controls: the controls screen lists both new actions', (() => { CTL.open(); const h = document.getElementById('controlsMenu').innerHTML; CTL.close(); document.getElementById('settingsMenu').style.display = 'none'; return /Mend/.test(h) && /Surge/.test(h); })());
-    add('r6 files: version 1.12.6 in the page and the service worker', await (async () => { const fr = await (await fetch('index.html')).text(), sw = await (await fetch('sw.js')).text(); return /v1\.(12\.\d+|1[3-9]\.\d+)</.test(fr) && /galactic-horizons-v1\.(12\.\d+|1[3-9]\.\d+)"/.test(sw); })());
+    add('r6 files: version 1.12.6 in the page and the service worker', await (async () => { const fr = await (await fetch('index.html')).text(), sw = await (await fetch('sw.js')).text(); return /v1\.(12\.\d+|(?:1[3-9]|2\d)\.\d+)</.test(fr) && /galactic-horizons-v1\.(12\.\d+|(?:1[3-9]|2\d)\.\d+)"/.test(sw); })());
     return R;
   });
   for (const [name, ok, detail] of out12) report(name, ok, detail);
@@ -3153,7 +3155,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
       add('r7 mend: no parry, no surge, no dash, no boost, no weapon swap', GN.parry() === false && GN.surge() === false && ST.dash() === false && (ST.boostToggle ? (ST.boostToggle(), ST.S.boostOn === false) : true) && GN.swap(1) === false, JSON.stringify([GN.parryReady(), ST.S.boostOn, GN.S.mode]));
       Input.setVirtual('mend', false); runp(2, true); add('r7 mend: let go and it all works again', GN.S.mend === false && GN.parryReady() && ST.dashReady()); }
 
-    add('r7 files: version 1.12.7 or later in the page and the service worker', await (async () => { const fr = await (await fetch('index.html')).text(), sw = await (await fetch('sw.js')).text(); return /v1\.(12\.\d+|1[3-9]\.\d+)</.test(fr) && /galactic-horizons-v1\.(12\.\d+|1[3-9]\.\d+)"/.test(sw) && /V1\.12\.7 - MISSILES/.test(sw); })());
+    add('r7 files: version 1.12.7 or later in the page and the service worker', await (async () => { const fr = await (await fetch('index.html')).text(), sw = await (await fetch('sw.js')).text(); return /v1\.(12\.\d+|(?:1[3-9]|2\d)\.\d+)</.test(fr) && /galactic-horizons-v1\.(12\.\d+|(?:1[3-9]|2\d)\.\d+)"/.test(sw) && /V1\.12\.7 - MISSILES/.test(sw); })());
     return R;
   });
   for (const [name, ok, detail] of out12) report(name, ok, detail);
@@ -3331,7 +3333,7 @@ for (const [name, ok, detail] of out3) report(name, ok, detail);
     // HUD and draw do not throw
     free('Comet'); { for (let i = 0; i < 6; i++) { GN.pick(i); GN.S.swapCd = 0; runp(3); } const cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720; const c2 = cv.getContext('2d'); let ok = true; try { devAt(100, -50); devAt(100, 50); GN.S.drill = { _drill: true, x: pcx() + 40, y: pcy(), w: 16, h: 16, vx: 0, vy: 0, st: 'free', depth: 2, hot: 100, life: 300 }; runp(2); GN.drawWorld(c2); GN.drawHUD(c2); GN.wheel.open = true; GN.wheel.t = 9; GN.wheel.ax = 400; GN.wheel.ay = 300; GN.wheel.sel = 3; GN.drawWheel(c2); GN.wheel.open = false; } catch (e) { ok = e.message; }
       add('r8 draw: world, HUD and the six-slot wheel draw without error', ok === true, ok); }
-    add('r8 files: version 1.12.8 in the page and the service worker', await (async () => { const fr = await (await fetch('index.html')).text(), sw = await (await fetch('sw.js')).text(); return /v1\.(12\.\d+|1[3-9]\.\d+)/.test(fr) && /galactic-horizons-v1\.(12\.\d+|1[3-9]\.\d+)/.test(sw) && /V1\.12\.8 - BEACON/.test(sw); })());
+    add('r8 files: version 1.12.8 in the page and the service worker', await (async () => { const fr = await (await fetch('index.html')).text(), sw = await (await fetch('sw.js')).text(); return /v1\.(12\.\d+|(?:1[3-9]|2\d)\.\d+)/.test(fr) && /galactic-horizons-v1\.(12\.\d+|(?:1[3-9]|2\d)\.\d+)/.test(sw) && /V1\.12\.8 - BEACON/.test(sw); })());
     add('r8 errors: no frame errors from the game loop', !(window.__ghErrors && window.__ghErrors.length), JSON.stringify(window.__ghErrors && window.__ghErrors.slice(0, 2)));
     return R;
   });
@@ -4000,6 +4002,21 @@ oldL01 = false;
   });
   for (const [n, ok, d] of out) report(n, ok, d);
   report('r23: no page errors', errsR.length === 0, errsR.slice(0, 2).join(' | ')); await pg.close();
+}
+// R24 (1.20.0): the opening is a film shot with the 3D models
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } }), pg = await ctx.newPage(); const errsR = []; pg.on('pageerror', e => errsR.push(e.message));
+  await pg.goto(`http://localhost:${port}/index.html`); let a = null; for (let i = 0; i < 40; i++) { await pg.waitForTimeout(200); a = await pg.evaluate(() => [INTRO.S.film, INTRO.S.t]); if (a[1] > 0.6) break; }
+  report('r24 film: it starts by itself, as a video', a[0] === true && a[1] > 0.6, JSON.stringify(a));
+  const px = await pg.evaluate(() => { const c = document.getElementById('gameCanvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < d.length; i += 400) s += d[i] + d[i + 1] + d[i + 2]; return s; }); report('r24 film: there is a picture on the screen', px > 2000, px);
+  report('r24 film: it ends after the name of the game', await pg.evaluate(async () => { const v = INTRO.video(); if (!(v.duration > INTRO.END)) return 'short ' + v.duration; for (let i = 0; i < 60 && !(v.buffered.length && v.buffered.end(v.buffered.length - 1) > INTRO.END); i++) await new Promise(r => setTimeout(r, 100)); v.currentTime = INTRO.END - 0.4; for (let i = 0; i < 40 && INTRO.S.on; i++) await new Promise(r => setTimeout(r, 100)); return !INTRO.S.on && INTRO.video() === null || [INTRO.S.on, INTRO.S.t, INTRO.S.film].join(); }).then(r => (a = r) === true), String(a));
+  await pg.reload(); await pg.waitForTimeout(1200); report('r24 film: after the first time only the end plays', await pg.evaluate(() => INTRO.S.film && INTRO.S.t >= INTRO.LOGO - 0.6 && INTRO.S.t < INTRO.END), await pg.evaluate(() => INTRO.S.t)); await pg.keyboard.press('Space');
+  // a device that cannot play it
+  const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 720 } }), p2 = await ctx2.newPage(); p2.on('pageerror', e => errsR.push(e.message)); await p2.route('**/Opening.mp4', r => r.abort()); await p2.goto(`http://localhost:${port}/index.html`); let b = null; for (let i = 0; i < 40; i++) { await p2.waitForTimeout(200); b = await p2.evaluate(() => [INTRO.S.film, INTRO.S.on, INTRO.S.t, INTRO.END]); if (!b[0] && b[2] > 0.3) break; } report('r24 film: without the video the live one plays', !b[0] && b[1] && b[2] > 0.3 && b[3] < 12, JSON.stringify(b));
+  await ctx2.close();
+  // the pieces a video is asked for, out of the cache
+  const part = await pg.evaluate(async () => { const src = await (await fetch('sw.js')).text(), L = {}; const body = new Uint8Array(1000).map((_, i) => i & 255), fake = { addEventListener: (n, f) => { L[n] = f; }, location: self.location, skipWaiting() {}, clients: { claim() {} } }; new Function('self', 'caches', 'fetch', src)(fake, { match: async () => new Response(body, { headers: { 'Content-Type': 'video/mp4' } }), open: async () => ({ put() {} }), keys: async () => [] }, async () => new Response('net')); const ask = async (h) => { let r; L.fetch({ request: new Request(self.location.origin + '/assets/Opening.mp4', { headers: { range: h } }), respondWith: p => { r = p; } }); return r; }; const x = await ask('bytes=10-19'), y = await ask('bytes=990-'), z = await ask('bytes=5000-'); return [x.status, new Uint8Array(await x.arrayBuffer())[0], x.headers.get('Content-Range'), (await y.arrayBuffer()).byteLength, z.status]; }); report('r24 offline: a piece of the video comes out of the cache', part[0] === 206 && part[1] === 10 && part[2] === 'bytes 10-19/1000' && part[3] === 10 && part[4] === 416, JSON.stringify(part));
+  report('r24: no page errors', errsR.length === 0, errsR.slice(0, 2).join(' | ')); await ctx.close();
 }
   // r9: a device the browser calls a phone still plays with a real mouse and keyboard (touchscreen laptops, Android with a mouse)
   for (const [label, uaOpt] of [['phone-detected PC', { userAgent: 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36' }], ['plain PC', {}]]) {
