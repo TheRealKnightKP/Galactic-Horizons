@@ -83,7 +83,7 @@ const SND = (function () {
     o = o || {}; if (typeof audioCtx === "undefined" || !audioCtx || quiet() || (typeof gamePaused !== "undefined" && gamePaused && !o.ui)) return false;
     if (!make() || !R[name]) return false;
     const now = performance.now(); if (now - (last[name] || -1e9) < (o.gap || 28)) return false; last[name] = now;
-    if (audioCtx.state === "suspended") { audioCtx.resume(); return false; }
+    if (audioAsleep()) { audioWake(); return false; }
     try {
       let far = 1, pan = 0; if (o.x !== undefined && window.gameMode === "story") { const c = ST.S.cam, d = (o.x - c.x) / (GAME_W / c.zt / 2); pan = Math.max(-0.75, Math.min(0.75, d * 0.6)); far = Math.max(0, 1 - Math.max(0, Math.abs(d) - 1) * 0.8); if (far <= 0.02) return false; }      // where it is: left, right, or too far
       const src = audioCtx.createBufferSource(), g = audioCtx.createGain(); src.buffer = build(name); src.playbackRate.value = Math.max(0.2, (o.pitch || 1) * (o.exact ? 1 : 0.97 + Math.random() * 0.06));

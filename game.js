@@ -640,7 +640,7 @@ const SOUND_FILES = {
 };
 
 function initAudio() {
-  if (audioCtx) { if (audioCtx.state === "suspended") audioCtx.resume(); return; }
+  if (audioCtx) { if (audioAsleep()) audioCtx.resume(); return; }
   audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   let loaded = 0;
   const total = Object.keys(SOUND_FILES).length;
@@ -657,7 +657,7 @@ function playSound(key, { volume = 1.0, pitch = 1.0, ui = false } = {}) {
   if (!audioCtx || !audioBuffers[key]) return;
   if (gameSettings.mute || gameSettings.volume <= 0) return;
   if (gamePaused && !ui) return;
-  if (audioCtx.state === "suspended") { audioCtx.resume(); return; }
+  if (audioAsleep()) { audioCtx.resume(); return; }
   try {
     const src  = audioCtx.createBufferSource();
     const gain = audioCtx.createGain();
@@ -4135,6 +4135,11 @@ function _pauseKey(e) {
 // Switching tab or window pauses a run by itself (works on phones too).
 window.addEventListener("blur", () => { if (canPause()) pauseGame(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden && canPause()) pauseGame(); });
+// Out of sight, out of earshot: the music stops when you leave the app and comes back with you. An iPhone calls it "interrupted" after a call or a locked screen, and only a touch wakes it
+function audioAsleep() { return !!audioCtx && audioCtx.state !== "running" && audioCtx.state !== "closed"; }
+function audioWake() { if (audioAsleep() && !document.hidden) { try { const p = audioCtx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} } }
+document.addEventListener("visibilitychange", () => { if (typeof audioCtx === "undefined" || !audioCtx) return; if (document.hidden) { try { const p = audioCtx.suspend(); if (p && p.catch) p.catch(() => {}); } catch (e) {} } else audioWake(); });
+for (const k of ["pointerdown", "touchend", "keydown"]) document.addEventListener(k, audioWake, { capture: true, passive: true });
 
 // ── Settings screen ───────────────────────────────────────────
 let _settingsFrom = "top";

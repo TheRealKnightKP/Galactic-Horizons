@@ -79,5 +79,5 @@ const ART = (function () {
   function rock(k) { if (k._cv) return k._cv; if (!k._wait) { k._wait = true; queue.push(k); } return null; }
   function bakeAll(list, x, y) { queue.length = 0; const l = list.slice().sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)); for (const k of l) { k._wait = true; queue.push(k); } for (let i = 0; i < 6; i++) step(); }
   function step() { const k = queue.shift(); if (k && !k._cv) bakeRock(k); }      // one a frame, so a big field never stops the game
-  return { T, titlePlanet, L, planet, drawPlanet, rock, bakeAll, step, fbm, noise, h3, mix, rgb, sm, canvas, clear: () => { cache.clear(); queue.length = 0; }, left: () => queue.length };
+  return { T, titlePlanet, L, planet, drawPlanet, rock, bakeAll, step, fbm, noise, h3, mix, rgb, sm, canvas, clear: () => { cache.clear(); queue.length = 0; }, forget: (n) => { for (const k of [...cache.keys()].slice(0, Math.max(0, cache.size - n))) cache.delete(k); }, left: () => queue.length };
 })();

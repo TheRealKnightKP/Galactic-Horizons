@@ -139,3 +139,6 @@ The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter
 ## V1.31.0: The lost recorders
 - `box.js` (BOX) and `levels/act1_boxes.js` (the words and where they are). Kept in the story save as `box`. `BOX.info`, `BOX.play` for the map, `BOX.ready()` when all eight are found and the act is over (scene `eight`).
 - `rooms.js`: the `tape` set. `levels/l07.js` has a room that is on no map.
+
+## V1.31.1: Checks
+- `skin.js` forgets cut pictures nobody used for ten seconds, and everything of the last mission when a new one starts. `game.js` `audioWake()` handles suspended and interrupted audio.

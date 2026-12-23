@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.31.0";
+const CACHE = "galactic-horizons-v1.31.1";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -525,4 +525,7 @@ what is left of their Comets, far away from the way through. There is no arrow. 
 if you die after. Eight of them, two of each pilot. The map plays them again and tells you where one is still missing. If you have all eight (and Act 1 done) there is one more scene. I am not going to
 say what the other thing is. The news on the phone map do not sit on top of the buttons anymore. And the phone has less
 to paint: the coloured clouds of the open missions cost almost nothing now (The Broken Belt paints 40% less every frame) and look the same.
+-V1.31.1 - a night of looking for trouble. The game kept every damaged version of every ship in memory, so a long session on a phone ended in a crash: it needs less than half now and does not grow anymore. Beating Simulator 5
+with its own echo broke a frame. On the iPhone the sound came back dead after a call or a locked screen, and on Android the music went on playing after you left the app. The buttons on the map are big
+enough for a thumb, and Bone Throne has its whole name again.
 */

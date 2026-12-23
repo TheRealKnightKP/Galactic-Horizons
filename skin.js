@@ -76,7 +76,7 @@ const SKIN = (function () {
     return { w: W, h: H, lx: [L[0].c, L[1].c], ly: [L[2].c, L[3].c], any, lamp: ec, halo, pad: pad / W, pulse, burn: dc, ember: bc };
   }
   const key = (img) => (img.src || "?").replace(/Dreadnaught[123]/, "Dreadnaught");
-  function get(img, w) { const k = key(img); let b = sets.get(k); if (b === undefined) { b = bake(img, w); if (sets.size > 40) sets.clear(); sets.set(k, b); } return b; }
+  function get(img, w) { if (img.complete === false) return null; const k = key(img); let b = sets.get(k); if (b === undefined) { b = bake(img, w); if (sets.size > 40) sets.clear(); sets.set(k, b); } return b; }
   // a ship that has lost parts: the same pictures, cut to what is left
   const spare = [];                                              // pictures of a state the ship has left behind, used again for the next one (only the Dominion's: nobody else looks at them)
   const val = (v) => typeof v === "function" ? v() : v;
@@ -86,8 +86,9 @@ const SKIN = (function () {
     if (!a) {
       const f = (c, p, m) => { const i = spare.findIndex(z => z.width === c.width && z.height === c.height), n = i < 0 ? mk(c.width, c.height) : spare.splice(i, 1)[0], q = n.getContext("2d"); q.globalCompositeOperation = "copy"; q.drawImage(c, 0, 0); q.globalCompositeOperation = "destination-in"; const e = p ? c.width * b.pad / (1 + 2 * b.pad) : 0; q.drawImage(m, e, e, c.width - e * 2, c.height - e * 2); return n; };
       a = { w: b.w, h: b.h, pad: b.pad, lx: [], ly: [], pulse: [], todo: [() => { body = val(body); }, () => { lampBody = val(lampBody) || body; }] }; const t = a.todo; for (const n of [0, 1]) { t.push(() => { a.lx[n] = f(b.lx[n], 0, body); }); t.push(() => { a.ly[n] = f(b.ly[n], 0, body); }); } t.push(() => { a.lamp = f(b.lamp, 0, lampBody); }, () => { a.halo = f(b.halo, 1, lampBody); }, () => { a.burn = f(b.burn, 0, body); a.ember = f(b.ember, 0, body); }); b.pulse.forEach((c, n) => t.push(() => { a.pulse[n] = f(c, 0, lampBody); }));
-      if (cuts.size > 60) cuts.clear(); cuts.set(k, a); a.f = -1;
+      if (cuts.size > 14) for (const [q, v] of cuts) if (!(frameCount - v.u < 600)) cuts.delete(q); if (cuts.size > 60) cuts.clear(); cuts.set(k, a); a.f = -1;      // a state no ship has been in for ten seconds is forgotten (they are a megabyte and more each)
     }
+    a.u = frameCount;
     if (a.todo.length && (!o || a.f !== frameCount)) { a.f = frameCount; for (let n = 0; a.todo.length && (!o || n < 1); n++) a.todo.shift()(); if (!a.todo.length && o && o.mod && o._skB && o._skB !== b && o._skB !== a) { const z = o._skB; for (const [q, v] of cuts) if (v === z) cuts.delete(q); spare.push(...z.lx, ...z.ly, z.lamp, z.halo, z.burn, z.ember, ...z.pulse); if (spare.length > 40) spare.length = 40; } } return a.todo.length ? (o && o._skB) || b : o ? (o._skB = a) : a;
   }
 
@@ -95,7 +96,7 @@ const SKIN = (function () {
   let todo = [], timer = 0;
   function needs(lv, hero) { const o = new Map(), z = ST.T.size, put = (f, w) => { if (f && !f.startsWith("code:")) o.set(f, Math.max(o.get(f) || 0, w)); }, L = GH_LEVELS[lv]; if (hero && SHIPS[hero]) put(SHIPS[hero].image, z[hero] || 40); if (hero === "Retribution") o.delete("Retribution.png"); if (L && L.act) { put("Badger.png", 44); if (L.haven) { put("Hauler.png", 210); put(ENEMIES.Dreadnaught.image, z.Dreadnaught || 900); } } for (const a of L && L.allies || []) { const d = WING.DEF[a[0]]; if (d) put(d.img, d.w); } for (const en of L && L.encounters || []) for (const b of en.boats || []) { const d = WING.DEF[b[1]]; if (d) put(d.img, d.w); put("Hauler.png", 210); } if (L && L.encounters) for (const en of L.encounters) for (const wv of LV.wavesOf(en) || []) for (const q of wv || []) { const d = ENEMIES[q[0]]; if (d && q[0] !== "Dominion") put(d.image, z[q[0]] || 60); } return o; }
   function one() { const [f, w] = todo.shift(), im = getImage(f); if (im.complete && im.naturalWidth) get(im, w); }
-  function warm(lv, hero, now) { const keep = needs(lv, hero); if (now && sets.size > 12) for (const k of [...sets.keys()]) if (![...keep.keys()].some(f => k.endsWith(f) || k.includes("Dreadnaught") && f.includes("Dreadnaught"))) sets.delete(k); todo = [...keep].filter(([f]) => !sets.has(key(getImage(f)))); clearTimeout(timer); if (now) { while (todo.length) one(); return; } const step = () => { if (!todo.length) return; try { one(); } catch (e) {} timer = setTimeout(step, 140); }; timer = setTimeout(step, 500); }
+  function warm(lv, hero, now) { const keep = needs(lv, hero); if (now) { cuts.clear(); spare.length = 0; } if (now && sets.size > 5) for (const k of [...sets.keys()]) if (![...keep.keys()].some(f => k.endsWith(f) || k.includes("Dreadnaught") && f.includes("Dreadnaught"))) sets.delete(k); todo = [...keep].filter(([f]) => !sets.has(key(getImage(f)))); clearTimeout(timer); if (now) { while (todo.length) one(); return; } const step = () => { if (!todo.length) return; try { one(); } catch (e) {} timer = setTimeout(step, 140); }; timer = setTimeout(step, 500); }
 
   // ── While it flies ─────────────────────────────────────────
   const now = (o) => o._clk === undefined ? frameCount : o._clk;      // the menus and the film have their own clock
@@ -148,5 +149,5 @@ const SKIN = (function () {
       if (boost && !low()) { c.globalAlpha = 0.8; for (let d = 0; d < 3; d++) { const X = x - L * (0.28 + d * 0.2), q = W * (0.5 - d * 0.12); c.beginPath(); c.moveTo(X + q * 1.3, y); c.lineTo(X, y - q); c.lineTo(X - q * 1.3, y); c.lineTo(X, y + q); c.closePath(); c.fill(); } } });
     c.restore(); return true;
   }
-  return { wear, show, doll, JOINT, turn, warm, needs, T, S, JET, get, cut, bake, lean, over, fire, clear: () => { sets.clear(); cuts.clear(); } };
+  return { wear, show, doll, JOINT, turn, warm, needs, T, S, JET, get, cut, bake, lean, over, fire, clear: () => { sets.clear(); cuts.clear(); }, held: () => cuts.size };
 })();
