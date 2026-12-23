@@ -188,6 +188,9 @@ body.intro .menu, body.intro #loginOverlay, body.intro #gameNotif { visibility: 
 .gh-levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
 .menu .gh-lv { margin: 0; padding: 10px 12px; text-align: left; position: relative; min-height: 74px; background: rgba(10,20,36,0.7); display: flex; flex-direction: column; justify-content: flex-end; gap: 3px; }
 .menu .gh-lv.sm { min-height: 52px; }
+.gh-lab { position: fixed; z-index: 10001; top: 8px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; }
+.gh-lab button { margin: 0; padding: 6px 10px; font-size: 11px; color: #cfe0ee; background: rgba(10,20,36,0.8); border: 1px solid #35506e; border-radius: 6px; cursor: pointer; touch-action: manipulation; white-space: nowrap; }
+.gh-lab button b { color: var(--gold); }
 .gh-ln { position: absolute; left: 12px; top: 8px; font-size: 12px; color: var(--dim); }
 .gh-rank { position: absolute; right: 12px; top: 4px; font-size: 26px; font-weight: bold; font-style: italic; }
 .gh-lt { font-size: 13px; font-weight: bold; color: #fff; }

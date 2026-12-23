@@ -138,7 +138,7 @@ const GN = (function () {
     S.missMax = S.miss = h.miss; S.missT = 0;
     S.parryT = 0; S.parryRec = 0; S.parryRecMax = 0; S.parryHit = 0;
     S.flash = 0; S.last = ""; S.pend = []; S.over = 0; S.overBoom = 0; S.src = null; S.altHit = null;
-    if (typeof SAW !== "undefined") SAW.reset(typeof VAR !== "undefined" ? VAR.sawMax(h.saws) : h.saws); if (typeof PRM !== "undefined") PRM.reset(); if (typeof AIM !== "undefined") AIM.reset();
+    if (typeof SAW !== "undefined") SAW.reset(typeof VAR !== "undefined" ? VAR.sawMax(h.saws) : h.saws); RX.reset(); if (typeof AIM !== "undefined") AIM.reset();
     if (typeof enemies !== "undefined") for (const e of enemies) e._revA = 0;
   }
 
@@ -163,7 +163,7 @@ const GN = (function () {
   // Six slices of 60 degrees, clockwise from the top right: modes 1..6 = top right, right, bottom right, bottom left, left, top left.
   // A quick tap with no drag goes back to the gun you had before.
   const W = { open: false, live: false, cast: false, altWas: false, at: 0, ax: 0, ay: 0, sel: -1, t: 0, ptr: null, seen: false };
-  const WHEEL = { rOut: 122, rIn: 38, dead: 32, tap: 14 };
+  const WHEEL = { rOut: 138, rIn: 42, dead: 32, tap: 14, tOut: 172, tIn: 66 };      // tOut, tIn: on a phone, in the middle of the screen where no thumb covers it
   const ALTN = { precision: "SNAP SHOT", burst: "BALL", missile: "MARK", utility: "HOOK", beacon: "DEVICE", saw: "RECALL" };
   const WMID = [-60, 0, 60, 120, 180, -120].map(d => d * Math.PI / 180);
   function wheelPtr(x, y) { W.ptr = x == null ? null : { x, y }; }              // touch feeds its finger position here
@@ -215,21 +215,21 @@ const GN = (function () {
   }
   function drawWheel(c2) {
     if (!W.open) return;
-    const R = WHEEL.rOut, cx = Math.max(R + 14, Math.min(GAME_W - R - 14, W.ax)), cy = Math.max(R + 14, Math.min(GAME_H - R - 34, W.ay));
+    const R = W.live ? WHEEL.tOut : WHEEL.rOut, rI = W.live ? WHEEL.tIn : WHEEL.rIn, z = W.live ? 1.45 : 1.1, cx = W.live ? GAME_W / 2 : Math.max(R + 14, Math.min(GAME_W - R - 14, W.ax)), cy = W.live ? (GAME_H - 14) / 2 : Math.max(R + 14, Math.min(GAME_H - R - 34, W.ay));
     const fade = Math.min(1, W.t / 5), h = W.sel >= 0 ? W.sel : S.mode;
     c2.save(); c2.globalAlpha = fade; c2.textAlign = "center";
     c2.fillStyle = "rgba(4,10,18,0.55)"; c2.beginPath(); c2.arc(cx, cy, R + 6, 0, 6.2832); c2.fill();
     const mid = WMID, gap = 0.05, hw = Math.PI / 6;
     for (let i = 0; i < MODES.length; i++) {
       const m = MODES[i], on = i === W.sel, cur = i === S.mode, ro = R + (on ? 7 : 0), a0 = mid[i] - hw + gap, a1 = mid[i] + hw - gap;
-      c2.beginPath(); c2.arc(cx, cy, ro, a0, a1); c2.arc(cx, cy, WHEEL.rIn, a1, a0, true); c2.closePath();
+      c2.beginPath(); c2.arc(cx, cy, ro, a0, a1); c2.arc(cx, cy, rI, a1, a0, true); c2.closePath();
       c2.fillStyle = m.color; c2.globalAlpha = fade * (on ? 0.8 : 0.2); c2.fill();
       c2.globalAlpha = fade; c2.strokeStyle = cur ? "#ffffff" : m.color; c2.lineWidth = cur ? 2.5 : 1.2; c2.stroke();
-      const ir = (ro + WHEEL.rIn) / 2 + 2; _icon(c2, m.id, cx + Math.cos(mid[i]) * ir, cy + Math.sin(mid[i]) * ir, on ? 22 : 18, on ? "#06121c" : m.color);
+      const ir = (ro + rI) / 2 + 2; _icon(c2, m.id, cx + Math.cos(mid[i]) * ir, cy + Math.sin(mid[i]) * ir, (on ? 24 : 18) * z, on ? "#06121c" : m.color);
       c2.fillStyle = on ? "#06121c" : "#cfe0ee"; c2.font = "bold 10px monospace"; c2.fillText((i + 1) + "", cx + Math.cos(mid[i]) * (ro - 11), cy + Math.sin(mid[i]) * (ro - 11) + 3);
     }
-    const hm = MODES[h];
-    c2.fillStyle = hm.color; c2.font = "bold 12px monospace"; c2.fillText(W.cast ? "ALT" : hm.short, cx, cy + 4);
+    const hm = MODES[h]; if (W.live && W.kx !== undefined) { const d = Math.min(1, Math.hypot(W.kx, W.ky)), a = Math.atan2(W.ky, W.kx); c2.globalAlpha = fade * 0.9; c2.strokeStyle = "#fff"; c2.lineWidth = 3; c2.beginPath(); c2.arc(cx + Math.cos(a) * rI * 0.8 * d, cy + Math.sin(a) * rI * 0.8 * d, 9, 0, 6.2832); c2.stroke(); c2.globalAlpha = fade; }      // where your finger is
+    c2.fillStyle = hm.color; c2.font = "bold " + (W.live ? 15 : 12) + "px monospace"; c2.fillText(W.live ? (W.cast ? ALTN[hm.id].toUpperCase() : hm.name) : W.cast ? "ALT" : hm.short, cx, cy + 4); if (W.live) { c2.restore(); return; }
     c2.fillStyle = "#cfe0ee"; c2.font = "bold 12px monospace"; c2.fillText(W.cast || (W.live && W.cast) ? ALTN[hm.id] : hm.name, cx, cy + R + 24);
     if (!W.live && !W.cast) { c2.fillStyle = "rgba(207,224,238,0.6)"; c2.font = "9px monospace"; c2.fillText("alt = cast " + ALTN[hm.id], cx, cy + R + 36); }
     c2.restore();
@@ -465,7 +465,7 @@ const GN = (function () {
   }
   function segDist(px, py, x1, y1, x2, y2) { const dx = x2 - x1, dy = y2 - y1, l2 = dx * dx + dy * dy || 1; const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / l2)); return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy)); }
   function popAlong(segs) {                                   // a hitscan that passes a missile sets it off
-    devAlong(segs); for (const sg of segs) { FOE.snipe(sg.x1, sg.y1, sg.a, Math.hypot(sg.x2 - sg.x1, sg.y2 - sg.y1)); LV.shootLine(sg.x1, sg.y1, sg.x2, sg.y2, ws().damage * 2); }
+    devAlong(segs); for (const sg of segs) { FOE.snipe(sg.x1, sg.y1, sg.a, Math.hypot(sg.x2 - sg.x1, sg.y2 - sg.y1)); LV.shootLine(sg.x1, sg.y1, sg.x2, sg.y2, ws().damage * 2); RX.lineHit(sg.x1, sg.y1, sg.x2, sg.y2); }
     for (const sg of segs) for (const m of playerBullets.slice()) {
       if (!isMsl(m) || m._hooked) continue;
       if (segDist(bcx(m), bcy(m), sg.x1, sg.y1, sg.x2, sg.y2) <= T.msl.shot) boomMissile(m, 0, 1);
@@ -694,7 +694,7 @@ const GN = (function () {
     if (typeof SAW !== "undefined") for (const w of SAW.list) { if (w.dead) continue; const d = Math.hypot(bcx(w) - x, bcy(w) - y); if (d <= 60) consider("saw", w, d - 40); }
     for (const b of enemyBullets) if (!b.dead && b.missile) { const d = Math.hypot(bcx(b) - x, bcy(b) - y); if (d <= 46) consider("missile", b, d - 30); }
     for (const e of enemies) { if (e.dead || e.isAlly) continue; const d = Math.hypot(e.x + e.w / 2 - x, e.y + e.h / 2 - y) - Math.min(e.w, e.h) * 0.5; if (d <= T.hook.pad) consider("enemy", e, d); }
-    if (typeof debris !== "undefined") for (const d of debris) { if (d.dead) continue; const dd = Math.hypot(d.x + d.w / 2 - x, d.y + d.h / 2 - y) - Math.min(d.w, d.h) * 0.5; if (dd <= (d._rig ? 70 : T.hook.pad)) consider("debris", d, d._rig ? dd - 45 : dd); }      // your own torn-off parts are easy to catch
+    if (typeof debris !== "undefined") for (const d of debris) { if (d.dead) continue; const dd = Math.hypot(d.x + d.w / 2 - x, d.y + d.h / 2 - y) - Math.min(d.w, d.h) * 0.5; if (dd <= (d._rig || d._from ? 70 : T.hook.pad)) consider("debris", d, d._rig ? dd - 45 : d._from ? dd - 40 : dd); }      // your own torn-off parts are easy to catch
     if (!best) { const an = LV.anchorAt(x, y, 18); if (an) best = { kind: "rock", ref: an }; }
     return best;
   }
@@ -712,7 +712,8 @@ const GN = (function () {
     if (h.st === "on" && h.kind === "saw") SAW.unhook(h.ref);
     if (h.st === "on" && h.kind === "ball") { const r = h.ref; r._hooked = false; if (Math.hypot(r.vx || 0, r.vy || 0) >= 3) { r._launched = true; r._fly = 45; } else { r._stuck = true; r._fly = 0; r.vx = 0; r.vy = 0; } }
     if (h.st === "on") {
-      const r = h.ref; FX.label(r.x + r.w / 2, r.y - 10, "RELEASED", "#9cff8a", 10, 30);
+      const r = h.ref; if (h.kind === "debris" && r._from && !r._rig && !r.dead) { RX.toss(r); return; }      // a piece of a ship goes where you aim
+      FX.label(r.x + r.w / 2, r.y - 10, "RELEASED", "#9cff8a", 10, 30);
       if (!h.heavy && (h.kind === "enemy" || h.kind === "debris") && !r.dead && Math.hypot(r.vx || 0, r.vy || 0) >= T.fling.minSpeed) {   // let go while it swings and it is thrown
         if (h.kind === "enemy") r.stunTimer = Math.max(r.stunTimer || 0, T.fling.stun);
         S.flung.push({ ref: r, kind: h.kind, t: T.fling.stun }); FX.label(r.x + r.w / 2, r.y - 26, "THROWN", "#ffe14a", 11, 36); buzz(15, "throw");
@@ -742,6 +743,7 @@ const GN = (function () {
           if (g.kind === "missile") { r._hooked = true; r._tgt = null; r._orbit = null; r._loiter = null; r._noHit = false; }
           if (g.kind === "device" || g.kind === "saw") { r._hooked = true; r.vx = 0; r.vy = 0; }
           if (g.kind === "ball") { r._hooked = true; r._stuck = false; r._fly = 9999; r._launched = false; r.vx = 0; r.vy = 0; }
+          if (g.kind === "enemy" && RX.rip(h, r)) return;
           FX.label(tx, r.y - 14, heavy ? "HOOKED: HEAVY" : "HOOKED", "#9cff8a", 11, 44); FX.ring("ring", tx, ty, 8, 40, 12, "#9cff8a", 0.9, 2); buzz(25, "hookGrab"); SND.play("grab");
           if (typeof STY !== "undefined") STY.feed("hook", 40);
         }
@@ -753,6 +755,7 @@ const GN = (function () {
     if (r._anchor) { r.vx = r.vy = 0; if (r.k) { r.dead = !!r.k.dead; r.x = r.k.x - r.w / 2; r.y = r.k.y - r.h / 2; } else { r.x = r.x0; r.y = r.y0; } }      // it does not move, you do
     if (r.dead || --h.t <= 0) { releaseHook(); return; }
     if (h.kind === "missile" || h.kind === "ball" || h.kind === "device" || h.kind === "saw") steer(h, r);
+    if (h.kind === "enemy" && (RX.rip(h, r) || LRN.rope(h, r) && (releaseHook(), true))) return;
     const swing = h.kind === "enemy" && !h.heavy, sx0 = r.x, sy0 = r.y;
     if (swing) { r.stunTimer = Math.max(r.stunTimer || 0, 3); r.vx = (r.vx || 0) * T.hook.swingDrag; r.vy = (r.vy || 0) * T.hook.swingDrag; r.x += r.vx; r.y += r.vy; }   // a stunned ship does not fly by itself, so the rope carries its momentum: it swings
     const tx = r.x + r.w / 2, ty = r.y + r.h / 2; let dx = tx - c.x, dy = ty - c.y; const d = Math.hypot(dx, dy) || 1, nx = dx / d, ny = dy / d, wP = h.w[0], wT = h.w[1], sum = (wP + wT) || 1;
@@ -782,7 +785,7 @@ const GN = (function () {
   function crashCheck(h, r, spd) {                           // h is the hook (null for something already thrown), r the swung or thrown thing
     const w = ws(), rc = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
     for (const e of enemies) {
-      if (e === r || e.dead || e.isAlly || (e._crashT || 0) > frameCount) continue;
+      if (e === r || e.dead || e.isAlly || (e._crashT || 0) > frameCount || r._from === e && r._own > frameCount) continue;
       const ex = e.x + e.w / 2, ey = e.y + e.h / 2;
       if (Math.hypot(ex - rc.x, ey - rc.y) > (Math.min(r.w, r.h) + Math.min(e.w, e.h)) * 0.5) continue;
       e._crashT = frameCount + T.hook.crashGap; S.crashes++;
@@ -791,7 +794,7 @@ const GN = (function () {
       const selfEnemy = enemies.indexOf(r) >= 0;
       if (selfEnemy && !r.dead) strike(r, rc.x, rc.y, Math.atan2(rc.y - ey, rc.x - ex), w.damage * spd * T.hook.crashDmg * 0.5, w.penetration * 2, "ballistic", 6, "#9cff8a", { _gn: "ray", _crash: true });
       S.src = null;
-      FX.label(rc.x, rc.y - 16, "CRASH", "#ffe14a", 13, 40); FX.shake("heavyFire", 2); buzz(40, "crash"); if (typeof STY !== "undefined") STY.feed("crash", 80);
+      if (!selfEnemy) RX.slam(e, r, rc.x, rc.y); FX.label(rc.x, rc.y - 16, "CRASH", "#ffe14a", 13, 40); FX.shake("heavyFire", 2); buzz(40, "crash"); if (typeof STY !== "undefined") STY.feed("crash", 80);
       const swarm = playerBullets.filter(b => isMsl(b) && (b._loiter === e || b._loiter === r));
       if (swarm.length) swarmBlast(swarm, (ex + rc.x) / 2, (ey + rc.y) / 2);
       if (e.dead || (selfEnemy && r.dead)) { S.crashKills = (S.crashKills || 0) + 1; healHull(T.heal.crash, "crash kill"); }
@@ -1123,7 +1126,7 @@ const GN = (function () {
   // ── Per-frame update (called from ST.frame, after updatePlayer) ──
   function update() {
     if (!player || player.dead || (typeof ST !== "undefined" && ST.S.deadT > 0)) { S.fireHeld = false; S.altHeld = false; cancelCharge(); return; }
-    tickResources(); if (S.surgeCd > 0) S.surgeCd--; if (S.snapCd > 0) S.snapCd--; mendTick(); revealTick(); parryTick(); ballTick(); markTick(); hookTick(); flungTick(); orbTick(); seekTick(); ocTick(); mortarTick(); shellTick(); homingTick(); wreckTick(); beaconTick(); if (typeof SAW !== "undefined") SAW.tick(); if (typeof PRM !== "undefined") PRM.tick();
+    tickResources(); if (S.surgeCd > 0) S.surgeCd--; if (S.snapCd > 0) S.snapCd--; mendTick(); revealTick(); parryTick(); ballTick(); markTick(); hookTick(); flungTick(); orbTick(); seekTick(); ocTick(); mortarTick(); shellTick(); homingTick(); wreckTick(); beaconTick(); if (typeof SAW !== "undefined") SAW.tick(); RX.tick(); LRN.tick(); LAB.tick();
     for (let i = S.pend.length - 1; i >= 0; i--) {                    // the follow-up shells of a cannon burst
       const p = S.pend[i]; if (--p.t <= 0) { S.pend.splice(i, 1); if (p.rail) { S.src = { mode: IX.precision, alt: false }; FIRE.hitscan(p.rail, aimAngle()); S.src = null; } else cannonShot(aimAngle(), p.mult); }
     }
@@ -1531,7 +1534,7 @@ const GN = (function () {
         c2.globalAlpha = 1; c2.strokeStyle = "#fff"; c2.lineWidth = 3; c2.beginPath(); c2.moveTo(x - ca * 12, y - sa * 12); c2.lineTo(x + ca * 3, y + sa * 3); c2.stroke();
       }
     }
-    drawBeacon(c2); drawArc(c2); if (typeof SAW !== "undefined") SAW.draw(c2); if (typeof PRM !== "undefined") PRM.draw(c2);
+    drawBeacon(c2); drawArc(c2); if (typeof SAW !== "undefined") SAW.draw(c2); RX.draw(c2);
     for (const e of enemies) {                                                 // electric: the shield is down, lightning crawls over where it was
       if (!(e._elec > 0) || e.dead) continue;
       const cx = e.x + e.w / 2, cy = e.y + e.h / 2, r = Math.max(e.w, e.h) * 0.55 + 4, fa = Math.min(1, e._elec / 30), t = frameCount;

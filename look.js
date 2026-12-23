@@ -88,7 +88,7 @@ const LOOK = (function () {
     if (m3) {                                                    // modelled in 3D (model.js)
       const rg = P && RIG.on() && MDL.broken() ? RIG.picture() : null, s = rg ? sprite(rg, o.w, o.h, "") : MDL.outline(nm, o.w); if (P) aura(c, s); MDL.draw(c, o, th, P, nm); if (o.hp < o.maxHp * 0.8) SKIN.wear(c, o.w, o.w * 0.75, o, SKIN.get(rg || o.img, o.w)); if (o._hitF > 0) { const g = c.globalAlpha; c.globalAlpha = 0.16 * o._hitF; c.drawImage(whiteOf(s), -s.dw / 2, -s.dh / 2, s.dw, s.dh); c.globalAlpha = g; }
     } else if (o.mod && SH.drawBody(o)) { /* drawn in parts */ }
-    else if (o.kit && typeof KIT !== "undefined" && KIT.drawBody(c, o)) { GEAR.dress(c, o, th); /* a sliced ship draws the pieces it has left */ }
+    else if (o.kit && typeof KIT !== "undefined" && KIT.drawBody(c, o)) { RX.dress(c, o); GEAR.dress(c, o, th); /* a sliced ship draws the pieces it has left */ }
     else if (o.img && o.img.complete && o.img.naturalWidth > 0) {
       const s = sprite(P && RIG.on() ? RIG.picture() : o.img, o.w, o.h, ""); if (P) aura(c, s); SKIN.show(c, s, o, SKIN.get(P && RIG.on() ? RIG.picture() : o.img, o.w), th, jetName(o, P));
       if (o._hitF > 0) { c.globalAlpha = 0.16 * o._hitF; c.drawImage(whiteOf(s), -s.dw / 2, -s.dh / 2, s.dw, s.dh); }

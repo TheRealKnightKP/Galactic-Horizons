@@ -1916,6 +1916,7 @@ function endGame(won) {
 function applyDamage(target,bullet) {
   if (target._god) { ACT.deaf(target, bullet); return; }
   if (target._inv > 0 && window.gameMode === "story") { FOE.absorb(target, bullet); return; }      // V1.14: an Ascendant out of phase
+  if (window.gameMode === "story") bullet = RX.before(target, bullet);      // V1.21: what the ship is made of has a say
   if (bullet._elec && window.gameMode === "story" && target !== player && !target.isAlly) GN.shock(target, bullet._elecF);   // R4b: electric drops the shield first, so this very hit gets through
   const _h0 = target.hp, _s0 = target.shields || 0;
   // Step 5: zones (weak point, subsystems), marks and the bastion aura change the damage; combat.js decides, the core stays untouched
@@ -1927,7 +1928,7 @@ function applyDamage(target,bullet) {
   _applyDamageCore(target,bullet);
   FX.onDamage(target,bullet,_h0,_s0);
   if (window.gameMode === "story") { if (target === player) ST.onHit(target,bullet,_h0,_s0); else ST.onLanded(target,_h0,_s0,bullet); }
-  if (target !== player && !target.isAlly) { CB.after(target,bullet,_z,_h0,_s0,_m); if (target.mod) SH.after(target,bullet,_h0); else if (target.kit) KIT.after(target,bullet,_h0); }
+  if (target !== player && !target.isAlly) { CB.after(target,bullet,_z,_h0,_s0,_m); if (target.mod) SH.after(target,bullet,_h0); else if (target.kit) KIT.after(target,bullet,_h0); if (window.gameMode === "story") RX.after(target,bullet,_h0-target.hp+Math.max(0,_s0-(target.shields||0)),_h0); }
 }
 function _applyDamageCore(target,bullet) {
   if(bullet.visualOnly)return;

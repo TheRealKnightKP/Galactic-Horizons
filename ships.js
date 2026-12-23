@@ -303,7 +303,7 @@ const SH = (function () {
     _debrisArea += area;
   }
   function step(d) {   // drift of a fresh wreck, called from updateDebris
-    d.x += d.vx; d.y += d.vy; d.rot += d.vr; d.vx *= 0.94; d.vy *= 0.94; d.vr *= 0.94;
+    d.x += d.vx; d.y += d.vy; d.rot += d.vr; if (!(d._thrown > 0)) { d.vx *= 0.94; d.vy *= 0.94; d.vr *= 0.94; }      // a thrown piece keeps its speed
     d.ghost = Math.abs(d.vx) + Math.abs(d.vy) > 0.6;
     if (Math.abs(d.vx) + Math.abs(d.vy) < 0.05) { d.vx = d.vy = 0; d.vr = 0; d.ghost = false; }
     const bw = worldBoundW(), bh = worldBoundH();

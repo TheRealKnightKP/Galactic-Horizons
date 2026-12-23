@@ -271,7 +271,7 @@ const LV = (function () {
   }
   function finish() {
     S.done = true; S.endT = 120; S.result = result();
-    if (lin()) S.saved = recordRun(CUR.id, S.result);
+    if (lin()) { LRN.keep(); S.saved = recordRun(CUR.id, S.result); }
     ST.buzz(120, "levelEnd");
   }
   const frozen = () => active() && S.done && S.shown;

@@ -6,7 +6,7 @@ const HUD = (function () {
   "use strict";
   const S = { hm: 0, kill: 0, hp: 1, sh: 1, feed: [], pop: 0, bossS: 1 };
   const NAMES = { swap: "SWAP", parry: "PARRY", part: "PART OFF", heart: "HEART", combo: "COMBO", overload: "DODGED BLAST", kill: "KILL", chain: "CHAIN", strip: "STRIPPED", shock: "SHIELD DOWN", mark: "MARK", detonate: "DETONATE", hook: "HOOK", crash: "CRASH", ram: "RAM", rig: "BACK ON", graze: "CLOSE ONE",
-    pop0: "ARC", pop1: "SHATTER", pop2: "SWARM", pop3: "SIPHON", pop4: "SHORT", pop5: "REND", volley: "VOLLEY", split: "SPLIT", slip: "SLIP", kick: "KICK", bank: "BANK", live: "LIVE BLADE", load: "LOADED", ride: "RIDER", swarm: "SWARM CRASH", tear: "TORN OFF", stop: "INTERRUPTED", ricochet: "RICOCHET" };
+    rx_open: "ARMOR OPEN", rx_breach: "CORE BREACH", rx_arc: "ARC", rx_blast: "BLOWN UP", rx_bomb: "BOMB", rx_rip: "RIPPED OFF", rx_slam: "SLAM", volley: "VOLLEY", split: "SPLIT", slip: "SLIP", kick: "KICK", bank: "BANK", live: "LIVE BLADE", load: "LOADED", ride: "RIDER", swarm: "SWARM CRASH", tear: "TORN OFF", stop: "INTERRUPTED", ricochet: "RICOCHET" };
   const F = (n, b) => (b === false ? "" : "bold ") + n + "px ui-monospace, Menlo, Consolas, monospace";
   const touch = () => ST.S.touch, U = () => (touch() ? 1.08 : 1.2);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -86,7 +86,7 @@ const HUD = (function () {
     if (!allies.length || touch()) return; const u = U(), x = GAME_W - 14; let y = 52; for (const a of allies.slice(0, 5)) { if (a.dead || a.wait || a.type === "Hauler") continue; text(c, a._name + (a.state !== "ESCORT" ? "  " + a.state : ""), x, y, "#7dffb0", 8.5 * u, "right", 0.85); c.globalAlpha = 0.4; c.fillStyle = "#0a1a12"; c.fillRect(x - 70 * u, y + 4, 70 * u, 3); c.globalAlpha = 0.9; c.fillStyle = "#57e08a"; c.fillRect(x - 70 * u, y + 4, 70 * u * clamp(a.hp / a.maxHp, 0, 1), 3); y += 19 * u; }
   }
   function crosshair(c) {
-    const x = aimCursor.sx, y = aimCursor.sy; if (x === undefined) return; const m = GN.MODES[GN.S.mode], G = GN.S, f = clamp(GN.fracOf(G.mode), 0, 1), pr = PRM.aimed(), R = 13, hot = m.res === "heat" && G.lock;
+    const x = aimCursor.sx, y = aimCursor.sy; if (x === undefined) return; const m = GN.MODES[GN.S.mode], G = GN.S, f = clamp(GN.fracOf(G.mode), 0, 1), rx = RX.hint(), pr = rx && rx[2], R = 13, hot = m.res === "heat" && G.lock;
     c.lineCap = "round"; if (S.hm > 0) S.hm--; if (S.kill > 0) S.kill--;
     c.globalAlpha = 0.5; c.strokeStyle = "#000"; c.lineWidth = 4; tick(c, x, y, 5 + S.hm * 0.4); c.globalAlpha = 1; c.strokeStyle = pr ? "#ffffff" : "#ffe9b0"; c.lineWidth = 2; tick(c, x, y, 5 + S.hm * 0.4); c.fillStyle = "#fff"; c.beginPath(); c.arc(x, y, 1.6, 0, 6.2832); c.fill();
     c.globalAlpha = 0.25; c.strokeStyle = m.color; c.lineWidth = 3; c.beginPath(); c.arc(x, y, R + 6, 0.6, 2.54); c.stroke(); c.globalAlpha = 0.95; c.strokeStyle = hot ? "#ff4a3a" : m.color;
@@ -95,12 +95,12 @@ const HUD = (function () {
     } else if (f > 0.01) { c.beginPath(); c.arc(x, y, R + 6, 2.54 - 1.94 * f, 2.54); c.stroke(); }
     if (G.charge > 0 && m.id === "precision") { const k = G.charge / m.alt.frames; c.globalAlpha = 1; c.strokeStyle = G.chargeReady ? "#fff" : "#7fe7ff"; c.lineWidth = G.chargeReady ? 3.4 : 2.4; c.beginPath(); c.arc(x, y, R + 1, -1.5708, -1.5708 + 6.2832 * k); c.stroke(); }
     if (S.hm > 0) { const q = S.kill > 0 ? 11 : 8; c.globalAlpha = S.hm / 9; c.strokeStyle = S.kill > 0 ? "#ff4a4a" : "#fff"; c.lineWidth = 2.4; c.beginPath(); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { c.moveTo(x + a * q * 0.55, y + b * q * 0.55); c.lineTo(x + a * q * 1.2, y + b * q * 1.2); } c.stroke(); }
-    if (pr) { const t = 0.7 + 0.3 * Math.sin(frameCount * 0.35); text(c, PRM.NAMES[G.mode] + "!", x, y - 24, m.color, 12, "center", t); }
+    if (rx) text(c, rx[0], x, y - 24, rx[1], 10.5, "center", pr ? 0.75 + 0.25 * Math.sin(frameCount * 0.35) : 0.75);
   }
   function tick(c, x, y, g) { c.beginPath(); for (const [a, b] of [[1, 0], [-1, 0], [0, -1]]) { c.moveTo(x + a * g, y + b * g); c.lineTo(x + a * (g + 8), y + b * (g + 8)); } c.stroke(); }
   function draw(c) {
     if (!player) return; TER.clouds(c, true); c.save(); c.textBaseline = "alphabetic";
-    if (!(typeof EV !== "undefined" && EV.bars && EV.bars())) { threats(c); vitals(c); style(c); objective(c); ACT.drawHUD(c); motion(c); guns(c); wing(c); AIM.draw(c); crosshair(c); GN.drawWheel(c); }
+    if (!(typeof EV !== "undefined" && EV.bars && EV.bars())) { threats(c); vitals(c); style(c); objective(c); LAB.draw(c); ACT.drawHUD(c); motion(c); guns(c); wing(c); AIM.draw(c); crosshair(c); GN.drawWheel(c); }
     EV.draw(c);
     if (ST.S.deadT > 0) { const k = 1 - ST.S.deadT / ST.T.deathFrames; c.globalAlpha = Math.min(0.75, k * 2); c.fillStyle = "#1a0206"; c.fillRect(0, 0, GAME_W, GAME_H); text(c, "DESTROYED", GAME_W / 2, GAME_H / 2, "#ff5a6a", 38, "center", Math.min(1, k * 3)); if (LV.on()) text(c, "back to the last checkpoint", GAME_W / 2, GAME_H / 2 + 24, "#c9d6e4", 12, "center", Math.min(1, k * 3)); }
     c.restore();

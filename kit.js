@@ -117,12 +117,14 @@ const KIT = (function () {
   }
   function plated(e, x, y) { const k = probe(e, x, y, 2); return k > 1 && DEF[e.type].all[k - 2].job === "plate"; }
   function breakPart(e, id, quiet) {
-    const q = DEF[e.type].by[id], st = e.kit && e.kit.p[id]; if (!st || st.gone) return null; const w = pt(e, q.cx, q.cy); st.gone = true; st.hp = 0; e.kit.gone |= q.bit; S.broke++;
+    const q = DEF[e.type].by[id], st = e.kit && e.kit.p[id]; if (!st || st.gone) return null; const w = pt(e, q.cx, q.cy), live = RX.keeps(e, id) ? RX.tag(e, id) : ""; st.gone = true; st.hp = 0; e.kit.gone |= q.bit; S.broke++;
     const z = Math.sqrt((q.area || 0.1)) * e.w; FX.burst(w.x, w.y, 8 + Math.min(20, z * 0.14), 4.5, 24, 2.6, "#ff9a3c"); FX.ring("ring", w.x, w.y, 3, 16 + z * 0.7, 15, "#ffd27a", 0.95, 3); FX.ring("disc", w.x, w.y, 3, 8 + z * 0.28, 7, "#ffffff", 0.7);
     if (!quiet) { FX.label(w.x, w.y - 12, q.n.toUpperCase() + (e.w > 80 ? " DOWN" : " OFF"), "#ffd27a", e.w > 150 ? 13 : 11, 48); STY.feed("part", e.w > 150 ? 70 : 35); if (e.w > 150) addShake(3); if (typeof SND !== "undefined") SND.play("part", { x: w.x }); }
     if (q.job === "engine") { e.speed *= 0.62; e.turnSpeed *= 0.7; e._engOut = 1; e._noFlame = true; } if (typeof FOE !== "undefined") FOE.onPart(e, q);
-    return wreck(e, q, w);
+    const d = wreck(e, q, w, !!live); RX.broke(e, q, d, live, w); return d;
   }
+  // a slab of armor (react.js) comes off: a piece of the drawing with its own outline
+  function slab(e, q) { return wreck(e, q, pt(e, q.cx, q.cy), true); }
   // the picture of one part alone (img + polygon), and of the ship without the parts it lost
   const art = new Map();
   function clipPath(c, P, w, h) { c.beginPath(); P.forEach(([x, y], i) => c[i ? "lineTo" : "moveTo"](x * w, y * h)); c.closePath(); }
@@ -148,11 +150,11 @@ const KIT = (function () {
   }
   const low = () => gameSettings.quality === "low";
   // ── What is left ── big pieces become real wrecks (cover, hookable, they stop shots); small ones just tumble off and burn out
-  function wreck(e, q, w) {
-    if (!e.img || !e.img.complete || !e.img.naturalWidth || !q.box) return null; const a = piece(e, q), t = tf(e), away = Math.atan2(w.y - t.cy, w.x - t.cx) + (Math.random() - 0.5) * 0.6, sp = 3 + Math.random() * 4;
+  function wreck(e, q, w, keep) {
+    if (!q.box) mapOf(e); if (!e.img || !e.img.complete || !e.img.naturalWidth || !q.box) return null; const a = piece(e, q), t = tf(e), away = Math.atan2(w.y - t.cy, w.x - t.cx) + (Math.random() - 0.5) * 0.6, sp = 3 + Math.random() * 4;
     const vx = (e.vx || 0) * 0.5 + Math.cos(away) * sp, vy = (e.vy || 0) * 0.5 + Math.sin(away) * sp;
-    if (Math.min(a.w, a.h) < 34) { gib(a, w.x, w.y, vx * 0.8, vy * 0.8, t.th); return null; }
-    const dw = Math.max(18, a.w * 0.72), dh = Math.max(18, a.h * 0.72), area = dw * dh, cap = DEBRIS_AREA_FRAC * GAME_W * GAME_H; while (_debrisArea + area > cap && debris.length) { const o = debris.shift(); if (o && !o.dead) _debrisArea -= o.w * o.h; } if (_debrisArea + area > cap * 1.6) { gib(a, w.x, w.y, vx, vy, t.th); return null; }
+    if (!keep && Math.min(a.w, a.h) < 34) { gib(a, w.x, w.y, vx * 0.8, vy * 0.8, t.th); return null; }
+    const dw = Math.max(18, a.w * 0.72), dh = Math.max(18, a.h * 0.72), area = dw * dh, cap = DEBRIS_AREA_FRAC * GAME_W * GAME_H; while (_debrisArea + area > cap && debris.length) { const o = debris.shift(); if (o && !o.dead) _debrisArea -= o.w * o.h; } if (!keep && _debrisArea + area > cap * 1.6) { gib(a, w.x, w.y, vx, vy, t.th); return null; }
     const hp = Math.round(Math.min(1400, area * 0.35) * (0.8 + Math.random() * 0.4)), d = { x: w.x - dw / 2, y: w.y - dh / 2, w: dw, h: dh, hp, maxHp: hp, life: DEBRIS_LIFETIME, dead: false, color: "#ef4a06", rot: t.th, vx: vx * 1.5, vy: vy * 1.5, vr: (Math.random() - 0.5) * 0.09, art: { cv: a.cv, w: a.w, h: a.h, img: true }, ghost: true };
     debris.push(d); _debrisArea += area; return d;
   }
@@ -167,11 +169,11 @@ const KIT = (function () {
     for (const g of S.gibs) { if (!LOOK.edgeOn(g.x, g.y, g.a.w)) continue; const k = g.t / g.T; c.save(); c.translate(g.x, g.y); c.rotate(g.rot); c.globalAlpha = Math.min(1, k * 1.6); c.drawImage(g.a.cv, -g.a.w / 2, -g.a.h / 2, g.a.w, g.a.h); c.restore(); if (k > 0.55 && !low()) { c.globalCompositeOperation = "lighter"; LOOK.light(c, g.x, g.y, Math.min(60, g.a.w * 0.5), "#ff7a2a", (k - 0.55) * 0.9); c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; } }
   }
   // the utility hook rips a part off: the closest loose one to where it holds
-  function tear(e, x, y) { if (e._god || e._inv > 0) return undefined; let best = null, bd = 1e9; for (const q of DEF[e.type].all) { const st = e.kit.p[q.id]; if (st.gone || q.job === "plate" && st.hp > 0.35) continue; const w = pt(e, q.cx, q.cy), d = Math.hypot(w.x - x, w.y - y); if (d < bd) { bd = d; best = q.id; } } if (!best) return undefined; S.torn++; return breakPart(e, best, true); }
+  function tear(e, x, y) { if (e._god || e._inv > 0) return undefined; let best = null, bd = 1e9; for (const q of DEF[e.type].all) { const st = e.kit.p[q.id]; if (st.gone || q.job === "plate" && st.hp > 0.35) continue; const w = pt(e, q.cx, q.cy), d = Math.hypot(w.x - x, w.y - y); if (d < bd) { bd = d; best = q.id; } } if (!best) return undefined; S.torn++; if (window.gameMode === "story") RX.st(e).how = "pull"; return breakPart(e, best, true); }
   const has = (e, id) => !!(e.kit && e.kit.p[id] && !e.kit.p[id].gone);
   const count = (e, job) => !e.kit ? 1 : DEF[e.type].all.filter(q => q.job === job && !e.kit.p[q.id].gone).length;
   const live = (e, job) => DEF[e.type].all.filter(q => q.job === job && !e.kit.p[q.id].gone);
   const wants = (e) => window.gameMode === "story" && !!DEF[e.type] && !e.isAlly;
   function reset() { S.gibs.length = 0; }
-  return { DEF, S, wall, wants, attach, mapOf, pt, at, probe, hit, ray, after, plated, breakPart, tear, shatter, drawBody, drawGibs, tick, has, count, live, piece, body, flip, small, reset, tf };
+  return { DEF, S, wall, wants, attach, mapOf, pt, at, probe, hit, ray, after, plated, breakPart, slab, tear, shatter, drawBody, drawGibs, tick, has, count, live, piece, body, flip, small, reset, tf };
 })();

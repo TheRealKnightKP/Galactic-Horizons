@@ -67,3 +67,8 @@ window.GH_SCENES = {
 };
 // short shouts from his ship while you fight
 window.GH_BARKS = { s: ["SHOW-OFF!", "WHO TAUGHT YOU THAT?", "OKAY, G!"], low: ["PULL OUT, G!", "I'VE GOT YOU, MOVE!"], down: ["I'M HIT! KEEP GOING!", "NOT DEAD! VERY MAD!"], back: ["MISS ME?", "BACK IN IT."], fell: ["G? COME ON, G!"] };
+// GALIANT, when one gun stops getting through on something big (V1.21). By gun: Precision, Burst, missiles, Utility, Beacon, blades
+window.GH_FADE = {
+  0: ["Precision isn't getting through anymore."], 1: ["Burst isn't getting through anymore.", "It's soaking up the Burst. Something else."], 2: ["It's shrugging off the missiles. Change it up."],
+  3: ["These bullets aren't doing it anymore."], 4: ["The Beacon's not biting anymore."], 5: ["The blades are dulling. Try something else."],
+};

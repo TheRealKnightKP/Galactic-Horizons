@@ -10,7 +10,7 @@
 // controls.js is the editor: every button can be moved, resized, mirrored and faded.
 const TCH = (function () {
   "use strict";
-  const T = { slide: 38, show: 15, stickR: 56, sens: 3.0, accel: 0.9, tapMs: 190, tapPx: 12, dblMs: 280, altHold: 95, powHold: 210, dashHold: 300, wheelMs: 520 };
+  const T = { slide: 38, show: 15, stickR: 56, sens: 3.0, accel: 0.9, tapMs: 190, stick: 0.62, tapPx: 12, dblMs: 280, altHold: 95, powHold: 210, dashHold: 300, wheelMs: 380 };
   const LAY_IDS = ["stStick", "stFire", "stAlt", "stParry", "stDash", "stPower"];
   const LAY_NAME = { stStick: "Move stick", stFire: "Fire (slide = swap)", stAlt: "Alt (slide = cast)", stParry: "Parry", stDash: "Dash", stPower: "Mend / Surge" };
   const ALT = { precision: "CHARGE", burst: "BALL", missile: "MARK", utility: "HOOK", beacon: "DEVICE", saw: "RECALL" };
@@ -54,8 +54,10 @@ const TCH = (function () {
 
   // ── Buttons ────────────────────────────────────────────────
   const sector = (dx, dy) => (((Math.round((Math.atan2(dy, dx) + Math.PI / 3) / (Math.PI / 3)) % 6) + 6) % 6);       // the same six directions as the weapon wheel
+  // the slice you are on keeps you a little: a shaky thumb does not flicker between two guns
+  const slice = (dx, dy, was) => { if (was >= 0) { const a = Math.atan2(dy, dx) - (was * Math.PI / 3 - Math.PI / 3), o = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); if (o < T.stick) return was; } return sector(dx, dy); };
   const held = { fire: null, alt: null, stick: null, aim: null, power: null, dash: null };
-  function wheelShow(st, sel, cast) { const W = GN.wheel; W.open = true; W.live = true; W.cast = !!cast; W.ax = st.x * kx(); W.ay = st.y * ky(); W.sel = sel; W.t = Math.max(W.t || 0, 5); }
+  function wheelShow(st, sel, cast, dx, dy) { const W = GN.wheel; if (!W.live) W.at = performance.now(); W.kx = (dx || 0) / (T.slide * scale()); W.ky = (dy || 0) / (T.slide * scale()); W.open = true; W.live = true; W.cast = !!cast; W.ax = st.x * kx(); W.ay = st.y * ky(); W.sel = sel; W.t = Math.max(W.t || 0, 5); }
   function wheelHide() { const W = GN.wheel; if (W.live) { W.open = false; W.live = false; W.cast = false; W.sel = -1; W.t = 0; } }
   function releaseAll() {
     for (const k in held) held[k] = null; clearTimeout(tm.alt); clearTimeout(tm.pow); clearTimeout(tm.dash); wheelHide();
@@ -122,9 +124,9 @@ const TCH = (function () {
     on(fire, "pointermove", e => {
       const h = held.fire; if (!h || e.pointerId !== h.id) return; const dx = e.clientX - h.x, dy = e.clientY - h.y, d = Math.hypot(dx, dy);
       if (d < T.show) { if (h.sel < 0) wheelHide(); return; }
-      if (d < T.slide * scale()) { if (h.sel < 0) wheelShow(h, -1); return; }
-      const i = sector(dx, dy); if (i !== h.sel) { h.sel = i; h.at = performance.now(); if (i !== GN.S.mode) { GN.pick(i); S.swaps++; } buzz(10); }
-      if (performance.now() - h.at < T.wheelMs) wheelShow(h, i);
+      if (d < T.slide * scale()) { if (h.sel < 0) wheelShow(h, -1, false, dx, dy); return; }
+      const i = slice(dx, dy, h.sel); if (i !== h.sel) { h.sel = i; h.at = performance.now(); if (i !== GN.S.mode) { GN.pick(i); S.swaps++; } buzz(10); }
+      if (performance.now() - h.at < T.wheelMs) wheelShow(h, i, false, dx, dy);
     });
     const fireEnd = e => { const h = held.fire; if (h && e.pointerId !== h.id) return; held.fire = null; Input.setVirtual("fire", false); lit(fire, false); wheelHide(); };
     on(fire, "pointerup", fireEnd); on(fire, "pointercancel", fireEnd);
@@ -135,9 +137,9 @@ const TCH = (function () {
     on(alt, "pointermove", e => {
       const h = held.alt; if (!h || e.pointerId !== h.id || h.down) return; const dx = e.clientX - h.x, dy = e.clientY - h.y, d = Math.hypot(dx, dy);
       if (d < T.show) return; clearTimeout(tm.alt);
-      if (d < T.slide * scale()) { wheelShow(h, h.sel, true); return; }
-      const i = sector(dx, dy); if (i !== h.sel) { h.sel = i; h.at = performance.now(); GN.quick(GID[GN.MODES[i].id]); S.casts++; buzz(14); }
-      if (performance.now() - h.at < T.wheelMs) wheelShow(h, i, true); else wheelHide();
+      if (d < T.slide * scale()) { wheelShow(h, h.sel, true, dx, dy); return; }
+      const i = slice(dx, dy, h.sel); if (i !== h.sel) { h.sel = i; h.at = performance.now(); GN.quick(GID[GN.MODES[i].id]); S.casts++; buzz(14); }
+      if (performance.now() - h.at < T.wheelMs) wheelShow(h, i, true, dx, dy); else wheelHide();
     });
     const altEnd = e => { const h = held.alt; if (h && e.pointerId !== h.id) return; clearTimeout(tm.alt); if (h && !h.down && h.sel < 0 && e.type === "pointerup") Input.tapAlt(); held.alt = null; Input.setVirtual("alt", false); lit(alt, false); wheelHide(); };
     on(alt, "pointerup", altEnd); on(alt, "pointercancel", altEnd);

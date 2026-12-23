@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.20.0";
+const CACHE = "galactic-horizons-v1.21.0";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -14,7 +14,9 @@ const ASSETS = [
   "./snd.js",
   "./assist.js",
   "./saw.js",
-  "./prime.js",
+  "./react.js",
+  "./learn.js",
+  "./lab.js",
   "./touch.js",
   "./look.js",
   "./skin.js",
@@ -463,4 +465,5 @@ Every ship paints its light every few frames instead of all of them, and if your
 -V1.18.0 - Vengeance and Retribution are 3D now too, and all three heroes are a size bigger so you can actually see them (what can be hit stayed the same size, so it is not harder). They lean a lot more when you turn. Vengeance's struts pull on its wings and its turret turns to whatever it is shooting. Retribution really comes apart: tear a wing off and you see the frame and the pipes underneath, and the piece that floats away is the 3D one. The guns stick out bigger too. Badger grew with the Comet.
 -V1.19.0 - The enemy ships keep their drawings, but what matters on them is 3D now. Rouges, Corsairs, Bulwarks, Medics, Prometheus and the Dominion have real turrets that turn to you and kick when they fire, and they go when you break the part they sit on. The Dreadnaught carries missile launchers on its ribs. It also has eyes. So does Prometheus. They follow you. Everything that was still old got remade too: all the missiles (yours, theirs, the nuke), mines, beacons, the hook claw, the gold crates, the gun towers, and the gate at the end of a level is an actual gate you fly into.
 -V1.20.0 - THE OPENING IS A REAL CUTSCENE NOW. Shot in 3D with the actual ship models, from real camera angles: sunrise over a quiet world, the Dreadnaught goes right over your head teeth first, its eyes light up, and the Comet, Vengeance and Retribution go for it. The Dreadnaught got a real body for this, every bone in the drawing is round now (only in the film, in the game it is still the drawing). It plays in full once for everybody, and you can watch it again from the settings. New sounds for it too.
+-V1.21.0 - CHEMISTRY. The prime and pop ring is gone. Instead ships are made of things, and things react the same way everywhere, like the fuel rocks and the crystals. ARMOR: Burst, missiles, blades and anything you throw crack it, and plates of it fly off. Bullets ricochet, with a sound. INSIDES: under the plates there is machinery you can see, and now Utility, Precision and the Beacon do the work: sparks jump on to the next ship, bullets feed you momentum and hull, and once enough went in the core blows and takes a bite out of everything near. CHARGED: a turret that is winding up looks like your ball. Precision blows it up. The hook rips it off, and it is still charged. EXPLOSIVE: missile pods and mortars go up from Burst and missiles, and if you cut or tear one off it is a bomb. LOOSE: anything that came off weighs nothing on the hook. Swing it, or let go and it flies at what you are aiming at. Explosions set off whatever else can go off, so one thing leads to the next. The Bulwark and the Corsair have the whole set, pods and mortars work on everyone who has them. The wrong gun does 75%, and the same gun over and over fades on a big ship until you use another one (on the really big ones Galiant says so). THEY LEARN: every level has its own fixed strength, none in the first and more in each one after, and what they learn is whatever you lean on: they step out of the way of shells and blades, drop flares for missiles, jink when you hold your aim on them, or saw through your rope. It tells you when they have, and mixing it up makes them forget. TEST LAB, under Practice: ships that come back, a list of what is new to try that ticks itself off, and switches. It changes with every update. PHONE: the weapon wheel slows time now like on PC, it is a lot bigger, sits in the middle of the screen where your thumb does not cover it, and a shaky thumb no longer flickers between two guns.
 */

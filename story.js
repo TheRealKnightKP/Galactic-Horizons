@@ -233,14 +233,14 @@ const ST = (function () {
     const lost = (h0 - target.hp) + (s0 - (target.shields || 0));
     if (lost <= 0) return;
     target._byAlly = !!(bullet && bullet._ally && !bullet._rig); if (bullet && bullet._ally) { LOOK.hurt(target); return; }      // an ally's hit is an ally's hit: no style, no momentum
-    GN.onLanded(bullet); PRM.hit(target, bullet, lost); LOOK.hurt(target); HUD.hit(target, target.hp <= 0); if (bullet._scorch) CB.addStatus(target, "burn", 110, { dps: GN.K.ws().damage * 0.55 });
+    GN.onLanded(bullet); LOOK.hurt(target); HUD.hit(target, target.hp <= 0); if (bullet._scorch) CB.addStatus(target, "burn", 110, { dps: GN.K.ws().damage * 0.55 });
     const f = Math.hypot(player.vx, player.vy) / Math.max(0.01, player.maxSpeed);
     if (f >= T.mom.hitFrac) addMomentum(T.mom.hit);
   }
 
   // every animation frame, before the game steps (game.js): the weapon wheel answers at full speed even while time is slow
   function poll() { if (S.on && typeof player !== "undefined" && player && !gamePaused) GN.wheelTick(); }
-  function timeK() { const W = GN.wheel; return S.on && W.open && !W.live && performance.now() - W.at < T.wheelSlowMs ? T.wheelSlow : 1; }
+  function timeK() { const W = GN.wheel; return S.on && W.open && performance.now() - W.at < T.wheelSlowMs ? T.wheelSlow : 1; }
 
   function onKill(e) { if (!active() || !e || e.isAlly) return; if (!e._byAlly) { STY.onKill(e); HX.onKill(e); } LV.onKill(e); }
 
@@ -271,6 +271,7 @@ const ST = (function () {
     return spawnAt(type, x - sizeFor(type) / 2, y - sizeFor(type) * T.aspect / 2);
   }
   function seedPlayground() {
+    if (S.lab) { LAB.open(); return; }
     const cx = window.quadW / 2, cy = window.quadH / 2;
     const ring = [["Raptor", 520, -0.6], ["Raptor", 560, 0.4], ["Sprite", 480, 0.0], ["Rouge", 700, -0.2], ["Corsair", 900, 0.5], ["Dominion", 1250, -0.9]];   // the modular Dominion is out there from the start
     for (const [t, d, a] of ring) spawnAt(t, cx + Math.cos(a) * d, cy + Math.sin(a) * d);
@@ -296,7 +297,7 @@ const ST = (function () {
     hero = T.size[hero] ? hero : "Comet";
     const wasOn = S.on;
     const lvKey = kind === "level" ? "level" : (LV.has(kind) ? kind : null);      // "level" = survival test, "l01" etc = handcrafted levels (levels/*.js)
-    S.on = true; S.hero = hero; S.kind = lvKey ? "level" : "free"; S.lvKey = lvKey;
+    S.on = true; S.hero = hero; S.kind = lvKey ? "level" : "free"; S.lvKey = lvKey; LAB.close(); S.lab = kind === "lab";
     window.gameMode = "story";
     const wd = lvKey && lvKey !== "level" ? LV.worldOf(lvKey) : null;
     window.quadW = wd ? wd.w : T.worldW; window.quadH = wd ? wd.h : T.worldH;
@@ -326,11 +327,11 @@ const ST = (function () {
     const hud = document.getElementById("hud"); if (hud) hud.style.display = "none";
     document.getElementById("inGameBack").style.display = "block";
     const old = document.getElementById("mobileUI"); if (old) old.style.display = "none";
-    S.touch = isTouch(); TCH.build(); TCH.show(S.touch);
-    const sp = document.getElementById("stSpawn"); if (sp) sp.style.display = S.kind === "level" ? "none" : "";
+    LRN.reset(); S.touch = isTouch(); TCH.build(); TCH.show(S.touch);
+    const sp = document.getElementById("stSpawn"); if (sp) sp.style.display = S.kind === "level" || S.lab ? "none" : "";
   }
   function stop() {
-    S.on = false; LV.close(); STY.reset(false); SND.stopAll();
+    S.on = false; LAB.close(); LV.close(); STY.reset(false); SND.stopAll();
     EV.S.on = false; EV.S.bars = false; EV.S.cam = null; EV.S.bk = 0; EV.S.line = null;
     if (S.prevAimMode) { aimMode = S.prevAimMode; S.prevAimMode = null; }
     window.gameMode = "arena"; window.quadW = GAME_W; window.quadH = GAME_H; window.camX = 0; window.camY = 0;
