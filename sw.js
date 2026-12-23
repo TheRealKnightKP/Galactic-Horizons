@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.30.0";
+const CACHE = "galactic-horizons-v1.31.0";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -37,6 +37,7 @@ const ASSETS = [
   "./job.js",
   "./rival.js",
   "./duo.js",
+  "./box.js",
   "./intro.js",
   "./ships_dominion.js",
   "./ships.js",
@@ -48,6 +49,7 @@ const ASSETS = [
   "./style.js",
   "./levels/act1_lines.js",
   "./levels/act1_scenes.js",
+  "./levels/act1_boxes.js",
   "./levels/act1_map.js",
   "./levels/l00.js",
   "./levels/l08.js",
@@ -518,4 +520,9 @@ of cans, one line for a name, and a boat. After Bone Throne you see what is left
 them all from the map (missions you finished) or in the test lab. Low Sky does not stutter anymore: it was painting its mountains while you flew past them. Its ground is sharper too, with real town
 lights. The Dreadnaught, the medic and the boats are ready before a mission starts, so nothing hangs when they show up. And the scenes have
 music of their own: two strings when the two of you are together, one when somebody is alone, and a piece for the end that I timed to the picture.
+-V1.31.0 - there is something hidden in every mission from Lantern on. Four test pilots flew these ships before you two and nobody says what happened to them. Their flight recorders are still out there, next to
+what is left of their Comets, far away from the way through. There is no arrow. You get a SIGNAL: bars and a beep, and it goes faster the closer you are. Fly into the box and it is yours for good, even
+if you die after. Eight of them, two of each pilot. The map plays them again and tells you where one is still missing. If you have all eight (and Act 1 done) there is one more scene. I am not going to
+say what the other thing is. The news on the phone map do not sit on top of the buttons anymore. And the phone has less
+to paint: the coloured clouds of the open missions cost almost nothing now (The Broken Belt paints 40% less every frame) and look the same.
 */

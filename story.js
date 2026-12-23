@@ -354,7 +354,7 @@ const ST = (function () {
     updatePlayer(); HX.tick(); RIG.tick(); GN.update(); WING.update(); updateEnemies(); FOE.air(); KIT.tick(); updateBullets(); checkCollisions();
     if (player && !player.dead && frameCount % 2 === 0) spawnThrusterParticles(player, true, currentShipName);      // the flame itself is drawn by look.js, these are the sparks it leaves
     updateThrusterParticles(); FX.update();
-    tick(); DUO.tick(); STY.tick(); LV.update(); RIV.watch(); RIV.note();
+    tick(); DUO.tick(); STY.tick(); LV.update(); BOX.tick(); RIV.watch(); RIV.note();
     if (S.deadT > 0) { if (--S.deadT === 0) respawn(); }
     else if (player.hp <= 0) { if (WING.S.boarded) WING.eject(true); else if (!DUO.save()) death(); }      // a ship you boarded dies under you, not with you
   }
@@ -363,7 +363,7 @@ const ST = (function () {
   function drawBackdrop(c2) { LOOK.backdrop(c2); LV.drawBackdrop(c2); }      // sky, then the planets of a handcrafted level
   // Faint grid and the world edge, drawn inside the camera transform so movement reads in empty space.
   function drawGrid(c2) {
-    const c = S.cam, vw = GAME_W / c.zt, vh = GAME_H / c.zt, step = 400; if (TER.on()) { LV.drawWorld(c2); return; }
+    const c = S.cam, vw = GAME_W / c.zt, vh = GAME_H / c.zt, step = 400; if (TER.on()) { LV.drawWorld(c2); BOX.drawWorld(c2); return; }
     const x0 = c.x - vw / 2, y0 = c.y - vh / 2;
     c2.save(); c2.lineWidth = 1 / c.zt; c2.strokeStyle = "rgba(90,140,200,0.055)"; c2.beginPath();
     for (let x = Math.ceil(x0 / step) * step; x < x0 + vw; x += step) { c2.moveTo(x, y0); c2.lineTo(x, y0 + vh); }
@@ -371,7 +371,7 @@ const ST = (function () {
     c2.stroke();
     c2.strokeStyle = "rgba(255,90,90,0.35)"; c2.lineWidth = 3 / c.zt; c2.strokeRect(0, 0, window.quadW, window.quadH);
     c2.restore();
-    LV.drawWorld(c2);                                       // rocks and the exit gate
+    LV.drawWorld(c2); BOX.drawWorld(c2);                    // rocks and the exit gate
   }
   function drawHUD(c2) { HUD.draw(c2); }      // hud.js
 

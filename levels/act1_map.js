@@ -12,7 +12,7 @@ window.GH_MAP = {
     l08: { at: [0.155, 0.30], art: "range", place: "Test range", hold: ["W", "W"], news: [["New test pilot wanted", "before"], ["Harvester scouts this close to home?", "after"]] },
     l09: { at: [0.26, 0.68], art: "lantern", place: "Lantern Station", hold: ["W", "W"], news: [["Nothing to report", "before"], ["Lantern's people are moving to Haven", "after"]] },
     l01: { at: [0.36, 0.3], art: "belt", place: "The Broken Belt", hold: ["H", "W"], news: [["A toll gate has closed the belt", "before"], ["Traders are back in the belt", "after"]] },
-    l02: { at: [0.465, 0.68], art: "drones", place: "Tide Station, abandoned", hold: ["H", "W"], news: [["Drones, too many to count", "before"], ["Two test pilots still missing", "after"]] },
+    l02: { at: [0.465, 0.68], art: "drones", place: "Tide Station, abandoned", hold: ["H", "W"], news: [["Drones, too many to count", "before"], ["Four test pilots still missing", "after"]] },
     l03: { at: [0.56, 0.3], art: "crystal", place: "The Reef", hold: ["X", "W"], news: [["Something big on long range", "before"], ["It passed under the Reef", "after"]] },
     l06: { at: [0.66, 0.68], art: "planet", place: "Kestrel II", hold: ["H", "W"], news: [["The towns have gone dark", "before"], ["The lights are back on", "after"]] },
     l07: { at: [0.76, 0.3], art: "hall", place: "Old loading hall", hold: ["H", "W"], news: [["Doors are opening by themselves", "before"], ["The hall is quiet", "after"]] },

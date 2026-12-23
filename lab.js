@@ -1,4 +1,4 @@
-// lab.js - the test lab (V1.21.0, now about V1.30). Module LAB. Story Mode, under Practice.
+// lab.js - the test lab (V1.21.0, now about V1.31). Module LAB. Story Mode, under Practice.
 //
 // Whatever is new in this version, set up so you can try it: ships that come back, a list of things to do that ticks itself off, and a few switches.
 // EVERY UPDATE CHANGES `NOW`: the title, the list, the ships and the switches. Nothing else in here needs touching.
@@ -9,21 +9,23 @@ const LAB = (function () {
   const him = () => allies.find(a => a.type === "Badger" && !a.dead);
   const FILMS = [["THE BELT", "belt_in"], ["RED TIDE", "tide_in"], ["THE LOCKERS", "tide_out"], ["THE REEF", "reef_in"], ["ONE SECOND", "reef_out"], ["LAMP OUT", "sky_in"], ["TWO WAS ENOUGH", "sky_out"], ["THE CANS", "hall_in"], ["NINE YEARS", "shadow_in"], ["ONE LINE", "shadow_out"], ["THE BOAT", "bone_in"], ["THE END OF THE ACT", "act_end"]];
   const film = () => { const f = FILMS[S.val.film || 0]; Input.releaseAll(); CUT.play(f[1], () => { S.saw["f" + S.val.film] = true; S.saw.n = (S.saw.n || 0) + 1; flip("film", true); }); };
+  const hide = () => { const a = Math.random() * 6.2832; BOX.begin("lab", Object.assign({}, GH_BOXES.l06, { at: [window.quadW / 2 + Math.cos(a) * 1500, Math.max(200, Math.min(window.quadH - 200, window.quadH / 2 + Math.sin(a) * 1500))] })); };
   const NOW = {
-    ver: "1.30", title: "THE REST OF ACT ONE", sub: "a scene for every mission, and how the act ends",
+    ver: "1.31", title: "THE LOST RECORDERS", sub: "one in every mission from Lantern on. Follow the signal",
     list: [
-      ["one", "Pick a scene up there and press WATCH", () => (S.saw.n || 0) >= 1],
-      ["three", "Watch three of them", () => (S.saw.n || 0) >= 3],
-      ["end", "Watch the end of the act (it spoils it)", () => S.saw["f" + (FILMS.length - 1)]],
-      ["map", "Hook Badger and let him swing you", () => DUO.S.slings > 0],
-      ["duo", "Crossfire something with Badger", () => DUO.S.moves + DUO.S.rides > 0],
+      ["hear", "Fly around until you get a signal", () => S.saw.heard],
+      ["warm", "No arrow: warmer or colder. Get six bars", () => S.saw.warm],
+      ["take", "Fly into the orange box", () => BOX.S.got],
+      ["watch", "Stay and listen", () => BOX.S.watch && BOX.S.watch.t > 30],
+      ["three", "Watch a scene (up there)", () => (S.saw.n || 0) >= 1],
     ],
     ships: [["Raptor", 420, -0.5, 2], ["Rouge", 480, 0.6, 1], ["Corsair", 620, 2.6, 1]],
-    born: () => { S.saw = S.saw || {}; if (!him()) { DUO.reset(true); WING.spawn("Badger", player.x - 80, player.y + 70, { name: "BADGER" }); } },
-    watch: () => { const b = him(); if (b && b.down > 0 && b.down < 9999 && --b.down === 0) b.vanguardActive = false; if (S.val.ring === 1) DUO.S.m = Math.max(DUO.S.m, DUO.S.act ? 0 : DUO.T.half); },
+    born: () => { S.saw = S.saw || {}; if (!BOX.S.test) hide(); if (!him()) { DUO.reset(true); WING.spawn("Badger", player.x - 80, player.y + 70, { name: "BADGER" }); } },
+    watch: () => { const b = him(); if (BOX.S.str > 0.02) S.saw.heard = true; if (BOX.S.str > 0.72) S.saw.warm = true; if (b && b.down > 0 && b.down < 9999 && --b.down === 0) b.vanguardActive = false; if (S.val.ring === 1) DUO.S.m = Math.max(DUO.S.m, DUO.S.act ? 0 : DUO.T.half); },
     switches: [
       ["film", "SCENE", FILMS, () => {}],
       ["play", "WATCH", [["▶", 0], ["▶", 1]], () => { if (S.t > 0) film(); }],
+      ["box", "RECORDER", [["HIDDEN", 0], ["HIDDEN AGAIN", 1]], () => { if (S.t > 0) hide(); }],
       ["ring", "BADGER'S RING", [["YOU FILL IT", 0], ["ALWAYS HALF", 1]], () => {}],
       ["die", "YOU CAN DIE", [["NO", 0], ["YES", 1]], (v) => { S.safe = !v; }],
     ],

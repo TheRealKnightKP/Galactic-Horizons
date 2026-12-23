@@ -135,3 +135,7 @@ The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter
 - `act_end` plays after Bone Throne and depends on the story save (`story.haven`, `story.rescued`).
 - `terrain.js`: rock towers are painted a few rows per frame, the closest first (`TER.tops`, `TER.paintSome`). `skin.js` `needs()` now knows allies, boats and the hunter.
 - `music.js`: `film` (loops for scenes, `music: "warm"` or `"cold"` on a shot) and `music_act_end`, a piece that is played once in time with the last shot (`tools/music/comp.py end`). Rooms have a sound (`CUT` AMB, `snd.js` room/holo/rain).
+
+## V1.31.0: The lost recorders
+- `box.js` (BOX) and `levels/act1_boxes.js` (the words and where they are). Kept in the story save as `box`. `BOX.info`, `BOX.play` for the map, `BOX.ready()` when all eight are found and the act is over (scene `eight`).
+- `rooms.js`: the `tape` set. `levels/l07.js` has a room that is on no map.

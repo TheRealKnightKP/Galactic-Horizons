@@ -11,7 +11,7 @@ const CUT = (function () {
   "use strict";
   const T = { type: 34, gap: 0.7, perChar: 0.027, fade: 0.38, hold: 0.55, bar: 0.1 };
   const S = { on: false, id: "", list: [], i: 0, t: 0, li: -1, n: 0, w: 0, out: 0, last: 0, done: null, down: 0, plays: 0, skips: 0, cue: 0, pad: 0 };
-  const COL = { GALIANT: "#7fd0ff", BADGER: "#ffffff", INSTRUCTOR: "#ffb86a", "SIM 5": "#ff5a6a", MARIGOLD: "#ffe14a", KID: "#a6f0c8", COMMAND: "#ff9a8a", GRAN: "#d8b8ff" };
+  const COL = { GALIANT: "#7fd0ff", BADGER: "#ffffff", INSTRUCTOR: "#ffb86a", "SIM 5": "#ff5a6a", MARIGOLD: "#ffe14a", KID: "#a6f0c8", COMMAND: "#ff9a8a", GRAN: "#d8b8ff", TOVA: "#ffc46a", RIN: "#ffc46a", MILO: "#ffc46a", OSK: "#ffc46a" };
   const RIM = { GALIANT: "#6fc4ff", BADGER: "#f2f6ff", INSTRUCTOR: "#ffb86a", MARIGOLD: "#ffd86a", KID: "#a6f0c8", COMMAND: "#ff9a8a", GRAN: "#c8b0e8" };
   const TAU = 6.2832, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (k) => (k = clamp(k, 0, 1), k * k * (3 - 2 * k)), h1 = (n) => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
   const cuts = () => window.GH_CUTS || {}, flags = () => { const s = LV.loadSave(); return (s.flags = s.flags || {}); };

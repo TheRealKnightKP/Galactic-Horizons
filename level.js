@@ -57,7 +57,7 @@ const LV = (function () {
     close();
     CUR = key && defs()[key] ? defs()[key] : L; S.key = CUR === L ? "level" : key;
     Object.assign(S, { on: true, hero, clock: 0, scriptT: 0, next: 0, boss: false, kills: 0, total: totalEnemies(), deaths: 0, cps: [], cpCount: 0, cpFlash: 0, done: false, endT: 0, shown: false, result: null, spawnedSinceCp: 0, enc: {}, wave: {}, calm: 0, gate: false, saved: null });
-    if (CUR.skin) { player.img = getImage(SHIPS[CUR.skin].image); player._skin = CUR.skin; } SIM.begin(CUR); JOB.begin(); RIV.begin();
+    if (CUR.skin) { player.img = getImage(SHIPS[CUR.skin].image); player._skin = CUR.skin; } SIM.begin(CUR); JOB.begin(); RIV.begin(); BOX.begin(CUR === L ? null : key);
     if (lin()) { player.x = CUR.start.x - player.w / 2; player.y = CUR.start.y - player.h / 2; TER.load(CUR); buildRocks(); S.rockHits = 0; ART.bakeAll(rocks.filter(k => !k.tall), CUR.start.x, CUR.start.y); TER.tops(rocks.filter(k => k.tall), CUR.start.x, CUR.start.y); if (TER.kind() === "atmo") TER.cloudArt(); for (const p of (CUR.env && CUR.env.planets) || []) { if (p.dim === undefined) p.dim = 0.5; ART.planet(p); } }      // paint everything now, not in the middle of a fight
     else { rocks = []; TER.load(null); }
     S.start = { x: player.x, y: player.y };
@@ -320,15 +320,18 @@ const LV = (function () {
     if (CUR.arena) return null; return { x: CUR.exit.x, y: CUR.exit.y, t: S.gate ? "REACH THE GATE" : "CLEAR THE AREA" };
   }
   // ── Backdrop and world drawing (linear levels) ─────────────
+  let _neb = null, _nebK = "", _nebN = 0;
   function drawBackdrop(c2) {                         // inside the screen transform, after the stars
     if (!active() || !lin() || !CUR.env) return;
     const cam = ST.S.cam, zt = cam.zt, e = CUR.env;
-    for (const n of e.nebula || []) {
-      const sx = GAME_W / 2 + (n.x - cam.x) * n.par * zt, sy = GAME_H / 2 + (n.y - cam.y) * n.par * zt, r = n.r * zt * 0.6 + 60;
-      if (sx + r < 0 || sx - r > GAME_W || sy + r < 0 || sy - r > GAME_H) continue;
-      const g = c2.createRadialGradient(sx, sy, 0, sx, sy, r); g.addColorStop(0, "rgba(" + n.c + "," + n.a + ")"); g.addColorStop(1, "rgba(" + n.c + ",0)");
-      c2.fillStyle = g; c2.fillRect(sx - r, sy - r, r * 2, r * 2);
-    }
+    // the coloured clouds are only a soft glow, so they are mixed on a small picture (a sixth of the size) and laid over the sky once, instead of painting the whole screen for each of them
+    const Q = 6, w = Math.ceil(GAME_W / Q) + 1, h = Math.ceil(GAME_H / Q) + 1; let any = 0; if (e.nebula && e.nebula.length) {
+      if (!_neb || _neb.width !== w || _neb.height !== h) { _neb = document.createElement("canvas"); _neb.width = w; _neb.height = h; _nebK = ""; } const key = S.key + (cam.x / 40 | 0) + "," + (cam.y / 40 | 0) + "," + zt.toFixed(2); if (key !== _nebK) { _nebK = key; const q = _neb.getContext("2d"); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, w, h); q.setTransform(1 / Q, 0, 0, 1 / Q, 0, 0); _nebN = 0;
+        for (const n of e.nebula) {
+          const sx = GAME_W / 2 + (n.x - cam.x) * n.par * zt, sy = GAME_H / 2 + (n.y - cam.y) * n.par * zt, r = n.r * zt * 0.6 + 60; if (sx + r < 0 || sx - r > GAME_W || sy + r < 0 || sy - r > GAME_H) continue; _nebN++;
+          const g = q.createRadialGradient(sx, sy, 0, sx, sy, r); g.addColorStop(0, "rgba(" + n.c + "," + n.a + ")"); g.addColorStop(1, "rgba(" + n.c + ",0)"); q.fillStyle = g; q.fillRect(sx - r, sy - r, r * 2, r * 2);
+        } } any = _nebN;
+    } if (any) { c2.imageSmoothingEnabled = true; c2.drawImage(_neb, 0, 0, w * Q, h * Q); }
     for (const p of e.planets || []) {
       const sx = GAME_W / 2 + (p.x - cam.x) * p.par * zt, sy = GAME_H / 2 + (p.y - cam.y) * p.par * zt, r = p.r * zt * 0.5;
       if (sx + r * 1.8 < 0 || sx - r * 1.8 > GAME_W || sy + r * 1.8 < 0 || sy - r * 1.8 > GAME_H) continue;
