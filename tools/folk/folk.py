@@ -32,32 +32,76 @@ def head(fem):                             # rows from under the chin to the cro
     R=[(.006,.050,.021,-.074,.012),(.010,.062,.034,-.086,.040),(.027,.078,.049,-.086,.064),(.040,.088,.056,-.083,.077),(.052,.096,.061,-.088,.085),(.064,.104,.065,-.087,.091),(.078,.114,.068,-.090,.096),(.098,.128,.071,-.088,.101),(.116,.140,.0725,-.082,.104),(.134,.152,.0735,-.090,.105),(.165,.176,.0730,-.088,.103),(.200,.203,.0635,-.069,.088),(.226,.226,.040,-.036,.055)]
     if fem: R=[(a,b,c*(.90 if i<6 else .955),d*.97 if i>2 else d*.94,e*.96) for i,(a,b,c,d,e) in enumerate(R)]
     return R
-def hsurf(R,t,th,grow=0.):
-    return HS*hsurf0(R,t,th,grow)
-HS=1.07
-def hsurf0(R,t,th,grow=0.):                 # a point on the head. t: row, th: angle from the front
-    i=min(len(R)-2,max(0,int(t))); f=t-i; a,b,w,y0,y1=[lerp(p,q,f) for p,q in zip(R[i],R[i+1])]; w+=grow; y0-=grow; y1+=grow; k=(1-math.cos(th))/2; S,C=math.sin(th),math.cos(th); sq=.86
-    x=math.copysign(abs(S)**sq,S)*w; y=lerp(y0,y1,.5)-math.copysign(abs(C)**.92,C)*(y1-y0)/2; return Vector((x,y,lerp(a,b,k)+grow*max(0,(t-8)/4)))
+FACE=[[(0,-76,1),(9,-75,1),(17,-69,5),(29,-52,13),(46,-25,28),(62,5,50)],            # edge of the jaw
+ [(0,-82,13),(10,-80,14),(21,-73,16),(36,-57,24),(53,-30,38),(67,2,60)],               # chin
+ [(0,-79,25),(11,-78,26),(26,-72,28),(45,-57,35),(60,-32,48),(68,-1,66)],               # under the lip
+ [(0,-87,36),(11,-84,36),(27,-76,38),(51,-59,44),(64,-34,57),(70,-2,76)],               # mouth
+ [(0,-90,53),(11,-86,53),(30,-80,54),(56,-62,58),(68,-36,70),(72,-3,87)],               # under the nose
+ [(0,-105,60),(10,-90,60),(30,-82,65),(59,-63,71),(70,-37,82),(73,-3,97)],              # its tip, the cheeks
+ [(0,-96,82),(8,-86,82),(31,-78,85),(58,-64,89),(70,-38,96),(74,-3,107)],               # its back
+ [(0,-88,101),(14,-79,101),(36,-76,102),(57,-64,103),(70,-39,108),(74,-3,117)],         # eyes
+ [(0,-91,120),(15,-90,121),(36,-86,122),(58,-70,121),(70,-41,122),(75,-3,127)],         # brows
+ [(0,-89,150),(16,-88,150),(37,-82,150),(57,-66,150),(70,-39,150),(75,-2,150)],
+ [(0,-73,187),(15,-72,187),(33,-66,186),(50,-52,184),(62,-29,182),(67,1,182)],
+ [(0,-43,213),(10,-42,213),(21,-37,212),(33,-27,210),(41,-13,208),(45,5,207)]]
+BACK0=[(56,30,58),(43,54,62),(22,69,64),(0,73,64)]; BACKJ=[(75,37,150),(61,71,150),(33,93,150),(0,99,150)]; BACKK=[(65,34,184),(51,62,186),(27,80,187),(0,84,187)]; BACKL=[(42,24,208),(32,42,210),(16,52,212),(0,55,213)]
+def headgrid(fem):
+    G=[]
+    for i,r in enumerate(FACE):
+        if i<=9: t=i/9; bk=[(lerp(a[0],b[0],t**.55),lerp(a[1],b[1],t**.6),lerp(a[2],b[2],t)) for a,b in zip(BACK0,BACKJ)]
+        else: bk=BACKK if i==10 else BACKL
+        G.append([list(q) for q in list(r)+list(bk)])
+    G.insert(0,[[0,-26,13],[8,-26,14],[17,-24,17],[27,-18,23],[38,-3,35],[46,15,50],[42,32,60],[32,46,64],[17,56,66],[0,60,66]])      # the soft part under the chin, up to the neck
+    if fem:
+        for i,r in enumerate(G):
+            for j,q in enumerate(r):
+                low=1-min(1,max(0,q[2]-20)/75); fr=1 if j<6 else .4; q[0]*=.935-.085*low*fr; q[1]=q[1]*.96+(3 if j<4 and i in(1,2) else 0); q[2]*=.955
+        G[6][0][1]+=5; G[7][0][1]+=4; G[8][0][1]+=1
+    return [[Vector(q)*HS/1000 for q in r] for r in G]
+HS=1.05; BV={}
+def ring(r): return r+[Vector((-q.x,q.y,q.z)) for q in r[-2:0:-1]]
+def tree(fem):
+    if fem not in BV:
+        from mathutils.bvhtree import BVHTree; G=[ring(r) for r in headgrid(fem)]; n=len(G[0]); v=[q for r in G for q in r]+[Vector((0,.004,.224))*HS]; f=[(i*n+k,i*n+(k+1)%n,(i+1)*n+(k+1)%n,(i+1)*n+k) for i in range(len(G)-1) for k in range(n)]+[((len(G)-1)*n+k,(len(G)-1)*n+(k+1)%n,len(v)-1) for k in range(n)]; BV[fem]=BVHTree.FromPolygons(v,f)
+    return BV[fem]
+FEM=[0]
+def hsurf(R,t,th,grow=0.):                 # a point on the head, for the hair. t: row of the old head, th: angle from the front
+    i=min(len(R)-2,max(0,int(t))); f=t-i; a,b,*_=[lerp(p,q,f) for p,q in zip(R[i],R[i+1])]; z=lerp(a,b,(1-math.cos(th))/2); z=float(np.interp(z,[0,.1165,.150,.226],[0,.102,.138,.211]))*HS*(.955 if FEM[0] else 1); d=Vector((math.sin(th),-math.cos(th),0)); o=Vector((0,.004,z)); q=tree(FEM[0]).ray_cast(o+d*.3,-d)[0]
+    q=q if q else o+d*.04; return q+d*grow+Vector((0,0,grow*max(0,(t-8)/4)))
+def uvh(q,fem): k=HS*(.955 if fem else 1); x,y,z=abs(q.x)*1000/HS/(.935 if fem else 1),q.y*1000/HS,q.z*1000/k; u=min(139,x+.95*max(0,y+64)); return math.copysign(u,q.x)/280+.5, max(.002,min(.998,z/224))
 def build(fem,hair=True,name=None):
     p=P(name or('woman' if fem else 'man')); K='f' if fem else 'm'; skin='skin_'+K; B=lambda **k:k
     CH=1.372 if fem else 1.482; H0=Vector((0,-.012,CH)); R=head(fem); N=16
     # head
-    rings=[]; nose={5:.002,6:.0135,7:.007,8:.003,4:.004,2:.003}
-    for i in range(len(R)):
-        r=[hsurf(R,i,2*pi*k/N) for k in range(N)]; r[0]=r[0]+Vector((0,-nose.get(i,0)*(.82 if fem else 1),-.004 if i==6 else 0))
-        if i==8: r[1].y+=.004; r[-1].y+=.004
-        rings.append([H0+q for q in r])
-    hw=B(head=1); u=lambda th:th
-    # its own map: angle and height, front in the middle
-    b=len(p.v); 
-    for r in rings:
-        for q in r: p.v.append(tuple(q)); p.w.append(hw)
-    for i in range(len(R)-1):
-        for k in range(N):
-            j=(k+1)%N; a0=k if k<N/2 else k-N; a1=a0+1; V=lambda q:R[q][0]/.245; p.face([b+i*N+k,b+i*N+j,b+(i+1)*N+j,b+(i+1)*N+k],[(.5+a0/N,V(i)),(.5+a1/N,V(i)),(.5+a1/N,V(i+1)),(.5+a0/N,V(i+1))],'face_'+K)
-    p.face([b+(len(R)-1)*N+k for k in range(N)],[(.5,.98)]*N,'face_'+K); p.face([b+k for k in reversed(range(N))],[(.5,.02)]*N,'face_'+K)
-    for s in(() if fem and hair else (-1,1)):                        # ears
-        x=.069 if fem else .073; c=[(x-.006,-.004,.082),(x-.006,-.010,.122),(x-.006,.018,.128),(x-.006,.014,.084)]; o=[(x+.009,.004,.088),(x+.014,-.002,.120),(x+.018,.022,.124),(x+.009,.016,.090)]; g=[H0+HS*Vector((s*a,b_,z)) for a,b_,z in c]; h=[H0+HS*Vector((s*a,b_,z)) for a,b_,z in o]; p.loft([g,h],[hw]*2,skin,(.1,.3,.1,.3),flip=s>0)
+    FEM[0]=fem; hw=B(head=1); G=headgrid(fem); GR=[ring(r) for r in G]; n=len(GR[0]); b=len(p.v); FM='face_'+K
+    for r in GR:
+        for q in r: p.v.append(tuple(H0+q)); p.w.append(hw)
+    top=Vector((0,.004,.224))*HS*(.955 if fem else 1); p.v.append(tuple(H0+top)); p.w.append(hw); ap=len(p.v)-1
+    def fc(qs,ix): 
+        neg=sum(q.x for q in qs)<0; o=[]
+        for q in qs:
+            u,v=uvh(q,fem)
+            if abs(q.x)<1e-6 and q.y>0: u=.003 if neg else .997
+            o.append((u,v))
+        p.face(ix,o,FM)
+    for i in range(len(GR)-1):
+        for k in range(n):
+            j=(k+1)%n; ix=[b+i*n+k,b+i*n+j,b+(i+1)*n+j,b+(i+1)*n+k]; qs=[GR[i][k],GR[i][j],GR[i+1][j],GR[i+1][k]]
+            if 5<=i<=7 and (k==0 or j==0):                     # the nose: ridges stay sharp where the light breaks
+                if k==0: fc([qs[0],qs[1],qs[2]],[ix[0],ix[1],ix[2]]); fc([qs[0],qs[2],qs[3]],[ix[0],ix[2],ix[3]])
+                else: fc([qs[0],qs[1],qs[3]],[ix[0],ix[1],ix[3]]); fc([qs[1],qs[2],qs[3]],[ix[1],ix[2],ix[3]])
+            else: fc(qs,ix)
+    L_=len(GR)-1
+    for k in range(n): fc([GR[L_][k],GR[L_][(k+1)%n],top],[b+L_*n+k,b+L_*n+(k+1)%n,ap])
+    for s_ in(() if fem and hair else (-1,1)):                 # ears: a rim that stands off at the back, and a hollow
+        E=[(-5,63),(-9,84),(-8,104),(1,117),(13,117),(20,104),(16,82),(6,66)]; out=[3,5,6,10,14,15,11,6]; f_=HS/1000*(.95 if fem else 1); x0=73 if not fem else 71; e=len(p.v)
+        for (y,z),o in zip(E,out): p.v.append(tuple(H0+Vector((s_*(x0+o),y,z))*f_)); p.w.append(hw)
+        for (y,z),o in zip(E,out): p.v.append(tuple(H0+Vector((s_*(x0+o*.35),lerp(y,3,.42),lerp(z,92,.40)))*f_)); p.w.append(hw)
+        for (y,z),o in zip(E,out): p.v.append(tuple(H0+Vector((s_*(x0-6),lerp(y,3,.25),lerp(z,90,.15)))*f_)); p.w.append(hw)
+        fl=s_<0
+        def ff(ix,sh): ix=list(ix); (ix.reverse() if fl else 0); p.face(ix,[(sh,.1+.05*i) for i in range(len(ix))],skin,True)
+        for i in range(8): j=(i+1)%8; ff((e+i,e+8+i,e+8+j,e+j),.3); ff((e+16+i,e+i,e+j,e+16+j),.6)
+        ff([e+8+i for i in range(8)][::-1],.4)
     # neck
     n=.80 if fem else 1; bot=CH-.075; p.loft([ell((0,.022,bot),(.066*n,0,0),(0,.060*n,0)),ell((0,.018,CH-.030),(.054*n,0,0),(0,.054*n,0)),ell((0,.018,CH+.03),(.051*n,0,0),(0,.054*n,0)),ell((0,.030,CH+.10),(.050*n,0,0),(0,.050*n,0))],[B(chest=1),B(neck=1),B(neck=.5,head=.5),hw],skin,(0,1,0,.6),False,False)
     # shirt
@@ -109,7 +153,7 @@ def shell(p,R,H0,hw,edge,m,grow,drop=None,n=28,rows=6,puff=.0):      # hair: a s
     Rn=rows+1+(3 if drop else 0)
     for r in range(Rn-1):
         for k in range(n): j=(k+1)%n; p.face([b+r*n+k,b+r*n+j,b+(r+1)*n+j,b+(r+1)*n+k],[(k/n*3,r/(Rn-1)),((k+1)/n*3,r/(Rn-1)),((k+1)/n*3,(r+1)/(Rn-1)),(k/n*3,(r+1)/(Rn-1))],m,True)
-    p.v.append(tuple(H0+Vector((0,.012,.276+grow*.5)))); p.w.append(hw); t=len(p.v)-1
+    p.v.append(tuple(H0+Vector((0,.012,.2385*HS*(.965 if FEM[0] else 1)+grow*.5)))); p.w.append(hw); t=len(p.v)-1
     for k in range(n): p.face([b+(Rn-1)*n+k,b+(Rn-1)*n+(k+1)%n,t],[(k/n*3,.95),((k+1)/n*3,.95),((k+.5)/n*3,1)],m,True)
 def lock(p,R,H0,hw,m,th0,th1,t0,tip,grow):   # one pointed lock on the forehead
     a=[hsurf(R,t0,th0,grow),hsurf(R,t0,th1,grow),hsurf(R,t0+.3,(th0+th1)/2,grow+.010)]; b=len(p.v); e=hsurf(R,tip[1],tip[0],grow*.75+.002)
