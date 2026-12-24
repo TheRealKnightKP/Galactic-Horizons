@@ -66,6 +66,38 @@ const MDL = (function () {
     const sh = S.on && sheet(PART.f); if (!sh) return null; const flip = id.endsWith("B"), [, , w, h, row] = PART.box[id.replace("B", "")], q = BOX[0] / PART.w * 640 / U, cv = document.createElement("canvas"); cv.width = w; cv.height = h; const c = cv.getContext("2d"); if (flip) { c.translate(0, h); c.scale(1, -1); }
     c.drawImage(sh, (PART.lean >> 1) * w, row + 3 * h, w, h, 0, 0, w, h); return { cv, w: w * q, h: h * q };
   }
+  // ── Everybody else (V1.42, tools/model/foes.py) ────────────
+  // photographed the same way, a few leans and 6 sides for the light, but cut exactly like the drawing they come from (4 by 3). So everything the game does with
+  // the drawing still fits on top: moving wings, parts that are gone, cracks, glowing lines. skin.js asks for them when it paints a ship.
+  // by the name of the drawing: the picture, how wide one cell is, how wide the ship is in the world, how many leans
+  const DN = ["Dreadnaught3D.webp", 1600, 1260, 1, "Dreadnaught3D_fx.webp"];      // with a fifth: a light of its own. Above: what lights up. Below: what glows around it
+  const FOE3 = {
+    "Harvester_Drone.png": ["Sprite3D.webp", 176, 60, 7], "Galactic_Horizons_Raptor_Enemy.png": ["Raptor3D.webp", 176, 60, 7], "Galactic_Horizons_Rougue_Enemy.png": ["Rouge3D.webp", 264, 96, 7], "Corsair.png": ["Corsair3D.webp", 360, 172, 5],
+    "EnemyMedic.png": ["Healer3D.webp", 440, 240, 3], "EnemyBulwark.png": ["Bulwark3D.webp", 440, 240, 3], "EnemyPrometheus.png": ["Prometheus3D.webp", 900, 460, 1],
+    "Starlight.png": ["Starlight3D.webp", 176, 56, 7], "Galactic_Horizons_Falcon.png": ["Falcon3D.webp", 176, 56, 7], "Galactic_Horizons_AllyRaptor.png": ["AllyRaptor3D.webp", 176, 56, 7], "Medic.png": ["Medic3D.webp", 300, 118, 5], "Bulwark.png": ["AllyBulwark3D.webp", 400, 200, 3], "Tempest.png": ["Tempest3D.webp", 400, 190, 3],
+    "Galactic_Horizons_Rougue.png": ["AllyRouge3D.webp", 264, 84, 5], "Galactic_Horizons_Wasp.png": ["Wasp3D.webp", 300, 80, 5], "Galactic_Horizons_Marauder.png": ["Marauder3D.webp", 360, 108, 5], "Galactic_Horizons_Supernova.png": ["Supernova3D.webp", 360, 112, 5], "Hauler.png": ["Hauler3D.webp", 440, 210, 1],
+    "Dreadnaught1.png": DN, "Dreadnaught2.png": DN, "Dreadnaught3.png": DN,
+  };
+  const fileOf = new Map(), D3 = (img) => { if (!img || !img.src || !S.on) return null; let q = fileOf.get(img); if (q === undefined) { q = FOE3[img.src.split("/").pop()] || null; fileOf.set(img, q); } return q; };
+  const foeNeed = (q) => q[2] * (typeof renderScale === "number" ? renderScale : 1) * GAME_H / ST.T.viewH / q[1];
+  let blend = null; function foe(c, img, bank, th, dw, dh) {                       // the ship as it is lit right now, in place of the flat drawing. false: there is no such picture, or not yet
+    const q = D3(img); if (!q || !sheet(q[0])) return false; const m = sized(q[0], foeNeed(q)), w = q[1] * m.z, h = w * 0.75, sun = SKIN.T.sun, cs = Math.cos(-th), sn = Math.sin(-th), a = mod(Math.atan2(sun[0] * sn + sun[1] * cs, sun[0] * cs - sun[1] * sn) / TAU * LIGHT, LIGHT), a0 = Math.floor(a) % LIGHT, t = a - Math.floor(a), l = Math.round((clamp(bank || 0, -1, 1) + 1) / 2 * (q[3] - 1)), ga = c.globalAlpha;
+    const fx = q[4] && sheet(q[4]), beat = !fx ? 0 : gameSettings.reduceFlash ? 0.45 : Math.pow(0.5 + 0.5 * Math.sin((SKIN.S.clk || frameCount) * 0.055), 2), own = (row, v) => { c.globalAlpha = ga * v; c.drawImage(fx, 0, row * 600, 800, 600, -dw / 2, -dh / 2, dw, dh); c.globalAlpha = ga; }; if (fx) own(1, 0.55 + 0.35 * beat);
+    if (fx) {                                                   // a big one: both lights in one picture, made again when the light has moved on by a step
+      const st = Math.round(a * 8) % 48, N = c.canvas.width, k = q[0] + "|" + st + "|" + N; if (!blend || blend.k !== k) { const cv = blend ? blend.cv : document.createElement("canvas"); if (cv.width !== N) { cv.width = N; cv.height = Math.round(N * 0.75); } const b = cv.getContext("2d"), i = st >> 3, u = (st % 8) / 8; b.globalAlpha = 1; b.clearRect(0, 0, N, cv.height); b.drawImage(m.cv, 0, i * h, w, h, 0, 0, N, cv.height); if (u > 0) { b.globalAlpha = u; b.drawImage(m.cv, 0, ((i + 1) % LIGHT) * h, w, h, 0, 0, N, cv.height); } blend = { k, cv }; }
+      c.drawImage(blend.cv, -dw / 2, -dh / 2, dw, dh); c.globalCompositeOperation = "lighter"; own(0, 0.12 + 0.88 * beat); c.globalCompositeOperation = "source-over"; return true;
+    }
+    c.drawImage(m.cv, l * w, a0 * h, w, h, -dw / 2, -dh / 2, dw, dh); if (t > 0.04) { c.globalAlpha = ga * t; c.drawImage(m.cv, l * w, ((a0 + 1) % LIGHT) * h, w, h, -dw / 2, -dh / 2, dw, dh); c.globalAlpha = ga; } return true;
+  }
+  // the ones a mission needs, unpacked before it starts, one at a time. The others go
+  function filesOf(lv) {
+    const L = GH_LEVELS[lv], s = new Set(), t = L ? JSON.stringify([L.encounters, L.allies, L.wrecks]) : ""; for (const n in ENEMIES) if (!L || t.includes('"' + n + '"')) s.add(ENEMIES[n].image); for (const n in WING.DEF) if (!L || t.includes('"' + n + '"')) s.add(WING.DEF[n].img); if (L && L.skin) s.add(SHIPS[L.skin].image); if (L && (L.haven || L.friends)) s.add("Hauler.png"); return Object.keys(FOE3).filter((f) => s.has(f));
+  }
+  let runF = 0; async function loadFoes(lv) {
+    const me = ++runF, l = filesOf(lv), use = new Set(l.map((f) => FOE3[f][0])); for (const f in FOE3) if (!use.has(FOE3[f][0])) delete small[FOE3[f][0]];
+    const L = GH_LEVELS[lv]; await SH.unpack(!L || JSON.stringify([L.encounters, L.allies, L.wrecks]).includes('"Dominion"')); if (me !== runF) return;
+    for (const f of l) { const q = FOE3[f]; try { await getImage(q[0]).decode(); await new Promise((r) => setTimeout(r, 50)); if (me !== runF) return; sized(q[0], foeNeed(q)); if (q[4]) await getImage(q[4]).decode(); } catch (e) { /* the drawing is used instead */ } }
+  }
   // called by look.js, already turned: the nose points left
   function draw(c, o, th, isP, name) {
     const D = isP && name === "Comet" && !o._skin && DARE.streaks() ? STREAK : DEF[name], k = o.w / U, need = needOf(D, o.w), ga = c.globalAlpha, sun = SKIN.T.sun, cs = Math.cos(-th), sn = Math.sin(-th), phi = Math.atan2(sun[0] * sn + sun[1] * cs, sun[0] * cs - sun[1] * sn);
@@ -79,5 +111,5 @@ const MDL = (function () {
     const sh = S.on && DEF[name] && DEF[name].big && sheet(DEF[name].big); if (!sh) return false; c.imageSmoothingQuality = "high"; const k = w / U, W = BOX[0] * k, H = BOX[1] * k, l = (clamp(bank || 0, -1, 1) + 1) / 2 * (BIG.lean - 1), i = Math.floor(l), t = l - i, ga = c.globalAlpha, r = clamp(((fold || 0) - 0.72) / 0.16, 0, 1), pic = (n, row, v) => { if (v < 0.03) return; c.globalAlpha = ga * v; c.drawImage(sh, n * BIG.w, row * BIG.h, BIG.w, BIG.h, -W / 2, -H / 2, W, H); };
     const pair = (row, v) => { pic(i, row, v); if (i < BIG.lean - 1) pic(i + 1, row, v * t); }; if (r < 1) pair(0, 1); pair(1, r); c.globalAlpha = ga; c.imageSmoothingQuality = "low"; return true;      // the wings fold only when it is really fast
   }
-  return { DEF, BIG, GUN, TUR, PART, S, small, load, has, broken, outline, draw, big, sheet, piece };
+  return { FOE3, sized, foe, D3, filesOf, loadFoes, DEF, BIG, GUN, TUR, PART, S, small, load, has, broken, outline, draw, big, sheet, piece };
 })();

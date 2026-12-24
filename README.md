@@ -267,3 +267,12 @@ The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter
 - Scenes: `view: "front" | "back"` for people (`stage.js` `facing()`), `over: ["BADGER", "GALIANT"], side: 1` on a line for a shot over somebody's shoulder, the set `front` (Blender, `tools/scenes`) with `mirror`, and `set: { set, cast }` on a line to cut to another angle. Hologram titles fade out in close-ups.
 - `look.js` `aim()`: one look for everything that aims (snipers, the Dominion's ray and hook, the Snuffer, the Sun Eater, the rival).
 - `sim.js`: a new backdrop and glass for the simulator missions. `story.js`: a sky for the practice arenas. `hud.js`: a mission fades in out of the jump.
+
+## V1.42.0: in the round
+
+- `tools/model/foes.py`: 20 ships as 3D models, built over the drawings (the originals are kept in `tools/model/drawings`). `foebake.mjs` photographs them from above at up to 7 leans and with the light from 6 sides, `foepack.py` and `dompack.py` pack the sheets. The drawing in `assets/` is now a still of the same model.
+- `model.js` `FOE3` (by the name of the drawing) and `foe()`: the ship as it is lit right now. `skin.js` uses it as the base picture and paints only the glow and the damage on top. `loadFoes(level)` unpacks what a mission needs and drops the rest.
+- `ships.js` `litOf()`: the Dominion piece by piece, with the bare frame under the plates (`SH_DOMINION_3D`). A piece is painted again only when the light or its plate changed.
+- The Dreadnaught has a sheet of its own light (`Dreadnaught3D_fx.webp`): the veins, and the red around it.
+- `react.js`: what lies under a torn plate is painted once, also before its tiles are loaded.
+- `lab.js`: SUN, SHIPS (3D or flat) and DREADNAUGHT; the older switches fold behind MORE.

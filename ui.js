@@ -81,7 +81,7 @@ const UI = (function () {
     });
   }
   const refocus = (sel) => { const e = document.querySelector(sel); if (e) { try { e.focus({ preventScroll: true }); } catch (er) {} } };
-  let _early = 0; const warm = () => { LV.ready(S.lv); LV.early(S.lv); clearTimeout(_early); _early = setTimeout(() => { try { LOOK.early(S.lv); } catch (e) {} }, 420); if (typeof SKIN !== "undefined") SKIN.warm(S.lv, heroFor(S.lv, S.hero)); };
+  let _early = 0; const warm = () => { LV.ready(S.lv); LV.early(S.lv); clearTimeout(_early); _early = setTimeout(() => { try { LOOK.early(S.lv); } catch (e) {} }, 420); if (typeof SKIN !== "undefined") { SKIN.warm(S.lv, heroFor(S.lv, S.hero)); MDL.loadFoes(S.lv); } };
   const redo = (f) => { const q = () => $("storyMenu").querySelector(".gh-hub"), y = q() ? q().scrollTop : 0; hub(); if (q()) q().scrollTop = y; refocus(f); };
   function pickHero(h) { click(); S.hero = h; keep(); warm(); MDL.load(heroFor(S.lv, h)); redo(S.view === "map" ? ".gh-ship.on" : ".gh-hero.on"); }
   function pickLevel(l) { if (S.lv === l && LV.isOpen(l)) { click(); launch(); return; } if (LV.isOpen(l)) click(); else SND.play("empty", { ui: true }); S.lv = l; if (LV.isOpen(l)) { keep(); warm(); MDL.load(heroFor(l, S.hero)); } redo(S.view === "map" ? ".gh-node.on" : ".gh-lv.on"); }

@@ -305,7 +305,7 @@ const ST = (function () {
     aimMode = "crosshair";                                  // not saved: Settings keeps the choice for Arena
     try { window.runCreditsEarned = 0; CB.newRun(); if (typeof resetRunState === "function") resetRunState(); } catch (e) {}
     infiniteMode = true; currentWave = 0;
-    SKIN.warm(lvKey, hero, true);
+    SKIN.warm(lvKey, hero, true); MDL.loadFoes(lvKey);
     document.getElementById("topMenu").style.display = "none";
     document.getElementById("storyMenu").style.display = "none";
     enemies = []; playerBullets = []; enemyBullets = []; beamFlashes = []; nukeRings = []; hitEffects = []; deathEffects = []; debris = []; _debrisArea = 0; allies = []; CB.reset();
@@ -362,7 +362,7 @@ const ST = (function () {
 
   // ── Backdrop and HUD (screen space) ────────────────────────
   // the arenas under Practice have a sky too (V1.41)
-  const ARENA = [{ f: "planet_l03_0.webp", x: 0.70, y: 0.30, r: 620, par: 0.16 }, { f: "planet_l01_0.webp", x: 0.12, y: 0.86, r: 260, par: 0.09 }];
+  const ARENA = [{ f: "planet_l03_0.webp", ring: true, x: 0.70, y: 0.30, r: 620, par: 0.16 }, { f: "planet_l01_0.webp", x: 0.12, y: 0.86, r: 260, par: 0.09 }];
   function arena(c2) { if (LV.on() && LV.cur() && LV.cur().env) return; const c = S.cam, qw = window.quadW || 6000, qh = window.quadH || 3600; for (const p of ARENA) { p.pic = p.pic || getImage(p.f); if (!p.pic.complete || !p.pic.naturalWidth) continue; const x = GAME_W / 2 + (p.x - 0.5) * GAME_W * 1.1 - (c.x - qw / 2) * p.par * c.zt, y = GAME_H / 2 + (p.y - 0.5) * GAME_H * 1.1 - (c.y - qh / 2) * p.par * c.zt, r = p.r * c.zt * 0.5; if (x + r * 1.2 < 0 || x - r * 1.2 > GAME_W || y + r * 1.2 < 0 || y - r * 1.2 > GAME_H) continue; c2.globalAlpha = 0.66; ART.drawPlanet(c2, p, x, y, r); c2.globalAlpha = 1; } }
   function drawBackdrop(c2) { LOOK.backdrop(c2); arena(c2); LV.drawBackdrop(c2); }      // sky, then the planets of a handcrafted level
   // the end of the map: a wall of red light, only as bright as you are close (V1.40)

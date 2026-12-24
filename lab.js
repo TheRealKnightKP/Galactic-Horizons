@@ -1,4 +1,4 @@
-// lab.js - the test lab (V1.21.0, now about V1.41). Module LAB. Story Mode, under Practice.
+// lab.js - the test lab (V1.21.0, now about V1.42). Module LAB. Story Mode, under Practice.
 //
 // Whatever is new in this version, set up so you can try it: ships that come back, a list of things to do that ticks itself off, and a few switches.
 // EVERY UPDATE CHANGES `NOW`: the title, the list, the ships and the switches. Nothing else in here needs touching.
@@ -11,20 +11,24 @@ const LAB = (function () {
   const film = () => { const f = FILMS[S.val.film || 0]; Input.releaseAll(); CUT.play(f[1], () => { S.saw["f" + S.val.film] = true; S.saw.n = (S.saw.n || 0) + 1; flip("film", true); }); };
   const hide = () => { const a = Math.random() * 6.2832; BOX.begin("lab", Object.assign({}, GH_BOXES.l06, { at: [window.quadW / 2 + Math.cos(a) * 1500, Math.max(200, Math.min(window.quadH - 200, window.quadH / 2 + Math.sin(a) * 1500))] })); };
   const NOW = {
-    quick: "dare",
-    ver: "1.41", title: "THE LIST", sub: "a dare from Badger for every mission, his paint on your Comet, and new angles in the scenes",
+    quick: "dread",
+    ver: "1.42", title: "IN THE ROUND", sub: "every ship is modelled in 3D now, and the light on it is the light of the sun",
     list: [
+      ["bare", "Shoot the armor off a part of the DOMINION. Look at what is under it", () => { const e = big("Dominion"); return !!e && Object.keys(e.mod.parts).some((i) => SH.DEF[i].f > 0 && !e.mod.parts[i].gone && e.mod.parts[i].plate <= 0); }],
+      ["ribs", "Tear its RIBCAGE off", () => { const e = big("Dominion"); return !!e && e.mod.parts.ribs.gone; }],
+      ["sun", "SUN: move it, and watch the light go round every ship", () => (S.saw.sun || 0) > 1],
+      ["flat", "SHIPS: put the flat drawings back for a moment", () => !!S.saw.flat],
+      ["dread", "Wake the DREADNAUGHT, and look it in the eye", () => { const e = big("Dreadnaught"); return !!e && Math.hypot(e.x + e.w / 2 - player.x, e.y + e.h / 2 - player.y) < 620; }],
       ["crash", "DARE: CRASHES. Swing three ships into something", () => S.saw.dares && S.saw.dares.crash],
-      ["parry", "DARE: PARRIES. Three of them", () => S.saw.dares && S.saw.dares.parry],
-      ["hook", "DARE: NO HOOK. Break it on purpose", () => DARE.S.test && DARE.S.d && DARE.S.d.no === "hook" && DARE.S.bad && (S.saw.broke = true) || S.saw.broke],
-      ["paint", "PAINT: put his white streaks on", () => !!DARE.S.force],
-      ["aim", "Let the big one aim at you, and get out of the band", () => S.aims > 60],
       ["scene", "Pick a SCENE and WATCH it", () => S.saw.n > 0],
     ],
-    ships: [["Raptor", 460, -0.4, 3], ["Rouge", 620, 0.9, 1], ["Corsair", 640, 2.6, 1], ["Sprite", 520, -2.0, 3], ["Dominion", 1050, 0.2, 1]],
+    ships: [["Raptor", 460, -0.4, 2], ["Rouge", 620, 0.9, 1], ["Corsair", 640, 2.6, 1], ["Sprite", 520, -2.0, 2], ["Healer", 900, 1.7, 1], ["Dominion", 1050, 0.2, 1]],
     born: (e) => { S.saw = S.saw || {}; if (S.saw.pp === undefined) { S.saw.pp = GN.S.perfects; IMP.S.n = {}; } if (!BOX.S.test) hide(); if (!him()) { DUO.reset(true); WING.spawn("Badger", player.x - 80, player.y + 70, { name: "BADGER" }); } },
     watch: () => { const b = him(); DARE.step(); if (DARE.S.test && DARE.S.d && DARE.S.d.ev && DARE.ok()) (S.saw.dares = S.saw.dares || {})[DARE.S.d.ev] = 1; if (S.slots.some(q => q.e && q.e.type === "Bulwark" && q.e._rx && q.e._rx.open > 0)) S.saw.open = true; for (const q of S.slots) if (q.e && q.e.type === "Corsair" && q.e.dead) S.saw.corsair = true; if (BOX.S.str > 0.02) S.saw.heard = true; if (BOX.S.str > 0.72) S.saw.warm = true; if (b && b.down > 0 && b.down < 9999 && --b.down === 0) b.vanguardActive = false; },
     switches: [
+      ["dread", "DREADNAUGHT", [["ASLEEP", 0], ["AWAKE", 1]], (v) => { if (S.t > 0) wake(v); }],
+      ["sun", "SUN", [["UPPER LEFT", -2.24], ["UPPER RIGHT", -0.8], ["LOWER RIGHT", 0.8], ["LOWER LEFT", 2.35]], (v) => { SKIN.T.sun = v === -2.24 ? [-0.62, -0.78] : [Math.cos(v), Math.sin(v)]; if (S.t > 0) S.saw.sun = (S.saw.sun || 0) + 1; }],
+      ["flat", "SHIPS", [["3D", 1], ["FLAT", 0]], (v) => { MDL.S.on = !!v; if (S.t > 0 && !v) S.saw.flat = true; }],
       ["dare", "DARE", [["NONE", ""], ["CRASHES", "crash"], ["PARRIES", "parry"], ["CLOSE ONES", "graze"], ["NO HOOK", "hook"]], (v) => { if (S.t > 0) DARE.demo(v, v === "hook" ? 0 : 3); }],
       ["paint", "PAINT", [["YOURS", 0], ["HIS", 1]], (v) => { DARE.S.force = !!v; }],
       ["mid", "MIDDLE", [["NONE", ""], ["LINES", "lines"], ["GLASS", "glass"], ["CATCH", "catch"], ["COURIER", "chase"], ["GUNS", "power"], ["BOMBERS", "bombers"]], (v) => middle(v)],
@@ -41,13 +45,15 @@ const LAB = (function () {
       ["die", "YOU CAN DIE", [["NO", 0], ["YES", 1]], (v) => { S.safe = !v; }],
     ],
   };
+  const big = (t) => enemies.find((e) => e.type === t && !e.dead);
+  function wake(v) { const e = big("Dreadnaught"); if (e) e.dead = true; if (!v) return; MDL.loadFoes("lab"); const d = ST.spawnAt("Dreadnaught", Math.max(700, Math.min(window.quadW - 700, player.x + 900)), Math.max(500, Math.min(window.quadH - 500, player.y))); if (d) d._warp = 16; }
   // one of the four middles, here in the arena (mid.js)
   function middle(v) { for (const e of enemies) if (e._enc === "mid") e.dead = true; MID.begin(); S.mid = v && S.t > 0 ? MID.demo(v, window.quadW / 2, window.quadH / 2) : null; if (!S.mid) return; LV.S.enc = LV.S.enc || {}; LV.S.wave = LV.S.wave || {}; for (const q of S.slots) { if (q.e) q.e.dead = true; q.e = null; q.t = 1; } const w = NOW.switches.find(s => s[0] === "mid"); FX.label(player.x + player.w / 2, player.y - 40, w[2][S.val.mid][0], "#ffd98a", 20, 110); }
   function middling() { if (!S.mid) { MID.tick(); return; } for (const q of S.slots) q.t = Math.min(q.t, 60); if (MID.step(S.mid)) { (S.saw.midDone = S.saw.midDone || {})[S.mid.job] = 1; S.mid = null; S.val.mid = 0; SND.play("perfect"); bar(); } MID.tick(); }
   const S = { mid: null, on: false, kills: 0, slots: [], val: {}, done: {}, quiet: false, safe: true, t: 0 };
   const on = () => S.on && window.gameMode === "story";
   function open() { S.on = true; S.open = false; Object.assign(NOX.S, { baits: 0, hid: 0, never: 0 }); S.kills = 0; S.saw = {}; S.aims = 0; RIV.begin(); EAT.begin(); MID.begin(); S.mid = null; S.t = 0; S.done = {}; S.quiet = false; S.slots = []; RX.reset(); for (const s of NOW.ships) for (let i = 0; i < s[3]; i++) S.slots.push({ s, i, e: null, t: 0 }); for (const w of NOW.switches) { S.val[w[0]] = 0; w[3](w[2][0][1]); } for (const q of S.slots) put(q); bar(); }
-  function close() { DARE.S.force = false; if (DARE.S.test) DARE.begin(null); S.mid = null; MID.begin(); if (S.on && S.val.smooth === 1) gameSettings.smooth = true; S.on = false; S.song = ""; MUS.force(null); SNF.close(); EAT.lab(0); NOX.on(0); NOX.S.head = true;  LRN.S.force = null; const el = document.getElementById("labBar"); if (el) el.remove(); }
+  function close() { SKIN.T.sun = [-0.62, -0.78]; MDL.S.on = true; DARE.S.force = false; if (DARE.S.test) DARE.begin(null); S.mid = null; MID.begin(); if (S.on && S.val.smooth === 1) gameSettings.smooth = true; S.on = false; S.song = ""; MUS.force(null); SNF.close(); EAT.lab(0); NOX.on(0); NOX.S.head = true;  LRN.S.force = null; const el = document.getElementById("labBar"); if (el) el.remove(); }
   function put(q) { const a = q.s[2] + (q.i - (q.s[3] - 1) / 2) * 0.22, x = window.quadW / 2 + Math.cos(a) * q.s[1], y = window.quadH / 2 + Math.sin(a) * q.s[1]; q.e = ST.spawnAt(q.s[0], x, y); if (q.e && NOW.born) NOW.born(q.e); if (q.e && S.t > 0) q.e._warp = 16; }
   function again() { for (const q of S.slots) { if (q.e && !q.e.dead) q.e.dead = true; q.e = null; q.t = 0; } enemies = enemies.filter(e => !e.dead); debris = []; _debrisArea = 0; enemyBullets = []; for (const q of S.slots) put(q); }
   function flip(id, still) { const w = NOW.switches.find(q => q[0] === id); if (!w) return; S.val[id] = (S.val[id] + 1) % w[2].length; w[3](w[2][S.val[id]][1]); if (!still) SND.play("ui", { ui: true }); bar(); }
@@ -55,7 +61,7 @@ const LAB = (function () {
     let el = document.getElementById("labBar"); if (!el) { el = document.createElement("div"); el.id = "labBar"; el.className = "gh-lab"; document.body.appendChild(el); }
     // on a phone the row would cover the health bar and Pause, so it folds into one button, with the switch you need while flying (NOW.quick) next to it
     const one = (w) => '<button data-l="' + w[0] + '">' + w[1].replace(ST.isTouch() ? / \(.\)$/ : /$^/, "") + ": <b>" + w[2][S.val[w[0]]][0] + "</b></button>", ships = '<button data-l="again">NEW SHIPS</button>', fold = ST.isTouch(), q = NOW.switches.find(w => w[0] === NOW.quick); el.className = "gh-lab" + (fold ? " fold" + (S.open ? " open" : "") : "");
-    el.innerHTML = !fold ? ships + NOW.switches.map(one).join("") : '<div class="gh-lr"><button data-l="fold">SWITCHES ' + (S.open ? "▴" : "▾") + "</button>" + (q ? one(q) : "") + '</div><div class="gh-lp">' + ships + NOW.switches.filter(w => w !== q).map(one).join("") + "</div>";
+    el.innerHTML = !fold ? ships + NOW.switches.filter((w, i) => S.open || i < 8).map(one).join("") + '<button data-l="fold">' + (S.open ? "LESS ▴" : "MORE ▾") + "</button>" : '<div class="gh-lr"><button data-l="fold">SWITCHES ' + (S.open ? "▴" : "▾") + "</button>" + (q ? one(q) : "") + '</div><div class="gh-lp">' + ships + NOW.switches.filter(w => w !== q).map(one).join("") + "</div>";
     el.querySelectorAll("button").forEach(b => { b.onpointerdown = (e) => { e.preventDefault(); e.stopPropagation(); }; b.onclick = (e) => { e.stopPropagation(); b.blur(); const k = b.getAttribute("data-l"); if (k === "fold") { S.open = !S.open; bar(); } else if (k === "again") { SND.play("ui", { ui: true }); again(); } else flip(k); }; });
   }
   function tick() {

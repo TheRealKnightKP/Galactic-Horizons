@@ -1,0 +1,5 @@
+import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs'; import fs from 'fs';
+export const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}); export const p=await b.newPage(); p.on('pageerror',e=>console.log('ERR',e.message)); p.on('console',m=>m.type()==='error'&&!/ERR_FAILED/.test(m.text())&&console.log(m.text()));
+await p.route('**/*',r=>{const u=new URL(r.request().url()); if(u.hostname==='x.test'){const f='.'+u.pathname; return fs.existsSync(f)?r.fulfill({body:fs.readFileSync(f),contentType:f.endsWith('js')?'text/javascript':f.endsWith('glb')?'model/gltf-binary':'text/html'}):r.fulfill({status:404})} const m=u.pathname.match(/three@0.170.0\/(.*)/); return m?r.fulfill({body:fs.readFileSync('node_modules/three/'+m[1]),contentType:'text/javascript'}):r.abort()});
+await p.goto('http://x.test/foe.html'); await p.waitForFunction('self.ready',{timeout:60000});
+export const go=async(n,w,h,o)=>fs.writeFileSync(`${n}.png`,Buffer.from(await p.evaluate(([w,h,o])=>shot(w,h,o),[w,h,o]),'base64'));

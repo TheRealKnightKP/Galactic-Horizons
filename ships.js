@@ -44,6 +44,9 @@ const SH = (function () {
   const pool = () => (player.maxHp || 0) + (player.maxShields || 0) + (player.maxArmor || 0);
 
   let ready = false, parts = {}, gunPts = [], byId = {};
+  // V1.42: the same pieces photographed in 3D, with the light from 6 sides (SH_DOMINION_3D, tools/model). Every ship keeps its pieces as they look right now and
+  // paints one again only when the light has moved on by a step or the plate has another hole. The vector parts stay for the outlines, the lights and as a stand-in
+  const STEPS = 48, L3 = typeof SH_DOMINION_3D !== "undefined" ? SH_DOMINION_3D : null; let lit = null, tmp = null;
   const fc = () => (typeof frameCount === "number" ? frameCount : 0);
 
   // ── Build: rings -> polygons (sprite px), pre-render each part to its own canvas ─────────────
@@ -152,6 +155,24 @@ const SH = (function () {
     c.drawImage(pl, 0, 0);
     return (P.comp[n] = cv);
   }
+  // the two sheets, unpacked before the mission (model.js asks). null: not here yet, or not needed
+  async function unpack(want) { if (!want) { lit = null; return; } if (!L3 || lit) return; try { const o = {}; for (const n of ["top", "under"]) { await getImage(L3[n].f).decode(); await new Promise((r) => setTimeout(r, 50)); o[n] = MDL.sized(L3[n].f, ST.T.size.Dominion / SPR_W * (typeof renderScale === "number" ? renderScale : 1) * GAME_H / ST.T.viewH / L3[n].k); } lit = o; } catch (e) { /* the vector parts do it */ } }
+  const isLit = () => !!lit && MDL.S.on;
+  function hole(q, h, i) { q.beginPath(); for (let a = 0; a < 11; a++) { const r = h.r * (0.8 + 0.34 * Math.abs(Math.sin(a * 2.3 + i * 1.7 + h.x))), t = a / 11 * 6.2832; q.lineTo(h.x + Math.cos(t) * r, h.y + Math.sin(t) * r); } q.closePath(); }
+  function paint(c, set, id, step, flip) {                        // one piece under this light: the two closest pictures, one over the other
+    const s = L3[set], src = id.replace(/B$/, "T"), d = s.p[src]; if (!d) return; const m = lit[set], z = m.z, k = s.k, mir = flip ? (STEPS - step) % STEPS : step, per = STEPS / 6, a = Math.floor(mir / per), t = (mir % per) / per, [x, y, w, h] = d.b, ga = c.globalAlpha;
+    const pic = (n) => { const p = d.at[n % 6]; c.drawImage(m.cv, p[0] * z, p[1] * z, w * k * z, h * k * z, x, y, w, h); }; if (flip) { c.save(); c.translate(0, SPR_H); c.scale(1, -1); } pic(a); if (t > 0) { c.globalAlpha = ga * t; pic(a + 1); c.globalAlpha = ga; } if (flip) c.restore();
+  }
+  function litOf(e, id, st, th) {
+    const sun = SKIN.T.sun, cs = Math.cos(-th), sn = Math.sin(-th), step = ((Math.round(Math.atan2(sun[0] * sn + sun[1] * cs, sun[0] * cs - sun[1] * sn) / 6.2832 * STEPS) % STEPS) + STEPS) % STEPS, P = parts[id], flip = !!byId[id].mirror;
+    const n = !P.under || st.plate >= 0.999 ? 0 : st.plate <= 0 ? HOLES : Math.max(1, Math.min(HOLES - 1, Math.round((1 - st.plate) * HOLES))), key = n * STEPS + step, K = L3.top.k * lit.top.z; if (st._cv && st._key === key && st._k === K) return st._cv;
+    const cv = st._cv || document.createElement("canvas"), W = Math.ceil(P.bw * K), H = Math.ceil(P.bh * K), c = cv.getContext("2d"), at = (q) => { q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = "source-over"; q.globalAlpha = 1; q.clearRect(0, 0, W, H); q.setTransform(K, 0, 0, K, -P.x0 * K, -P.y0 * K); }; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } st._cv = cv; st._key = key; st._k = K; at(c); S3.paints++;
+    if (n) paint(c, "under", id, step, flip); if (n === HOLES) return cv; if (!n) { paint(c, "top", id, step, flip); return cv; }
+    if (!tmp) tmp = document.createElement("canvas"); if (tmp.width < W || tmp.height < H) { tmp.width = Math.max(tmp.width, W); tmp.height = Math.max(tmp.height, H); } const q = tmp.getContext("2d"); at(q); paint(q, "top", id, step, flip); const hs = P.holes.slice(0, n); q.lineJoin = "round";
+    q.globalCompositeOperation = "source-atop"; hs.forEach((h, i) => { hole(q, h, i); q.strokeStyle = "rgba(8,4,4,0.6)"; q.lineWidth = 7; q.stroke(); q.strokeStyle = "rgba(255,150,70,0.75)"; q.lineWidth = 2; q.stroke(); }); q.globalCompositeOperation = "destination-out"; hs.forEach((h, i) => { hole(q, h, i); q.fill(); });
+    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(tmp, 0, 0, W, H, 0, 0, W, H); return cv;
+  }
+  const S3 = { paints: 0 };
   function pointIn(rings, x, y) {          // even-odd over all rings of one part
     let inside = false;
     for (let k = 0; k < rings.length; k++) {
@@ -299,7 +320,7 @@ const SH = (function () {
     const hp = Math.round(area * 0.9 * (0.75 + Math.random() * 0.5));
     debris.push({ x, y, w: dw, h: dh, hp, maxHp: hp, life: DEBRIS_LIFETIME, dead: false, color: "#ef4a06", rot: t.th + (Math.random() - 0.5) * 0.4,
       vx: (e.vx || 0) * 0.5 + Math.cos(away) * sp, vy: (e.vy || 0) * 0.5 + Math.sin(away) * sp, vr: (Math.random() - 0.5) * 0.08,
-      art: { cv: layerOf(P, e.mod.parts[id].plate), w: P.bw * k, h: P.bh * k }, ghost: true });
+      art: { cv: isLit() && e.mod.parts[id]._cv || layerOf(P, e.mod.parts[id].plate), w: P.bw * k, h: P.bh * k }, ghost: true });
     _debrisArea += area;
   }
   function step(d) {   // drift of a fresh wreck, called from updateDebris
@@ -326,21 +347,29 @@ const SH = (function () {
 
   // ── Drawing ─────────────────────────────────────────────────
   // called by drawEntity with the context already at the ship's centre and rotated; this draws the parts in sprite space
+  // the eye the beam comes out of: a steel ring with bolts and dark glass in it, lit from where the sun is
+  let eye = null; function lens(c, x, y, r, th) {
+    if (!eye) { eye = document.createElement("canvas"); eye.width = eye.height = 128; const q = eye.getContext("2d"); q.translate(64, 64); const ring = (R, a, b) => { const g = q.createLinearGradient(-R * 0.7, -R * 0.7, R * 0.7, R * 0.7); g.addColorStop(0, a); g.addColorStop(1, b); q.fillStyle = g; q.beginPath(); q.arc(0, 0, R, 0, 6.2832); q.fill(); };
+      q.fillStyle = "#040506"; q.beginPath(); q.arc(0, 0, 62, 0, 6.2832); q.fill(); ring(59, "#b9bfd0", "#20232e"); ring(49, "#2b2f3c", "#8a90a4"); for (let i = 0; i < 8; i++) { const a = i * 0.7854 + 0.39; q.fillStyle = "#0b0c10"; q.beginPath(); q.arc(Math.cos(a) * 54, Math.sin(a) * 54, 3.4, 0, 6.2832); q.fill(); }
+      q.fillStyle = "#04060a"; q.beginPath(); q.arc(0, 0, 44, 0, 6.2832); q.fill(); const g = q.createRadialGradient(-6, -6, 2, 0, 0, 44); g.addColorStop(0, "#2f9fd8"); g.addColorStop(0.35, "#0d3d66"); g.addColorStop(1, "#02050c"); q.fillStyle = g; q.beginPath(); q.arc(0, 0, 42, 0, 6.2832); q.fill();
+      q.strokeStyle = "rgba(120,190,230,0.28)"; q.lineWidth = 1.6; for (let i = 0; i < 6; i++) { const a = i * 1.0472; q.beginPath(); q.moveTo(Math.cos(a) * 14, Math.sin(a) * 14); q.lineTo(Math.cos(a + 0.9) * 42, Math.sin(a + 0.9) * 42); q.stroke(); } q.fillStyle = "rgba(230,245,255,0.75)"; q.beginPath(); q.ellipse(-17, -20, 11, 5, -0.75, 0, 6.2832); q.fill(); }
+    c.save(); c.translate(x, y); c.rotate(Math.atan2(SKIN.T.sun[1], SKIN.T.sun[0]) - th + 2.356); c.drawImage(eye, -r, -r, r * 2, r * 2); c.restore();
+  }
   function drawBody(e) {
     if (!ready) return false;
-    const m = e.mod, s = tf(e).s, th = tf(e).th;
+    const m = e.mod, s = tf(e).s, th = tf(e).th, L = isLit();
     ctx.save(); ctx.scale(s, s); ctx.translate(-SPR_W / 2, -SPR_H / 2);
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
     const pulse = 0.5 + 0.5 * Math.sin(m.t * 0.09);
     // plain caps on the small decor mounts, then the thruster nozzles
     ctx.fillStyle = "#33333b"; ctx.strokeStyle = "#060203"; ctx.lineWidth = 1.6;
-    for (const gi of NUB) { const b = gunPts[gi].bbox; ctx.beginPath(); ctx.rect(b[0], b[1], b[2] - b[0], b[3] - b[1]); ctx.fill(); ctx.stroke(); }
-    for (const gi of THR) { const g = gunPts[gi]; ctx.beginPath(); ctx.arc(g.x, g.y, 6.5, 0, 6.2832); ctx.fill(); ctx.stroke(); }
+    if (!L) for (const gi of NUB) { const b = gunPts[gi].bbox; ctx.beginPath(); ctx.rect(b[0], b[1], b[2] - b[0], b[3] - b[1]); ctx.fill(); ctx.stroke(); }
+    if (!L) for (const gi of THR) { const g = gunPts[gi]; ctx.beginPath(); ctx.arc(g.x, g.y, 6.5, 0, 6.2832); ctx.fill(); ctx.stroke(); }
     for (const id of Z) {
       const st = m.parts[id]; if (st.gone) continue;
-      const P = parts[id], L = layerOf(P, st.plate); ctx.drawImage(L, P.x0, P.y0, P.bw, P.bh);
-      if (st.flash > 0) { ctx.globalAlpha = Math.min(0.6, 0.1 * st.flash); ctx.drawImage(redOf(P, L), P.x0, P.y0, P.bw, P.bh); ctx.globalAlpha = 1; }
-      else if (st.hp < 0.4 && DEF[id].f) { ctx.globalCompositeOperation = "multiply"; ctx.globalAlpha = 0.28 + 0.12 * Math.sin(m.t * 0.2 + P.x0); ctx.drawImage(L, P.x0, P.y0, P.bw, P.bh); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; }
+      const P = parts[id], now = L ? litOf(e, id, st, th) : layerOf(P, st.plate); ctx.drawImage(now, P.x0, P.y0, P.bw, P.bh);
+      if (st.flash > 0) { ctx.globalAlpha = Math.min(0.6, 0.1 * st.flash); ctx.drawImage(redOf(P, L ? P.cv : now), P.x0, P.y0, P.bw, P.bh); ctx.globalAlpha = 1; }
+      else if (st.hp < 0.4 && DEF[id].f) { ctx.globalCompositeOperation = "multiply"; ctx.globalAlpha = 0.28 + 0.12 * Math.sin(m.t * 0.2 + P.x0); ctx.drawImage(now, P.x0, P.y0, P.bw, P.bh); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; }
       if (id === "core") {                                 // the heart, under the ribcage
         const hf = m.heart.flash > 0 ? 1 : 0;
         ctx.fillStyle = "rgba(255," + (hf ? 200 : 50) + "," + (hf ? 160 : 20) + "," + (0.28 + 0.3 * pulse) + ")";
@@ -348,10 +377,10 @@ const SH = (function () {
         ctx.fillStyle = "rgba(255,120,60," + (0.35 + 0.35 * pulse) + ")"; ctx.beginPath(); ctx.arc(HEART.x, HEART.y, 11, 0, 6.2832); ctx.fill();
       }
     }
-    ctx.save(); ctx.translate(SPR_W / 2, SPR_H / 2); SKIN.over(ctx, SPACE, e, skinOf(e), (e.rotation || 0) + (e.spriteAngleOffset || 0)); ctx.restore();
+    ctx.save(); ctx.translate(SPR_W / 2, SPR_H / 2); SKIN.over(ctx, SPACE, e, skinOf(e), (e.rotation || 0) + (e.spriteAngleOffset || 0), false, L); ctx.restore();
     // thruster glow, the nose gun, the beam lens and the four turrets
     ctx.globalCompositeOperation = "lighter";
-    for (const gi of THR) { const g = gunPts[gi]; ctx.fillStyle = "rgba(255,150,60," + (0.35 + 0.25 * pulse) + ")"; ctx.beginPath(); ctx.arc(g.x, g.y, 4.5, 0, 6.2832); ctx.fill(); }
+    for (const gi of THR) { const g = gunPts[gi]; LOOK.light(ctx, g.x + (L ? 9 : 0), g.y, L ? 15 + 4 * pulse : 9, "#ff9a3c", 0.55 + 0.3 * pulse); } ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = "source-over";
     const cur = m.cur;
     if (!m.parts.nose.gone) {
@@ -360,8 +389,8 @@ const SH = (function () {
     }
     if (!m.parts.bracket.gone) {
       const ch = cur && cur.kind === "beam" ? Math.min(1, cur.t / cur.fire) : 0;
-      ctx.fillStyle = "#0b0b10"; ctx.strokeStyle = "#060203"; ctx.beginPath(); ctx.arc(EMIT.x, EMIT.y, 13, 0, 6.2832); ctx.fill(); ctx.stroke();
-      ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = "rgba(60,190,255," + (0.35 + 0.6 * ch) + ")"; ctx.beginPath(); ctx.arc(EMIT.x, EMIT.y, 5 + 9 * ch, 0, 6.2832); ctx.fill(); ctx.globalCompositeOperation = "source-over";
+      lens(ctx, EMIT.x, EMIT.y, 13, th);
+      ctx.globalCompositeOperation = "lighter"; LOOK.light(ctx, EMIT.x, EMIT.y, 9 + 22 * ch, "#3cbeff", 0.55 + 0.45 * ch); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
     }
     for (const g of m.guns) {
       if (g.dead) { continue; }
@@ -527,7 +556,7 @@ const SH = (function () {
   }
 
   if (typeof requestIdleCallback === "function") requestIdleCallback(() => init(), { timeout: 4000 });
-  return { init, wants, turnMul, redOf, layerOf, plated, replate, attach, hit, zoneFor, after, ray, drawBody, drawOver, tick, step, toW, toS, probe, breakPart, killGun, parts: () => parts, ready: () => ready,
+  return { init, unpack, isLit, litOf, S3, wants, turnMul, redOf, layerOf, plated, replate, attach, hit, zoneFor, after, ray, drawBody, drawOver, tick, step, toW, toS, probe, breakPart, killGun, parts: () => parts, ready: () => ready,
     heartAt: (e) => e.mod && e.mod.parts && e.mod.parts.ribs && e.mod.parts.ribs.gone && HEART ? toW(e, HEART.x, HEART.y) : null,   // the aim help goes for the heart once the ribcage is off
     Z, DEF, HEART, GUNS, ATK, tf };
 })();
