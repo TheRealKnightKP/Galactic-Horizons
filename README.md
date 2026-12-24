@@ -276,3 +276,8 @@ The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter
 - The Dreadnaught has a sheet of its own light (`Dreadnaught3D_fx.webp`): the veins, and the red around it.
 - `react.js`: what lies under a torn plate is painted once, also before its tiles are loaded.
 - `lab.js`: SUN, SHIPS (3D or flat) and DREADNAUGHT; the older switches fold behind MORE.
+
+## V1.42.1: after the round
+
+- `model.js`: `filesOf()` also knows what a script brings in (the Dreadnaught at Haven); nothing is unpacked bigger than it is painted (`foeNeed`); the Dreadnaught's two lights and its aura are kept as one picture until the light has moved.
+- `skin.js`: a flame starts round; nozzles of the Dreadnaught where they are on the model. `duo.js`: the tip is shown twice a mission at most.

@@ -16,7 +16,7 @@ const DUO = (function () {
   const him = () => allies.find(a => a.type === "Badger" && !a.dead), fit = () => { const b = him(); return b && !(b.down > 0) && !(b.leaving > 0) && !WING.S.boarded && !b.stay && (!b.scripted || S.act || S.ang !== null) ? b : null; };
   // "on", "down" (he will be back), "gone" (he will not), or null where he never was
   function state() { const q = A2.duo(); if (q) return q; const b = him(); if (fit()) return "on"; if (b && b.scripted) return null; if (b && b.down > 0) return b.down > 2000 ? "gone" : "down"; if (S.was && !b) return "gone"; return b ? "down" : null; }
-  function reset(all) { if (S.act) release(); S.act = null; S.t = 0; S.ang = null; S.ref = null; if (all) { Object.assign(S, { m: 0, hint: 0, used: false, toss: 900, was: false, dead: 0, told: {} }); for (const k of ["passes", "moves", "rides", "slings", "saves", "kills"]) S[k] = 0; } }
+  function reset(all) { if (S.act) release(); S.act = null; S.t = 0; S.ang = null; S.ref = null; if (all) { Object.assign(S, { m: 0, hint: 0, shown: 0, used: false, toss: 900, was: false, dead: 0, told: {} }); for (const k of ["passes", "moves", "rides", "slings", "saves", "kills"]) S[k] = 0; } }
   function gain(n) { if (!fit() || S.act) return; const a = S.m; S.m = Math.min(T.max, S.m + n); if (a < T.half && S.m >= T.half || a < T.max && S.m >= T.max) { S.flash = 40; SND.play("check", { ui: true, pitch: S.m >= T.max ? 1.3 : 1.1 }); ST.buzz(20, "duo"); } }
   const lines = () => (window.GH_BARKS || {}), shout = (k, f) => { const b = him(), l = lines()[k]; if (b && l) FX.label(mx(b), b.y - 26, l[Math.random() * l.length | 0], "#f4f4ec", 13, 90); };
 
@@ -93,10 +93,10 @@ const DUO = (function () {
   const slow = () => (S.slow > 0 ? 0.3 : S.act && S.act.k === "cross" && S.t < T.cross[0] ? 0.55 : 1);
 
   // the first time the ring is half full he tells you, and a banner stays for seven seconds. Not while somebody talks on a phone, and not again for forty seconds
-  const wants = () => S.m >= T.half && !EV.flags().duo && enemies.length > 0, hinting = () => S.hint > 30 && S.hint < 450 && wants() && fit() && !(ST.S.touch && EV.S.line);
+  const wants = () => S.m >= T.half && !EV.flags().duo && enemies.length > 0 && !(S.shown > 2), hinting = () => S.hint > 30 && S.hint < 450 && wants() && fit() && !(ST.S.touch && EV.S.line);
   function tick() {                                              // once per step (story.js), after everything has moved
     if (S.flash > 0) S.flash--; if (S.slow > 0) S.slow--; const b = him(); if (b) S.was = true; if (S.act) { if (!b || ST.S.deadT > 0 || EV.on()) { release(); return; } S.t++; S.act.k === "cross" ? cross(S.act) : ride(S.act); return; } sling(); stone(); if (!fit() || EV.on()) return; passes(b); toss(b);
-    { const w = wants(); if (S.hint <= 30) S.hint = w ? S.hint + 1 : 0; else if (S.hint >= 450 || hinting()) { if (++S.hint > 2850) S.hint = 0; } } if (S.hint === 30 && LV.on() && !S.told.teach) { S.told.teach = 1; EV.play(ACT.talk("duo", {}, lines().teach || [["BADGER", "G! Together! On three! ...Three!"]])); }
+    { const w = wants(); if (S.hint <= 30) { S.hint = w ? S.hint + 1 : 0; if (S.hint === 30) S.shown = (S.shown || 0) + 1; } else if (S.hint >= 450 || hinting()) { if (++S.hint > 2850) S.hint = 0; } } if (S.hint === 30 && LV.on() && !S.told.teach) { S.told.teach = 1; EV.play(ACT.talk("duo", {}, lines().teach || [["BADGER", "G! Together! On three! ...Three!"]])); }
   }
 
   // ── On the screen ──────────────────────────────────────────

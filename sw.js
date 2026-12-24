@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.42.0";
+const CACHE = "galactic-horizons-v1.42.1";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -213,7 +213,7 @@ const PRINTS = {
   "./assets/Healer3D.webp": "63c0ec614f35",
   "./assets/Bulwark3D.webp": "60cb32474053",
   "./assets/Prometheus3D.webp": "6c288a534441",
-  "./assets/Dreadnaught3D.webp": "43c67861b701",
+  "./assets/Dreadnaught3D.webp": "f60ae05ac293",
   "./assets/Dreadnaught3D_fx.webp": "3008a6c2b039",
   "./assets/Dominion3D.webp": "78c2b49ea741",
   "./assets/Dominion3D_under.webp": "6e38dab95216",
@@ -237,9 +237,9 @@ const PRINTS = {
   "./assets/EnemyPrometheus.png": "906e6e070b7f",
   "./assets/EnemyMedic.png": "b8185629cea8",
   "./assets/Prometheus.png": "515417252cc6",
-  "./assets/Dreadnaught1.png": "4e0e853fc685",
-  "./assets/Dreadnaught2.png": "26ae7cfea13a",
-  "./assets/Dreadnaught3.png": "5632e8fa6125",
+  "./assets/Dreadnaught1.png": "7c2381ef79f3",
+  "./assets/Dreadnaught2.png": "7d3dad46c483",
+  "./assets/Dreadnaught3.png": "4899144af005",
   "./assets/EldritchComet1.png": "bdea43d10b46",
   "./assets/EldritchComet2.png": "fe21beb00f0d",
   "./assets/EldritchComet3.png": "11fae5419bd6",
@@ -851,4 +851,5 @@ the engine that iPhones use, without one error.
 -V1.40.0 - The first flight of the Vengeance has a new middle: you left without half of your ship, so the dock throws the parts after you and you catch them, by flying into them or with the hook. If one gets away they throw another one. The people in the scenes look a lot better: their arms belong to them now, light falls on cloth instead of plastic, and the soup cans, the painting of the boat and the tape on the lockers look like real things. When the Sun Eater dies it really comes apart in pieces. Every mission tells you its name when it starts. The big choice at Haven shows you what you are choosing between, the card at the end has a picture of that mission, and pausing reminds you what you were doing. The end of the map is a wall of red light that shows you the way back instead of a thin line. The test lab lets you catch things.
 -V1.41.0 - Badger left a list. There is one dare on it for every mission, and it changes how you fly the ones you already know: cross the border without waking anybody up, crash five of them into something, get all six boats out, no missiles because he got the bill. They are on the map, in the pause menu and at the end of a mission, they pay three points each, and with ten of them you may paint his white streaks on your own Comet. The scenes have new camera angles: you look over people's shoulders now, you see them from behind at the window, and there is a cockpit seen from the front, with the thing he is looking at mirrored in the glass. The Account page is a pilot's record now, with every mission and rank on it. Everything that aims at you shows it the same way, a band with arrows that goes white when it is locked. The simulator looks like a simulator, the practice arenas have a sky, and a mission starts out of the jump instead of out of nowhere.
 -V1.42.0 - Every ship is modelled in 3D now, all 20 of them, theirs and ours. Same drawings, same shapes, but the light is real: turn a Raptor and the sun moves over its wings, and it is the same sun that lights the asteroid next to it. The Dominion is modelled in its fifteen pieces, so you can shoot the armor off and there is a frame under it with fires burning inside, and when the ribcage goes you see the heart in its socket. The Dreadnaught got the most work: teeth, a spine, finger bones, veins that light up and go out again. They are all sharp on a big screen, and the small ones cost half of what they did. Haulers and all the friends too. In the test lab you can move the sun around, put the flat drawings back to compare, and wake the Dreadnaught up. The moon over the practice arenas was squashed, that is fixed.
+-V1.42.1 - Went round every mission with the new ships and cleaned up. Flames start inside the nozzle instead of at a straight line, and the Dreadnaught burns out of all five of its engines. Its flesh is raw meat now and not glass. The chase at Haven has it ready before it shows up, so no hitch when it does. The WITH BADGER tip comes twice in a mission at most.
 */

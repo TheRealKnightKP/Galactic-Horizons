@@ -156,7 +156,7 @@ const SH = (function () {
     return (P.comp[n] = cv);
   }
   // the two sheets, unpacked before the mission (model.js asks). null: not here yet, or not needed
-  async function unpack(want) { if (!want) { lit = null; return; } if (!L3 || lit) return; try { const o = {}; for (const n of ["top", "under"]) { await getImage(L3[n].f).decode(); await new Promise((r) => setTimeout(r, 50)); o[n] = MDL.sized(L3[n].f, ST.T.size.Dominion / SPR_W * (typeof renderScale === "number" ? renderScale : 1) * GAME_H / ST.T.viewH / L3[n].k); } lit = o; } catch (e) { /* the vector parts do it */ } }
+  async function unpack(want) { if (!want) { lit = null; return; } if (!L3 || lit) return; try { const o = {}; for (const n of ["top", "under"]) { await getImage(L3[n].f).decode(); await new Promise((r) => setTimeout(r, 50)); o[n] = MDL.sized(L3[n].f, (IS_MOBILE ? 0.7 : 1) * ST.T.size.Dominion / SPR_W * (typeof renderScale === "number" ? renderScale : 1) * GAME_H / ST.T.viewH / L3[n].k); } lit = o; } catch (e) { /* the vector parts do it */ } }
   const isLit = () => !!lit && MDL.S.on;
   function hole(q, h, i) { q.beginPath(); for (let a = 0; a < 11; a++) { const r = h.r * (0.8 + 0.34 * Math.abs(Math.sin(a * 2.3 + i * 1.7 + h.x))), t = a / 11 * 6.2832; q.lineTo(h.x + Math.cos(t) * r, h.y + Math.sin(t) * r); } q.closePath(); }
   function paint(c, set, id, step, flip) {                        // one piece under this light: the two closest pictures, one over the other
