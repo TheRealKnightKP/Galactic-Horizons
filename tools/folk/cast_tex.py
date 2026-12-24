@@ -3,7 +3,7 @@ import numpy as np; from PIL import Image; s_=open('tex.py').read(); exec(compil
 a_=s_.index("    lip=(200,112,100)"); b_=s_.index("    Image.fromarray((np.round(im/6)*6)",a_); exec(compile((s_[s_.index("def face("):a_]+"    im=extra(im,X,Z,A,g,cl,sh)\n"+s_[b_:s_.index("face('face_m'")]).replace("def face(n,skin,fem)","def bare(n,skin,fem,extra)"),'bare','exec'))
 GR=(60,64,76); DK=(38,40,50); BL=(56,76,164); LB=(140,186,250); WH=(228,230,236); TE=(206,206,204); MT=(132,138,152); OR=(222,120,52)
 class T:
-    def __init__(s,w,h,c,seed,fold=.20): s.w,s.h=w,h; s.U,s.V=np.meshgrid((np.arange(w)+.5)/w,(h-np.arange(h)-.5)/h); s.m=1+nz(h,w,[((h//5,w//14),fold),((h//12,w//8),fold*.6),((2,2),.05)],seed); s.im=np.zeros((h,w,3))+np.array(c); s.k=np.ones((h,w))
+    def __init__(s,w,h,c,seed,fold=.20): s.w,s.h=w,h; s.U,s.V=np.meshgrid((np.arange(w)+.5)/w,(h-np.arange(h)-.5)/h); s.m=1+nz(h,w,[((max(1,h//5),max(1,w//14)),fold),((max(1,h//12),max(1,w//8)),fold*.6),((2,2),.05)],seed); s.im=np.zeros((h,w,3))+np.array(c); s.k=np.ones((h,w))
     def on(s,mask,c,k=1.): q=(np.clip(mask*1.,0,1)*k)[...,None]; s.im=s.im*(1-q)+np.array(c)*q
     def dark(s,mask,k): s.k*=1-np.clip(mask*1.,0,1)*k
     def line(s,d,c,w=1.): s.on(abs(d)<w,c)          # d in pixels
