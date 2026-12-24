@@ -16,6 +16,9 @@ class P:                                  # one person: everything goes in one m
             for k in range(N): s.v.append(tuple(r[k])); s.w.append(w[k] if isinstance(w,list) else w)
         L=[0]
         for i in range(1,R): L.append(L[-1]+(Vector(np.mean(rings[i],0))-Vector(np.mean(rings[i-1],0))).length+1e-6)
+        ax=[Vector(np.mean(r,0)) for r in rings]; i=max(range(R-1),key=lambda i:L[i+1]-L[i]); d=0
+        for k in range(N): A_,B_,C_=rings[i][k],rings[i][(k+1)%N],rings[i+1][(k+1)%N]; d+=(B_-A_).cross(C_-A_).dot((A_+C_)/2-(ax[i]+ax[i+1])/2)
+        flip=d<0                                                          # which way round it was given does not matter: outside is outside
         vs=vs or [q/L[-1] for q in L]; u0,u1,v0,v1=uvr; U=lambda k:lerp(u0,u1,k/N); V=lambda i:lerp(v0,v1,vs[i])
         for i in range(R-1):
             for k in range(N):
