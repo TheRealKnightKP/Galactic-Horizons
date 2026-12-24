@@ -137,7 +137,7 @@ Object.assign(GH_CUTS, {
   quiet_out: [
     { music: "brief", set: "bridge", title: "WARDEN COMMAND SHIP", cam: [-8, 44, 1.08, 0, 52, 1.18],
       cast: [{ who: "GALIANT", x: -16, y: 92, h: 46, pose: "stand", face: 1 }, { who: "COMMAND", x: 16, y: 92, h: 49, pose: "back", face: 1, light: 1, coat: 1 }],
-      lines: [["GALIANT", "Those posts weren't watching us, sir. Every dish points the other way."], ["COMMAND", "Which way?", { face: { COMMAND: -1 } }], ["GALIANT", "Out. Past their own border. They're listening for something behind them.", { pose: { GALIANT: "talk" }, close: 1 }], ["COMMAND", "...", { close: 1.9, hold: 0.8 }], ["COMMAND", "Did you write that down anywhere?", { over: ["GALIANT", "COMMAND"], side: 1, close: 2.2 }], ["GALIANT", "No."], ["COMMAND", "Don't.", { face: { COMMAND: 1 }, cam: [0, 54, 1.3], hold: 1.2 }]] },
+      lines: [["GALIANT", "Those posts weren't watching us, Command. Every dish points the other way."], ["COMMAND", "Which way?", { face: { COMMAND: -1 } }], ["GALIANT", "Out. Past their own border. They're listening for something behind them.", { pose: { GALIANT: "talk" }, close: 1 }], ["COMMAND", "...", { close: 1.9, hold: 0.8 }], ["COMMAND", "Did you write that down anywhere?", { over: ["GALIANT", "COMMAND"], side: 1, close: 2.2 }], ["GALIANT", "No."], ["COMMAND", "Don't.", { face: { COMMAND: 1 }, cam: [0, 54, 1.3], hold: 1.2 }]] },
   ],
   two_in: [
     { music: "cold", set: "mess", food: "one", menu: ["SOUP"], title: "THE NIGHT BEFORE FERRO'S GAP", cam: [-14, 46, 1.12, 4, 54, 1.24],
@@ -152,7 +152,7 @@ Object.assign(GH_CUTS, {
   call_in: [
     { music: "grief", set: "lockers", title: "SIX DAYS LATER", cam: [34, 40, 1.3, 20, 47, 1.18],
       cast: [{ who: "GALIANT", x: 14, y: 91, h: 44, pose: "stand", face: 1 }],
-      lines: [["COMMAND", "Comet One. Comet Two hasn't come back."], ["GALIANT", "When?", { close: 2 }], ["COMMAND", "You're not cleared to...", { cam: [14, 52, 1.4] }], ["GALIANT", "WHEN?", { set: { cast: [{ who: "GALIANT", x: 14, y: 91, h: 44, view: "front" }] }, cam: [14, 60, 2.1], close: 2.5, hold: 0.8 }]] },
+      lines: [["COMMAND", "Comet One. Comet Two hasn't come back."], ["GALIANT", "When?", { close: 2 }], ["COMMAND", "You're not cleared to...", { cam: [14, 52, 1.4] }], ["GALIANT", "WHEN?", { set: { cast: [{ who: "GALIANT", x: 14, y: 91, h: 44, view: "front" }] }, cam: [14, 54, 3.1, 14, 53, 3.4], hold: 0.8 }]] },
   ],
   call_out: [
     { music: "grief", set: "lockers", title: "TEST PILOT QUARTERS", cam: [26, 36, 1.5, 18, 46, 1.2],

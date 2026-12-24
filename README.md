@@ -286,3 +286,12 @@ The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter
 
 - `stage.js`: a cap on how big and how often a person is painted (`PT`), one per frame; blurred rooms and cloth are made before the scene needs them.
 - `cut.js`: `pace()` measures the time between pictures and lowers the tier when a scene is slow. `game.js`: nothing behind a scene is drawn.
+
+## V1.43.0: faces
+
+- `folk.js` (new): a small WebGL2 renderer for the people in the scenes, without a library. Skeleton, shadows on themselves, the light of each room (`LIGHT`), poses (`ARM`), where they look, and faces painted live on the texture (`FACE`). The rooms were built with one camera, and the people stand in front of the same one.
+- `assets/folk_*.bin`, `.webp`: 18 people, about 160 KB each. Made in `tools/folk` (`cast.py -g`, then `pack_game.py`).
+- `levels/moods.js` (new): which face goes with which line.
+- `stage.js`: `crew()` and `folks()` hand the people to `folk.js`; `cover3()` is the camera when there are faces. The crowd is painted eight times a second on its own picture. Without WebGL2 the old shapes are still there.
+- `rooms.js`: the recordings are video (`R.tape`, `F.tape`).
+- `load.js` (new): the loading screen. After a quarter of a second of waiting, never before; missions use it too.

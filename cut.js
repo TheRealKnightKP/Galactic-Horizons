@@ -1,6 +1,6 @@
 // cut.js - the scenes between missions (V1.26.0). Module CUT.
 //
-// Rooms and people. The people are black shapes with a lit edge until Franco draws them. Scenes that set up a mission are ships in space.
+// Rooms and people. folk.js draws the people, load.js waits for them, levels/moods.js says which face goes with which line. Scenes that set up a mission are ships in space.
 // What happens and what they say is in levels/act1_scenes.js (GH_CUTS), so the words can be changed there and nothing else depends on them.
 //   A scene is a list of shots:  { set: "roof", t: 3, cast: [...], lines: [["BADGER", "..."]], cam: [x0, y0, zoom0, x1, y1, zoom1], title: "TEXT", ... }
 //     set    the room (SETS below). Anything else on the shot is for the room: board, red, stamp...
@@ -19,9 +19,9 @@ const CUT = (function () {
   const seen = (id) => !!flags()["cut_" + id], wants = (id) => !!(id && cuts()[id] && !seen(id));
   function play(id, then) {
     const l = cuts()[id]; if (!l) { if (then) then(); return; } TCH.releaseAll(); if (!S.on) listen(true);
-    Object.assign(S, { on: true, id, list: l.map(s => Object.assign({}, typeof s === "function" ? s() : s)).map(s => (s.cast ? Object.assign(s, { cast: s.cast.map(f => Object.assign({}, f)) }) : s)), i: 0, wait: 0, t: 0, li: -1, n: 0, w: 0, out: 0, last: 0, done: then || null, down: 0, cue: 0 }); S.plays++; S.pad = 9; STG.clear(); STG.need(S.list); document.body.classList.add("cut"); try { document.activeElement.blur(); } catch (e) {}
+    Object.assign(S, { on: true, go: -1, got: 0, id, list: l.map(s => Object.assign({}, typeof s === "function" ? s() : s)).map(s => (s.cast ? Object.assign(s, { cast: s.cast.map(f => Object.assign({}, f)) }) : s)), i: 0, wait: 0, t: 0, li: -1, n: 0, w: 0, out: 0, last: 0, done: then || null, down: 0, cue: 0 }); S.plays++; S.pad = 9; STG.clear(); STG.need(S.list); document.body.classList.add("cut"); try { document.activeElement.blur(); } catch (e) {}
   }
-  function stop(skipped) { if (!S.on) return; S.on = false; S.after = state === "playing"; TCH.releaseAll(); if (skipped) S.skips++; flags()["cut_" + S.id] = 1; LV.writeSave(); listen(false); document.body.classList.remove("cut"); amb(); SND.play("ui", { ui: true }); const d = S.done; S.done = null; if (d) d(); }
+  function stop(skipped) { if (!S.on) return; S.on = false; LOAD.hide(); S.after = state === "playing"; TCH.releaseAll(); if (skipped) S.skips++; flags()["cut_" + S.id] = 1; LV.writeSave(); listen(false); document.body.classList.remove("cut"); amb(); SND.play("ui", { ui: true }); const d = S.done; S.done = null; if (d) d(); }
   const shot = () => S.list[S.i];
   function next() {                                              // one press: finish the line, then the next one, then the next shot
     const l = shot().lines || []; if (S.out) return; if (S.li >= 0 && S.li < l.length && S.n < l[S.li][1].length) { S.n = 1e4; return; } S.w = 1e4;
@@ -31,8 +31,12 @@ const CUT = (function () {
   function listen(on) { const f = on ? addEventListener : removeEventListener; f("keydown", key, true); f("keyup", key, true); f("pointerdown", ptr, true); f("pointerup", ptr, true); f("pointercancel", ptr, true); }
   function pad() { let d = 0; try { for (const p of navigator.getGamepads ? navigator.getGamepads() : []) if (p) p.buttons.forEach((b, i) => { if (b.pressed) d = i === 1 || i === 9 ? 2 : Math.max(d, 1); }); } catch (e) {} if (d && !S.pad) { S.pad = d; if (d === 2) return stop(true); S.down = 0.001; next(); } else if (!d) { if (S.pad && S.pad < 9) S.down = 0; S.pad = 0; } }
 
+  // is everything here? The room of this shot, and everybody in the whole scene, so nothing has to arrive in the middle of it. The loading screen (load.js) comes after a quarter of a second
+  function waiting(s) {
+    if (S.go === S.i) return false; if (window.GH_NOLOAD) { if (!STG.ready(s) && S.wait < 4) return true; S.go = S.i; return false; } const o = S.i === 0 || LOAD.on() ? STG.got(S.list) : STG.ready(s) ? 1 : 0; S.got = o; if (o < 1 && S.wait < 15 && !window.GH_FAST) return true; if (S.i === 0) STG.warm(S.list); if (!LOAD.done()) return true; S.go = S.i; return false;
+  }
   function step(dt) {
-    const s = shot(), l = s.lines || []; if (!STG.ready(s) && S.wait < 4) { S.wait += dt; if (S.down) { S.down += dt; if (S.down > T.hold) stop(true); } return; } S.t += dt; if (S.down) { S.down += dt; if (S.down > T.hold) { stop(true); return; } }
+    const s = shot(), l = s.lines || []; if (waiting(s)) { S.wait += dt; if (S.wait > 0.26) LOAD.show(S.got); if (S.down) { S.down += dt; if (S.down > T.hold) stop(true); } return; } S.t += dt; if (S.down) { S.down += dt; if (S.down > T.hold) { stop(true); return; } }
     if (S.out) { S.out += dt; if (S.out >= T.fade) { S.i++; if (S.i >= S.list.length) { stop(false); return; } S.t = 0; S.li = -1; S.n = 0; S.w = 0; S.out = 0; S.cue = 0; } return; }
     for (const q = s.sounds || []; S.cue < q.length && S.t >= q[S.cue][0]; S.cue++) SND.play(q[S.cue][1], { ui: true, volume: q[S.cue][2] || 0.6 });
     const from = Math.max(s.wait === undefined ? 0.55 : s.wait, s.title ? T.title : 0); if (S.t < from) { if (S.w > 1e3) S.t = from; S.w = 0; return; }
@@ -118,10 +122,19 @@ const CUT = (function () {
   function draw(c, now) {
     amb(); if (!S.on) return false; now = now === undefined ? performance.now() : now; const dt = S.last ? Math.min(0.1, (now - S.last) / 1000) : 0; S.last = now; pad(); if (S.on) step(dt); if (!S.on) return false; if (window.GH_FAST && (S.few = (S.few | 0) + 1) % 8) return true;      // (the tests only look at one picture in eight)
     pace(now); S.frame = (S.frame | 0) + 1;
-    const s = shot(), W = GAME_W, H = GAME_H, u = H / 100, t = S.t, l = s.lines || [], cur = S.li >= 0 && S.li < l.length ? l[S.li] : null, li = cur && S.n < cur[1].length ? cur[0] : null, wait = !STG.ready(s) && S.wait < 4;
+    const s = shot(), W = GAME_W, H = GAME_H, u = H / 100, t = S.t, l = s.lines || [], cur = S.li >= 0 && S.li < l.length ? l[S.li] : null, li = cur && S.n < cur[1].length ? cur[0] : null, wait = S.go !== S.i;
     c.save(); c.globalAlpha = 1; c.globalCompositeOperation = "source-over"; c.fillStyle = "#000"; c.fillRect(0, 0, W, H); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
     let end = s.t || 0; for (const q of l) end += q[1].length / T.type + T.gap + q[1].length * T.perChar; const [cx, cy, z0] = STG.look(s, t, S.li < l.length ? S.li : l.length - 1, end, W / u), z = z0 * u; S.z = Math.round(z * (typeof renderScale === "number" ? Math.min(2, renderScale) : 1) * 4) / 4;
-    if (!wait) { c.save(); c.translate(W / 2, H * (T.top + 1 - T.bar) / 2); c.scale(z, z); c.translate(-cx, -cy); try { SETS[s.set](c, W / u, t, s, li); if (s.prop) s.prop(c, W / u, t); for (const f of s.cast || []) if (!f.soft) STG.person(c, f, t, li, dt); if (FRONT[s.set]) FRONT[s.set](c, W / u, t, s); for (const f of s.cast || []) if (f.soft) STG.deep(c, 1.22, () => STG.person(c, f, t, li, dt)); if (s.front) s.front(c, W / u, t); } catch (e) { window.__ghErrors = (window.__ghErrors || 0) + 1; S.err = String(e && e.stack || e); } c.restore(); }
+    if (!wait) {
+      const my = (T.top + 1 - T.bar) / 2, inn = () => { c.save(); c.translate(W / 2, H * my); c.scale(z, z); c.translate(-cx, -cy); }, P = s.cast || [], main = P.filter((f) => !f.soft && f.who !== "FOLK"), soft = P.filter((f) => f.soft), D3 = P.length > 0 && FOLK.have(P), view = { W, H, z, cx, cy, my, dx0: W / 2, dy0: H * my, set: s.set, dark: s.dark, tier: S.tier | 0, zoom: z0, res: typeof renderScale === "number" ? Math.min(2, renderScale) : 1 }; S.d3 = D3; inn();
+      try {
+        SETS[s.set](c, W / u, t, s, li); if (s.prop) s.prop(c, W / u, t);
+        if (D3) { STG.folks(c, s, t, dt); c.restore(); STG.crew(c, s, main, t, dt, view); inn(); } else for (const f of P) if (!f.soft) STG.person(c, f, t, li, dt);
+        if (FRONT[s.set]) FRONT[s.set](c, W / u, t, s);
+        if (D3 && soft.length) { c.restore(); const d = 0.22; STG.crew(c, s, soft, t, dt, Object.assign({}, view, { soft: 1, cx: cx + STG.cam.x * d, cy: cy + (STG.cam.y - 50) * d * 0.7 })); inn(); } else for (const f of soft) STG.deep(c, 1.22, () => STG.person(c, f, t, li, dt));
+        if (s.front) s.front(c, W / u, t);
+      } catch (e) { window.__ghErrors = (window.__ghErrors || 0) + 1; S.err = String(e && e.stack || e); } c.restore();
+    }
     c.globalAlpha = 1; c.globalCompositeOperation = "source-over"; const v = c.createRadialGradient(W / 2, H / 2, H * 0.40, W / 2, H / 2, W * 0.64); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,0.6)"); c.fillStyle = v; c.fillRect(0, 0, W, H); STG.grain(c, W, H, t);
     const b = H * T.bar, f = Math.max(1 - ease(t / T.fade), S.out ? ease(S.out / T.fade) : 0); if (f > 0) { c.globalAlpha = f; c.fillStyle = "#000"; c.fillRect(0, 0, W, H); } c.globalAlpha = 1; c.fillStyle = "#000"; c.fillRect(0, 0, W, H * T.top); c.fillRect(0, H - b, W, b);
     if (s.title && t < T.title + 0.6) title(c, s.title, t, W, H, b);

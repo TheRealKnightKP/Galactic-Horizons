@@ -203,6 +203,7 @@ def x_tova(p,t):                            # the sleeves of her suit, tied in f
     c=ts(1.01,0,.030); ball(p,c,.026,tw(.96),'tied_tova',7)
     for s,l in((-1,.20),(1,.235)): rod(p,[c,c+Vector((s*.030,-.012,-.040)),c+Vector((s*.052,-.004,-.120)),c+Vector((s*.060,.012,-l))],[.016,.026,.030,.027],[tw(.96),cw(.90,s*.8),cw(.84,s*.9),cw(.76,s*.9)],'tied_tova',7,(0,1,1,0))
 def x_rin(p,t):                             # three cards. There should be two
+    if '-g' in sys.argv: return
     h=t['hand'][-1]
     for i,a in enumerate((-20,2,24)):
         c=h['hand'](.768,-.006*i+.004,-.022-.0025*i); u=Vector((-cos(rad(a)),-sin(rad(a)),0)); v=Vector((sin(rad(a)),-cos(rad(a)),0)); b=len(p.v)
@@ -222,6 +223,7 @@ def coatbits(k,mou):
         else: H0,hw=t['H0'],t['hw']; k_=HS*.955; c=H0+Vector((.074*k_,.006,.094*k_)); ball(p,c,.013,hw,'visor_'+k,6); rod(p,[c,c+Vector((.002,-.045,-.022)),c+Vector((-.016,-.082,-.040))],[.003,.0025,.004],hw,'visor_'+k,4)      # she is always on the radio
     return f
 def x_marigold(p,t):                        # soup
+    if '-g' in sys.argv: return             # in the scenes their hands are for talking
     h=t['hand'][1]; w=h['w']; c=h['hand'](.640,.0,-.030); r=lambda z,q:ell(c+Vector((0,0,-z)),(q,0,0),(0,q,0),12); p.loft([r(0,.034),r(.004,.048),r(.030,.076),r(.052,.084),r(.053,.078),r(.040,.072)],[w]*6,'bowl',(0,2,0,1),True,False,True); p.loft([r(.039,.074),r(.0391,.001)],[w]*2,'soup',(0,1,0,1),False,True,True); rod(p,[c+Vector((.02,.02,-.036)),c+Vector((-.03,.075,-.085)),c+Vector((-.045,.100,-.105))],[.005,.004,.006],w,'steel',5)
 def x_kid(p,t):                             # a hood, and a wooden Comet
     n=16; ch=t['ch']; col=lambda z,rx,ry,b,dr=0:[Vector((sin(a)*rx,.026-(ry if cos(a)>0 else ry+b)*cos(a),z+.030*(1-cos(a))/2-dr*max(0,cos(a))**6)) for a in(2*pi*i/n for i in range(n))]; p.loft([col(1.405,.126,.098,.04),col(1.445,.128,.100,.085),col(1.478,.108,.092,.070,.02),col(1.470,.086,.080,.02,.02),col(1.430,.070,.070,0)],[ch]*5,'hood_kid',(0,2,0,1),False,False,True)
@@ -231,7 +233,9 @@ def x_gran(p,t):                            # her shawl and her lamp
     ts,tw,ch=t['ts'],t['tw'],t['ch']; n=18
     def r(z,o,dz,fr): return [ts(z+dz*(.5+.5*cos(a))**2*fr,a,o)+Vector((sin(a)*.016,0,0)) for a in(2*pi*i/n for i in range(n))]
     p.loft([r(1.462,.004,0,1),r(1.450,.012,-.01,1),r(1.405,.020,-.02,1),r(1.330,.020,-.07,1),r(1.235,.026,-.15,1),r(1.230,.016,-.15,1)],[ch]*6,'shawl',(0,3,0,1),False,False,False,vs=[1,.92,.7,.4,.03,0]); c=ts(1.39,0,.030); block(p,c,(.014,.008,.014),ch,'frame_gold')
-    glasses(p,t,'frame_gold',94.,.0175,True,3.); h=t['hand'][-1]; w=h['w']; o=h['hand'](.690,0,-.020); s=Vector((-1,0,0)); q=lambda d,r_,k_=6:ell(o+s*d,(0,r_,0),(0,0,r_),k_); rod(p,[o+Vector((0,-.034,0))+s*.045,o+Vector((0,-.026,0)),o+Vector((0,.026,0)),o+Vector((0,.034,0))+s*.045],.0035,w,'iron',4); p.loft([q(.030,.010),q(.050,.046),q(.062,.048),q(.064,.038)],[w]*4,'iron',(0,1,0,1),True,True,True); p.loft([q(.064,.030),q(.090,.037),q(.125,.037),q(.146,.030)],[w]*4,'lampglow',(0,1,0,1),True,True,True); p.loft([q(.146,.040),q(.150,.050),q(.168,.050),q(.172,.040)],[w]*4,'iron',(0,1,0,1),True,True,True)
+    glasses(p,t,'frame_gold',94.,.0175,True,3.)
+    if '-g' in sys.argv: return
+    h=t['hand'][-1]; w=h['w']; o=h['hand'](.690,0,-.020); s=Vector((-1,0,0)); q=lambda d,r_,k_=6:ell(o+s*d,(0,r_,0),(0,0,r_),k_); rod(p,[o+Vector((0,-.034,0))+s*.045,o+Vector((0,-.026,0)),o+Vector((0,.026,0)),o+Vector((0,.034,0))+s*.045],.0035,w,'iron',4); p.loft([q(.030,.010),q(.050,.046),q(.062,.048),q(.064,.038)],[w]*4,'iron',(0,1,0,1),True,True,True); p.loft([q(.064,.030),q(.090,.037),q(.125,.037),q(.146,.030)],[w]*4,'lampglow',(0,1,0,1),True,True,True); p.loft([q(.146,.040),q(.150,.050),q(.168,.050),q(.172,.040)],[w]*4,'iron',(0,1,0,1),True,True,True)
     for i in range(4): a=pi/2*i+.78; d=Vector((0,cos(a)*.042,sin(a)*.042)); rod(p,[o+s*.060+d,o+s*.150+d],.003,w,'iron',4)
 def x_dock(p,t):                            # a spanner as long as his arm
     h=t['hand'][-1]; w=h['w']; o=h['hand'](.655,0,-.028); d=Vector((-.93,-.36,0)).normalized(); e=Vector((.36,-.93,0)).normalized(); rod(p,[o-d*.09,o+d*.05,o+d*.25],[.013,.011,.014],w,'steel',6)
@@ -259,8 +263,26 @@ CAST=dict(
  kid=mk('kid',W=.90,D=1.0,sh=.80,limb=.94,reach=.84,hand=1.10,head=1.50,face=F(1.03,.03,9,-6,.05),hair=hair_kid,extra=x_kid,o=dict(NS,belt=0,collar=0,wide=.012,cuff=0,hands='bare',shorts=1,boots='low',leg=.92,over=[dict(z0=.90,z1=1.10,open=-1,off=.018,flare=.10,n=3,m='hood_kid',lip=.004)])),
  gran=mk('gran',fem=1,W=1.08,D=1.12,sh=.94,limb=1.0,belly=.12,face=F(1.0,.05,0,4,-.01),hair=hair_gran,extra=x_gran,o=dict(NS,belt=0,collar='high',hands='bare',boots='low',dress=1)),
  dock=mk('dock',W=1.24,D=1.24,sh=1.16,limb=1.20,belly=.28,hand=1.22,face=F(1.05,.10,0,5),hair=hair_dock,extra=x_dock,o=dict(NS,belt=0,collar='open',sleeve='roll',cut=.20,hands='glove',boots='high',knees=1,leg=1.12)))
+# the two of them at eight, and people without a name: three grown ups and a child, whose clothes change colour in the game (folk.js)
+def x_hood(k): return lambda p,t:hoodof(p,t,'hood_'+k)
+def hoodof(p,t,m):
+    n=16; ch=t['ch']; col=lambda z,rx,ry,b,dr=0:[Vector((sin(a)*rx,.026-(ry if cos(a)>0 else ry+b)*cos(a),z+.030*(1-cos(a))/2-dr*max(0,cos(a))**6)) for a in(2*pi*i/n for i in range(n))]; p.loft([col(1.405,.126,.098,.04),col(1.445,.128,.100,.085),col(1.478,.108,.092,.070,.02),col(1.470,.086,.080,.02,.02),col(1.430,.070,.070,0)],[ch]*5,m,(0,2,0,1),False,False,True)
+def hair_bk(p,R,H0,hw): hair_b(p,R,H0,hw)
+def kidof(k,hair,**a): return mk(k,**dict(dict(W=.90,D=1.0,sh=.80,limb=.94,reach=.84,hand=1.10,head=1.50,face=F(1.02,.03,9,-6,.05),hair=hair,extra=x_hood(k),o=dict(NS,belt=0,collar=0,wide=.012,cuff=0,hands='bare',shorts=1,boots='low',leg=.92,over=[dict(z0=.90,z1=1.10,open=-1,off=.018,flare=.10,n=3,m='hood_'+k,lip=.004)])),**a))
+def sw(f,a,b): 
+    def g(p,R,H0,hw): f(p,R,H0,hw); p.mats=[b if m==a else m for m in p.mats]
+    return g
+def hair_folkm(p,R,H0,hw): H='hair_folkm'; side('folkm',.012,2.8)(p,R,H0,hw); fringe(p,R,H0,hw,H,((-58,-30,10.8,-40,9.7),(-34,-6,11,-14,9.8),(-10,16,11,10,9.8),(12,38,11,32,9.7),(32,58,10.8,52,9.6)),.020)
+def hair_folko(p,R,H0,hw): H='hair_folko'; side('folko',.010,2.6)(p,R,H0,hw); patch(p,lambda z,a,o:H0+hs(z,a,o),lambda z:hw,3,29,rad(-64),rad(64),3,10,.010,H,uv=(0,3,.2,.9),lip=-.004); [patch(p,lambda z,a,o:H0+hs(z,a,o),lambda z:hw,41.5,49,rad(s*1),rad(s*27),1,3,.009,H,uv=(0,.6,.5,.9),lip=-.002) for s in(-1,1)]
+JK=lambda k,**a:[dict(dict(z0=.93,z1=1.435,open=14,off=.020,flare=.12,m='jacket_'+k,lip=.006),**a)]
+CAST.update(galiant_kid=kidof('galiant_kid',hair_g),badger_kid=kidof('badger_kid',hair_b,W=.94,limb=1.0),
+ folkm=mk('folkm',W=1.0,face=F(1.02,.03,0,1),hair=hair_folkm,o=dict(NS,belt=0,collar='open',wide=.006,cuff=0,hands='bare',over=JK('folkm'))),
+ folkw=mk('folkw',fem=1,W=1.02,face=F(1.0,.0,0,0),hair=sw(hair_f,'hair_f','hair_folkw'),o=dict(NS,belt=0,collar='high',wide=.006,cuff=0,hands='bare',over=JK('folkw',z0=.62,flare=.18,n=8))),
+ folko=mk('folko',W=1.08,D=1.12,belly=.18,face=F(1.02,.06,0,4),hair=hair_folko,o=dict(NS,belt=0,collar='open',wide=.005,cuff=0,hands='bare',over=JK('folko',z0=.80,n=7))),
+ folkk=kidof('folkk',sw(hair_tova,'hair_tova','hair_folkk')))
 if __name__=='__main__':
-    for n in sys.argv[1:] or CAST:
-        C=CAST[n]; fem=C['fem']; HX[0]=C.get('head',1.); folk.BV.clear(); folk.WHO.clear(); folk.WHO.update(k=n,face=C['face'],body=body(C)); bpy.ops.wm.read_factory_settings(use_empty=True); p,g=build(fem,True,n); ao,o=make(p,g)
+    G_='-g' in sys.argv                     # -g: for the game. Nobody wears their pack indoors
+    for n in [a for a in sys.argv[1:] if a!='-g'] or CAST:
+        C=CAST[n]; G_ and C.setdefault('o',{}).update(pack=0); fem=C['fem']; HX[0]=C.get('head',1.); folk.BV.clear(); folk.WHO.clear(); folk.WHO.update(k=n,face=C['face'],body=body(C)); bpy.ops.wm.read_factory_settings(use_empty=True); p,g=build(fem,True,n); ao,o=make(p,g)
         for q in list(bpy.context.scene.objects): q.select_set(q in(ao,o))
-        bpy.ops.export_scene.gltf(filepath=f'/home/claude/folk/o/{n}.glb',use_selection=True)
+        bpy.ops.export_scene.gltf(filepath=f"/home/claude/folk/o/{'g_' if G_ else ''}{n}.glb",use_selection=True)

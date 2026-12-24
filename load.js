@@ -1,0 +1,26 @@
+// load.js - the loading screen (V1.43.0). Module LOAD.
+//
+// Only there when something really is not ready: a quarter of a second of waiting shows nothing. Once it is up it stays long enough to read a line. A tap shows the next one.
+//   LOAD.show(k)      k: how much is ready, 0 to 1. Called again and again while waiting
+//   LOAD.done()       true when it is gone (or was never there)
+//   LOAD.until(f, then)   f() says how much is ready
+const LOAD = (function () {
+  "use strict";
+  const S = { on: false, at: 0, k: 0, i: -1, shown: 0, out: 0 }, T = { after: 260, least: 1500, most: 12000 }, D = document; let el = null, bar, pic, name, line, tag;
+  // a ship, and something true about it
+  const SHIPS_ = [["Comet.png", "Comet", "Two engines, six guns, one hook. No manual."], ["Comet.png", "Comet", "The Wardens built six of these. Ask where the other four are."], ["Badger.png", "Badger's Comet", "The white streaks are so you can find him out there."], ["Starlight.png", "Starlight, mark two", "The left engine is loud. Somebody should look at it."], ["Bulwark.png", "Bulwark", "Its shield wall eats everything that comes from the front. Go round it."], ["Galactic_Horizons_Falcon.png", "Falcon", "The first ship most Warden pilots ever scratch."], ["Hauler.png", "Hauler", "Four of these left Haven once."], ["Medic.png", "Medic", "It repairs friends. It has never once been thanked on the radio."], ["Tempest.png", "Tempest", "Older than most of its pilots, and it still starts on the first try."], ["Galactic_Horizons_Supernova.png", "SuperNova", "The heaviest thing the Wardens can still park."]];
+  const TIPS = ["Any shot you hook is yours. It goes where your crosshair goes.", "Parry a ball and it flies off as a bomb.", "Shoot a ball with Precision: the shot bends to the next ship, and hits harder each time.", "Bullets bounce off armor. Burst, missiles and blades crack it.", "A turret that is winding up looks like your ball. That's not an accident. Shoot it with Precision.", "Hook a loose part, swing it, let go. It flies where you aim.", "Hold on to a big rock with the hook and boost. You'll see.", "Fly into a Healer's beam and it heals you. The Healer hates that.", "The wrong gun still does most of the damage. The same gun over and over does less and less.", "A missile through three beacon beams is a nuke. Stand somewhere else.", "Utility bullets round a ball, then hook it. That's a wrecking ball.", "Losing momentum? Mend turns it into hull before it's gone.", "If you hear a beep and see bars, somebody left something out there.", "Parry a ramming drone and it works for you now.", "Glowing rocks are full of fuel. They don't care who is next to them."],
+    FACTS = ["Harvester ships have numbers scratched inside the hull. They count down to the end of their sunlight.", "There used to be thirty suns between Kestrel and the border. Now there are nine.", "The skulls on Harvester ships are real. The animal was the size of a station.", "The Glass Reef used to be a moon.", "Hall Nine has four doors so the cold stays out. Somebody built it who knew the cold.", "The best score in the simulator room belongs to somebody who failed the exam.", "Marigold's soup is mostly peas. Nobody has ever told her."];
+  const seen = []; function pick(l, n) { let i = Math.random() * l.length | 0; for (let q = 0; q < 8 && seen.includes(n + i); q++) i = Math.random() * l.length | 0; seen.push(n + i); if (seen.length > 14) seen.shift(); return l[i]; }
+  function next() { S.i++; S.read = (S.read || 0) + 1; const f = S.i % 3 === 1; tag.textContent = f ? "DID YOU KNOW" : "TIP"; line.textContent = pick(f ? FACTS : TIPS, f ? "f" : "t"); }
+  function make() {
+    if (el) return; el = D.createElement("div"); el.id = "loading"; el.setAttribute("role", "status"); el.innerHTML = '<div class="ld-pic"><img alt=""></div><div class="ld-side"><b class="ld-name"></b><p class="ld-about"></p><i></i><span class="ld-tag"></span><p class="ld-line"></p></div><div class="ld-bar"><div></div></div>'; D.body.appendChild(el); pic = el.querySelector("img"); name = el.querySelector(".ld-name"); line = el.querySelector(".ld-line"); tag = el.querySelector(".ld-tag"); bar = el.querySelector(".ld-bar div"); el.addEventListener("pointerdown", next);
+  }
+  function up() { make(); const s = pick(SHIPS_, "s"); pic.src = "assets/" + s[0]; name.textContent = s[1]; el.querySelector(".ld-about").textContent = s[2]; next(); el.className = "on"; S.on = true; S.shown++; S.at = performance.now(); S.k = 0; }
+  function show(k) { if (!S.on) up(); S.k = Math.max(S.k, Math.min(1, k || 0)); bar.style.transform = "scaleX(" + (0.04 + 0.96 * S.k).toFixed(3) + ")"; }
+  function hide() { if (!S.on) return; S.on = false; el.className = ""; }
+  // ready: may it go? It stays until its line can be read
+  function done() { if (!S.on) return true; show(1); if (performance.now() - S.at < T.least) return false; hide(); return true; }
+  function until(f, then, most) { const t0 = performance.now(); let k = f(); if (k >= 1) { then(); return; } const h = setInterval(() => { k = f(); const w = performance.now() - t0; if (k >= 1 || w > (most || T.most)) { if (!done()) return; clearInterval(h); then(); } else if (w > T.after) show(k); }, 40); }
+  return { S, T, TIPS, FACTS, SHIPS: SHIPS_, show, hide, done, until, next, on: () => S.on };
+})();

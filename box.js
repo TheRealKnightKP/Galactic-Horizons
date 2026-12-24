@@ -51,7 +51,7 @@ const BOX = (function () {
   // ── Between missions ───────────────────────────────────────
   // what the map says about a mission. Nothing before you have finished it, or found one
   function info(k) { const d = ALL()[k]; if (!d) return ""; if (has(k)) return d.who + ", RECORDING " + d.n + " OF 2"; return count() || LV.bestOf(k) ? "Something is still out there" : ""; }
-  function play(k, then) { const d = ALL()[k]; if (!d || !has(k)) { if (then) then(); return; } GH_CUTS["tape_" + k] = [{ set: "tape", music: "cold", amb: "", tape: d.who, n: d.n, wait: 1.1, cam: [0, 50, 1, 0, 50, 1.06], lines: d.says }]; CUT.play("tape_" + k, then); }
+  function play(k, then) { const d = ALL()[k]; if (!d || !has(k)) { if (then) then(); return; } GH_CUTS["tape_" + k] = [CUT.SETS.tapeOf(d)]; CUT.play("tape_" + k, then); }
   // all eight, and you have not seen what comes after: true once, on the map
   const ready = () => count() >= total() && total() > 0 && LV.bestOf("l05") && !CUT.seen("eight");
   return { T, S, ALL, begin, tick, take, has, count, total, info, play, ready, drawWorld, drawHUD };

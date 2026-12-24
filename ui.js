@@ -89,8 +89,10 @@ const UI = (function () {
   const FIRST = { 1: "Comet", 2: "Comet" };      // or first: "..." in the level itself
   const heroFor = (lv, h) => { const c = GH_LEVELS[lv]; if (!HEROES.some(q => q.id === h)) h = S.hero; return c && c.skin ? "Comet" : c && (c.first || FIRST[c.act]) && !LV.loadSave().levels[lv] ? c.first || FIRST[c.act] : h; };
   function launch() { initAudio(); if (!LV.isOpen(S.lv)) { SND.play("empty", { ui: true }); return; } SCR.go(); keep(); if (GH_LEVELS[S.lv]) fly(S.lv); else startStory(heroFor(S.lv, S.hero), S.lv === "free" ? undefined : S.lv); }
+  // the pictures a mission asked for: how many are here. The loading screen comes only if some are not
+  const LOOK3 = () => { if (window.GH_FAST || window.GH_NOLOAD) return 1; let n = 0, a = 0; for (const k in imgCache) { a++; if (imgCache[k].complete) n++; } return a ? n / a : 1; };
   // to a mission, through its scene if you have not seen it. A retry never comes this way
-  function fly(id) { S.lv = id; S.view = "map"; if (MAP.actOf(id)) MAP.page(id); const c = GH_LEVELS[id]; if (c.secret && !CUT.seen(c.intro)) initAudio(); const go = () => startStory(heroFor(id, S.hero), id); if (CUT.wants(c.intro)) CUT.play(c.intro, go); else go(); }
+  function fly(id) { S.lv = id; S.view = "map"; if (MAP.actOf(id)) MAP.page(id); const c = GH_LEVELS[id]; if (c.secret && !CUT.seen(c.intro)) initAudio(); const go = () => LOAD.until(LOOK3, () => startStory(heroFor(id, S.hero), id), 6000); if (CUT.wants(c.intro)) CUT.play(c.intro, go); else go(); }
 
   // ── Armory ─────────────────────────────────────────────────
   function ensure(id) { let el = $(id); if (!el) { el = document.createElement("div"); el.id = id; el.className = "menu gh-screen"; el.style.display = "none"; document.body.appendChild(el); } return el; }
