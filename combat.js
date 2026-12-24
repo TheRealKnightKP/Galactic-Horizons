@@ -629,6 +629,10 @@ const CB = (function () {
     ctx.save(); ctx.strokeStyle = e.color || "#ff5555"; ctx.globalAlpha = 0.35 + 0.55 * kmax; ctx.lineWidth = 1.5 + kmax; ctx.stroke(); ctx.restore();
   }
 
+  // where a big gun is about to fire (V1.41): a band with arrows running along it, and when it is locked it goes solid
+  function aimLine(x, y, a, L, locked, hot, warm, w, k) {
+    ctx.save(); ctx.globalCompositeOperation = "lighter"; const x2 = x + Math.cos(a) * L, y2 = y + Math.sin(a) * L; LOOK.beam(ctx, x, y, x2, y2, w * (locked ? 1.5 : 1), locked ? hot : warm, (locked ? 0.55 : 0.20) * k); ctx.translate(x, y); ctx.rotate(a); ctx.strokeStyle = locked ? "#ffd0c0" : warm; ctx.lineWidth = locked ? 2 : 1.2; ctx.globalAlpha = 0.8 * k; for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(0, s * w * 0.5); ctx.lineTo(L, s * w * 0.5); ctx.stroke(); } const n = 15, sp = locked ? 0.05 : 0.018; for (let i = 0; i < n; i++) { const f = (fc() * sp + i / n) % 1, px = f * L; ctx.globalAlpha = (1 - f) * 0.9 * k; ctx.beginPath(); ctx.moveTo(px - w * 0.3, -w * 0.34); ctx.lineTo(px, 0); ctx.lineTo(px - w * 0.3, w * 0.34); ctx.stroke(); } ctx.restore();
+  }
   function drawOver() {
     _cueN = 0;
     for (const e of enemies) {
@@ -637,14 +641,14 @@ const CB = (function () {
       if (muzzleKind(e)) drawMuzzles(e);
       if (e.type === "Dominion" && e._bw > 0 && e._bwAng !== undefined) {
         const locked = e.beamTimer <= DOM_LOCK, p = locked ? 1 : 0.4 + 0.5 * Math.abs(Math.sin(fc() * 0.4));
-        ctx.save(); ctx.globalAlpha = p; ctx.strokeStyle = locked ? "#ff2a2a" : "#ff8a2a"; ctx.lineWidth = locked ? 5 : 2; if (!locked) ctx.setLineDash([14, 10]);
-        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(e._bwAng) * 1400, cy + Math.sin(e._bwAng) * 1400); ctx.stroke(); ctx.restore();
+        if (window.gameMode === "story") aimLine(cx, cy, e._bwAng, 1400, locked, "#ff2a1a", "#ff8a2a", e.w * 0.09, p); else { ctx.save(); ctx.globalAlpha = p; ctx.strokeStyle = locked ? "#ff2a2a" : "#ff8a2a"; ctx.lineWidth = locked ? 5 : 2; if (!locked) ctx.setLineDash([14, 10]);
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(e._bwAng) * 1400, cy + Math.sin(e._bwAng) * 1400); ctx.stroke(); ctx.restore(); }
       }
       if (!b) continue;
       if (e.type === "Prometheus" && b.sW > 0) {
         const locked = b.sW <= 20;
-        ctx.save(); ctx.globalAlpha = locked ? 1 : 0.5 + 0.3 * Math.sin(fc() * 0.5); ctx.strokeStyle = locked ? "#ff3b2e" : "#ffcc66"; ctx.lineWidth = locked ? 3 : 1.5; if (!locked) ctx.setLineDash([10, 8]);
-        ctx.beginPath(); ctx.moveTo(b.sx, b.sy); ctx.lineTo(b.sx + Math.cos(b.sAng) * 1400, b.sy + Math.sin(b.sAng) * 1400); ctx.stroke(); ctx.restore();
+        if (window.gameMode === "story") aimLine(b.sx, b.sy, b.sAng, 1400, locked, "#ff3b2e", "#ffcc66", 26, locked ? 1 : 0.6 + 0.3 * Math.sin(fc() * 0.5)); else { ctx.save(); ctx.globalAlpha = locked ? 1 : 0.5 + 0.3 * Math.sin(fc() * 0.5); ctx.strokeStyle = locked ? "#ff3b2e" : "#ffcc66"; ctx.lineWidth = locked ? 3 : 1.5; if (!locked) ctx.setLineDash([10, 8]);
+        ctx.beginPath(); ctx.moveTo(b.sx, b.sy); ctx.lineTo(b.sx + Math.cos(b.sAng) * 1400, b.sy + Math.sin(b.sAng) * 1400); ctx.stroke(); ctx.restore(); }
       }
       if (e.type === "Bulwark" && b.ph >= 1) {
         const r = Math.max(e.w, e.h) * 0.6 + (b.ph === 1 ? 40 * (b.T / 60) : 0), R = b.ph === 2 ? 240 : r;

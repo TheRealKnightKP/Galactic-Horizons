@@ -90,7 +90,7 @@ const RX = (function () {
     const x = b.x + (b.w || 0) / 2, y = b.y + (b.h || 0) / 2, n = Math.atan2(y - my(e), x - mx(e)) + (Math.random() - 0.5) * 1.3, c = Math.cos(n), s = Math.sin(n); S.bounce++; note("ricochet"); if (frameCount - (S.pingT || -9) > 3) { S.pingT = frameCount; snd("ping", x, { pitch: 0.85 + Math.random() * 0.4 }); } FX.burst(x, y, 3, 4, 9, 1.4, "#fff2c0"); st(e).ping = 10;
     if (playerBullets.length < 160) playerBullets.push({ x: x + c * 12 - 2, y: y + s * 12 - 2, w: 4, h: 4, vx: c * 15, vy: s * 15, damage: (b.damage || 0) * 0.6, category: "laser", weaponSize: 2, penetration: (b.penetration || 1) * 0.5, color: "#fff2c0", maxRange: 300, distTraveled: 0, _isPlayerBullet: true, _gn: "rapid", _spat: true, _rx: true, _gm: 3, _ga: true, _skip: e });
   }
-  function dull(e, b) { if (frameCount - (e._dullT || -99) < 50) return; e._dullT = frameCount; if (ST.isTouch()) say(b.x || mx(e), (b.y || my(e)) - 10, "FADING", "#8a97a6", 10, 34); note("fade"); if (e.w > 400) line(gunOf(b)); }
+  function dull(e, b) { if (frameCount - (e._dullT || -99) < 50) return; e._dullT = frameCount; note("fade"); if (e.w > 400) line(gunOf(b)); }
   // Galiant notices it on the big ones
   function line(g) { const L = window.GH_FADE && GH_FADE[g]; if (!L || S.lineT > 0 || EV.S.line) return; S.lineT = 1500; speak(L[Math.random() * L.length | 0]); }
   function speak(s) { if (!EV.S.on || !LV.on()) { const c = GN.K.pc(); say(c.x, c.y - player.h - 26, s, "#9fe8ff", 12, 130); return; } EV.play({ id: "say" + frameCount, talk: true, steps: [{ say: s, who: "GALIANT", t: 60 + s.length * 3 }] }); }

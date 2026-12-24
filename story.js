@@ -361,7 +361,10 @@ const ST = (function () {
   }
 
   // ── Backdrop and HUD (screen space) ────────────────────────
-  function drawBackdrop(c2) { LOOK.backdrop(c2); LV.drawBackdrop(c2); }      // sky, then the planets of a handcrafted level
+  // the arenas under Practice have a sky too (V1.41)
+  const ARENA = [{ f: "planet_l03_0.webp", x: 0.70, y: 0.30, r: 620, par: 0.16 }, { f: "planet_l01_0.webp", x: 0.12, y: 0.86, r: 260, par: 0.09 }];
+  function arena(c2) { if (LV.on() && LV.cur() && LV.cur().env) return; const c = S.cam, qw = window.quadW || 6000, qh = window.quadH || 3600; for (const p of ARENA) { p.pic = p.pic || getImage(p.f); if (!p.pic.complete || !p.pic.naturalWidth) continue; const x = GAME_W / 2 + (p.x - 0.5) * GAME_W * 1.1 - (c.x - qw / 2) * p.par * c.zt, y = GAME_H / 2 + (p.y - 0.5) * GAME_H * 1.1 - (c.y - qh / 2) * p.par * c.zt, r = p.r * c.zt * 0.5; if (x + r * 1.2 < 0 || x - r * 1.2 > GAME_W || y + r * 1.2 < 0 || y - r * 1.2 > GAME_H) continue; c2.globalAlpha = 1; ART.drawPlanet(c2, p, x, y, r); } }
+  function drawBackdrop(c2) { LOOK.backdrop(c2); arena(c2); LV.drawBackdrop(c2); }      // sky, then the planets of a handcrafted level
   // the end of the map: a wall of red light, only as bright as you are close (V1.40)
   function edges(c2, x0, y0, vw, vh) {
     const W = window.quadW, H = window.quadH, p = player, px = p.x + p.w / 2, py = p.y + p.h / 2, t = frameCount; c2.globalCompositeOperation = "lighter";

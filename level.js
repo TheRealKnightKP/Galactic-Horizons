@@ -57,7 +57,7 @@ const LV = (function () {
     close();
     CUR = key && defs()[key] ? defs()[key] : L; S.key = CUR === L ? "level" : key;
     Object.assign(S, { on: true, hero, clock: 0, scriptT: 0, next: 0, boss: false, kills: 0, total: totalEnemies(), deaths: 0, cps: [], cpCount: 0, cpFlash: 0, done: false, endT: 0, shown: false, result: null, spawnedSinceCp: 0, enc: {}, wave: {}, calm: 0, gate: false, saved: null });
-    SNF.begin(); if (CUR.skin) { player.img = getImage(SHIPS[CUR.skin].image); player._skin = CUR.skin; } SIM.begin(CUR); JOB.begin(); MID.begin(); RIV.begin(); BOX.begin(CUR === L ? null : key);
+    SNF.begin(); if (CUR.skin) { player.img = getImage(SHIPS[CUR.skin].image); player._skin = CUR.skin; } SIM.begin(CUR); JOB.begin(); MID.begin(); RIV.begin(); BOX.begin(CUR === L ? null : key); DARE.begin(CUR === L ? null : key);
     if (lin()) { player.x = CUR.start.x - player.w / 2; player.y = CUR.start.y - player.h / 2; TER.load(CUR); ART.forget(8); if (CUR.env && CUR.env.planets) ready(S.key); buildRocks(); S.rockHits = 0; ART.bakeAll(rocks.filter(k => !k.tall), CUR.start.x, CUR.start.y, S.key); TER.tops(rocks.filter(k => k.tall), CUR.start.x, CUR.start.y); if (TER.kind() === "atmo") TER.cloudArt(); for (const p of (CUR.env && CUR.env.planets) || []) { if (p.dim === undefined) p.dim = 0.5; ART.planet(p); } }      // paint everything now, not in the middle of a fight
     else { rocks = []; TER.load(null); }
     S.start = { x: player.x, y: player.y };
@@ -143,9 +143,9 @@ const LV = (function () {
   function updateLinear() {
     if (S.cpFlash > 0) S.cpFlash--;
     if (player && player.dead) return;
-    if (!SIM.teaching()) S.clock++;                            // lessons are not on the clock
+    if (!SIM.teaching()) S.clock++; if (S.clock === 1 && !SIM.teaching() && !CUR.sim) SND.play("phase", { volume: 0.45, pitch: 0.8 });                            // lessons are not on the clock
     if (ST.S.deadT > 0) return;
-    rockStep(); SIM.tick(); JOB.tick(); MID.tick(); SNF.step(); A2.step(); EAT.step();
+    rockStep(); SIM.tick(); JOB.tick(); MID.tick(); DARE.step(); SNF.step(); A2.step(); EAT.step();
     ACT.tick(); let allClear = true;
     for (const en of encs()) {
       const st = S.enc[en.id] || 0;
@@ -284,7 +284,7 @@ const LV = (function () {
   }
   function finish() {
     S.done = true; S.endT = 120; S.result = result();
-    if (lin()) { if (!CUR.sim) LRN.keep(); JOB.keep(); RIV.keep(); S.saved = recordRun(CUR.id, S.result); }
+    if (lin()) { if (!CUR.sim) LRN.keep(); JOB.keep(); RIV.keep(); DARE.finish(); S.saved = recordRun(CUR.id, S.result); }
     ST.buzz(120, "levelEnd");
   }
   const frozen = () => active() && S.done && S.shown;

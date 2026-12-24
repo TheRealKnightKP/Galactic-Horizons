@@ -17,6 +17,7 @@ const MDL = (function () {
     Retribution: { f: "Retribution3D.webp", w: 240, h: 203, lean: 7, fold: 3, big: "Retribution3D_big.webp", gun: [-1.93, 1.3] },
     Badger: { f: "Badger3D.webp", w: 152, h: 130, lean: 7, fold: 2 },
   };
+  const STREAK = { f: "Badger3D.webp", w: 152, h: 130, lean: 7, fold: 2, gun: [-1.696, 1.22], key: "streaks" };      // the Comet in his colours (dare.js)
   const BIG = { w: 420, h: 356, lean: 5 }, GUN = { f: "Comet3D_guns.webp", w: 112, h: 42, x: -0.704, y: -0.3, bw: 1.6, bh: 0.6 };
   const TUR = { f: "Vengeance3D_gun.webp", w: 64, h: 32, x: 0.839, up: 0.47, bw: 0.8, bh: 0.4 };
   // the Retribution's sheet of parts: x, y, w, h on the ship's picture, and where the rows start. The lower one of a pair is the upper one mirrored
@@ -26,15 +27,15 @@ const MDL = (function () {
   function sheet(f) { const im = getImage(f); return im.complete && im.naturalWidth ? im : null; }
   // one copy near the size it has on the screen: shrinking a big picture every frame costs more and looks grainy
   const STEP = [0.25, 0.375, 0.5, 0.75, 1], small = {};
-  function sized(f, need) { const z = STEP.find((v) => v >= need * 1.05) || 1, m = small[f]; if (m && m.z === z) return m; const full = sheet(f); const c = document.createElement("canvas"); c.width = Math.round(full.width * z); c.height = Math.round(full.height * z); const q = c.getContext("2d"); q.imageSmoothingQuality = "high"; q.drawImage(full, 0, 0, c.width, c.height); return (small[f] = { cv: c, z }); }
+  function sized(f, need, key) { const z = STEP.find((v) => v >= need * 1.05) || 1, m = small[key || f]; if (m && m.z === z) return m; const full = sheet(f); const c = document.createElement("canvas"); c.width = Math.round(full.width * z); c.height = Math.round(full.height * z); const q = c.getContext("2d"); q.imageSmoothingQuality = "high"; q.drawImage(full, 0, 0, c.width, c.height); return (small[key || f] = { cv: c, z }); }
   // screen pixels per world unit, camera included
   const needOf = (d, w) => BOX[0] * w / U * (typeof renderScale === "number" ? renderScale : 1) * GAME_H / ST.T.viewH / d.w;
   // unpacking and shrinking a sheet takes some 40 ms, so the menu does it, one at a time, before anybody is flying. The sheets of the heroes you did not pick go away
   let run = 0;
   async function load(hero) {
     const me = ++run, z = ST.T.size, h = DEF[hero] && z[hero] ? hero : "Comet", d = DEF[h], list = [[d.f, needOf(d, z[h])], [GUN.f, needOf(d, z[h]) * d.gun[1]], [DEF.Badger.f, needOf(DEF.Badger, 44)]];
-    if (h === "Vengeance") list.push([TUR.f, 1]); if (h === "Retribution") list.push([PART.f, needOf(PART, z[h])]); for (const n in DEF) if (DEF[n].big) getImage(DEF[n].big);
-    for (const [f, need] of list) { try { await getImage(f).decode(); await new Promise((r) => setTimeout(r, 60)); if (me !== run) return; sized(f, need); } catch (e) { /* it is made when it is needed */ } }
+    if (h === "Comet" && DARE.streaks()) list.push([STREAK.f, needOf(STREAK, z[h]), STREAK.key]); else delete small[STREAK.key]; if (h === "Vengeance") list.push([TUR.f, 1]); if (h === "Retribution") list.push([PART.f, needOf(PART, z[h])]); for (const n in DEF) if (DEF[n].big) getImage(DEF[n].big);
+    for (const [f, need, key] of list) { try { await getImage(f).decode(); await new Promise((r) => setTimeout(r, 60)); if (me !== run) return; sized(f, need, key); } catch (e) { /* it is made when it is needed */ } }
     for (const n in DEF) if (n !== h && n !== "Badger") delete small[DEF[n].f]; if (h !== "Retribution") delete small[PART.f];
   }
   const has = (n) => S.on && !!DEF[n] && !!sheet(DEF[n].f) && (n !== "Retribution" || !broken() || !!sheet(PART.f));
@@ -67,10 +68,10 @@ const MDL = (function () {
   }
   // called by look.js, already turned: the nose points left
   function draw(c, o, th, isP, name) {
-    const D = DEF[name], k = o.w / U, need = needOf(D, o.w), ga = c.globalAlpha, sun = SKIN.T.sun, cs = Math.cos(-th), sn = Math.sin(-th), phi = Math.atan2(sun[0] * sn + sun[1] * cs, sun[0] * cs - sun[1] * sn);
+    const D = isP && name === "Comet" && !o._skin && DARE.streaks() ? STREAK : DEF[name], k = o.w / U, need = needOf(D, o.w), ga = c.globalAlpha, sun = SKIN.T.sun, cs = Math.cos(-th), sn = Math.sin(-th), phi = Math.atan2(sun[0] * sn + sun[1] * cs, sun[0] * cs - sun[1] * sn);
     const fast = isP ? (ST.S.boostOn || ST.S.dashT > 0 ? 1 : 0) : Math.hypot(o.vx || 0, o.vy || 0) > (o.maxSpeed || o.speed || 3) * 0.95 ? 1 : 0; o._fold = (o._fold || 0) + (fast - (o._fold || 0)) * (isP ? 0.2 : 0.07); if (isP || o._gunM !== undefined) gun(c, o, k, phi, need, D); S.drawn++;
     if (isP && name === "Retribution" && broken()) { layers(c, o, k, phi); return; }
-    const m = sized(D.f, need), sh = m.cv, z = m.z, f = Math.round(o._fold * (D.fold - 1)), l = Math.round((clamp(o._bank || 0, -1, 1) + 1) / 2 * (D.lean - 1)), a = mod(phi / TAU * LIGHT, LIGHT), a0 = Math.floor(a) % LIGHT, t = a - Math.floor(a), W = BOX[0] * k, H = BOX[1] * k;
+    const m = sized(D.f, need, D.key), sh = m.cv, z = m.z, f = Math.round(o._fold * (D.fold - 1)), l = Math.round((clamp(o._bank || 0, -1, 1) + 1) / 2 * (D.lean - 1)), a = mod(phi / TAU * LIGHT, LIGHT), a0 = Math.floor(a) % LIGHT, t = a - Math.floor(a), W = BOX[0] * k, H = BOX[1] * k;
     const pic = (i) => c.drawImage(sh, l * D.w * z, (f * LIGHT + i) * D.h * z, D.w * z, D.h * z, -W / 2, -H / 2, W, H); pic(a0); if (t > 0.04) { c.globalAlpha = ga * t; pic((a0 + 1) % LIGHT); c.globalAlpha = ga; } if (name === "Vengeance") turret(c, o, k, phi);
   }
   // the big one for the menus and the film. It flies to the right, the light comes from above on the left
