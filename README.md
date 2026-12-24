@@ -223,3 +223,8 @@ The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter
 
 - `levels/l15.js`: `moon: {...}`, played by the "The moon" part of `act2.js` (dark, wrecks, signal, the scenes). Its `name` is a getter: THREE PATROLS until he is beaten.
 - `story.moon` in the save means the walk was told; delete it to see it again.
+
+## V1.36.2: The Dreadnaught keeps its hands
+
+- `dread.js`: `keeps(e, id)` (arms and skull stay on until phase 3; `kit.js` asks it for shots and for the hook), `owes(e)` (a boss does not leave a phase before its trick was shown, ten seconds at most). Lost arms grow back in phase 2.
+- `events.js`/`hud.js`: spoken lines sit under the boss bar (`HUD.S.lowY`).

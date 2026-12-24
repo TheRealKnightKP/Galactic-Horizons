@@ -21,6 +21,10 @@ const DRD = (function () {
   function reset() { S.hands.length = 0; S.said = {}; }
   // Galiant sees it the first time (levels/act1_lines.js, GH_BOSS)
   function tell(k) { if (S.said[k]) return; const L = window.GH_BOSS && GH_BOSS[k]; if (L) { S.said[k] = 1; RX.speak(L[Math.random() * L.length | 0]); } }
+  // what it fights with stays on until the last phase: a hand only comes off by its own trick, and without the skull there is no mouth
+  const keeps = (e, id) => is(e) && !!e._fb && e._fb.ph < 3 && /^(arm|skull)/.test(id);
+  // a boss does not leave a phase before it has shown the trick of that phase once (ten seconds at the most)
+  const owes = (e) => { const b = e._fb, o = D(e); if (!e._boss || !b || !LV.on()) return false; if (o.ph !== b.ph) { o.ph = b.ph; o.did = false; o.owe = 0; } if (b.a === SIG[b.ph]) o.did = true; return !o.did && o.owe < 600; }, SIG = ["", "slam", "inhale", "heart"];
   // which arms are at home
   const armsIn = (e) => KIT.live(e, "arm").filter(q => !S.hands.some(h => h.e === e && h.arm === q.id) && !FOE.S.marks.some(m => m.e === e && m.arm === q.id));
   const wrist = (e, id) => KIT.pt(e, 0.115, side(id) ? 0.775 : 0.225);
@@ -91,13 +95,13 @@ const DRD = (function () {
   // foes.js: a new phase has begun
   function phase(e, p) {
     if (!is(e)) return; const r = RX.st(e); D(e).belly = 0; for (const h of S.hands) if (h.e === e) { h.t = Math.min(h.t, 0); h.ref.dead = true; }
-    if (p === 2) { Object.assign(r, { a: 1, open: 0, fuel: 0, melt: false, use: {} }); say(mx(e), my(e) + 40, "THE BONE GROWS BACK", "#f0d8a8", 16, 100); }
-    if (p === 3) { RX.openAll(e); r.melt = true; r.use = {}; bones(e); }
+    if (p === 2) { for (const id of ["arm", "armB", "skull"]) KIT.restore(e, id); Object.assign(r, { a: 1, open: 0, fuel: 0, melt: false, use: {} }); say(mx(e), my(e) + 40, "THE BONE GROWS BACK", "#f0d8a8", 16, 100); }
+    if (p === 3) { for (const id of ["arm", "armB", "skull"]) if (KIT.has(e, id)) e.kit.p[id].hp = 1; RX.openAll(e); r.melt = true; r.use = {}; bones(e); }
   }
   function tick() {
     for (let i = S.hands.length - 1; i >= 0; i--) if (!handStep(S.hands[i])) S.hands.splice(i, 1); for (const d of debris) if (!d.dead && d._home) homeStep(d);
     for (const e of enemies) {
-      if (e.dead || !is(e) || !e._fb) continue; const o = D(e), b = e._fb, f = e.hp / e.maxHp, lim = b.ph === 1 ? 0.66 : b.ph === 2 ? 0.33 : 0; if (o.flash > 0) o.flash--; if (o.hold > 0) o.hold--;
+      if (e.dead || !is(e) || !e._fb) continue; const o = D(e), b = e._fb, f = e.hp / e.maxHp, lim = b.ph === 1 ? 0.66 : b.ph === 2 ? 0.33 : 0; if (o.flash > 0) o.flash--; if (o.hold > 0) o.hold--; if (owes(e)) { o.owe++; e.hp = Math.max(e.hp, e.maxHp * (lim + 0.02)); }
       if (lim && f <= lim) { e.hp = Math.max(e.hp, e.maxHp * (lim - 0.05)); e.stunTimer = 0; FOE.phase(e, b); }                          // no phase is ever skipped, however hard you hit
       const suck = sucking(e), wind = b.a === "inhale" && !(e.stunTimer > 0); o.jaw += ((wind || o.hold > 0 ? 1 : 0) - o.jaw) * 0.1; if (suck) inhale(e); else if (o.dust) o.dust.length = 0; if (b.a !== "heart") o.beats = Math.max(0, o.beats - 0.05); if (winding(e)) tell("heart");
       if (o.dust) { const L = at(e, T.lips); for (let i = o.dust.length - 1; i >= 0; i--) { const q = o.dust[i], dx = L.x - q.x, dy = L.y - q.y, d = Math.hypot(dx, dy) || 1; q.px = q.x; q.py = q.y; q.x += dx / d * (8 + 5200 / (d + 120)); q.y += dy / d * (8 + 5200 / (d + 120)); if (d < 70) o.dust.splice(i, 1); } }
@@ -141,5 +145,5 @@ const DRD = (function () {
   }
   // skin.js: how far a joint is turned on top of its own movement (degrees), and which hands are not there
   const jaw = (o, j) => (o._dr && j.h === 7 ? 11 * o._dr.jaw : 0), handOut = (o, j) => { if (!o._dr && !S.hands.length) return false; const id = j.m ? "armB" : "arm"; return S.hands.some(h => h.e === o && h.arm === id) || is(o) && FOE.S.marks.some(m => m.e === o && m.arm === id); };
-  return { T, S, is, boss, D, reset, land, handAt, armsIn, clubbed, eat, choke, sucking, pull, spit, winding, spark, nova, bones, phase, tick, hit, status, draw, jaw, handOut, tell };
+  return { T, S, is, boss, D, reset, land, handAt, armsIn, clubbed, eat, choke, sucking, pull, spit, winding, spark, nova, bones, phase, tick, hit, status, draw, jaw, handOut, tell, keeps, owes };
 })();
