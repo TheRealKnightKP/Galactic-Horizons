@@ -60,8 +60,9 @@ def headgrid(fem):
             for j,q in enumerate(r):
                 low=1-min(1,max(0,q[2]-20)/75); fr=1 if j<6 else .4; q[0]*=.935-.085*low*fr; q[1]=q[1]*.96+(3 if j<4 and i in(1,2) else 0); q[2]*=.955
         G[6][0][1]+=5; G[7][0][1]+=4; G[8][0][1]+=1
+    if WHO.get('face'): [[WHO['face'](q,i,j) for j,q in enumerate(r)] for i,r in enumerate(G)]
     return [[Vector(q)*HS/1000 for q in r] for r in G]
-HS=1.05; BV={}
+HS=1.05; BV={}; WHO={}                 # WHO: what makes a character out of the blank one (cast.py)
 def ring(r): return r+[Vector((-q.x,q.y,q.z)) for q in r[-2:0:-1]]
 def tree(fem):
     if fem not in BV:
@@ -73,7 +74,7 @@ def hsurf(R,t,th,grow=0.):                 # a point on the head, for the hair. 
     q=q if q else o+d*.04; return q+d*grow+Vector((0,0,grow*max(0,(t-8)/4)))
 def uvh(q,fem): k=HS*(.955 if fem else 1); x,y,z=abs(q.x)*1000/HS/(.935 if fem else 1),q.y*1000/HS,q.z*1000/k; u=min(139,x+.95*max(0,y+64)); return math.copysign(u,q.x)/280+.5, max(.002,min(.998,z/224))
 def build(fem,hair=True,name=None):
-    p=P(name or('woman' if fem else 'man')); K='f' if fem else 'm'; skin='skin_'+K; B=lambda **k:k
+    p=P(name or('woman' if fem else 'man')); K=WHO.get('k') or('f' if fem else 'm'); skin='skin_'+K; B=lambda **k:k
     CH=1.372 if fem else 1.482; H0=Vector((0,-.012,CH)); R=head(fem); N=16
     # head
     FEM[0]=fem; hw=B(head=1); G=headgrid(fem); GR=[ring(r) for r in G]; n=len(GR[0]); b=len(p.v); FM='face_'+K
@@ -107,6 +108,7 @@ def build(fem,hair=True,name=None):
         ff([e+8+i for i in range(8)][::-1],.4)
     # neck
     n=.80 if fem else 1; bot=CH-.075; p.loft([ell((0,.022,bot),(.066*n,0,0),(0,.060*n,0)),ell((0,.018,CH-.030),(.054*n,0,0),(0,.054*n,0)),ell((0,.018,CH+.03),(.051*n,0,0),(0,.054*n,0)),ell((0,.030,CH+.10),(.050*n,0,0),(0,.050*n,0))],[B(chest=1),B(neck=1),B(neck=.5,head=.5),hw],skin,(0,1,0,.6),False,False)
+    if WHO.get('body'): return WHO['body'](p,R,H0,hw,skin)
     # shirt
     if fem: S=[(1.350,.060,.050,.062),(1.338,.108,.054,.070),(1.312,.146,.068,.078),(1.255,.146,.100,.084),(1.195,.140,.116,.080),(1.135,.128,.098,.074),(1.050,.117,.084,.072),(.940,.138,.094,.094),(.795,.166,.106,.118)]; ys=[.02,.016,.012,.006,.004,.004,.004,.006,.006]
     else: S=[(1.462,.072,.056,.068),(1.448,.132,.062,.080),(1.420,.182,.078,.090),(1.355,.184,.106,.098),(1.275,.176,.116,.098),(1.190,.163,.108,.092),(1.090,.155,.100,.088),(.970,.163,.105,.102),(.850,.172,.110,.116)]; ys=[.02,.016,.012,.006,.004,.004,.004,.004,.004]
@@ -155,9 +157,9 @@ def shell(p,R,H0,hw,edge,m,grow,drop=None,n=28,rows=6,puff=.0):      # hair: a s
             v=v+Vector((0,0,.016*max(0,(r-(3 if drop else 0))/rows-.35))); p.v.append(tuple(H0+v)); p.w.append(hw)
     Rn=rows+1+(3 if drop else 0)
     for r in range(Rn-1):
-        for k in range(n): j=(k+1)%n; p.face([b+r*n+k,b+r*n+j,b+(r+1)*n+j,b+(r+1)*n+k],[(k/n*3,r/(Rn-1)),((k+1)/n*3,r/(Rn-1)),((k+1)/n*3,(r+1)/(Rn-1)),(k/n*3,(r+1)/(Rn-1))],m,True)
+        for k in range(n): j=(k+1)%n; p.face([b+r*n+k,b+r*n+j,b+(r+1)*n+j,b+(r+1)*n+k],[(k/n*3,r/(Rn-1)),((k+1)/n*3,r/(Rn-1)),((k+1)/n*3,(r+1)/(Rn-1)),(k/n*3,(r+1)/(Rn-1))],m(2*pi*(k+.5)/n,r/(Rn-1)) if callable(m) else m,True)
     p.v.append(tuple(H0+Vector((0,.012,.2385*HS*(.965 if FEM[0] else 1)+grow*.5)))); p.w.append(hw); t=len(p.v)-1
-    for k in range(n): p.face([b+(Rn-1)*n+k,b+(Rn-1)*n+(k+1)%n,t],[(k/n*3,.95),((k+1)/n*3,.95),((k+.5)/n*3,1)],m,True)
+    for k in range(n): p.face([b+(Rn-1)*n+k,b+(Rn-1)*n+(k+1)%n,t],[(k/n*3,.95),((k+1)/n*3,.95),((k+.5)/n*3,1)],m(2*pi*(k+.5)/n,1) if callable(m) else m,True)
 def lock(p,R,H0,hw,m,th0,th1,t0,tip,grow):   # one pointed lock on the forehead
     a=[hsurf(R,t0,th0,grow),hsurf(R,t0,th1,grow),hsurf(R,t0+.3,(th0+th1)/2,grow+.010)]; b=len(p.v); e=hsurf(R,tip[1],tip[0],grow*.75+.002)
     mid=[lerp(q,e,.5)+Vector((0,-.005,0)) for q in a]; mid=[Vector(np.mean(mid,0))+(q-Vector(np.mean(mid,0)))*1.35 for q in mid]
