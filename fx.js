@@ -115,12 +115,13 @@ const FX = (function () {
 
   // ── Hit-stop and slow motion ────────────────────────────────────────────────
   let holdN = 0, cool = 0;
-  function hitStop(frames) { if (cool > 0 || frames <= 0) return; holdN = Math.max(holdN, frames); cool = frames + FX_HITSTOP.cooldown; }
+  let fz = false; const frozen = () => fz, setHold = (n) => { holdN = n; };      // V1.36: Story Mode has its own idea of how long (impact.js)
+  function hitStop(frames) { if (window.gameMode === "story" && !window.GH_NOFREEZE) { IMP.freeze(frames * 1.7, true); return; } if (cool > 0 || frames <= 0) return; holdN = Math.max(holdN, frames); cool = frames + FX_HITSTOP.cooldown; }
   // Called once per logic tick from the loop: true means "skip this tick, the game is frozen".
   function hold() {
-    if (holdN <= 0) return false;
+    fz = false; if (holdN <= 0) return false;
     if (!inPlay()) { holdN = 0; return false; }
-    holdN--; if (cool > 0) cool--;
+    fz = true; holdN--; if (cool > 0) cool--;
     return true;
   }
   let smT = 0, smDur = 0, smScale = 1;
@@ -220,7 +221,7 @@ const FX = (function () {
   }
 
   function muzzle(o, ang, w) {
-    if (!on("muzzle") || !o || !w) return;
+    if (o === player && window.gameMode === "story" && w) IMP.shot(ang, w.size || 1); if (!on("muzzle") || !o || !w) return;
     const cap = (typeof capitalShipObj !== "undefined") ? capitalShipObj : null;
     if (o !== player && o !== cap) return;
     const size = w.size || 1, cx = o.x + o.w / 2, cy = o.y + o.h / 2, d = o.w * 0.5;
@@ -241,7 +242,7 @@ const FX = (function () {
   }
 
   function missileImpact(x, y, b) {
-    const Rr = (b && b.aoeRadius) || 26, col = (b && b.color) || "#ffaa44";
+    const Rr = (b && b.aoeRadius) || 26, col = (b && b.color) || "#ffaa44"; if (window.gameMode === "story") IMP.blast(x, y, Rr);
     ring("ring", x, y, Rr * 0.1, Rr * 0.9, 18, col, 0.9, 3);
     if (!rf()) ring("disc", x, y, Rr * 0.12, Rr * 0.55, 6, "#ffffff", 0.5);
     sparks(x, y, 8 + Rr / 12, 5, 24, 2.2, col, 1, 0, TAU);
@@ -535,7 +536,7 @@ const FX = (function () {
   // ── Drawing ─────────────────────────────────────────────────────────────────
   function drawRings() {
     for (let i = 0; i < MAXR; i++) {
-      const r = R[i]; if (!r.on) continue;
+      const r = R[i]; if (!r.on || fz && r.life === r.max && r.kind !== "cone") continue;
       const k = 1 - r.life / r.max, al = r.a * (r.life / r.max);
       ctx.save(); ctx.globalAlpha = al;
       switch (r.kind) {
@@ -653,7 +654,7 @@ const FX = (function () {
     s.on = true; s.x = x; s.y = y; s.vy = -0.55; s.max = life || 50; s.life = s.max; s.val = 0; s.txt = txt; s.crit = false; s.size = size || 12; s.col = col || "#ffffff";
   }
   function burst(x, y, n, spd, life, size, col) { sparks(x, y, n, spd, life, size, col, 1, 0, TAU); }
-  return { update, draw, drawScreen, clear, stats, on, hold, hitStop, slowmo, tickReal, timeScale, ring, label, burst,
+  return { update, draw, drawScreen, clear, stats, on, hold, frozen, setHold, hitStop, slowmo, tickReal, timeScale, ring, label, burst,
            kick, kicking, kx: () => kx, ky: () => ky, kdecay, shake, burstScale,
            noteCrit, onDamage, onKill, muzzle, boostStart, missileImpact, overheat, gunBroken,
            dodge, miniDodge, block, trailK };

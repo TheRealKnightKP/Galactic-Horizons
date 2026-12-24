@@ -121,7 +121,7 @@ const KIT = (function () {
   function breakPart(e, id, quiet) {
     const q = DEF[e.type].by[id], st = e.kit && e.kit.p[id]; if (!st || st.gone) return null; const w = pt(e, q.cx, q.cy), live = RX.keeps(e, id) ? RX.tag(e, id) : ""; st.gone = true; st.hp = 0; e.kit.gone |= q.bit; S.broke++;
     const z = Math.sqrt((q.area || 0.1)) * e.w; FX.burst(w.x, w.y, 8 + Math.min(20, z * 0.14), 4.5, 24, 2.6, "#ff9a3c"); FX.ring("ring", w.x, w.y, 3, 16 + z * 0.7, 15, "#ffd27a", 0.95, 3); FX.ring("disc", w.x, w.y, 3, 8 + z * 0.28, 7, "#ffffff", 0.7);
-    if (!quiet) { FX.label(w.x, w.y - 12, q.n.toUpperCase() + (e.w > 80 ? " DOWN" : " OFF"), "#ffd27a", e.w > 150 ? 13 : 11, 48); STY.feed("part", e.w > 150 ? 70 : 35); if (e.w > 150) addShake(3); if (typeof SND !== "undefined") SND.play("part", { x: w.x }); }
+    if (!quiet) { FX.label(w.x, w.y - 12, q.n.toUpperCase() + (e.w > 80 ? " DOWN" : " OFF"), "#ffd27a", e.w > 150 ? 13 : 11, 48); STY.feed("part", e.w > 150 ? 70 : 35); if (window.gameMode === "story") IMP.part(e, w.x, w.y); if (e.w > 150) addShake(3); if (typeof SND !== "undefined") SND.play("part", { x: w.x }); }
     if (q.job === "engine") { e.speed *= 0.62; e.turnSpeed *= 0.7; e._engOut = 1; e._noFlame = true; } if (typeof FOE !== "undefined") FOE.onPart(e, q);
     const d = wreck(e, q, w, !!live); RX.broke(e, q, d, live, w); return d;
   }
@@ -150,7 +150,7 @@ const KIT = (function () {
   function drawBody(c, o) {                                      // called by look.js, already at the ship's centre and turned
     if (!o.img || !o.img.complete || !o.img.naturalWidth) return false; const s = o._inv > 0 || o._flick > 0 && (frameCount >> 2) % 2 ? flip(body(o)) : body(o); SKIN.show(c, s, o, SKIN.cut(o.img, o.w, o.kit.gone ? body(o).cv : null, o.kit.gone, null, o), (o.rotation || 0) + (o.spriteAngleOffset || 0), o.type, s !== body(o));
     for (const q of DEF[o.type].all) { const st = o.kit.p[q.id]; if (st.gone || !(st.fl > 0)) continue; st.fl--; if (!q.box || low()) continue; const a = piece(o, q); c.globalAlpha = 0.12 * st.fl; c.globalCompositeOperation = "lighter"; c.drawImage(a.cv, (q.box[0] - 0.5) * s.dw, (q.box[1] - 0.5) * s.dh, a.w, a.h); c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; }
-    if (o._hitF > 0) { c.globalAlpha = 0.16 * o._hitF; c.drawImage(LOOK.whiteOf(s), -s.dw / 2, -s.dh / 2, s.dw, s.dh); c.globalAlpha = 1; } return true;
+    if (o._hitF > 0) { c.globalAlpha = Math.min(1, IMP.white(o)); c.drawImage(LOOK.whiteOf(s), -s.dw / 2, -s.dh / 2, s.dw, s.dh); c.globalAlpha = 1; } return true;
   }
   const low = () => gameSettings.quality === "low";
   // ── What is left ── big pieces become real wrecks (cover, hookable, they stop shots); small ones just tumble off and burn out

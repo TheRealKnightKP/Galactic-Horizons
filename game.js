@@ -801,7 +801,7 @@ function _glowFor(obj){ return _shadowsEnabled && (obj === player || !(_shadowsC
 
 // ── Settings (saved on this device; moves into the profile in Step 7) ──
 const QUALITY_LEVELS = ["low", "medium", "high"];
-let gameSettings = { volume: 1, mute: false, quality: IS_MOBILE ? "medium" : "high", padDeadzone: INPUT_TUNING.padDeadzone, bindings: {}, shake: 1, reduceFlash: false, dmgNumbers: "big", vibration: true, aimAssist: "auto", autoFire: false, touchSens: 1, music: 0.7, musicStyle: "metal", full: IS_MOBILE && /Android/i.test(navigator.userAgent) };
+let gameSettings = { volume: 1, mute: false, quality: IS_MOBILE ? "medium" : "high", padDeadzone: INPUT_TUNING.padDeadzone, bindings: {}, shake: 1, impact: 1, reduceFlash: false, dmgNumbers: "big", vibration: true, aimAssist: "auto", autoFire: false, touchSens: 1, music: 0.7, musicStyle: "metal", full: IS_MOBILE && /Android/i.test(navigator.userAgent) };
 try {
   const _gs = JSON.parse(localStorage.getItem("gh_settings") || "null");
   if (_gs) {
@@ -812,6 +812,7 @@ try {
     if (QUALITY_LEVELS.includes(_gs.quality)) gameSettings.quality = _gs.quality;
     if (typeof _gs.padDeadzone === "number" && isFinite(_gs.padDeadzone)) gameSettings.padDeadzone = Math.max(0.05, Math.min(0.5, _gs.padDeadzone));
     if (typeof _gs.shake === "number" && isFinite(_gs.shake)) gameSettings.shake = Math.max(0, Math.min(1, _gs.shake));
+    if (typeof _gs.impact === "number" && isFinite(_gs.impact)) gameSettings.impact = Math.max(0, Math.min(1, _gs.impact));
     if (typeof _gs.reduceFlash === "boolean") gameSettings.reduceFlash = _gs.reduceFlash;
     if (typeof _gs.vibration === "boolean") gameSettings.vibration = _gs.vibration;
     if (["auto", "off", "low", "high"].includes(_gs.aimAssist)) gameSettings.aimAssist = _gs.aimAssist;
@@ -863,6 +864,7 @@ function setMusicVolume(v) { gameSettings.music = Math.max(0, Math.min(1, +v || 
 function setMusicStyle(s) { gameSettings.musicStyle = s === "arcade" ? "arcade" : "metal"; saveSettings(); renderSettings(); }
 function setAutoFire(b) { gameSettings.autoFire = !!b; saveSettings(); renderSettings(); }
 function setTouchSens(v) { gameSettings.touchSens = Math.max(0.4, Math.min(2.5, +v || 1)); saveSettings(); const l = document.getElementById("sensLabel"); if (l) l.textContent = Math.round(gameSettings.touchSens * 100) + "%"; }
+function setImpact(v) { gameSettings.impact = Math.max(0, Math.min(1, +v || 0)); saveSettings(); const l = document.getElementById("impactLabel"); if (l) l.textContent = Math.round(gameSettings.impact * 100) + "%"; }
 function setReduceFlash(b) { gameSettings.reduceFlash = !!b; saveSettings(); renderSettings(); }
 function setDmgNumbers(m) { if (!["off", "big", "all"].includes(m)) return; gameSettings.dmgNumbers = m; saveSettings(); renderSettings(); }
 function setQuality(q) { if (!QUALITY_LEVELS.includes(q)) return; gameSettings.quality = q; applyQuality(); saveSettings(); renderSettings(); }
@@ -3992,7 +3994,7 @@ function render() {
   try{ if(typeof descentDrawWorld==="function") descentDrawWorld(); }catch(e){}
   if (_story) { WING.draw(ctx); RIG.draw(ctx); LOOK.ship(player); LOOK.telegraphs(); LOOK.bullets(); GN.drawWorld(ctx); }
   else { drawAffixAuras(); drawDistortMeters(); drawEntity(player); drawRailgunCharge(); drawTelegraphs(); drawDodgeAura(); drawTargetLock(); drawAimArrow(); drawAimCursor(); drawBullets(); }
-  drawNukeRings(); drawBeamFlashes(); drawHitEffects(); drawDeathEffects(); drawBeamWarnings(); CB.drawOver(); SH.drawOver(); if (_story) { LOOK.explosions(ctx); EAT.over(ctx); } FX.draw();
+  drawNukeRings(); drawBeamFlashes(); drawHitEffects(); drawDeathEffects(); drawBeamWarnings(); CB.drawOver(); SH.drawOver(); if (_story) { LOOK.explosions(ctx); IMP.draw(ctx); EAT.over(ctx); } FX.draw();
 
   // Restore camera offset before drawing HUD (HUD is screen-space)
   if (_isUni || _shakeOn) { ctx.restore(); }
@@ -4002,7 +4004,7 @@ function render() {
   if(window.gameMode!=="story"){ drawHeatBar(); drawReloadBar(); drawAmmoCounter(); }   // Story Mode has its own gun gauges (guns.js)
   try{ if(typeof descentDrawHUD==="function") descentDrawHUD(); }catch(e){}
 
-  if (window.gameMode === "story") { LOOK.dust(ctx); NOX.draw(ctx); ST.drawHUD(ctx); }
+  if (window.gameMode === "story") { LOOK.dust(ctx); NOX.draw(ctx); IMP.edge(ctx); ST.drawHUD(ctx); }
   else if (_isUni) {
     // Universe overlay: asteroids, station, POIs, mining beam, universe HUD
     if (typeof uniRenderOverlay === "function") uniRenderOverlay();
@@ -4097,7 +4099,7 @@ function _pausableState(s) { return s === "playing" || s === "waveTransition" ||
 function setState(s) {
   if (!GAME_STATES.includes(s)) console.warn("unknown game state:", s);
   state = s;
-  if (s === "menu" || s === "gameover") FX.clear();
+  if (s === "menu" || s === "gameover") { FX.clear(); IMP.clear(); }
   if (gamePaused && !_pausableState(s)) _closePause();   // leaving a run always ends the pause
 }
 

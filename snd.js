@@ -27,6 +27,10 @@ const SND = (function () {
     swap:    { len: 0.06, vol: 0.22, f: (t, s, n) => (Math.sin(TAU * 880 * t) * 0.4 + n() * 0.35 * Math.exp(-t * 120)) * env(t, 0.001, 0.06, 4) },
     rank:    { len: 0.38, vol: 0.32, f: (t) => { const k = Math.floor(t / 0.07), f = [523, 659, 784, 1047][Math.min(3, k)]; return (Math.sin(TAU * f * t) * 0.5 + Math.sin(TAU * f * 2 * t) * 0.14) * Math.exp(-(t - Math.min(3, k) * 0.07) * 9); } },
     check:   { len: 0.62, vol: 0.40, f: (t) => { const k = t < 0.12 ? 0 : 1, f = [587, 880][k]; return (Math.sin(TAU * f * t) * 0.5 + Math.sin(TAU * f * 1.5 * t) * 0.16) * Math.exp(-(t - k * 0.12) * 5.5); } },
+    // under every hit since V1.36, by how heavy it was (impact.js)
+    tick:    { len: 0.045, vol: 0.20, f: (t, s, n) => (n() * 0.6 * Math.exp(-t * 160) + Math.sin(TAU * 2100 * t) * 0.35 * Math.exp(-t * 120)) },
+    thump:   { len: 0.20, vol: 0.52, f: (t, s, n) => { s.p = (s.p || 0) + (62 + 210 * Math.exp(-t * 48)) / s.sr; s.l = (s.l || 0) + (n() - (s.l || 0)) * 0.5; return Math.tanh((Math.sin(TAU * s.p) * 1.5 * Math.exp(-t * 17) + s.l * 1.2 * Math.exp(-t * 85) + n() * 0.5 * Math.exp(-t * 300)) * 1.3) * 0.8; } },
+    slam:    { len: 0.62, vol: 0.66, f: (t, s, n) => { s.p = (s.p || 0) + (38 + 190 * Math.exp(-t * 30)) / s.sr; s.l = (s.l || 0) + (n() - (s.l || 0)) * (0.06 + 0.5 * Math.exp(-t * 26)); return Math.tanh((Math.sin(TAU * s.p) * 1.7 * Math.exp(-t * 6.5) + s.l * 1.9 * Math.exp(-t * 15) + n() * 0.7 * Math.exp(-t * 240)) * 1.4) * 0.8 * Math.min(1, (0.62 - t) / 0.03); } },
     hurt:    { len: 0.20, vol: 0.50, f: (t, s, n) => { s.l = (s.l || 0) + (n() - (s.l || 0)) * 0.18; return (s.l * 1.6 + Math.sin(TAU * (130 - 260 * t) * t) * 0.6) * env(t, 0.002, 0.20, 5); } },
     charge:  { len: 0.22, vol: 0.28, f: (t) => (Math.sin(TAU * 1760 * t) * 0.4 + Math.sin(TAU * 2640 * t) * 0.2) * env(t, 0.004, 0.22, 5) },
     empty:   { len: 0.05, vol: 0.25, f: (t, s, n) => n() * 0.5 * env(t, 0.001, 0.05, 6) },

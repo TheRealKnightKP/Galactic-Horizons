@@ -212,3 +212,9 @@ The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter
 ## V1.35.1: The opening from above
 
 - `assets/Opening.mp4` is filmed again with one camera that only looks straight down (`tools/model/film.html`, shots in `scene`). The ground under it comes from `tools/model/ground.py`; `grade.py` does the light and the encoding.
+
+## V1.36.0: What a hit does
+
+- `impact.js` (IMP): freeze, flinch, debris, thump and camera punch, all from one number, the weight of the hit (1 is about one Precision shot). Numbers in `T`, one entry point per event (`landed`, `killed`, `hurt`, `shot`, `parry`, `dash`, `grab`, `blast`, `part`).
+- Freezes use `FX.hold`; `FX.hitStop` in Story Mode now goes through `IMP.freeze`. Budget: about a quarter of the time at the very most.
+- `gameSettings.impact` (0 to 1), Settings > Screen. `window.GH_NOFREEZE` turns all of it off for the tests that count frames.

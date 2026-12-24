@@ -136,7 +136,7 @@ const ST = (function () {
   }
   function camTransform(c2, shx, shy) {
     const c = S.cam;
-    c2.translate(GAME_W / 2 + shx, GAME_H / 2 + shy); c2.scale(c.zt, c.zt); c2.translate(-c.x, -c.y);
+    c2.translate(GAME_W / 2 + shx, GAME_H / 2 + shy); const z = c.zt * IMP.zoom(); c2.scale(z, z); c2.translate(-c.x, -c.y);
   }
 
   // ── Aim ────────────────────────────────────────────────────
@@ -192,7 +192,7 @@ const ST = (function () {
     if (S.refill <= 0) S.refill = T.dash.refill;
     addMomentum(T.mom.dash);
     if (typeof FX !== "undefined" && FX.dodge) FX.dodge(p.x, p.y, p.x + S.dashX * 60, p.y + S.dashY * 60);
-    buzz(14, "dash"); SND.play("dash");
+    IMP.dash(Math.atan2(S.dashY, S.dashX)); buzz(14, "dash"); SND.play("dash");
     return true;
   }
   // Called from updatePlayer in place of the normal velocity update while a dash is running.
@@ -226,7 +226,7 @@ const ST = (function () {
     if (target !== player) return;
     const lost = (h0 - target.hp) + (s0 - (target.shields || 0));
     if (lost <= 0) return;
-    S.mom *= T.mom.onDamage; STY.onHit(lost); RIG.hurt(bullet, h0 - target.hp);
+    S.mom *= T.mom.onDamage; STY.onHit(lost); RIG.hurt(bullet, h0 - target.hp); IMP.hurt(lost, bullet);
     buzz(clamp(12 + lost * 0.15, 12, 60), "hit"); SND.play("hurt", { volume: clamp(0.4 + lost / Math.max(1, player.maxHp) * 2, 0.4, 1), gap: 90 });
   }
   function onLanded(target, h0, s0, bullet) {         // the player's shot hurt something
@@ -234,7 +234,7 @@ const ST = (function () {
     const lost = (h0 - target.hp) + (s0 - (target.shields || 0));
     if (lost <= 0) return;
     target._byAlly = !!(bullet && bullet._ally && !bullet._rig); if (bullet && bullet._ally) { if (bullet._bd) DUO.hisHit(target); LOOK.hurt(target); return; } DUO.myHit(target);      // an ally's hit is an ally's hit: no style, no momentum
-    if (target._raid) WING.provoke(target); GN.onLanded(bullet); LOOK.hurt(target); HUD.hit(target, target.hp <= 0); if (bullet._scorch) CB.addStatus(target, "burn", 110, { dps: GN.K.ws().damage * 0.55 });
+    if (target._raid) WING.provoke(target); GN.onLanded(bullet); LOOK.hurt(target); IMP.landed(target, lost, bullet, h0, s0); HUD.hit(target, target.hp <= 0); if (bullet._scorch) CB.addStatus(target, "burn", 110, { dps: GN.K.ws().damage * 0.55 });
     const f = Math.hypot(player.vx, player.vy) / Math.max(0.01, player.maxSpeed);
     if (f >= T.mom.hitFrac) addMomentum(T.mom.hit);
   }
@@ -243,7 +243,7 @@ const ST = (function () {
   function poll() { if (S.on && typeof player !== "undefined" && player && !gamePaused) GN.wheelTick(); }
   function timeK() { const W = GN.wheel; return S.on && W.open && performance.now() - W.at < T.wheelSlowMs ? T.wheelSlow : S.on ? DUO.slow() : 1; }
 
-  function onKill(e) { if (!active() || !e || e.isAlly) return; DUO.killed(e); if (!e._byAlly) { STY.onKill(e); HX.onKill(e); } LV.onKill(e); EAT.died(e); }
+  function onKill(e) { if (!active() || !e || e.isAlly) return; IMP.killed(e, !e._byAlly); DUO.killed(e); if (!e._byAlly) { STY.onKill(e); HX.onKill(e); } LV.onKill(e); EAT.died(e); }
 
   // ── Haptics ────────────────────────────────────────────────
   // navigator.vibrate works on Android Chrome. iOS Safari has no vibration API, so it is simply silent there.
@@ -350,11 +350,11 @@ const ST = (function () {
   }
   function frame() {   // one logic step (called from _gameFrame)
     if (LV.frozen()) return;                                 // the end screen is up
-    if (EV.tick()) { SNF.film(); A2.film(); EAT.film(); camUpdate(); KIT.tick(); updateThrusterParticles(); FX.update(); updateHitEffects(); for (const e of enemies) if (e._tgActive) e._tgActive = 0; return; }      // a cutscene: only the camera and the pictures move
+    if (EV.tick()) { SNF.film(); A2.film(); EAT.film(); camUpdate(); KIT.tick(); updateThrusterParticles(); FX.update(); IMP.tick(); updateHitEffects(); for (const e of enemies) if (e._tgActive) e._tgActive = 0; return; }      // a cutscene: only the camera and the pictures move
     observePlayer();
     updatePlayer(); HX.tick(); RIG.tick(); GN.update(); WING.update(); updateEnemies(); FOE.air(); KIT.tick(); updateBullets(); checkCollisions();
     if (player && !player.dead && frameCount % 2 === 0) spawnThrusterParticles(player, true, currentShipName);      // the flame itself is drawn by look.js, these are the sparks it leaves
-    updateThrusterParticles(); FX.update();
+    updateThrusterParticles(); FX.update(); IMP.tick();
     tick(); NOX.tick(); DUO.tick(); STY.tick(); LV.update(); BOX.tick(); RIV.watch(); RIV.note();
     if (S.deadT > 0) { if (--S.deadT === 0) respawn(); }
     else if (player.hp <= 0) { if (WING.S.boarded) WING.eject(true); else if (!DUO.save()) death(); }      // a ship you boarded dies under you, not with you

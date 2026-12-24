@@ -747,7 +747,7 @@ const GN = (function () {
           if (g.kind === "device" || g.kind === "saw") { r._hooked = true; r.vx = 0; r.vy = 0; }
           if (g.kind === "ball") { r._hooked = true; r._stuck = false; r._fly = 9999; r._launched = false; r.vx = 0; r.vy = 0; }
           if (g.kind === "enemy" && RX.rip(h, r)) return;
-          FX.label(tx, r.y - 14, heavy ? "HOOKED: HEAVY" : "HOOKED", "#9cff8a", 11, 44); FX.ring("ring", tx, ty, 8, 40, 12, "#9cff8a", 0.9, 2); buzz(25, "hookGrab"); SND.play("grab");
+          FX.label(tx, r.y - 14, heavy ? "HOOKED: HEAVY" : "HOOKED", "#9cff8a", 11, 44); FX.ring("ring", tx, ty, 8, 40, 12, "#9cff8a", 0.9, 2); buzz(25, "hookGrab"); SND.play("grab"); IMP.grab(r);
           if (typeof STY !== "undefined") STY.feed("hook", 40);
         }
       }
@@ -886,7 +886,7 @@ const GN = (function () {
       const sx = c.x + Math.cos(a) * player.w * 0.5, sy = c.y + Math.sin(a) * player.w * 0.5;
       playerBullets.push({ x: sx - 2, y: sy - 2, w: 4, h: 4, vx: Math.cos(pa) * d.speed, vy: Math.sin(pa) * d.speed, damage: w.damage * d.dmg, category: d.cat,
         weaponSize: 2, penetration: w.penetration * d.pen, color: col, maxRange: d.range, distTraveled: 0, _isPlayerBullet: true, _gn: "rapid", _open: true, _seek: d.seek || 0, _scorch: d.scorch || undefined, piercing: d.scorch || undefined, vengeanceShot: isVeng() || undefined, _gm: S.mode, _ga: false });
-      addHeat(d.heat); shotFx("laser"); S.last = "rapid";
+      addHeat(d.heat); shotFx("laser"); IMP.shot(a, 1); S.last = "rapid";
       return {};
     },
   };
@@ -1045,10 +1045,10 @@ const GN = (function () {
       S.parryHit += got; S.parried += got;
       if (S.parryHit === got) {                          // first catch of this parry pays out
         S.parries++; ST.addMomentum(T.parry.momentum + (S.parryPerfect ? T.parry.perfMom : 0)); cool(T.parry.cool); if (typeof STY !== "undefined") STY.feed("parry", S.parryPerfect ? 140 : 80);
-        if (S.parryPerfect) { S.perfects++; FX.ring("ring", c.x, c.y, player.w * 0.6, player.w * 4.2, 18, "#ffe14a", 1, 4); FX.label(c.x, c.y - player.h - 24, "PERFECT", "#ffe14a", 16, 55); FX.hitStop(2); }
+        if (S.parryPerfect) { S.perfects++; FX.ring("ring", c.x, c.y, player.w * 0.6, player.w * 4.2, 18, "#ffe14a", 1, 4); FX.label(c.x, c.y - player.h - 24, "PERFECT", "#ffe14a", 16, 55); }
         healHull(S.parryPerfect ? T.heal.perfect : T.heal.parry, "parry");
         FX.ring("ring", c.x, c.y, player.w * 0.6, player.w * 3.2, 16, "#ffffff", 0.95, 3); FX.ring("disc", c.x, c.y, 4, player.w * 1.4, 8, "#9fe8ff", 0.7);
-        FX.label(c.x, c.y - player.h - 8, "PARRY", "#9fe8ff", 14, 45); FX.shake("dodge", 2.5); FX.hitStop(3);
+        FX.label(c.x, c.y - player.h - 8, "PARRY", "#9fe8ff", 14, 45); FX.shake("dodge", 2.5); if (window.GH_NOFREEZE) FX.hitStop(3); IMP.parry(S.parryPerfect);
         SND.play(S.parryPerfect ? "perfect" : "parry"); buzz(40, "parry");
       }
     }

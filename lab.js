@@ -1,4 +1,4 @@
-// lab.js - the test lab (V1.21.0, now about V1.35). Module LAB. Story Mode, under Practice.
+// lab.js - the test lab (V1.21.0, now about V1.36). Module LAB. Story Mode, under Practice.
 //
 // Whatever is new in this version, set up so you can try it: ships that come back, a list of things to do that ticks itself off, and a few switches.
 // EVERY UPDATE CHANGES `NOW`: the title, the list, the ships and the switches. Nothing else in here needs touching.
@@ -11,20 +11,22 @@ const LAB = (function () {
   const film = () => { const f = FILMS[S.val.film || 0]; Input.releaseAll(); CUT.play(f[1], () => { S.saw["f" + S.val.film] = true; S.saw.n = (S.saw.n || 0) + 1; flip("film", true); }); };
   const hide = () => { const a = Math.random() * 6.2832; BOX.begin("lab", Object.assign({}, GH_BOXES.l06, { at: [window.quadW / 2 + Math.cos(a) * 1500, Math.max(200, Math.min(window.quadH - 200, window.quadH / 2 + Math.sin(a) * 1500))] })); };
   const NOW = {
-    quick: "lance",
-    ver: "1.35", title: "PIECES OF THE SUN EATER", sub: "tankers, an anchor, a core and the lance, one at a time or all together",
+    quick: "imp",
+    ver: "1.36", title: "WHAT A HIT DOES", sub: "every hit has weight now. Switch it off and on again to feel the difference",
     list: [
-      ["chain", "Blow up one tanker and take the other with it", () => EAT.S.best >= 2],
-      ["link", "Break the anchor: it feeds every ship near it", () => S.saw.anchor],
-      ["core", "Hit the core while its cage is open", () => S.saw.core],
-      ["own", "Turn the lance on, make it burn one of them", () => EAT.S.own >= 1],
-      ["dodge", "Let it fire and don't be there", () => EAT.S.miss >= 1],
+      ["one", "Kill a Raptor with one charged shot (hold alt)", () => IMP.S.n.kill > 0 && IMP.S.n.heavy > 0],
+      ["big", "Kill the Corsair", () => S.saw.corsair],
+      ["pp", "Parry something at the last moment", () => GN.S.perfects > S.saw.pp],
+      ["grab", "Hook a ship", () => IMP.S.n.grab > 0],
+      ["hurt", "Get hit on purpose", () => IMP.S.n.hurt > 0],
+      ["old", "Turn IMPACT off, shoot something, turn it back on", () => S.saw.off && S.val.imp === 0 && IMP.S.n.shot > S.saw.off],
     ],
-    ships: [["Tanker", 520, -2.3, 2], ["Anchor", 900, 0.05, 1], ["Core", 820, 1.75, 1], ["Rouge", 640, 0.5, 2], ["Sprite", 640, -0.7, 3]],
-    born: (e) => { if (e.type === "Tanker") e._v = 0.3; S.saw = S.saw || {}; if (!BOX.S.test) hide(); if (!him()) { DUO.reset(true); WING.spawn("Badger", player.x - 80, player.y + 70, { name: "BADGER" }); } },
-    watch: () => { const b = him(); for (const q of S.slots) if (q.e) { if (q.e.type === "Anchor" && q.e.dead) S.saw.anchor = true; if (q.e.type === "Core" && q.e.hp < q.e.maxHp * 0.97) S.saw.core = true; } if (BOX.S.str > 0.02) S.saw.heard = true; if (BOX.S.str > 0.72) S.saw.warm = true; if (b && b.down > 0 && b.down < 9999 && --b.down === 0) b.vanguardActive = false; },
+    ships: [["Raptor", 460, -0.4, 3], ["Rouge", 620, 0.9, 1], ["Corsair", 640, 2.6, 1], ["Sprite", 520, -2.0, 3], ["Bulwark", 980, 0.2, 1]],
+    born: (e) => { S.saw = S.saw || {}; if (S.saw.pp === undefined) { S.saw.pp = GN.S.perfects; IMP.S.n = {}; } if (!BOX.S.test) hide(); if (!him()) { DUO.reset(true); WING.spawn("Badger", player.x - 80, player.y + 70, { name: "BADGER" }); } },
+    watch: () => { const b = him(); for (const q of S.slots) if (q.e && q.e.type === "Corsair" && q.e.dead) S.saw.corsair = true; if (BOX.S.str > 0.02) S.saw.heard = true; if (BOX.S.str > 0.72) S.saw.warm = true; if (b && b.down > 0 && b.down < 9999 && --b.down === 0) b.vanguardActive = false; },
     switches: [
-      ["lance", "THE LANCE", [["OFF", 0], ["ON", 1]], (v) => EAT.lab(v)],
+      ["imp", "IMPACT", [["ON", 1], ["OFF", 0]], (v) => { if (S.t > 0) { if (v) gameSettings.impact = S.saw.imp || 1; else { S.saw.imp = gameSettings.impact; S.saw.off = IMP.S.n.shot || 1; gameSettings.impact = 0; } } }],
+      ["quiet", "THEY SHOOT", [["YES", 0], ["NO", 1]], (v) => { S.quiet = !!v; }],
       ["snf", "THE SNUFFER", [["ASLEEP", 0], ["AWAKE", 1]], (v) => { if (S.t > 0) SNF.lab(v); }],
       ["nox", "THE LIGHT", [["ON", 0], ["OUT", 0.965]], (v) => NOX.on(v)],
       ["head", "HEADLIGHT (L)", [["YES", 1], ["NO", 0]], (v) => { NOX.S.head = !!v; }],
@@ -37,7 +39,7 @@ const LAB = (function () {
   const S = { on: false, kills: 0, slots: [], val: {}, done: {}, quiet: false, safe: true, t: 0 };
   const on = () => S.on && window.gameMode === "story";
   function open() { S.on = true; S.open = false; Object.assign(NOX.S, { baits: 0, hid: 0, never: 0 }); S.kills = 0; S.saw = {}; RIV.begin(); EAT.begin(); S.t = 0; S.done = {}; S.quiet = false; S.slots = []; RX.reset(); for (const s of NOW.ships) for (let i = 0; i < s[3]; i++) S.slots.push({ s, i, e: null, t: 0 }); for (const w of NOW.switches) { S.val[w[0]] = 0; w[3](w[2][0][1]); } for (const q of S.slots) put(q); bar(); }
-  function close() { S.on = false; SNF.close(); EAT.lab(0); NOX.on(0); NOX.S.head = true;  LRN.S.force = null; const el = document.getElementById("labBar"); if (el) el.remove(); }
+  function close() { if (S.on && S.val.imp === 1) gameSettings.impact = (S.saw && S.saw.imp) || 1; S.on = false; SNF.close(); EAT.lab(0); NOX.on(0); NOX.S.head = true;  LRN.S.force = null; const el = document.getElementById("labBar"); if (el) el.remove(); }
   function put(q) { const a = q.s[2] + (q.i - (q.s[3] - 1) / 2) * 0.22, x = window.quadW / 2 + Math.cos(a) * q.s[1], y = window.quadH / 2 + Math.sin(a) * q.s[1]; q.e = ST.spawnAt(q.s[0], x, y); if (q.e && NOW.born) NOW.born(q.e); if (q.e && S.t > 0) q.e._warp = 16; }
   function again() { for (const q of S.slots) { if (q.e && !q.e.dead) q.e.dead = true; q.e = null; q.t = 0; } enemies = enemies.filter(e => !e.dead); debris = []; _debrisArea = 0; enemyBullets = []; for (const q of S.slots) put(q); }
   function flip(id, still) { const w = NOW.switches.find(q => q[0] === id); if (!w) return; S.val[id] = (S.val[id] + 1) % w[2].length; w[3](w[2][S.val[id]][1]); if (!still) SND.play("ui", { ui: true }); bar(); }

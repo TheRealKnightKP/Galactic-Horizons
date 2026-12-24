@@ -84,20 +84,20 @@ const LOOK = (function () {
     if (o.isAlly) o._lookT = Math.max(o._lookT || 0, o.hp < o.maxHp ? 30 : 0);
     if (o.animFrames && o.animPattern) { o._animTick = (o._animTick || 0) + 1; o.img = getImage(o.animFrames[o.animPattern[Math.floor(o._animTick / (o.animSpeed || 20)) % o.animPattern.length]]); }
     const nm = jetName(o, P), m3 = !(o._inv > 0) && MDL.has(nm), bank = o.w > 700 ? 0 : SKIN.lean(o, m3), th = (o.rotation || 0) + (o.spriteAngleOffset || 0);
-    c.save(); c.translate(cx, cy); c.rotate(o.rotation || 0);
+    c.save(); c.translate(cx, cy); IMP.pose(c, o); c.rotate(o.rotation || 0);
     if (!o._noFlame && !(o.stunTimer > 0)) flame(c, o, P);
     c.rotate(o.spriteAngleOffset || 0); if (!m3) c.scale(1, 1 - SKIN.T.bank * Math.abs(bank)); if (o._warp > 0) { o._warp--; const k = 1 - o._warp / 16; c.scale(0.3 + 0.7 * k, 1.6 - 0.6 * k); }      // it arrives stretched
     const dodge = P && o.dodgeIFrames > 0; c.globalAlpha = dodge ? 0.55 : o._cloak ? o._cloak : 1;
     if (o.type === "Echo" && RIV.paint(c, o, th, nm)) { /* your ship, made of light */ }
     else if (m3) {                                                    // modelled in 3D (model.js)
-      const rg = P && RIG.on() && MDL.broken() ? RIG.picture() : null, s = rg ? sprite(rg, o.w, o.h, "") : MDL.outline(nm, o.w); if (P) aura(c, s); MDL.draw(c, o, th, P, nm); if (o.hp < o.maxHp * 0.8) SKIN.wear(c, o.w, o.w * 0.75, o, SKIN.get(rg || o.img, o.w)); if (o._hitF > 0) { const g = c.globalAlpha; c.globalAlpha = 0.16 * o._hitF; c.drawImage(whiteOf(s), -s.dw / 2, -s.dh / 2, s.dw, s.dh); c.globalAlpha = g; }
+      const rg = P && RIG.on() && MDL.broken() ? RIG.picture() : null, s = rg ? sprite(rg, o.w, o.h, "") : MDL.outline(nm, o.w); if (P) aura(c, s); MDL.draw(c, o, th, P, nm); if (o.hp < o.maxHp * 0.8) SKIN.wear(c, o.w, o.w * 0.75, o, SKIN.get(rg || o.img, o.w)); if (o._hitF > 0) { const g = c.globalAlpha; c.globalAlpha = Math.min(1, IMP.white(o)); c.drawImage(whiteOf(s), -s.dw / 2, -s.dh / 2, s.dw, s.dh); c.globalAlpha = g; }
     } else if (o.mod && SH.drawBody(o)) { /* drawn in parts */ }
     else if (o.kit && typeof KIT !== "undefined" && KIT.drawBody(c, o)) { RX.dress(c, o); GEAR.dress(c, o, th); /* a sliced ship draws the pieces it has left */ }
     else if (o.img && o.img.complete && o.img.naturalWidth > 0) {
       const s = sprite(P && RIG.on() ? RIG.picture() : o.img, o.w, o.h, ""); if (P) aura(c, s); SKIN.show(c, s, o, SKIN.get(P && RIG.on() ? RIG.picture() : o.img, o.w), th, jetName(o, P));
-      if (o._hitF > 0) { c.globalAlpha = 0.16 * o._hitF; c.drawImage(whiteOf(s), -s.dw / 2, -s.dh / 2, s.dw, s.dh); }
+      if (o._hitF > 0) { c.globalAlpha = Math.min(1, IMP.white(o)); c.drawImage(whiteOf(s), -s.dw / 2, -s.dh / 2, s.dw, s.dh); }
     } else light(c, 0, 0, o.w * 0.5, o.isAlly ? "#7dffb0" : "#ff8a4a", 0.6);      // the picture is still loading
-    c.restore(); if (o._hitF > 0) o._hitF--;
+    c.restore(); if (o._hitF > 0 && !FX.frozen()) o._hitF--;
     c.save();
     if (o.stunTimer > 0 && !o._dummy) { c.globalAlpha = 0.75; c.strokeStyle = "#c58cff"; c.lineWidth = 1.5; for (let k = 0; k < 3; k++) { const a = frameCount * 0.12 + k * 2.09, r = Math.min(o.w, o.h) * 0.42; c.beginPath(); c.moveTo(cx + Math.cos(a) * r * 0.4, cy + Math.sin(a) * r * 0.4); c.lineTo(cx + Math.cos(a + 0.35) * r * 0.75, cy + Math.sin(a + 0.35) * r * 0.75); c.lineTo(cx + Math.cos(a + 0.1) * r, cy + Math.sin(a + 0.1) * r); c.stroke(); } }
     if (dodge) light(c, cx, cy, o.w * 0.9, "#9fe8ff", 0.35);
@@ -196,8 +196,8 @@ const LOOK = (function () {
   function warp(e) { const x = e.x + e.w / 2, y = e.y + e.h / 2; e._warp = 16; if (!edgeOn(x, y, e.w)) return; _ex.push({ k: "flash", a: 0.7, x, y, r: e.w * 1.1, t: 12, T: 12 }); FX.ring("ring", x, y, e.w * 0.9, 6, 14, "#ff9a7a", 0.8, 2); }
   function explosions(c) {
     if (!_ex.length) return; c.save(); c.lineCap = "round";
-    for (let i = _ex.length - 1; i >= 0; i--) {
-      const p = _ex[i]; if (p.d > 0) { p.d--; continue; } if (--p.t <= 0) { _ex.splice(i, 1); continue; } if (p.vx !== undefined) { p.x += p.vx; p.y += p.vy; const f = p.k === "spark" ? 0.93 : 0.95; p.vx *= f; p.vy *= f; } if (!edgeOn(p.x, p.y, p.r * 2 + 8)) continue; const q = p.t / p.T;
+    const fz = FX.frozen(); for (let i = _ex.length - 1; i >= 0; i--) {
+      const p = _ex[i]; if (fz) { if (p.d > 0 || p.t === p.T) continue; } else { if (p.d > 0) { p.d--; continue; } if (--p.t <= 0) { _ex.splice(i, 1); continue; } } if (p.vx !== undefined && !fz) { p.x += p.vx; p.y += p.vy; const f = p.k === "spark" ? 0.93 : 0.95; p.vx *= f; p.vy *= f; } if (!edgeOn(p.x, p.y, p.r * 2 + 8)) continue; const q = p.t / p.T;
       if (p.k === "flash") { c.globalCompositeOperation = "lighter"; light(c, p.x, p.y, p.r * (1.2 - q * 0.4), "#ffd9a0", q * p.a); }
       else if (p.k === "fire") { const r = p.r * (1.5 - q * 0.8); if (q < 0.6) { c.globalCompositeOperation = "source-over"; c.globalAlpha = Math.min(1, q * 1.7); c.drawImage(smokeSprite(), p.x - r * 1.3, p.y - r * 1.3, r * 2.6, r * 2.6); } if (q > 0.3) { c.globalCompositeOperation = "lighter"; light(c, p.x, p.y, r * 1.25, q > 0.75 ? "#ffd070" : q > 0.5 ? "#ff8a3a" : "#c43a1a", (q - 0.3) * (1.35 - Math.min(0.5, p.r / 300))); } }
       else { c.globalCompositeOperation = "lighter"; c.globalAlpha = q; c.strokeStyle = q > 0.5 ? "#ffe9b8" : "#ff8a3a"; c.lineWidth = p.r; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * 2.2, p.y - p.vy * 2.2); c.stroke(); }
