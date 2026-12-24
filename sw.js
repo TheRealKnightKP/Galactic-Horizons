@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.35.0";
+const CACHE = "galactic-horizons-v1.35.1";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -221,7 +221,7 @@ const PRINTS = {
   "./assets/Badger.png": "e79c887b947e",
   "./assets/Comet3D.webp": "c9ce83065e23",
   "./assets/Badger3D.webp": "7fdcfeee495c",
-  "./assets/Opening.mp4": "a0597d512cb4",
+  "./assets/Opening.mp4": "ffdb95478fbc",
   "./assets/Gear3D.webp": "05758f16d7d5",
   "./assets/Turret3D.webp": "9c088817f4ca",
   "./assets/Gate3D.webp": "9c00cc4a677b",
@@ -673,4 +673,5 @@ the engine that iPhones use, without one error.
 -V1.33.1 - The Dark Sun is flown in the Comet the first time, in the scenes too. The Vengeance has to wait for its moment in the story. After you clear it you can take any ship, like always.
 -V1.34.0 - ACT 2, the first half. The map has a second page now and there are five new missions on it, with The Dark Sun in the middle. QUIET PATROL: across the border and nobody on the radio. The posts out there look around, stay in their light too long and they call everybody. Do it quietly and it's worth style. TWO FRONTS: a battle with two sides and you can only be at one, Badger has the other. Either line can fall. LAST CALL: his signal gets weaker the closer you get. SHADOW BADGER: he flies like you, he has a Crossfire of his own, and he's got his own song, it's his half of the tune. You can parry that Crossfire, you know that one. The button with the crossed ships is grey the whole act. Keep an eye on it. MADE OF TWO: the Vengeance flies for the first time and it isn't finished. If you saved people at Haven, that matters here. Also the ships are progress again, the Vengeance hits harder than the Comet and the Retribution harder than both, and the Retribution is a bit faster.
 -V1.35.0 - ACT 2 IS DONE, all ten missions. THE BONE ROAD: convoys full of stolen sunlight, they run and you have to catch them. Blow one up and it takes the next one with it, park a fight next to one and see what happens. The one that gets away is gone. Then the last three are one long mission against a Sun Eater, and it's huge. THE SUN EATER: every ship the Wardens have, three anchors holding up its shield. It fires across the whole battle and it doesn't care whose ships are in the way, so stand where you want it to shoot. THE THROAT: inside it, halls that fill with sunlight and cores that open to breathe. When the heart goes, run. THE LAST ONE OUT: everybody jumps, except you. A true Dreadnaught, one you can actually hurt, alone. The test lab has a tanker, an anchor, a core and the lance to play with.
+-V1.35.1 - New opening film, all of it seen from straight above now, like the game. A world at night with its cities lit, then a shadow comes over and the lights go out under it, and you get to see what it was. Then the three ships, the fight, and the Comet going along the Dreadnaught from its teeth to its tail. Same length as before, and any key or tap still skips it.
 */

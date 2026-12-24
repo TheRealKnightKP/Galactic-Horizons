@@ -208,3 +208,7 @@ The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter
 - `map: { look: "bone" }` paints a megastructure as the inside of a Harvester thing (terrain.js).
 - Escape and the last fight save their own checkpoint again after every death, so dying there never sends you further back.
 - Pictures: `tools/model/eater.html` (three.js), `eaterbake.mjs`, `eaterpack.py`.
+
+## V1.35.1: The opening from above
+
+- `assets/Opening.mp4` is filmed again with one camera that only looks straight down (`tools/model/film.html`, shots in `scene`). The ground under it comes from `tools/model/ground.py`; `grade.py` does the light and the encoding.

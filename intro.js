@@ -1,6 +1,6 @@
 // intro.js - the opening (V1.13.7, filmed in 3D since V1.20.0). Module INTRO.
 //
-// A short film before the title: a quiet world, the Dreadnaught comes over it and wakes up, the three heroes go for it.
+// A short film before the title, all of it from straight above like the game (V1.35.1): the cities of a quiet world, a shadow that puts them out, the Dreadnaught, the three heroes.
 // It is a video (assets/Opening.mp4), filmed beforehand with the models (tools/model/film.html), so it looks the same and runs the same everywhere. The name of
 // the game, the bars and the sounds are still made live on top. If a device cannot play it, the older film, drawn live from above, plays instead.
 // No words except the name of the game: the story is Franco's and is not told here.
@@ -80,7 +80,7 @@ const INTRO = (function () {
       const g = seg(t, LOGO + 0.5, LOGO + 1.2); if (g > 0 && g < 1) { c.globalCompositeOperation = "lighter"; c.globalAlpha = Math.sin(g * Math.PI) * 0.8; const X = -w / 2 + w * g; c.drawImage(LOOK.glow("#bfe0ff"), X - w * 0.16, -h * 0.55, w * 0.32, h * 0.2); c.drawImage(LOOK.glow("#bfe0ff"), X - w * 0.1, h * 0.3, w * 0.2, h * 0.16); } }
     c.restore(); if (!noFlash()) { const f = 1 - seg(t, LOGO + 0.12, LOGO + 0.55); if (t > LOGO + 0.1 && f > 0) { c.save(); c.globalAlpha = f * 0.55; c.fillStyle = "#cfe6ff"; c.fillRect(0, 0, W, H); c.restore(); } }
   }
-  const CUE = [[3.3, "rumble"], [5.2, "rumble"], [7.28, "roar"], [8.35, "flyby"], [9.85, "dash"], [9.95, "dash"], [10.5, "flyby"], [11.65, "flyby"], [11.92, "boom"], [12.24, "boom"], [12.56, "boom"], [12.74, "boom"], [13.1, "perfect"]];
+  const CUE = [[1.6, "rumble"], [3.4, "rumble"], [7.15, "roar"], [8.3, "flyby"], [9.5, "dash"], [9.65, "dash"], [10.3, "flyby"], [10.44, "boom"], [10.75, "boom"], [11.12, "boom"], [11.4, "boom"], [11.75, "flyby"], [12.0, "boom"], [12.3, "boom"], [12.7, "boom"], [13.1, "perfect"]];
   function sounds(t) {                                           // only once the browser lets the page make noise (a replay from Settings, or an installed app)
     const cue = S.film ? CUE : [[5.4, "dash"], [6.6, "boom"], [6.95, "boom"], [7.62, "boom"], [7.8, "boom"], [LOGO + 0.1, "perfect"]]; while (S.boom < cue.length && t >= cue[S.boom][0]) { try { if (t - cue[S.boom][0] < 0.3) SND.play(cue[S.boom][1], { ui: true, volume: 0.6 }); } catch (e) {} S.boom++; }
   }
