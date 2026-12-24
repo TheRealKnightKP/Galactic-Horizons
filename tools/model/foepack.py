@@ -4,7 +4,7 @@ LN=dict(Corsair=5,Healer=3,Bulwark=3,Medic=5,AllyBulwark=3,Tempest=3,Prometheus=
 def load(n,w,h): return Image.open('fr/'+n+'.png').convert('RGBa').resize((w,h),Image.LANCZOS).convert('RGBA')
 for n in sys.argv[1:] or [k for k in C if os.path.exists(f'fr/{k}_0_0.png')]:
     w=C[n]; h=w*3//4; L=LN.get(n,7); S=Image.new('RGBA',(w*L,h*6)); [S.paste(load(f'{n}_{l}_{a}',w,h),(l*w,a*h)) for l in range(L) for a in range(6)]; S.save(A+n+'3D.webp','WEBP',quality=84,method=6)
-    s=load(n+'_still',*((960,720) if n=='Prometheus' else (640,480))); s.save(A+D[n],optimize=True); print(n,S.size,os.path.getsize(A+n+'3D.webp')//1024,'KB',os.path.getsize(A+D[n])//1024,'KB')
+    s=load(n+'_still',*(640,480)); s.save(A+D[n],optimize=True); print(n,S.size,os.path.getsize(A+n+'3D.webp')//1024,'KB',os.path.getsize(A+D[n])//1024,'KB')
 
     if n!='Dreadnaught': continue
     # his three frames were the same ship with its veins and its eyes lighting up. Now that is one picture on top, and the red around it another one below
