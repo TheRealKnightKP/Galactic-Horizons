@@ -58,7 +58,7 @@ const LV = (function () {
     CUR = key && defs()[key] ? defs()[key] : L; S.key = CUR === L ? "level" : key;
     Object.assign(S, { on: true, hero, clock: 0, scriptT: 0, next: 0, boss: false, kills: 0, total: totalEnemies(), deaths: 0, cps: [], cpCount: 0, cpFlash: 0, done: false, endT: 0, shown: false, result: null, spawnedSinceCp: 0, enc: {}, wave: {}, calm: 0, gate: false, saved: null });
     SNF.begin(); if (CUR.skin) { player.img = getImage(SHIPS[CUR.skin].image); player._skin = CUR.skin; } SIM.begin(CUR); JOB.begin(); RIV.begin(); BOX.begin(CUR === L ? null : key);
-    if (lin()) { player.x = CUR.start.x - player.w / 2; player.y = CUR.start.y - player.h / 2; TER.load(CUR); ART.forget(8); buildRocks(); S.rockHits = 0; ART.bakeAll(rocks.filter(k => !k.tall), CUR.start.x, CUR.start.y); TER.tops(rocks.filter(k => k.tall), CUR.start.x, CUR.start.y); if (TER.kind() === "atmo") TER.cloudArt(); for (const p of (CUR.env && CUR.env.planets) || []) { if (p.dim === undefined) p.dim = 0.5; ART.planet(p); } }      // paint everything now, not in the middle of a fight
+    if (lin()) { player.x = CUR.start.x - player.w / 2; player.y = CUR.start.y - player.h / 2; TER.load(CUR); ART.forget(8); if (CUR.env && CUR.env.planets) ready(S.key); buildRocks(); S.rockHits = 0; ART.bakeAll(rocks.filter(k => !k.tall), CUR.start.x, CUR.start.y); TER.tops(rocks.filter(k => k.tall), CUR.start.x, CUR.start.y); if (TER.kind() === "atmo") TER.cloudArt(); for (const p of (CUR.env && CUR.env.planets) || []) { if (p.dim === undefined) p.dim = 0.5; ART.planet(p); } }      // paint everything now, not in the middle of a fight
     else { rocks = []; TER.load(null); }
     S.start = { x: player.x, y: player.y };
     for (const [t, x, y, o] of (lin() && CUR.allies) || []) WING.spawn(t, x, y, o); HX.escort(); if (lin()) ACT.begin(S.key); A2.begin(); EAT.begin(); S.wing0 = WING.pack();
@@ -169,6 +169,8 @@ const LV = (function () {
   }
   // asteroid fields: deterministic rocks from each field's seed, so a retry is the same level
   let rocks = [];
+  // everything a mission shows is fetched while you look at it on the map: its worlds, its rocks, its walls and the rooms of its scenes
+  function ready(k) { const L = GH_LEVELS[k]; if (!L) return; getImage("rock_ground.webp"); (L.env && L.env.planets || []).forEach((p, i) => { p.pic = getImage("planet_" + k + "_" + i + ".webp"); if (p.pic.decode) p.pic.decode().catch(() => {}); }); if (L.map && L.map.ground && L.map.ground.pic) getImage(L.map.ground.pic); if (L.map && L.map.carve) getImage("tiles_" + (L.map.look || "steel") + ".webp"); for (const id of [L.intro, L.outro]) if (window.GH_CUTS && GH_CUTS[id]) STG.need(GH_CUTS[id]); }
   function buildRocks() {
     rocks = [];
     for (const f of (CUR.env && CUR.env.fields) || []) {
@@ -233,14 +235,14 @@ const LV = (function () {
       S.cpCount++; S.cpFlash = 90;
       const c = { x: pcx(), y: pcy() };
       FX.ring("ring", c.x, c.y, player.w, player.w * 3, 22, "#7dff8a", 0.9, 3);
-      FX.label(c.x, c.y - player.h - 12, "CHECKPOINT", "#7dff8a", 13, 70); ST.buzz(30, "checkpoint");
+      ST.buzz(30, "checkpoint");
       return;
     }
     S.cps.push({ scriptT: S.scriptT, next: S.next, kills: S.kills, earned: STY.S.earned, x: player.x, y: player.y });
     S.cpCount++; S.cpFlash = 90; S.spawnedSinceCp = 0;
     const c = { x: player.x + player.w / 2, y: player.y + player.h / 2 };
     FX.ring("ring", c.x, c.y, player.w, player.w * 3, 22, "#7dff8a", 0.9, 3);
-    FX.label(c.x, c.y - player.h - 12, "CHECKPOINT", "#7dff8a", 13, 70); ST.buzz(30, "checkpoint");
+    ST.buzz(30, "checkpoint");
     player.hp = Math.min(player.maxHp, player.hp);                                // a checkpoint heals nothing: that stays a cost of dying
   }
 
@@ -406,5 +408,5 @@ const LV = (function () {
 
   function info() { return { on: S.on, clock: S.clock, scriptT: S.scriptT, next: S.next, boss: S.boss, kills: S.kills, total: S.total, deaths: S.deaths, cps: S.cps.length, cpCount: S.cpCount, done: S.done, shown: S.shown, alive: alive(), result: S.result, key: S.key, enc: S.enc, gate: S.gate, rocks: rocks.length, drawn: S.drawn, rockHits: S.rockHits }; }
 
-  return { live, wake, SLOTS, useSlot, peek, putSlot, eraseSlot, isOpen, slot: () => _slot, recount, L, S, ORDER, begin, close, update, rollback, onKill, finish, gradeOf, result, drawHUD, frozen, info, showEnd, on: active, saveCheckpoint, alive, fmt, has, worldOf, drawBackdrop, drawWorld, loadSave, writeSave, nextOf, wavesOf, block, anchorAt, crystals, struck, shootLine, blow, recordRun, bestOf, wipeSave, target, defs, cur: () => CUR, rocks: () => rocks };
+  return { ready, live, wake, SLOTS, useSlot, peek, putSlot, eraseSlot, isOpen, slot: () => _slot, recount, L, S, ORDER, begin, close, update, rollback, onKill, finish, gradeOf, result, drawHUD, frozen, info, showEnd, on: active, saveCheckpoint, alive, fmt, has, worldOf, drawBackdrop, drawWorld, loadSave, writeSave, nextOf, wavesOf, block, anchorAt, crystals, struck, shootLine, blow, recordRun, bestOf, wipeSave, target, defs, cur: () => CUR, rocks: () => rocks };
 })();

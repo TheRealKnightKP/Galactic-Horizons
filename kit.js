@@ -147,10 +147,15 @@ const KIT = (function () {
     c.globalCompositeOperation = "destination-out"; for (const q of G) { clipPath(c, q.poly, w, h); c.fill(); } for (const q of G) char(c, q.poly, w, h);
     if (art.size > 90) art.clear(); a = { cv, dw: sp.dw, dh: sp.dh }; art.set(k, a); return a;
   }
+  // takes the lost parts out of a freshly painted ship (skin.js calls it on its scratch picture, so no new pictures are made when something comes off)
+  function erase(q, o, s, k, W, H) {
+    const P = DEF[o.type].all.filter(p => o.kit.gone & p.bit), path = (p) => { q.beginPath(); p.poly.forEach(([x, y], i) => q[i ? "lineTo" : "moveTo"]((x - 0.5) * s.dw, (y - 0.5) * s.dh)); q.closePath(); }; q.setTransform(k, 0, 0, k, W / 2, H / 2); q.globalAlpha = 1; q.globalCompositeOperation = "destination-out"; q.fillStyle = "#000"; for (const p of P) { path(p); q.fill(); }
+    q.globalCompositeOperation = "source-atop"; q.lineJoin = "round"; const z = Math.max(1.1, Math.min(5, s.dw * k / 110)) / k; for (const p of P) { path(p); q.strokeStyle = "rgba(12,7,7,0.92)"; q.lineWidth = z * 3.4; q.stroke(); q.strokeStyle = "rgba(255,110,36,0.8)"; q.lineWidth = z * 0.8; q.stroke(); } q.globalCompositeOperation = "source-over";
+  }
   function drawBody(c, o) {                                      // called by look.js, already at the ship's centre and turned
-    if (!o.img || !o.img.complete || !o.img.naturalWidth) return false; const s = o._inv > 0 || o._flick > 0 && (frameCount >> 2) % 2 ? flip(body(o)) : body(o); SKIN.show(c, s, o, SKIN.cut(o.img, o.w, o.kit.gone ? body(o).cv : null, o.kit.gone, null, o), (o.rotation || 0) + (o.spriteAngleOffset || 0), o.type, s !== body(o));
-    for (const q of DEF[o.type].all) { const st = o.kit.p[q.id]; if (st.gone || !(st.fl > 0)) continue; st.fl--; if (!q.box || low()) continue; const a = piece(o, q); c.globalAlpha = 0.12 * st.fl; c.globalCompositeOperation = "lighter"; c.drawImage(a.cv, (q.box[0] - 0.5) * s.dw, (q.box[1] - 0.5) * s.dh, a.w, a.h); c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; }
-    if (o._hitF > 0) { c.globalAlpha = Math.min(1, IMP.white(o)); c.drawImage(LOOK.whiteOf(s), -s.dw / 2, -s.dh / 2, s.dw, s.dh); c.globalAlpha = 1; } return true;
+    if (!o.img || !o.img.complete || !o.img.naturalWidth) return false; const inv = o._inv > 0 || o._flick > 0 && (frameCount >> 2) % 2, g = o.kit.gone, s0 = low() && g ? body(o) : LOOK.sprite(o.img, o.w, o.h, ""), s = inv ? flip(s0) : s0; SKIN.show(c, s, o, low() && g ? null : SKIN.get(o.img, o.w), (o.rotation || 0) + (o.spriteAngleOffset || 0), o.type, !!inv, g ? erase : null, g);
+    for (const q of DEF[o.type].all) { const st = o.kit.p[q.id]; if (st.gone || !(st.fl > 0)) continue; if (!SUB) st.fl--; if (!q.box || low()) continue; const a = piece(o, q); c.globalAlpha = 0.12 * st.fl; c.globalCompositeOperation = "lighter"; c.drawImage(a.cv, (q.box[0] - 0.5) * s.dw, (q.box[1] - 0.5) * s.dh, a.w, a.h); c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; }
+    return true;
   }
   const low = () => gameSettings.quality === "low";
   // ── What is left ── big pieces become real wrecks (cover, hookable, they stop shots); small ones just tumble off and burn out

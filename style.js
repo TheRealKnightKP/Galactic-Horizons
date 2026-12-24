@@ -53,7 +53,6 @@ const STY = (function () {
     if (r !== S.rank) {
       const up = r > S.rank; if (up && S.rank < SR && r >= SR && !(S.aura > 0)) light(); S.rank = r; if (r > S.peak) S.peak = r;
       S.pop = r; S.popT = 50;
-      if (up && typeof player !== "undefined" && player && typeof FX !== "undefined") { try { FX.label(player.x + player.w / 2, player.y - 14, RANKS[r].n, RANKS[r].c, 18, 50); } catch (e) {} }
       if (up && typeof ST !== "undefined") ST.buzz(14 + r * 4, "rank");
     }
   }

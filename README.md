@@ -228,3 +228,12 @@ The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter
 
 - `dread.js`: `keeps(e, id)` (arms and skull stay on until phase 3; `kit.js` asks it for shots and for the hook), `owes(e)` (a boss does not leave a phase before its trick was shown, ten seconds at most). Lost arms grow back in phase 2.
 - `events.js`/`hud.js`: spoken lines sit under the boss bar (`HUD.S.lowY`).
+
+## V1.37.0: Even motion, new rooms, new songs, new worlds
+
+- `game.js`: `PACE`, `renderAt(a)`, `_storyFrame()`. Logic stays at 60 steps a second; a picture between two steps is drawn between them (`SUB` is true then, and counters that count while drawing must not move). `gameSettings.smooth` is the switch. `perfWatch` needs two bad windows and remembers what it decided (`gh_pace`).
+- `stage.js` (new, module `STG`): the stage of the scenes. Rooms are pictures (`assets/set_*.webp`, places in `PL`) with parallax and focus, people are silhouettes with rim light, poses in between and hands, `coverage()` picks the shot for each line. A line can carry a third thing: `{ pose, face, s, close, cam, hold, set }`.
+- `levels/act1_scenes.js`, `levels/act2_lines.js`: every scene rewritten, new `belt_out`, `hall_out`, `quiet_out`.
+- `music.js`: songs `tide reef sky hall lantern call dark venge road fleet throat` (l02 l03 l06 l07 l09 l13 l14 l16 l17 l18 l19), moods `brief` and `grief`. Made by `tools/music/songs.py`.
+- `art.js`: worlds come painted (`assets/planet_<level>_<n>.webp`), rocks are baked from `rock_ground.webp`. `terrain.js`: floors and walls from `tiles_steel.webp` / `tiles_bone.webp`, `ground.pic` for a painted country. `LV.ready(key)` fetches all of it while you look at the mission on the map.
+- `tools/scenes`, `tools/planets`: how all of these pictures are made.

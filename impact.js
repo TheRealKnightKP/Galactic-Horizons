@@ -14,8 +14,9 @@ const IMP = (function () {
   "use strict";
   const T = {
     light: 0.3, heavy: 1.5,                                      // the weight of a hit: 1 is about one shot of the Precision gun
-    fz: { hit: 2, heavy: 5, max: 8, killS: 5, killM: 8, killL: 13, boss: 20, parry: 7, perfect: 12, hurt: 4, hurtMax: 10, shield: 4, part: 6, blast: 3, hook: 3, dash: 0 },
-    budget: 26, refill: 0.24, save: 12,                          // frames of freeze: how many there can be, what comes back per frame, what small hits may not touch
+    fz: { hit: 0, heavy: 4, max: 7, killS: 4, killM: 7, killL: 13, boss: 20, parry: 7, perfect: 12, hurt: 4, hurtMax: 10, shield: 4, part: 5, blast: 0, hook: 3, dash: 0 },
+    gap: 26,                                                     // a short one never comes closer than this to the last: two frames here and there do not read as a hit, they read as a stutter (V1.37)
+    budget: 26, refill: 0.16, save: 12,                          // frames of freeze: how many there can be, what comes back per frame, what small hits may not touch
     push: 2.6, pushMax: 6, spring: 0.20, damp: 0.72, zoomK: 0.24, zoomD: 0.70,
   };
   const S = { bud: T.budget, z: 0, vz: 0, fz: 0, list: [], body: [], edge: null, shot: 0, n: {}, dash: 0, big: 0, thud: 0 }, TAU = 6.2832;
@@ -25,7 +26,7 @@ const IMP = (function () {
 
   // ── The freeze ─────────────────────────────────────────────  must: it always happens. Otherwise the budget has a say
   function freeze(n, must) {
-    n = Math.round(n * k()); if (n <= 0 || !on() || EV.bars()) return 0; if (!must && S.bud - n < T.save) return 0; const had = FX.stats().hold; if (had >= n) return 0; if (must) n = Math.max(had + 1, Math.min(n, Math.max(Math.ceil(n * 0.4), Math.round(S.bud)))); S.bud = Math.max(0, S.bud - (n - had)); S.fz += n - had; FX.setHold(n); return n;
+    n = Math.round(n * k()); if (n <= 0 || !on() || EV.bars()) return 0; if (!must && S.bud - n < T.save) return 0; const had = FX.stats().hold; if (had >= n) return 0; if ((!must || n < 5) && !had && frameCount - (S.last === undefined ? -99 : S.last) < T.gap) return 0; S.last = frameCount; if (must) n = Math.max(had + 1, Math.min(n, Math.max(Math.ceil(n * 0.4), Math.round(S.bud)))); S.bud = Math.max(0, S.bud - (n - had)); S.fz += n - had; FX.setHold(n); return n;
   }
   function punch(v) { S.vz += v * k() * (typeof gameSettings.shake === "number" ? Math.min(1, gameSettings.shake * 1.4) : 1); }
   function thud(v, pitch) { if (frameCount === S.thud && S.thudV >= v) return; S.thud = frameCount; S.thudV = v; SND.play(v > 1.6 ? "slam" : v > 0.7 ? "thump" : "tick", { volume: clamp(0.35 + v * 0.3, 0.3, 1), pitch: (pitch || 1) * (0.94 + Math.random() * 0.12) }); }
@@ -68,7 +69,7 @@ const IMP = (function () {
   function parry(perfect) { if (!on()) return; count("parry"); freeze(perfect ? T.fz.perfect : T.fz.parry, true); punch(perfect ? 0.05 : 0.028); thud(perfect ? 2.2 : 1.5, 1.2); if (perfect) FX.slowmo(0.45, 460); const a = GN.K.aimAngle(); spark(mx(player) + Math.cos(a) * player.w * 0.6, my(player) + Math.sin(a) * player.w * 0.6, a, perfect ? 3.4 : 2, true); shove(player, a + Math.PI, perfect ? 2.4 : 1.5, 0); }
   function dash(a) { if (!on()) return; count("dash"); S.dash = 9; S.dashA = a; punch(-0.012); FX.kick(a, 4); for (let i = 0; i < (low() ? 3 : 8); i++) { const o = (i - 3.5) * player.h * 0.16, t = 10 + Math.random() * 8; S.list.push({ k: "line", x: mx(player) - Math.sin(a) * o, y: my(player) + Math.cos(a) * o, vx: -Math.cos(a) * (3 + Math.random() * 5), vy: -Math.sin(a) * (3 + Math.random() * 5), t, T: t, w: 1.6, c: "#cfefff" }); } }
   function grab(r) { if (!on() || !r) return; count("grab"); const a = Math.atan2(my(player) - my(r), mx(player) - mx(r)); shove(r, a, 1.4, 0.4); shove(player, a + Math.PI, 0.9, 0); freeze(T.fz.hook, true); thud(1.1, 0.9); punch(0.012); }
-  function blast(x, y, R) { if (!on() || !seen(x, y)) return; count("blast"); freeze(T.fz.blast + (R > 110 ? 2 : 0)); punch(0.008 + Math.min(0.02, R / 9000)); thud(1 + Math.min(1.2, R / 160), 0.85); const a = Math.atan2(my(player) - y, mx(player) - x), d = Math.hypot(mx(player) - x, my(player) - y); if (d < R * 2.4) shove(player, a, 1.6 * (1 - d / (R * 2.4)), 0); }
+  function blast(x, y, R) { if (!on() || !seen(x, y)) return; count("blast"); if (R > 110) freeze(4); punch(0.008 + Math.min(0.02, R / 9000)); thud(1 + Math.min(1.2, R / 160), 0.85); const a = Math.atan2(my(player) - y, mx(player) - x), d = Math.hypot(mx(player) - x, my(player) - y); if (d < R * 2.4) shove(player, a, 1.6 * (1 - d / (R * 2.4)), 0); }
   function part(e, x, y) { if (!on()) return; count("part"); freeze(T.fz.part, true); thud(1.9, 0.9); punch(0.02); shove(e, Math.atan2(my(e) - y, mx(e) - x), 2.2, 0.8); }
 
   // ── Every frame ────────────────────────────────────────────  (story.js) Not in a freeze: everything waits then
@@ -79,7 +80,7 @@ const IMP = (function () {
     for (let i = S.body.length - 1; i >= 0; i--) if (--S.body[i].t <= 0) S.body.splice(i, 1);
     for (let i = S.list.length - 1; i >= 0; i--) { const p = S.list[i]; if (--p.t <= 0) { S.list.splice(i, 1); continue; } if (p.vx !== undefined) { p.x += p.vx; p.y += p.vy; const f = p.k === "chip" ? 0.965 : 0.88; p.vx *= f; p.vy *= f; if (p.vr) p.r += p.vr; } }
   }
-  function clear() { S.list.length = S.body.length = 0; S.z = S.vz = S.dash = 0; S.edge = null; S.bud = T.budget; if (player) player._imp = null; }
+  function clear() { S.last = -99; S.list.length = S.body.length = 0; S.z = S.vz = S.dash = 0; S.edge = null; S.bud = T.budget; if (player) player._imp = null; }
   const zoom = () => (on() ? 1 + S.z : 1);
 
   // ── Pictures ───────────────────────────────────────────────

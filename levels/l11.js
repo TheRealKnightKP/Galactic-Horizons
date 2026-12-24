@@ -3,7 +3,7 @@
 window.GH_LEVELS = window.GH_LEVELS || {};
 (() => { const P = (a, sw, R, f) => ({ set: { _post: { a, sw, R, f } } }), Z = { set: { _nap: true } };
 GH_LEVELS.l11 = {
-  id: "l11", intro: "quiet_in", act: 2, name: "QUIET PATROL", kind: "linear", system: "Sable", heat: 1.35, bite: 1.4, order: 11, talk: true,
+  id: "l11", intro: "quiet_in", outro: "quiet_out", act: 2, name: "QUIET PATROL", kind: "linear", system: "Sable", heat: 1.35, bite: 1.4, order: 11, talk: true,
   brief: "Across the border, alone. The posts out there listen. If one sees you for too long, it calls everybody.",
   world: { w: 15200, h: 3600 }, start: { x: 600, y: 1800 }, exit: { x: 14600, y: 1800, r: 150 },
   env: { bg: "#070509", sky: { bg: "#080610", c1: "#5a2c1c", c2: "#2a2250", k: 0.5 }, rock: "rust",

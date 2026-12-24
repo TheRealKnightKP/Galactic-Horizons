@@ -19,7 +19,7 @@ const HUD = (function () {
     const p = player, u = U(), x = 12, y = 12, w = 168 * u, k = clamp(p.hp / Math.max(1, p.maxHp), 0, 1), sh = clamp((p.shields || 0) / Math.max(1, p.maxShields), 0, 1), ar = clamp(p.armor / Math.max(1, p.maxArmor), 0, 1);
     S.hp += (k - S.hp) * (k < S.hp ? 0.06 : 0.3); S.sh += (sh - S.sh) * 0.3;
     c.globalAlpha = 0.5; c.fillStyle = "#050a14"; slant(c, x - 5, y - 5, w + 12, 32 * u, 8); c.fill();
-    c.globalAlpha = 0.25; c.fillStyle = "#4ab8ff"; slant(c, x, y, w, 5 * u, 2); c.fill(); c.globalAlpha = 1; slant(c, x, y, w * S.sh, 5 * u, 2); c.fill();
+    c.globalAlpha = 0.25; c.fillStyle = "#4ab8ff"; slant(c, x, y, w, 5 * u, 2); c.fill(); c.globalAlpha = 1; slant(c, x, y, w * S.sh, 5 * u, 2); c.fill(); if (S.down > 0) { if (!SUB) S.down--; c.globalAlpha = (S.down >> 3) & 1 ? 0.95 : 0.25; c.strokeStyle = "#9fdcff"; c.lineWidth = 2; slant(c, x - 2, y - 2, w + 4, 5 * u + 4, 3); c.stroke(); }
     const hy = y + 7 * u, hh = 12 * u, low = k < 0.3; c.globalAlpha = 0.35; c.fillStyle = "#1c2a22"; slant(c, x, hy, w, hh, 4); c.fill(); c.globalAlpha = 0.8; c.fillStyle = "#ffffff"; slant(c, x, hy, w * S.hp, hh, 4); c.fill();
     c.globalAlpha = 1; c.fillStyle = low ? ((frameCount >> 3) & 1 ? "#ff5a4a" : "#ff2a3a") : k < 0.6 ? "#ffb04a" : "#46e08a"; slant(c, x, hy, w * k, hh, 4); c.fill();
     c.globalAlpha = 0.9; c.fillStyle = "#e6edf5"; slant(c, x, hy + hh + 2, w * ar, 2 * u, 1); c.fill();
@@ -36,7 +36,7 @@ const HUD = (function () {
     const bx = x + (22 + wd * 17) * u, bw = 86 * u; c.globalAlpha = 0.45; c.fillStyle = "#050a14"; slant(c, bx, y + 12 * u, bw, 6 * u, 2); c.fill(); c.globalAlpha = 1; const au = STY.S.aura / STY.T.aura.len; c.fillStyle = au > 0 ? "#bfe6ff" : r.c; slant(c, bx, y + 12 * u, bw * (au > 0 ? au : clamp(f, 0, 1)), 6 * u, 2); c.fill();
     if (STY.S.rank > 0) text(c, "DMG +" + Math.round((STY.mul("dmg") - 1) * 100) + "%  RLD +" + Math.round((STY.mul("rel") - 1) * 100) + "%", bx, y + 26 * u, STY.S.aura > 0 ? "#d8f0ff" : r.c, 7.5 * u, "left", 0.85);
     const n = touch() ? 2 : 5; for (let i = 0; i < Math.min(n, S.feed.length); i++) { const e = S.feed[i], a = Math.min(1, e.t / 30) * (1 - i * 0.14), yy = y + (39 + i * 12) * u; text(c, "+" + Math.round(e.p), x + 26 * u, yy, "#ffe9a8", 8.5 * u, "right", a); text(c, e.name + (e.n > 1 ? " x" + e.n : ""), x + 31 * u, yy, "#ffffff", 9.5 * u, "left", a); }
-    for (let i = S.feed.length - 1; i >= 0; i--) if (--S.feed[i].t <= 0) S.feed.splice(i, 1);
+    for (let i = S.feed.length - 1; i >= 0; i--) if (!SUB && --S.feed[i].t <= 0) S.feed.splice(i, 1);
   }
   function bossBar(c, boss, x, y) {
     const u = U();
@@ -53,7 +53,7 @@ const HUD = (function () {
     else { S.bossS = 1; if (t) text(c, t.t, x, y + 14 * u, "#9fe8ff", 9.5 * u, "center"); }
     if (L.cpFlash > 0 && !(boss && EV.S.line)) text(c, "CHECKPOINT", x, y + (boss ? 72 : 28) * u, "#7dff8a", 12 * u, "center", Math.min(1, L.cpFlash / 30));
     if (!t || L.done) return; const sx = GAME_W / 2 + (t.x - cam.x) * cam.zt, sy = GAME_H / 2 + (t.y - cam.y) * cam.zt; if (sx > 30 && sx < GAME_W - 30 && sy > 40 && sy < GAME_H - 60) return;
-    const a = Math.atan2(sy - GAME_H / 2, sx - GAME_W / 2), mx = GAME_W / 2 - (touch() ? 150 : 40), my = GAME_H / 2 - (touch() ? 62 : 74), q = Math.min(mx / Math.abs(Math.cos(a) || 1e-6), my / Math.abs(Math.sin(a) || 1e-6)), ax = GAME_W / 2 + Math.cos(a) * q, ay = GAME_H / 2 + Math.sin(a) * q;
+    const a = Math.atan2(sy - GAME_H / 2, sx - GAME_W / 2), mx = GAME_W / 2 - (touch() ? 150 : 40), my = GAME_H / 2 - (touch() ? 62 : a > 0 ? 112 : EV.S.line ? 108 : 78), q = Math.min(mx / Math.abs(Math.cos(a) || 1e-6), my / Math.abs(Math.sin(a) || 1e-6)), ax = GAME_W / 2 + Math.cos(a) * q, ay = GAME_H / 2 + Math.sin(a) * q;
     c.globalAlpha = 0.75 + 0.25 * Math.sin(frameCount * 0.12); c.fillStyle = "#9fe8ff"; c.save(); c.translate(ax, ay); c.rotate(a); c.beginPath(); c.moveTo(13, 0); c.lineTo(-8, -9); c.lineTo(-3, 0); c.lineTo(-8, 9); c.closePath(); c.fill(); c.restore();
     text(c, Math.round(Math.hypot(t.x - player.x, t.y - player.y) / 10) + "m", ax - Math.cos(a) * 22, ay - Math.sin(a) * 18 + 3, "#9fe8ff", 9 * u, "center");
   }
@@ -91,7 +91,7 @@ const HUD = (function () {
   }
   function crosshair(c) {
     const x = aimCursor.sx, y = aimCursor.sy; if (x === undefined) return; const m = GN.MODES[GN.S.mode], G = GN.S, f = clamp(GN.fracOf(G.mode), 0, 1), rx = RX.hint(), pr = rx && rx[2], R = 13, hot = m.res === "heat" && G.lock;
-    c.lineCap = "round"; if (S.hm > 0) S.hm--; if (S.kill > 0) S.kill--;
+    c.lineCap = "round"; if (S.hm > 0 && !SUB) S.hm--; if (S.kill > 0 && !SUB) S.kill--;
     c.globalAlpha = 0.5; c.strokeStyle = "#000"; c.lineWidth = 4; tick(c, x, y, 5 + S.hm * 0.4); c.globalAlpha = 1; c.strokeStyle = pr ? "#ffffff" : "#ffe9b0"; c.lineWidth = 2; tick(c, x, y, 5 + S.hm * 0.4); c.fillStyle = "#fff"; c.beginPath(); c.arc(x, y, 1.6, 0, 6.2832); c.fill();
     c.globalAlpha = 0.25; c.strokeStyle = m.color; c.lineWidth = 3; c.beginPath(); c.arc(x, y, R + 6, 0.6, 2.54); c.stroke(); c.globalAlpha = 0.95; c.strokeStyle = hot ? "#ff4a3a" : m.color;
     if (m.res === "mag" && G.reloadT > 0) {                      // the reload runs on the crosshair, with its green window

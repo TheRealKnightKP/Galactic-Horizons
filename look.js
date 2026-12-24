@@ -22,10 +22,12 @@ const LOOK = (function () {
   function light(c, x, y, r, col, a) { c.globalAlpha = a; c.drawImage(glow(col), x - r, y - r, r * 2, r * 2); }
 
   // his sprite, resized once for the size it is drawn at (sharper and much cheaper than scaling 640x480 every frame)
+  // (V1.37) The camera zooms all the time, and every new size of a ship used to be painted in the middle of a fight. Now there are few sizes, and one stays until it is clearly too small or far too big
+  const SIZES = [24, 34, 48, 68, 96, 136, 192, 272, 384, 544, 768, 1024], _size = new Map();
+  function sizeOf(id, want) { let i = _size.get(id); if (i !== undefined && want < SIZES[i] * 1.18 && (i === 0 || want > SIZES[i] * 0.45)) return SIZES[i]; i = SIZES.findIndex(v => v >= want); if (i < 0) i = SIZES.length - 1; _size.set(id, i); if (_size.size > 300) _size.clear(); return SIZES[i]; }
   const BLANK = document.createElement("canvas"); BLANK.width = BLANK.height = 2;
   function sprite(img, w, h, tint) {
-    const want = w * zt() * renderScale * 1.15, px = w > 400 ? Math.max(256, Math.min(1024, Math.ceil(want / 256) * 256)) : Math.max(8, Math.round(want / 16) * 16), k =      // a giant fills the screen: few sizes of it, or the camera's zoom fills the memory
-      img.src + "|" + px + "|" + (tint || ""); let s = _spr.get(k); if (s) return s;
+    const id = img.src + "|" + Math.round(w), px = sizeOf(id, w * Math.max(zt(), ST.T.zoomMin || 0) * renderScale * 1.08), k = img.src + "|" + px + "|" + Math.round(w) + "|" + (tint || ""); let s = _spr.get(k); if (s) return s;
     const nw = img.naturalWidth || img.width, nh = img.naturalHeight || img.height; if (!nw || !nh) return { cv: BLANK, dw: w, dh: h };      // not loaded yet: nothing to remember
     const sc = Math.min(w / nw, h / nh), dw = nw * sc, dh = nh * sc, q = Math.min(4, px / Math.max(1, w));
     const cv = document.createElement("canvas"); cv.width = Math.max(2, Math.ceil(dw * q)); cv.height = Math.max(2, Math.ceil(dh * q)); const c = cv.getContext("2d"); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
@@ -80,13 +82,13 @@ const LOOK = (function () {
   }
   function ship(o) {
     const c = ctx, cx = o.x + o.w / 2, cy = o.y + o.h / 2; if (!edgeOn(cx, cy, Math.max(o.w, o.h))) return;
-    const P = o === player; if (o._lookT > 0) o._lookT--; if (!P && !o.isAlly && (AIM.S.tgt === o || Math.hypot(cx - aimCursor.x, cy - aimCursor.y) < Math.max(o.w, o.h) * 0.6)) o._lookT = Math.max(o._lookT || 0, 26);
+    const P = o === player; if (o._lookT > 0 && !SUB) o._lookT--; if (!P && !o.isAlly && (AIM.S.tgt === o || Math.hypot(cx - aimCursor.x, cy - aimCursor.y) < Math.max(o.w, o.h) * 0.6)) o._lookT = Math.max(o._lookT || 0, 26);
     if (o.isAlly) o._lookT = Math.max(o._lookT || 0, o.hp < o.maxHp ? 30 : 0);
-    if (o.animFrames && o.animPattern) { o._animTick = (o._animTick || 0) + 1; o.img = getImage(o.animFrames[o.animPattern[Math.floor(o._animTick / (o.animSpeed || 20)) % o.animPattern.length]]); }
+    if (o.animFrames && o.animPattern) { o._animTick = (o._animTick || 0) + (SUB ? 0 : 1); o.img = getImage(o.animFrames[o.animPattern[Math.floor(o._animTick / (o.animSpeed || 20)) % o.animPattern.length]]); }
     const nm = jetName(o, P), m3 = !(o._inv > 0) && MDL.has(nm), bank = o.w > 700 ? 0 : SKIN.lean(o, m3), th = (o.rotation || 0) + (o.spriteAngleOffset || 0);
     c.save(); c.translate(cx, cy); IMP.pose(c, o); c.rotate(o.rotation || 0);
     if (!o._noFlame && !(o.stunTimer > 0)) flame(c, o, P);
-    c.rotate(o.spriteAngleOffset || 0); if (!m3) c.scale(1, 1 - SKIN.T.bank * Math.abs(bank)); if (o._warp > 0) { o._warp--; const k = 1 - o._warp / 16; c.scale(0.3 + 0.7 * k, 1.6 - 0.6 * k); }      // it arrives stretched
+    c.rotate(o.spriteAngleOffset || 0); if (!m3) c.scale(1, 1 - SKIN.T.bank * Math.abs(bank)); if (o._warp > 0) { if (!SUB) o._warp--; const k = 1 - o._warp / 16; c.scale(0.3 + 0.7 * k, 1.6 - 0.6 * k); }      // it arrives stretched
     const dodge = P && o.dodgeIFrames > 0; c.globalAlpha = dodge ? 0.55 : o._cloak ? o._cloak : 1;
     if (o.type === "Echo" && RIV.paint(c, o, th, nm)) { /* your ship, made of light */ }
     else if (m3) {                                                    // modelled in 3D (model.js)
@@ -95,9 +97,8 @@ const LOOK = (function () {
     else if (o.kit && typeof KIT !== "undefined" && KIT.drawBody(c, o)) { RX.dress(c, o); GEAR.dress(c, o, th); /* a sliced ship draws the pieces it has left */ }
     else if (o.img && o.img.complete && o.img.naturalWidth > 0) {
       const s = sprite(P && RIG.on() ? RIG.picture() : o.img, o.w, o.h, ""); if (P) aura(c, s); SKIN.show(c, s, o, SKIN.get(P && RIG.on() ? RIG.picture() : o.img, o.w), th, jetName(o, P));
-      if (o._hitF > 0) { c.globalAlpha = Math.min(1, IMP.white(o)); c.drawImage(whiteOf(s), -s.dw / 2, -s.dh / 2, s.dw, s.dh); }
     } else light(c, 0, 0, o.w * 0.5, o.isAlly ? "#7dffb0" : "#ff8a4a", 0.6);      // the picture is still loading
-    c.restore(); if (o._hitF > 0 && !FX.frozen()) o._hitF--;
+    c.restore(); if (o._hitF > 0 && !FX.frozen() && !SUB) o._hitF--;
     c.save();
     if (o.stunTimer > 0 && !o._dummy) { c.globalAlpha = 0.75; c.strokeStyle = "#c58cff"; c.lineWidth = 1.5; for (let k = 0; k < 3; k++) { const a = frameCount * 0.12 + k * 2.09, r = Math.min(o.w, o.h) * 0.42; c.beginPath(); c.moveTo(cx + Math.cos(a) * r * 0.4, cy + Math.sin(a) * r * 0.4); c.lineTo(cx + Math.cos(a + 0.35) * r * 0.75, cy + Math.sin(a + 0.35) * r * 0.75); c.lineTo(cx + Math.cos(a + 0.1) * r, cy + Math.sin(a + 0.1) * r); c.stroke(); } }
     if (dodge) light(c, cx, cy, o.w * 0.9, "#9fe8ff", 0.35);
@@ -159,7 +160,7 @@ const LOOK = (function () {
     }
     c.putImageData(im, 0, 0);
     // the far stars are painted into the cloud picture, which is stretched to the screen's own pixels once: after that it is one plain copy a frame
-    const q = renderScale, big = document.createElement("canvas"); big.width = Math.ceil((GAME_W + 140) * q); big.height = Math.ceil((GAME_H + 92) * q); const bc = big.getContext("2d", { alpha: false }); bc.imageSmoothingEnabled = true; bc.imageSmoothingQuality = "high"; bc.drawImage(cv, 0, 0, big.width, big.height); bc.scale(q, q);
+    const q = Math.min(1.5, renderScale), big = document.createElement("canvas"); big.width = Math.ceil((GAME_W + 140) * q); big.height = Math.ceil((GAME_H + 92) * q); const bc = big.getContext("2d", { alpha: false }); bc.imageSmoothingEnabled = true; bc.imageSmoothingQuality = "high"; bc.drawImage(cv, 0, 0, big.width, big.height); bc.scale(q, q);
     let s = sd ^ 0x1234567; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }, COLS = ["#dfe9ff", "#ffd9b0", "#a9c8ff"], col = (t) => t < 0.7 ? 0 : t < 0.85 ? 1 : 2;
     if (!pal.noStars) for (let k = 0; k < 420; k++) { const z = 0.35 + r() * 0.75; bc.globalAlpha = 0.25 + 0.6 * r(); bc.fillStyle = COLS[col(r())]; bc.beginPath(); bc.arc(r() * (GAME_W + 140), r() * (GAME_H + 92), z, 0, 6.2832); bc.fill(); }
     const layers = []; for (const [N, z0, par] of [[80, 1.0, 0.10], [34, 1.7, 0.24]]) { const L = []; for (let k = 0; k < N; k++) L.push({ x: r(), y: r(), z: z0 * (0.7 + r() * 0.8), c: col(r()), a: 0.45 + 0.55 * r(), g: z0 > 1.5 && r() > 0.72 }); layers.push({ L, par }); }
@@ -168,7 +169,7 @@ const LOOK = (function () {
   const PAL0 = { bg: "#04070f", c1: "#3a2f8a", c2: "#14607a", k: 0.42 };
   function backdrop(c) {
     if (SIM.backdrop(c) || TER.backdrop(c)) return;
-    const lv = LV.on() && LV.cur() && LV.cur().env, pal = (lv && lv.sky) || PAL0, key = ((LV.S && LV.S.key) || "free") + pal.bg + pal.c1 + pal.c2 + (pal.k || "") + renderScale + GAME_W; if (key !== _bgKey) { _bgKey = key; build(key, pal); }
+    const lv = LV.on() && LV.cur() && LV.cur().env, pal = (lv && lv.sky) || PAL0, key = ((LV.S && LV.S.key) || "free") + pal.bg + pal.c1 + pal.c2 + (pal.k || "") + GAME_W; if (key !== _bgKey) { _bgKey = key; build(key, pal); }
     const cam = ST.S.cam, W = GAME_W, H = GAME_H, qw = window.quadW || 6000, qh = window.quadH || 3600;
     c.globalAlpha = 1; c.drawImage(_bg.cv, Math.round(-70 - (cam.x / qw - 0.5) * 112), Math.round(-46 - (cam.y / qh - 0.5) * 74), _bg.W, _bg.H);      // it hangs far back: over a whole map it only drifts a little
     if (pal.noStars) return;
@@ -178,9 +179,9 @@ const LOOK = (function () {
   }
   function dust(c) {                                             // specks close to the camera, stretched by how fast it moves
     const cam = ST.S.cam, W = GAME_W, H = GAME_H; if (!_dust) { _dust = []; for (let i = 0; i < T.dust; i++) _dust.push({ x: Math.random(), y: Math.random(), z: 0.7 + Math.random() * 0.9 }); }
-    const vx = (cam.x - (cam._lx === undefined ? cam.x : cam._lx)) * cam.zt, vy = (cam.y - (cam._ly === undefined ? cam.y : cam._ly)) * cam.zt; cam._lx = cam.x; cam._ly = cam.y; const sp = Math.hypot(vx, vy); if (sp > 200) return;
+    const vx = (cam.x - (cam._lx === undefined ? cam.x : cam._lx)) * cam.zt, vy = (cam.y - (cam._ly === undefined ? cam.y : cam._ly)) * cam.zt; cam._lx = cam.x; cam._ly = cam.y; const sx = (cam._vx || 0) * cam.zt, sy = (cam._vy || 0) * cam.zt, sp = Math.hypot(sx, sy); if (Math.hypot(vx, vy) > 200) return;
     c.save(); c.lineCap = "round"; c.strokeStyle = "#cfe4ff"; const n = low() ? T.dust >> 1 : T.dust;
-    for (let i = 0; i < n; i++) { const p = _dust[i]; p.x = ((p.x - vx * p.z / W) % 1 + 1) % 1; p.y = ((p.y - vy * p.z / H) % 1 + 1) % 1; const x = p.x * W, y = p.y * H, k = 1.6 * p.z; c.globalAlpha = Math.min(0.5, 0.10 + sp * 0.022) * (p.z - 0.4); c.lineWidth = p.z * 1.2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + vx * k + 0.5, y + vy * k); c.stroke(); }
+    for (let i = 0; i < n; i++) { const p = _dust[i]; p.x = ((p.x - vx * p.z / W) % 1 + 1) % 1; p.y = ((p.y - vy * p.z / H) % 1 + 1) % 1; const x = p.x * W, y = p.y * H, k = 1.6 * p.z; c.globalAlpha = Math.min(0.5, 0.10 + sp * 0.022) * (p.z - 0.4); c.lineWidth = p.z * 1.2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + sx * k + 0.5, y + sy * k); c.stroke(); }
     c.restore();
   }
   // ── Explosions ── light first, then fire that cools into smoke, and sparks that outrun both
@@ -197,13 +198,18 @@ const LOOK = (function () {
   function explosions(c) {
     if (!_ex.length) return; c.save(); c.lineCap = "round";
     const fz = FX.frozen(); for (let i = _ex.length - 1; i >= 0; i--) {
-      const p = _ex[i]; if (fz) { if (p.d > 0 || p.t === p.T) continue; } else { if (p.d > 0) { p.d--; continue; } if (--p.t <= 0) { _ex.splice(i, 1); continue; } } if (p.vx !== undefined && !fz) { p.x += p.vx; p.y += p.vy; const f = p.k === "spark" ? 0.93 : 0.95; p.vx *= f; p.vy *= f; } if (!edgeOn(p.x, p.y, p.r * 2 + 8)) continue; const q = p.t / p.T;
+      const p = _ex[i]; if (fz) { if (p.d > 0 || p.t === p.T) continue; } else if (SUB) { if (p.d > 0) continue; } else { if (p.d > 0) { p.d--; continue; } if (--p.t <= 0) { _ex.splice(i, 1); continue; } } if (p.vx !== undefined && !fz && !SUB) { p.x += p.vx; p.y += p.vy; const f = p.k === "spark" ? 0.93 : 0.95; p.vx *= f; p.vy *= f; } if (!edgeOn(p.x, p.y, p.r * 2 + 8)) continue; const q = p.t / p.T;
       if (p.k === "flash") { c.globalCompositeOperation = "lighter"; light(c, p.x, p.y, p.r * (1.2 - q * 0.4), "#ffd9a0", q * p.a); }
       else if (p.k === "fire") { const r = p.r * (1.5 - q * 0.8); if (q < 0.6) { c.globalCompositeOperation = "source-over"; c.globalAlpha = Math.min(1, q * 1.7); c.drawImage(smokeSprite(), p.x - r * 1.3, p.y - r * 1.3, r * 2.6, r * 2.6); } if (q > 0.3) { c.globalCompositeOperation = "lighter"; light(c, p.x, p.y, r * 1.25, q > 0.75 ? "#ffd070" : q > 0.5 ? "#ff8a3a" : "#c43a1a", (q - 0.3) * (1.35 - Math.min(0.5, p.r / 300))); } }
       else { c.globalCompositeOperation = "lighter"; c.globalAlpha = q; c.strokeStyle = q > 0.5 ? "#ffe9b8" : "#ff8a3a"; c.lineWidth = p.r; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * 2.2, p.y - p.vy * 2.2); c.stroke(); }
     }
     c.restore();
   }
+  // before a level starts: every kind of ship in it is drawn once where nobody sees it, so its pictures, its scratch picture and its guns are there when it arrives (V1.37)
+  function prewarm(list) {
+    const cam = ST.S.cam; for (const [t, n] of list) { const d = ENEMIES[t] || FOE.EXTRA[t], w = ST.T.size[t] || 60; if (!d || t === "Dominion" || !d.image) continue; const os = []; for (let i = 0; i < Math.min(5, n); i++) { const o = { type: t, x: cam.x - w / 2, y: cam.y - w * 0.375, w, h: w * 0.75, img: getImage(d.image), rotation: 0, spriteAngleOffset: Math.PI, vx: 1, vy: 0, speed: 2, hp: 1, maxHp: 1, _hitF: 0 }; if (!o.img.complete || !o.img.naturalWidth) break; try { if (KIT.wants(o)) KIT.attach(o); ship(o); } catch (e) {} os.push(o); } for (const o of os) SKIN.free(o); }
+    for (const q of ["#ffe2a8", "#8fdcff", "#ffd9a0", "#ff7a2a", "#ff5a2a", "#ff4a5a", "#ffa03a", "#ffe9b8", "#ffb04a", "#7dffb0", "#7fd0ff", "#9fe8ff"]) glow(q);
+  }
   const clear = () => { _ex.length = 0; _spr.clear(); _white.clear(); };
-  return { auraOf, T, whiteOf, explode, explosions, warp, ship, hurt, telegraphs, bullets, backdrop, dust, glow, light, sprite, edgeOn, clear, stats: () => ({ sprites: _spr.size, glows: Object.keys(_glow).length, bg: _bgKey }) };
+  return { prewarm, auraOf, T, whiteOf, explode, explosions, warp, ship, hurt, telegraphs, bullets, backdrop, dust, glow, light, sprite, edgeOn, clear, stats: () => ({ sprites: _spr.size, glows: Object.keys(_glow).length, bg: _bgKey }) };
 })();

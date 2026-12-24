@@ -328,6 +328,7 @@ const ST = (function () {
     const hud = document.getElementById("hud"); if (hud) hud.style.display = "none";
     document.getElementById("inGameBack").style.display = "block";
     const old = document.getElementById("mobileUI"); if (old) old.style.display = "none";
+    { const o = new Map(), L = LV.on() && LV.cur(); for (const en of L && L.encounters || []) for (const w of en.act ? [] : LV.wavesOf(en) || []) { const c = {}; for (const q of w || []) c[q[0]] = (c[q[0]] || 0) + 1; for (const k in c) o.set(k, Math.max(o.get(k) || 0, c[k])); } try { LOOK.prewarm([...o]); } catch (e) { console.warn(e); } }
     LRN.reset(); S.touch = isTouch(); TCH.build(); TCH.releaseAll(); TCH.show(S.touch); CUT.S.after = false;
     const sp = document.getElementById("stSpawn"); if (sp) sp.style.display = S.kind === "level" || S.lab ? "none" : "";
   }

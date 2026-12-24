@@ -5,7 +5,7 @@ GH_LEVELS.l06 = {
   brief: "Under the clouds. Ride the jet streams, watch the circles on the ground, lightning hits them too.",
   world: { w: 12500, h: 3600 }, start: { x: 500, y: 1800 }, exit: { x: 11950, y: 1800, r: 150 },
   map: { storm: true,
-    ground: { low: "#3f5a4a", mid: "#8a7a52", high: "#c9b08a", water: "#16414f", light: "#ffd08a", city: true, dim: 0.5 },
+    ground: { pic: "land_kestrel.webp", low: "#3f5a4a", mid: "#8a7a52", high: "#c9b08a", water: "#16414f", light: "#ffd08a", city: true, dim: 0.5 },
     wind: [{ x: 2600, y: 1450, w: 1500, h: 420, dx: 0.32, dy: 0 }, { x: 5000, y: 2200, w: 1700, h: 420, dx: 0.32, dy: -0.04 }, { x: 7600, y: 900, w: 1600, h: 420, dx: 0.32, dy: 0.05 }, { x: 9700, y: 1600, w: 1400, h: 420, dx: 0.34, dy: 0 }] },
   env: { bg: "#0a1418", sky: { bg: "#0a1418", c1: "#20505a", c2: "#405a50", noStars: true }, rock: "rust", nebula: [], planets: [],
     fields: [{ x: 1800, y: 900, r: 420, n: 5, seed: 71, tall: true }, { x: 1900, y: 2800, r: 460, n: 6, seed: 73, tall: true }, { x: 4300, y: 2500, r: 520, n: 7, seed: 79, tall: true }, { x: 4600, y: 700, r: 460, n: 6, seed: 83, tall: true }, { x: 7000, y: 1700, r: 620, n: 8, seed: 89, tall: true }, { x: 9200, y: 2800, r: 520, n: 7, seed: 97, tall: true }, { x: 9500, y: 800, r: 460, n: 5, seed: 101, tall: true }] },

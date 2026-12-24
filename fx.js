@@ -171,7 +171,7 @@ const FX = (function () {
     if (typeof spawnShieldRipple === "function") spawnShieldRipple(t, b && b.x !== undefined ? b.x : cx, b && b.y !== undefined ? b.y : cy, col);
     if (t === player) {
       shake("shieldDown");
-      if (frameCount - shieldToastAt > 120 && typeof showSpecialToast === "function") { shieldToastAt = frameCount; showSpecialToast("SHIELDS DOWN"); }
+      if (frameCount - shieldToastAt > 120 && typeof HUD !== "undefined") { shieldToastAt = frameCount; label(cx, t.y - 10, "SHIELDS DOWN", "#7fd0ff", 13, 60); HUD.S.down = 90; }
     } else if (sizeOf(t) >= 4 && (!t._fxShk || frameCount - t._fxShk > 30)) { t._fxShk = frameCount; shake("shieldDownEnemy"); }
   }
 
@@ -650,7 +650,11 @@ const FX = (function () {
 
   // Step 5: small public emitters so combat.js reuses the pools instead of making its own.
   function label(x, y, txt, col, size, life) {
-    if (!on("numbers")) return; const s = textSlot(); if (!s) return;
+    if (!on("numbers")) return; size = size || 12; const lw = txt.length * size * 0.3;
+    // words never lie on top of each other: the same one again just lives longer, a new one goes on top of the pile
+    for (let q = 0; q < MAXT; q++) { const o = T[q]; if (o.on && o.txt === txt && !o.val && Math.abs(o.x - x) < 90 && Math.abs(o.y - y) < 70) { o.max = life || 50; o.life = o.max; return; } }
+    for (let n = 0; n < 5; n++) { let hit = false; for (let q = 0; q < MAXT; q++) { const o = T[q]; if (o.on && o.txt && !o.val && o.life > 8 && Math.abs(o.x - x) < lw + o.txt.length * o.size * 0.3 && Math.abs(o.y - y) < (size + o.size) * 0.56) { y = o.y - (size + o.size) * 0.6; hit = true; break; } } if (!hit) break; }
+    const s = textSlot(); if (!s) return;
     s.on = true; s.x = x; s.y = y; s.vy = -0.55; s.max = life || 50; s.life = s.max; s.val = 0; s.txt = txt; s.crit = false; s.size = size || 12; s.col = col || "#ffffff";
   }
   function burst(x, y, n, spd, life, size, col) { sparks(x, y, n, spd, life, size, col, 1, 0, TAU); }

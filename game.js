@@ -41,7 +41,7 @@ function addShake(n){
 function updateShake(){
   const kicked = FX.kicking();
   if(_shakeAmt <= 0.05 && !kicked){ _shakeAmt = 0; _shakeX = 0; _shakeY = 0; _shakeOn = false; return; }
-  _shakeOn = true;
+  _shakeOn = true; if (SUB) return;
   const a = _shakeAmt > 0.05 ? _shakeAmt : 0;
   _shakeX = (Math.random()-0.5) * 2 * a + FX.kx();
   _shakeY = (Math.random()-0.5) * 2 * a + FX.ky();
@@ -832,23 +832,25 @@ function applyQuality() {
   _shadowsEnabled = q !== "low";
   _shadowsForceCrowd = q === "medium";
   MAX_THRUSTER_PARTICLES = q === "low" ? 80 : q === "medium" ? 130 : 200;
-  const cap = q === "low" ? 1 : q === "medium" ? 1.5 : 2; if (cap !== renderCap) { renderCap = cap; _perf.t = 0; resizeCanvas(); }
+  let cap = q === "low" ? 1 : q === "medium" ? 1.5 : 2; if (!applyQuality.fresh) try { const m = JSON.parse(localStorage.getItem("gh_pace") || "null"); if (m && m[0] === q) { cap = Math.min(cap, Math.max(1, +m[1] || cap)); if (typeof SKIN !== "undefined") SKIN.S.slow = m[2] | 0; else setTimeout(() => { SKIN.S.slow = m[2] | 0; }, 0); } } catch (e) {} if (cap !== renderCap) { renderCap = cap; _perf.t = 0; resizeCanvas(); }
 }
 // Canvas shadows are by far the slowest thing drawn. Story Mode makes its own light (look.js), so there they are only kept for High on a computer.
 { const d = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, "shadowBlur");
   if (d && d.set) Object.defineProperty(ctx, "shadowBlur", { configurable: true, get() { return d.get.call(ctx); }, set(v) { d.set.call(ctx, window.gameMode === "story" && (IS_MOBILE || gameSettings.quality !== "high") ? 0 : v); } }); }
 // Watches real frame times in a run: if it cannot keep up for three seconds, draw fewer pixels (never below 1x). Slow frames never slow the game itself down.
 // If none of the steps made it any faster, the picture was not the reason: a phone that saves battery only shows 30 frames, whatever you draw. Then everything goes back to sharp.
-const _perf = { t: 0, n: 0, slow: 0, drops: 0, was: null, lock: 0 };
+const _perf = { t: 0, n: 0, slow: 0, drops: 0, was: null, lock: 0, bad: 0 };
+function _perfKeep() { try { localStorage.setItem("gh_pace", JSON.stringify([gameSettings.quality, +renderCap.toFixed(2), SKIN.S.slow])); } catch (e) {} }
 function perfWatch(dt) {
   if (window.gameMode !== "story" || state !== "playing" || gamePaused || dt > 250 || document.hidden) return;
   _perf.t += dt; _perf.n++; if (_perf.t < 3000) return;
   const avg = _perf.t / _perf.n; _perf.t = 0; _perf.n = 0; _perf.avg = avg;
   if (_perf.lock) { if (avg > 22 && avg < _perf.lock * 1.25) return; _perf.lock = 0; _perf.was = null; }
+  if (avg > 22 && ++_perf.bad < 2) return; if (avg <= 22) _perf.bad = 0;
   if (avg > 22 && !_perf.was) _perf.was = { avg, cap: renderCap, slow: SKIN.S.slow }; else if (avg <= 22) _perf.was = null;
-  if (avg > 22 && renderScale > 1.01) { renderCap = Math.max(1, renderScale - 0.35); _perf.drops++; resizeCanvas(); }
-  else if (avg > 22 && SKIN.S.slow < 2) { SKIN.S.slow++; _perf.drops++; }      // still slow: the ships paint their light less often, then only the light and no moving parts
-  else if (avg > 22 && avg > _perf.was.avg * 0.93 && avg < 40) { renderCap = _perf.was.cap; SKIN.S.slow = _perf.was.slow; _perf.lock = avg; _perf.was = null; resizeCanvas(); }
+  if (avg > 22 && renderScale > 1.01) { renderCap = Math.max(1, renderScale - 0.35); _perf.drops++; resizeCanvas(); _perfKeep(); }
+  else if (avg > 22 && SKIN.S.slow < 2) { SKIN.S.slow++; _perf.drops++; _perfKeep(); }      // still slow: the ships paint their light less often, then only the light and no moving parts
+  else if (avg > 22 && avg > _perf.was.avg * 0.93 && avg < 40) { renderCap = _perf.was.cap; SKIN.S.slow = _perf.was.slow; _perf.lock = avg; _perf.was = null; resizeCanvas(); _perfKeep(); }
 }
 applyQuality();
 function setVolume(v) {
@@ -865,9 +867,10 @@ function setMusicStyle(s) { gameSettings.musicStyle = s === "arcade" ? "arcade" 
 function setAutoFire(b) { gameSettings.autoFire = !!b; saveSettings(); renderSettings(); }
 function setTouchSens(v) { gameSettings.touchSens = Math.max(0.4, Math.min(2.5, +v || 1)); saveSettings(); const l = document.getElementById("sensLabel"); if (l) l.textContent = Math.round(gameSettings.touchSens * 100) + "%"; }
 function setImpact(v) { gameSettings.impact = Math.max(0, Math.min(1, +v || 0)); saveSettings(); const l = document.getElementById("impactLabel"); if (l) l.textContent = Math.round(gameSettings.impact * 100) + "%"; }
+function setSmooth(b) { gameSettings.smooth = !!b; saveSettings(); renderSettings(); }
 function setReduceFlash(b) { gameSettings.reduceFlash = !!b; saveSettings(); renderSettings(); }
 function setDmgNumbers(m) { if (!["off", "big", "all"].includes(m)) return; gameSettings.dmgNumbers = m; saveSettings(); renderSettings(); }
-function setQuality(q) { if (!QUALITY_LEVELS.includes(q)) return; gameSettings.quality = q; applyQuality(); saveSettings(); renderSettings(); }
+function setQuality(q) { if (!QUALITY_LEVELS.includes(q)) return; gameSettings.quality = q; try { localStorage.removeItem("gh_pace"); } catch (e) {} SKIN.S.slow = 0; applyQuality(); saveSettings(); renderSettings(); }
 let _hudFrame = 0;
 
 function spawnThrusterParticles(obj, isPlayer, shipName) {
@@ -2285,6 +2288,9 @@ function debrisPush(obj){
   }
 }
 
+// the same picture, all black: a burnt wreck gets darker, not the box around it
+const _dark = new WeakMap();
+function _darkOf(cv) { let d = _dark.get(cv); if (d) return d; d = document.createElement("canvas"); d.width = Math.max(1, cv.width >> 1); d.height = Math.max(1, cv.height >> 1); const c = d.getContext("2d"); c.drawImage(cv, 0, 0, d.width, d.height); c.globalCompositeOperation = "source-in"; c.fillStyle = "#000"; c.fillRect(0, 0, d.width, d.height); _dark.set(cv, d); return d; }
 function drawDebris(){
   for(const d of debris){
     if(d.dead) continue;
@@ -2293,7 +2299,7 @@ function drawDebris(){
     ctx.save();
     ctx.globalAlpha = 0.85 * fade;
     ctx.translate(d.x + d.w/2, d.y + d.h/2); ctx.rotate(d.rot);
-    if(d.art){ ctx.globalAlpha = fade; ctx.drawImage(d.art.cv, -d.art.w/2, -d.art.h/2, d.art.w, d.art.h); ctx.fillStyle = "rgba(0,0,0," + (0.45*(1-hpF)) + ")"; ctx.fillRect(-d.art.w/2, -d.art.h/2, d.art.w, d.art.h); ctx.restore(); continue; }
+    if(d.art){ ctx.globalAlpha = fade; ctx.drawImage(d.art.cv, -d.art.w/2, -d.art.h/2, d.art.w, d.art.h); if (hpF < 0.95) { ctx.globalAlpha = 0.45 * (1 - hpF) * fade; ctx.drawImage(_darkOf(d.art.cv), -d.art.w/2, -d.art.h/2, d.art.w, d.art.h); } ctx.restore(); continue; }
     ctx.fillStyle = "rgba(46,50,60," + (0.75 + 0.2*hpF) + ")";
     ctx.fillRect(-d.w/2, -d.h/2, d.w, d.h);
     ctx.strokeStyle = d.color; ctx.globalAlpha = (0.25 + 0.5*hpF) * fade; ctx.lineWidth = 2;
@@ -2981,7 +2987,7 @@ function drawRailgunCharge() {
 // ============================================================
 function showSpecialToast(msg) {
   let t=document.getElementById("specialToast");
-  if(!t){ t=document.createElement("div");t.id="specialToast"; t.style.cssText="position:fixed;top:90px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.88);color:#ff8800;font:bold 15px monospace;padding:5px 18px;border:1px solid #ff8800;border-radius:4px;z-index:9999;pointer-events:none;transition:opacity 0.4s"; document.body.appendChild(t); }
+  if(!t){ t=document.createElement("div");t.id="specialToast"; t.style.cssText="position:fixed;top:22%;left:50%;transform:translateX(-50%) skewX(-8deg);background:rgba(8,14,28,0.86);color:#ffd9a0;font:bold 13px monospace;letter-spacing:1px;padding:6px 18px;border:0;border-left:3px solid #ffb04a;z-index:9999;pointer-events:none;transition:opacity 0.4s"; document.body.appendChild(t); }
   t.textContent=msg;t.style.opacity="1"; clearTimeout(t._t);t._t=setTimeout(()=>t.style.opacity="0",1800);
 }
 
@@ -3867,7 +3873,7 @@ function checkCollisions() {
       }
     }
   }
-  playerBullets=playerBullets.filter(b=>!b.dead); enemyBullets=enemyBullets.filter(b=>!b.dead); enemies=enemies.filter(e=>!e.dead);
+  playerBullets=playerBullets.filter(b=>!b.dead); enemyBullets=enemyBullets.filter(b=>!b.dead); if (window.gameMode === "story") for (const e of enemies) if (e.dead) SKIN.free(e); enemies=enemies.filter(e=>!e.dead);
   if(pingTarget&&pingTarget.dead) pingTarget=null; allies=allies.filter(a=>!a.dead);
 }
 
@@ -4092,6 +4098,28 @@ function cycleFormation() {
 // real time and only step once a 60Hz tick is due (render stays in the step).
 const GAME_STEP_MS = 1000/60;
 let _stepAcc = 0, _stepPrev = 0;
+// PACE (V1.37): when a screen shows a new picture and when the game makes a step are not the same moments, and the eye sees the difference as a stutter.
+//   - the real time between two pictures always shakes a little. It is measured (r) and snapped, so on a 60 or 120 Hz screen it is exactly one step per picture or per two
+//   - on every other screen (75, 90, 144, 165 Hz), in slow motion and with the weapon wheel open, ships, shots and the camera are drawn between two steps
+// SUB: this picture has no step of its own. Whatever counts down while it draws must not count then.
+var SUB = false;
+const PACE = { r: GAME_STEP_MS, buf: [], even: true, m: 1, cost: 0, sub: 0, a: 1 };
+function _paceDt(dt) {
+  const P = PACE; if (dt > 2 && dt < 60) { P.buf.push(dt); if (P.buf.length >= 50) {
+    const b = P.buf.sort((x, y) => x - y), q = b.slice(12, 32).reduce((s, v) => s + v, 0) / 20; P.buf = []; const k = q / GAME_STEP_MS, up = Math.max(1, Math.round(k)), dn = Math.max(1, Math.round(1 / k));
+    if (k > 0.96 && Math.abs(k - up) / k < 0.04) { P.r = GAME_STEP_MS * up; P.even = true; P.m = 1; } else if (k < 1 && Math.abs(1 / k - dn) * k < 0.04) { P.r = GAME_STEP_MS / dn; P.even = true; P.m = dn; } else { P.r = q; P.even = false; P.m = 1 / k; } } }
+  const n = Math.round(dt / P.r); return n >= 1 && n < 8 && Math.abs(dt / P.r - n) < 0.3 ? n * P.r : dt;
+}
+// should this moment be drawn between steps?
+function _between() { return state === "playing" && window.gameMode === "story" && gameSettings.smooth !== false && !gamePaused && PACE.cost < PACE.r * 0.5 && (!PACE.even || PACE.m > 1 && !IS_MOBILE || FX.timeScale() < 0.98 || ST.timeK() < 0.98); }
+function _snapObjs(f) { if (player) f(player); for (const l of [enemies, allies, playerBullets, enemyBullets, debris]) for (let i = 0; i < l.length; i++) f(l[i]); }
+function _snapWas() { _snapObjs(o => { o._ox = o.x; o._oy = o.y; o._or = o.rotation; }); const c = ST.S.cam; c._ox = c.x; c._oy = c.y; c._oz = c.zt; }
+function renderAt(a) {                                         // a: how far from the last step to this one, 0 to 1
+  if (a >= 0.999) { render(); return; } const c = ST.S.cam, L = (p, q) => p + (q - p) * a, far = (o) => o._ox === undefined || Math.abs(o.x - o._ox) + Math.abs(o.y - o._oy) > 160;
+  _snapObjs(o => { o._cx = o.x; o._cy = o.y; o._cr = o.rotation; if (far(o)) return; o.x = L(o._ox, o.x); o.y = L(o._oy, o.y); if (o._or !== undefined && o.rotation !== undefined) { const d = Math.atan2(Math.sin(o.rotation - o._or), Math.cos(o.rotation - o._or)); if (Math.abs(d) < 1.2) o.rotation = o._or + d * a; } });
+  const cx = c.x, cy = c.y, cz = c.zt, cut = c._ox === undefined || Math.abs(c.x - c._ox) + Math.abs(c.y - c._oy) > 300; if (!cut) { c.x = L(c._ox, cx); c.y = L(c._oy, cy); c.zt = L(c._oz, cz); }
+  try { render(); } finally { c.x = cx; c.y = cy; c.zt = cz; _snapObjs(o => { if (o._cx === undefined) return; o.x = o._cx; o.y = o._cy; o.rotation = o._cr; o._cx = undefined; }); }
+}
 // ── Game states ───────────────────────────────────────────────
 // Every state change goes through setState so there is one place to hook into.
 const GAME_STATES = ["menu", "playing", "waveTransition", "gameover", "shop", "shadowCometCutscene", "shadowVenganceCutscene"];
@@ -4207,6 +4235,13 @@ function _updateDebugOverlay(now) {
         "ship " + currentShipName + (h ? "  " + player.handling.role + "  top " + h.topSec.toFixed(2) + "s  coast " + h.coastSec.toFixed(2) + "s" : "") + "\n"; })() +
     "errors " + _errCount + (window.__ghErrors ? "  last: " + window.__ghErrors.last : "");
 }
+// Story Mode: as many steps as are due (never more than three: a slow phone that draws 20 pictures a second still plays at full speed), then one picture
+function _storyFrame() {
+  const E = GAME_STEP_MS - 0.6; let n = 0, held = false; for (; n < 3 && _stepAcc >= E && state === "playing" && !gamePaused; n++) { _stepAcc -= GAME_STEP_MS; if (FX.hold()) { held = true; continue; } _snapWas(); frameCount++; ST.frame(); const c = ST.S.cam; c._vx = c.x - c._ox; c._vy = c.y - c._oy; } if (_stepAcc > GAME_STEP_MS * 3 || _stepAcc < 0 && _stepAcc > -1) _stepAcc = 0;
+  const mid = _between(), stop = FX.frozen(); if (!n && (!mid || stop)) return; if (state !== "playing") { render(); return; }
+  SUB = !n; if (SUB) PACE.sub++; const t = performance.now(), a = mid && !stop && !held ? Math.max(0, Math.min(1, _stepAcc / GAME_STEP_MS)) : 1; PACE.a = a; try { renderAt(a); } finally { SUB = false; } PACE.cost += (performance.now() - t - PACE.cost) * 0.05;
+  if (IS_MOBILE && n && frameCount % 15 === 0) { const ui = document.getElementById("mobileUI"); if (ui) { const idle = Date.now() - lastTouchTime > 4000; ui.style.opacity = idle ? "0.3" : "1.0"; ui.style.transition = "opacity 0.6s"; } }
+}
 function gameLoop(now) {
   try { _gameFrame(now); _errRun = 0; }
   catch (err) { _frameError(err); for (let i = 0; i < 30; i++) ctx.restore(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; requestAnimationFrame(gameLoop); return; }      // a frame that broke halfway must not leave its zoom behind for the next one
@@ -4218,9 +4253,10 @@ function _gameFrame(now) {
   if (window.gameMode === "story") ST.poll();   // the weapon wheel
   if (typeof now === "number") {
     if (_stepPrev === 0) { _stepPrev = now; _stepAcc = GAME_STEP_MS; }
-    perfWatch(now - _stepPrev); const _dt = Math.min(100, now - _stepPrev); _stepPrev = now;
+    perfWatch(now - _stepPrev); const _dt = window.gameMode === "story" ? Math.min(100, _paceDt(now - _stepPrev)) : Math.min(100, now - _stepPrev); _stepPrev = now;
     if (!gamePaused) FX.tickReal(_dt);          // slow motion runs on real time
     _stepAcc += _dt * FX.timeScale() * (window.gameMode === "story" ? ST.timeK() : 1);
+    if (window.gameMode === "story" && state === "playing" && !gamePaused) { _storyFrame(); requestAnimationFrame(gameLoop); return; }
     if (_stepAcc < GAME_STEP_MS - 2) { requestAnimationFrame(gameLoop); return; }
     _stepAcc -= GAME_STEP_MS; if (window.gameMode !== "story" ? _stepAcc > GAME_STEP_MS : _stepAcc > GAME_STEP_MS * 3) _stepAcc = 0;
   }

@@ -2,7 +2,7 @@
 // glass = floor you can see space through, doors: open = the fight that unlocks it, lock = the fight that shuts it behind you.
 window.GH_LEVELS = window.GH_LEVELS || {};
 GH_LEVELS.l07 = {
-  id: "l07", intro: "hall_in", act: 1, name: "THE LONG HALL", kind: "linear", system: "Kestrel", heat: 1.35, bite: 1.5, order: 8,
+  id: "l07", intro: "hall_in", outro: "hall_out", act: 1, name: "THE LONG HALL", kind: "linear", system: "Kestrel", heat: 1.35, bite: 1.5, order: 8,
   brief: "Close quarters. Doors shut behind you. Blades bounce off the walls and come back hotter.",
   world: { w: 11520, h: 4640 }, start: { x: 640, y: 2240 }, exit: { x: 10000, y: 1100, r: 130 },
   map: { cell: 160, cols: 72, rows: 29,

@@ -159,7 +159,7 @@ const RX = (function () {
   }
   // on a ship, right after its drawing: same place, already turned (look.js)
   function dress(c, o) {
-    const r = o._rx, D = DEF[o.type]; if (!r || !D || o._inv > 0) return; if (r.ping > 0) { r.ping--; } if (!r.open) return; const s = LOOK.sprite(o.img, o.w, o.h, ""); for (let i = 0; i < r.open; i++) { const q = hole(o.type, i, s.cv.width, s.cv.height, s.cv); c.drawImage(q.cv, q.x * s.dw, q.y * s.dh, q.w * s.dw, q.h * s.dh); }
+    const r = o._rx, D = DEF[o.type]; if (!r || !D || o._inv > 0) return; if (r.ping > 0 && !SUB) { r.ping--; } if (!r.open) return; const s = LOOK.sprite(o.img, o.w, o.h, ""); for (let i = 0; i < r.open; i++) { const q = hole(o.type, i, s.cv.width, s.cv.height, s.cv); c.drawImage(q.cv, q.x * s.dw, q.y * s.dh, q.w * s.dw, q.h * s.dh); }
     c.globalCompositeOperation = "lighter"; const f = 0.25 + 0.6 * r.fuel + 0.15 * Math.sin(frameCount * (0.12 + r.fuel * 0.4)); for (let i = 0; i < r.open; i++) { const q = slab(o.type, i); LOOK.light(c, (q.cx - 0.5) * s.dw, (q.cy - 0.5) * s.dh, o.w * 0.17, r.melt ? "#ff3a1a" : "#ff8a2a", f); } c.globalCompositeOperation = "source-over"; c.globalAlpha = 1;
   }
   function orb(c, x, y, R, col, t) { c.fillStyle = col; c.globalAlpha = 0.28; c.beginPath(); c.arc(x, y, Math.max(0.1, R * 1.75 + Math.min(2, R * 0.4) * Math.sin(t * 0.3)), 0, 6.2832); c.fill(); c.globalAlpha = 0.92; c.beginPath(); c.arc(x, y, R, 0, 6.2832); c.fill(); c.fillStyle = "#fff"; c.globalAlpha = 1; c.beginPath(); c.arc(x, y, R * 0.45, 0, 6.2832); c.fill(); }
