@@ -14,7 +14,7 @@ const ACT = (function () {
   const clear = () => Object.assign(S, { branch: null, hunt: null, mode: "", t: 0, waves: 0, ships: [], lost: [], saved: [], hurt: false, outro: 0, shade: null });
 
   // ── Talking ── lines become an ordinary event that waits its turn
-  const talk = (id, when, ls, o) => Object.assign({ id: "talk_" + id, when, talk: true, steps: [{ wait: 36 }].concat(...ls.map(([w, s]) => [{ say: s, who: w, t: 60 + s.length * 3 }, { wait: 8 }])) }, o);
+  const talk = (id, when, ls, o) => Object.assign({ id: "talk_" + id, when, talk: true, steps: [{ wait: 36 }].concat(...ls.map(([w, s]) => [{ say: s, who: w, t: 50 + s.length * 2.3 }, { wait: 8 }])) }, o);
   const scene = (ls) => ls.map(([w, s]) => ({ say: s.replace("{n}", tally()), who: w }));
   const tally = () => (S.saved.length === 1 ? "One of them" : ["None", "One", "Two", "Three", "All four"][S.saved.length] + " of them");
   function events() {                                            // asked by EV every step, so it is built once per level

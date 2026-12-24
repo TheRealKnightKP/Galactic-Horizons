@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.37.0";
+const CACHE = "galactic-horizons-v1.38.0";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -37,6 +37,7 @@ const ASSETS = [
   "./map.js",
   "./sim.js",
   "./job.js",
+  "./mid.js",
   "./rival.js",
   "./duo.js",
   "./box.js",
@@ -69,7 +70,7 @@ const ASSETS = [
   "./levels/l04.js",
   "./levels/l05.js",
   "./levels/l06.js",
-  "./levels/l07.js", "./levels/l11.js", "./levels/l12.js", "./levels/l13.js", "./levels/l14.js", "./levels/l15.js", "./levels/l16.js", "./levels/l17.js", "./levels/l18.js", "./levels/l19.js", "./levels/l20.js", "./levels/act2_map.js", "./levels/act2_lines.js",
+  "./levels/l07.js", "./levels/l11.js", "./levels/l12.js", "./levels/l13.js", "./levels/l14.js", "./levels/l15.js", "./levels/l16.js", "./levels/l17.js", "./levels/l18.js", "./levels/l19.js", "./levels/l20.js", "./levels/act2_map.js", "./levels/notes.js", "./levels/act2_lines.js",
   "./level.js",
   "./act1.js",
   "./controls.js",
@@ -179,6 +180,7 @@ const ASSETS = [
   "./assets/sounds/music_shadow_boss.mp3",
   "./assets/sounds/music_shadow_last.mp3",
   "./assets/set_bay.webp", "./assets/set_bridge.webp", "./assets/set_brief.webp", "./assets/set_cockpit.webp", "./assets/set_cockpit_front.webp", "./assets/set_cradle.webp", "./assets/set_crates.webp", "./assets/set_hall.webp", "./assets/set_lockers.webp", "./assets/set_mess.webp", "./assets/set_mess_front.webp", "./assets/set_office.webp", "./assets/set_roof.webp", "./assets/set_shop.webp", "./assets/set_sim.webp", "./assets/set_simpod.webp", "./assets/set_town.webp", "./assets/set_town_dark.webp",
+  "./assets/note_l00.webp", "./assets/note_l08.webp", "./assets/note_l09.webp", "./assets/note_l01.webp", "./assets/note_l02.webp", "./assets/note_l03.webp", "./assets/note_l06.webp", "./assets/note_l07.webp", "./assets/note_l04.webp", "./assets/note_l05.webp", "./assets/note_l11.webp", "./assets/note_l12.webp", "./assets/note_l13.webp", "./assets/note_l14.webp", "./assets/note_l15.webp", "./assets/note_l16.webp", "./assets/note_l17.webp", "./assets/note_l18.webp", "./assets/note_l19.webp", "./assets/note_l20.webp",
   "./assets/card_story.webp", "./assets/card_practice.webp", "./assets/rock_ground.webp", "./assets/land_kestrel.webp", "./assets/tiles_steel.webp", "./assets/tiles_bone.webp", "./assets/planet_l08_0.webp", "./assets/planet_l08_1.webp", "./assets/planet_l09_0.webp", "./assets/planet_l09_1.webp", "./assets/planet_l01_0.webp", "./assets/planet_l01_1.webp", "./assets/planet_l02_0.webp", "./assets/planet_l02_1.webp", "./assets/planet_l03_0.webp", "./assets/planet_l03_1.webp", "./assets/planet_l04_0.webp", "./assets/planet_l05_0.webp", "./assets/planet_l05_1.webp", "./assets/planet_l07_0.webp", "./assets/planet_l11_0.webp", "./assets/planet_l11_1.webp", "./assets/planet_l12_0.webp", "./assets/planet_l13_0.webp", "./assets/planet_l15_0.webp", "./assets/planet_l16_0.webp", "./assets/planet_l17_0.webp", "./assets/planet_l17_1.webp",
   "./assets/sounds/music_tide_calm.mp3", "./assets/sounds/music_tide_fight.mp3", "./assets/sounds/music_tide_heavy.mp3", "./assets/sounds/music_tide_boss.mp3", "./assets/sounds/music_tide_last.mp3",
   "./assets/sounds/music_reef_calm.mp3", "./assets/sounds/music_reef_fight.mp3", "./assets/sounds/music_reef_heavy.mp3", "./assets/sounds/music_reef_boss.mp3", "./assets/sounds/music_reef_last.mp3",
@@ -325,6 +327,26 @@ const PRINTS = {
   "./assets/set_simpod.webp": "fa6a3d35a8c2",
   "./assets/set_town.webp": "77a62a5bbf77",
   "./assets/set_town_dark.webp": "fcbc7633aa41",
+  "./assets/note_l00.webp": "65bde34afa76",
+  "./assets/note_l08.webp": "93137532ae30",
+  "./assets/note_l09.webp": "6f2418576939",
+  "./assets/note_l01.webp": "358d868cb896",
+  "./assets/note_l02.webp": "7e93b8a37ee0",
+  "./assets/note_l03.webp": "dae25ff1ea58",
+  "./assets/note_l06.webp": "588e3629e8fe",
+  "./assets/note_l07.webp": "137537390e43",
+  "./assets/note_l04.webp": "bf83772f6e8b",
+  "./assets/note_l05.webp": "62e9efc52ed0",
+  "./assets/note_l11.webp": "3ef310b1d0a8",
+  "./assets/note_l12.webp": "8e3319736ce8",
+  "./assets/note_l13.webp": "d6ddd5b5dd31",
+  "./assets/note_l14.webp": "b37b707cb5f3",
+  "./assets/note_l15.webp": "bdc3af169147",
+  "./assets/note_l16.webp": "6d795742cac0",
+  "./assets/note_l17.webp": "f4de3056d9a0",
+  "./assets/note_l18.webp": "c1bcd23ab628",
+  "./assets/note_l19.webp": "5f251051dd00",
+  "./assets/note_l20.webp": "dea5ba509b11",
   "./assets/card_story.webp": "0f64e6a59b18",
   "./assets/card_practice.webp": "4bd02272f550",
   "./assets/rock_ground.webp": "cbd504c226d2",
@@ -797,4 +819,5 @@ the engine that iPhones use, without one error.
 -V1.36.1 - Act 2, mission 5 is told again from the start. It used to give the whole thing away in the title and throw you straight into the fight. Now you're sent to find out what happened to three patrols, and that's all anybody tells you. You get there in the dark with a headlight, and you work out who did it before you see him. No spoilers in here either. The walk is only told once: after that, and after every death, you start at the fight, and the clock only counts the fight.
 -V1.36.2 - The Dreadnaught at the end of Act 2 fights with everything it has now. Its arms and skull used to fall off after a few good shots to the face, and that's where you shoot, so most people never saw the hands or the jaw. Shots don't take those off anymore until the last phase. The only way to lose it an arm is to hook the hand when it gets stuck and pull. Every phase opens with its own trick, and the words that tell you what to do aren't hidden behind Galiant's lines anymore.
 -V1.37.0 - Everything looks and sounds different. The game doesn't stutter anymore: on fast screens it draws the in-between frames, and it stopped making pictures in the middle of a fight. Every scene got remade in real rooms, built in 3D: the bay, the mess, the briefing room, the lockers, the sim room, a rooftop, a town, a cockpit, and more. The people move like people now, they have hands, the camera cuts to whoever talks, and there are new scenes after the Belt, the Long Hall and Quiet Patrol. The lines tell you more about the war, why the Harvesters take suns, and what Command knew. Eleven missions have their own song now, briefings and sad scenes have their own music, and nothing plays over a scene that doesn't belong there. All the planets are new and huge, the asteroids look like asteroids, the ground in Low Sky is a real country with farms and towns, and the Long Hall and the Throat are made of real metal and real bone. The map got the same treatment. The words that pop up don't pile up on each other, and SHIELDS DOWN stays on your ship instead of on top of the dialogue. The test lab has every scene and every new song in it.
+-V1.38.0 - Four missions stopped being just fight after fight. In the Belt a courier runs with your position and you have to catch it (the hook helps a lot). In Red Tide you sit next to three dead station guns until they wake up, and then they shoot for you. On the way out of the Reef a moon is falling apart and you fly through the pieces. In Low Sky three bombers go for a town and you count how many you stopped. Galiant also keeps notes now: one page for each mission you finish, with a picture, on the map. Shots, beams, blasts, engines and the dash got repainted: shots have tails that fade, beams have soft sides, your dash leaves your actual ship behind instead of grey arrows, and when you blow a plate off something big you see the furnace inside. Where something is about to land you see it properly. People wait for each other to finish talking, and nobody explains something that is already over. The line at the top tells you how many are left. The test lab lets you play the courier, the guns and the bombers.
 */

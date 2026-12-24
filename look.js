@@ -44,8 +44,7 @@ const LOOK = (function () {
     const fl = 0.85 + 0.15 * Math.sin(frameCount * 1.3 + o.x), L = o.w * (0.18 + 0.5 * k) * (boost ? 1.8 : 1) * (o.w > 140 ? 0.55 : 1) * fl, col = isP ? (o._flameColor || (typeof getThrusterColor === "function" ? getThrusterColor(currentShipName) : "#8084ff")) : o.isAlly ? "#7fd0ff" : "#ffb04a", W = o.h * 0.15, x0 = -o.w * 0.43;
     if (SKIN.fire(c, o, isP, SKIN.JET[o.type] && !isP && FOE.ASC[o.type] ? "#ff9af0" : col, k, boost, jetName(o, isP))) return;
     c.globalCompositeOperation = "lighter"; light(c, x0 - L * 0.25, 0, W * 2.6 + L * 0.3, col, 0.4 * Math.min(1, k));
-    c.globalAlpha = 0.65; c.fillStyle = col; c.beginPath(); c.moveTo(x0, -W); c.quadraticCurveTo(x0 - L * 0.5, -W * 0.8, x0 - L, 0); c.quadraticCurveTo(x0 - L * 0.5, W * 0.8, x0, W); c.closePath(); c.fill();
-    c.globalAlpha = 0.9; c.fillStyle = "#fff"; c.beginPath(); c.moveTo(x0, -W * 0.45); c.lineTo(x0 - L * 0.5, 0); c.lineTo(x0, W * 0.45); c.closePath(); c.fill();
+    SKIN.burn(c, col, x0 + W * 0.4, 0, L * 1.15, W * 3, o._uid || 0, 0.95); c.globalAlpha = 1;
     c.globalCompositeOperation = "source-over";
   }
   function shield(c, o, cx, cy) {                                // lit where it was hit, a red break where a side is open
@@ -131,13 +130,11 @@ const LOOK = (function () {
       if (b._mortar) { c.globalAlpha = 0.5; c.strokeStyle = b.color; c.lineWidth = 1; c.setLineDash([4, 5]); c.beginPath(); c.arc(x + b.vx * b._mortar, y + b.vy * b._mortar, b._maoe, 0, 6.2832); c.stroke(); c.setLineDash([]); }
       const col = b.vengeanceShot ? "#ff2a3a" : b._ally && !b._rig ? "#7dffb0" : foe && b._fc ? b._fc : foe ? (cat === "ballistic" ? "#ffa03a" : cat === "distortion" ? "#c070ff" : "#ff4a5a") : (b.color || "#9fe8ff");
       if (b.missile) { GEAR.missile(c, foe ? "foemissile" : "missile", x, y, a, foe ? 30 : 26, foe ? "" : col); continue; }
-      c.globalCompositeOperation = "lighter"; light(c, x, y, sz * (foe ? 3.4 : 3.8), col, foe ? 0.62 : 0.7); c.globalCompositeOperation = "source-over";
+      c.globalCompositeOperation = "lighter"; light(c, x, y, sz * (foe ? 3.4 : 3.6), col, foe ? 0.5 : 0.45); c.globalCompositeOperation = "source-over";
       if (cat === "ballistic") {                                 // a shell: round head, short hot tail
-        c.globalAlpha = 0.7; c.strokeStyle = col; c.lineWidth = sz * 1.2; c.beginPath(); c.moveTo(x - ca * sz * 3.4, y - sa * sz * 3.4); c.lineTo(x, y); c.stroke();
-        c.globalAlpha = 1; c.fillStyle = "#fff6e0"; c.beginPath(); c.arc(x, y, sz * 0.75, 0, 6.2832); c.fill();
+        c.globalCompositeOperation = "lighter"; tracer(c, x, y, a, sz * 5.4, sz * 3.6, col, 1); c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; c.fillStyle = "#fff6e0"; c.beginPath(); c.arc(x, y, sz * 0.52, 0, 6.2832); c.fill();
       } else {                                                   // a bolt: long and thin with a white core
-        const L = sz * 3.2 + 4; c.globalAlpha = 0.9; c.strokeStyle = col; c.lineWidth = sz; c.beginPath(); c.moveTo(x - ca * L, y - sa * L); c.lineTo(x + ca * sz, y + sa * sz); c.stroke();
-        c.globalAlpha = 1; c.strokeStyle = "#ffffff"; c.lineWidth = sz * 0.42; c.beginPath(); c.moveTo(x - ca * L * 0.7, y - sa * L * 0.7); c.lineTo(x + ca * sz * 0.7, y + sa * sz * 0.7); c.stroke();
+        const L = sz * 4.6 + 6; c.globalCompositeOperation = "lighter"; tracer(c, x + ca * sz * 0.6, y + sa * sz * 0.6, a, L, sz * 2.9, col, 1); c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; c.strokeStyle = "#ffffff"; c.lineWidth = sz * 0.36; c.beginPath(); c.moveTo(x - ca * L * 0.42, y - sa * L * 0.42); c.lineTo(x + ca * sz * 0.5, y + sa * sz * 0.5); c.stroke();
       }
     }
     c.restore();
@@ -208,8 +205,37 @@ const LOOK = (function () {
   // before a level starts: every kind of ship in it is drawn once where nobody sees it, so its pictures, its scratch picture and its guns are there when it arrives (V1.37)
   function prewarm(list) {
     const cam = ST.S.cam; for (const [t, n] of list) { const d = ENEMIES[t] || FOE.EXTRA[t], w = ST.T.size[t] || 60; if (!d || t === "Dominion" || !d.image) continue; const os = []; for (let i = 0; i < Math.min(5, n); i++) { const o = { type: t, x: cam.x - w / 2, y: cam.y - w * 0.375, w, h: w * 0.75, img: getImage(d.image), rotation: 0, spriteAngleOffset: Math.PI, vx: 1, vy: 0, speed: 2, hp: 1, maxHp: 1, _hitF: 0 }; if (!o.img.complete || !o.img.naturalWidth) break; try { if (KIT.wants(o)) KIT.attach(o); ship(o); } catch (e) {} os.push(o); } for (const o of os) SKIN.free(o); }
-    for (const q of ["#ffe2a8", "#8fdcff", "#ffd9a0", "#ff7a2a", "#ff5a2a", "#ff4a5a", "#ffa03a", "#ffe9b8", "#ffb04a", "#7dffb0", "#7fd0ff", "#9fe8ff"]) glow(q);
+    { const z = page(2, 2).getContext("2d"); tracer(z, 0, 0, 0, 9, 3, "#ff4a5a", 1); beam(z, 0, 0, 5, 5, 9, "#ffffff", 1); lane(z, 0, 0, 0, 9, 9, 1, "#ff5a3a"); for (const q of ["#ffd9a0", "#ff8a4a", "#ffffff", "#ffe14a", "#ffb04a", "#7fd0ff", "#9fe8ff", "#ff9a7a"]) shock(z, 0, 0, 3, q, 1); zone(z, 0, 0, 3, 0.5, "#ff8a3a"); SKIN.burn(z, "#ffb45a", 0, 0, 3, 3, 0, 1); }      // the brushes
+    getImage("tiles_bone.webp"); for (const q of ["#ffe2a8", "#8fdcff", "#ffd9a0", "#ff7a2a", "#ff5a2a", "#ff4a5a", "#ffa03a", "#ffe9b8", "#ffb04a", "#7dffb0", "#7fd0ff", "#9fe8ff"]) glow(q);
+  }
+  // where you were a moment ago: the shape of your ship in light (V1.38)
+  const _gh = new Map(); function ghost(c, x, y, a, w, col) { const nm = jetName(player, true), s = MDL.has(nm) ? MDL.outline(nm, player.w) : sprite(RIG.on() ? RIG.picture() : player.img, player.w, player.h, ""), k = nm + "|" + player.w + "|" + col + "|" + s.cv.width; let v = _gh.get(k); if (!v) { v = document.createElement("canvas"); v.width = s.cv.width; v.height = s.cv.height; const q = v.getContext("2d"); q.drawImage(s.cv, 0, 0); q.globalCompositeOperation = "source-atop"; q.globalAlpha = 0.72; q.fillStyle = col; q.fillRect(0, 0, v.width, v.height); if (_gh.size > 12) _gh.clear(); _gh.set(k, v); } const z = w / player.w; c.save(); c.translate(x, y); c.rotate(a + (player.spriteAngleOffset || 0)); c.drawImage(v, -s.dw / 2 * z, -s.dh / 2 * z, s.dw * z, s.dh * z); c.restore(); }
+  // ── Brushes (V1.38) ── painted once a colour, then only stretched and turned: shots with a tail that fades, beams with soft sides, shock waves, danger zones
+  // f gives how much there is and how white it is. Both are counted once a shape; a new colour is then only two strokes, so none of it is made pixel by pixel in a fight
+  const _mask = {}, _br = new Map(), page = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+  function maskOf(kind, w, h, f) { if (_mask[kind]) return _mask[kind]; const M = [page(w, h), page(w, h)], Q = M.map(m => m.getContext("2d")), I = Q.map(q => q.createImageData(w, h)), u = (v) => 255 * Math.max(0, Math.min(1, v)); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const [a, hot] = f(x + 0.5, y + 0.5), o = (y * w + x) * 4; for (let n = 0; n < 2; n++) { const D = I[n].data; D[o] = D[o + 1] = D[o + 2] = 255; D[o + 3] = u(n ? hot : a); } } Q.forEach((q, n) => q.putImageData(I[n], 0, 0)); return (_mask[kind] = M); }
+  function dye(M, col) { const cv = page(M[0].width, M[0].height), q = cv.getContext("2d"); q.drawImage(M[0], 0, 0); q.globalCompositeOperation = "source-in"; q.fillStyle = col; q.fillRect(0, 0, cv.width, cv.height); q.globalCompositeOperation = "source-atop"; q.drawImage(M[1], 0, 0); return cv; }
+  function brush(kind, col, w, h, f) { const k = kind + col; let v = _br.get(k); if (v) return v; v = dye(maskOf(kind, w, h, f), col); if (_br.size > 160) _br.clear(); _br.set(k, v); return v; }
+  // a shot: x, y is its head
+  function tracer(c, x, y, a, L, w, col, al) { const s = brush("t", col, 112, 28, (u, v) => { const r = (v - 14) / 14; if (u > 94) { const d = Math.hypot((u - 94) / 15, r); return [Math.exp(-d * d * 3.2) * (1 - Math.max(0, (u - 104) / 8)), 1.5 - d * 2.6]; } const t = u / 94, W = 0.22 + 0.78 * Math.pow(t, 0.8), q = r / W, I = Math.exp(-q * q * 3.2) * Math.pow(t, 1.35); return [Math.pow(I, 0.8) * 1.1, (I - 0.5) * 2.6]; }); c.globalAlpha = al === undefined ? 1 : al; c.translate(x, y); c.rotate(a); c.drawImage(s, -L * 94 / 94, -w * 0.5, L * 112 / 94, w); c.rotate(-a); c.translate(-x, -y); }
+  // a beam between two points
+  function beam(c, x1, y1, x2, y2, w, col, al) { const s = brush("b", col, 4, 48, (u, v) => { const r = Math.abs(v - 24) / 24, g = Math.exp(-r * r * 9); return [g * 0.62 + Math.exp(-r * r * 60) * 0.6 - 0.004, (0.24 - r) * 7]; }), a = Math.atan2(y2 - y1, x2 - x1), L = Math.hypot(x2 - x1, y2 - y1); c.globalAlpha = al; c.translate(x1, y1); c.rotate(a); c.drawImage(s, 1, 0, 2, 48, 0, -w * 0.5, L, w); c.rotate(-a); c.translate(-x1, -y1); }
+  // a wave: bright at the edge, thin behind it
+  function shock(c, x, y, r, col, al) { const s = brush("s", col, 256, 256, (u, v) => { const d = Math.hypot(u - 128, v - 128) / 124, e = d > 1 ? 0 : Math.exp(-(1 - d) * 11) * Math.min(1, (1 - d) * 40); return [e, (e - 0.72) * 2.2]; }); c.globalAlpha = al; c.drawImage(s, x - r * 1.032, y - r * 1.032, r * 2.064, r * 2.064); }
+  // something will land here: the edge glows, the middle fills up, white when it is time to be gone
+  function zone(c, x, y, R, k, col) {
+    const s = brush("z", col, 192, 192, (u, v) => { const d = Math.hypot(u - 96, v - 96) / 95; return [d > 1 ? 0 : (0.05 + 0.62 * Math.pow(d, 7)) * Math.min(1, (1 - d) * 60), 0]; }), hot = k > 0.75 && (frameCount >> 2 & 1); c.globalCompositeOperation = "lighter"; c.globalAlpha = 0.55 + 0.45 * k; c.drawImage(s, x - R, y - R, R * 2, R * 2); c.globalAlpha = 0.5 + 0.4 * k; const q = R * Math.max(0.05, k); c.drawImage(s, x - q, y - q, q * 2, q * 2); c.globalCompositeOperation = "source-over";
+    c.globalAlpha = 0.85; c.strokeStyle = hot ? "#ffffff" : col; c.lineWidth = hot ? 2.4 : 1.5; const t = frameCount * 0.012; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(x, y, R, t + i * 1.5708, t + i * 1.5708 + 1.2); c.stroke(); } c.globalAlpha = 1;
+  }
+  // a lane something is about to rush down: arrows run along it and it fades out at the end
+  function lane(c, x, y, a, L, w, k, col) { c.save(); c.translate(x, y); c.rotate(a); c.globalCompositeOperation = "lighter"; const s = brush("l", col, 128, 32, (u, v) => { const r = Math.abs(v - 16) / 16; return [(0.16 + 0.6 * Math.pow(r, 6)) * Math.min(1, (1 - r) * 14) * (1 - u / 128), 0]; }); c.globalAlpha = 0.35 + 0.65 * k; c.drawImage(s, 0, -w / 2, L, w); c.strokeStyle = col; c.lineWidth = 2; c.lineJoin = "miter"; for (let i = 0; i < 5; i++) { const f = ((frameCount * 0.03 + i / 5) % 1), px = f * L; c.globalAlpha = (1 - f) * (0.3 + 0.6 * k); c.beginPath(); c.moveTo(px - w * 0.14, -w * 0.24); c.lineTo(px + w * 0.06, 0); c.lineTo(px - w * 0.14, w * 0.24); c.stroke(); } c.restore(); }
+  // sparks, engine glow and smoke of Story Mode (V1.38): sparks are streaks, the glow behind a ship is soft and grows as it cools, smoke is smoke. It used to be flat dots
+  const _puff = new Map(); function puffOf(col) { let v = _puff.get(col); if (v) return v; const h = /^#[0-9a-f]{6}$/i.test(col) ? col : "#a9c8ff", n = parseInt(h.slice(1), 16), R = n >> 16, G = n >> 8 & 255, B = n & 255, cv = document.createElement("canvas"); cv.width = cv.height = 48; const q = cv.getContext("2d"), g = q.createRadialGradient(24, 24, 0, 24, 24, 24); for (const [s, a] of [[0, 1], [0.25, 0.72], [0.55, 0.26], [0.8, 0.06], [1, 0]]) g.addColorStop(s, "rgba(" + R + "," + G + "," + B + "," + a + ")"); q.fillStyle = g; q.fillRect(0, 0, 48, 48); v = { cv, dark: Math.max(R, G, B) < 140 }; if (_puff.size > 60) _puff.clear(); _puff.set(col, v); return v; }
+  function puffs(c, L) {
+    c.save(); c.lineCap = "round"; for (const p of L) { const v = puffOf(p.color); if (!v.dark || !edgeOn(p.x, p.y, 40)) continue; const t = p.life / p.maxLife, r = p.size * (1.2 + 2.6 * (1 - t)); c.globalAlpha = Math.min(1, t * 1.4) * 0.55; c.drawImage(v.cv, p.x - r, p.y - r, r * 2, r * 2); }
+    c.globalCompositeOperation = "lighter"; for (const p of L) { const v = puffOf(p.color); if (v.dark || !edgeOn(p.x, p.y, 40)) continue; const t = Math.min(1, p.life / p.maxLife), s = Math.hypot(p.vx, p.vy); if (p.shape === "blade" || p.size < 3 && s > 0.35) { const k = p.shape === "blade" ? 2.6 : 2.2; c.globalAlpha = Math.min(1, t * 1.3); c.strokeStyle = p.color; c.lineWidth = Math.max(0.5, p.size * 0.75 * t); c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * k, p.y - p.vy * k); c.stroke(); } else { const r = p.size * (1.5 + 1.5 * (1 - t)); c.globalAlpha = t * t * 0.62; c.drawImage(v.cv, p.x - r, p.y - r, r * 2, r * 2); } }
+    c.restore();
   }
   const clear = () => { _ex.length = 0; _spr.clear(); _white.clear(); };
-  return { prewarm, auraOf, T, whiteOf, explode, explosions, warp, ship, hurt, telegraphs, bullets, backdrop, dust, glow, light, sprite, edgeOn, clear, stats: () => ({ sprites: _spr.size, glows: Object.keys(_glow).length, bg: _bgKey }) };
+  return { maskOf, dye, tracer, beam, shock, zone, lane, puffs, ghost, prewarm, auraOf, T, whiteOf, explode, explosions, warp, ship, hurt, telegraphs, bullets, backdrop, dust, glow, light, sprite, edgeOn, clear, stats: () => ({ sprites: _spr.size, glows: Object.keys(_glow).length, bg: _bgKey }) };
 })();

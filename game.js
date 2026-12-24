@@ -911,7 +911,7 @@ function updateThrusterParticles() {
 }
 
 function drawThrusterParticles() {
-  if (_thrusterParticles.length === 0) return;
+  if (_thrusterParticles.length === 0) return; if (window.gameMode === "story") { LOOK.puffs(ctx, _thrusterParticles); return; }
   const byColor = {};
   for (const p of _thrusterParticles) { (byColor[p.color] = byColor[p.color] || []).push(p); }
   for (const [color, particles] of Object.entries(byColor)) {
@@ -3937,7 +3937,7 @@ function drawNukeRings() {
     if(alpha>0.6){ ctx.globalAlpha=(alpha-0.6)*2*0.3; ctx.fillStyle=r.color; ctx.beginPath(); ctx.arc(r.x,r.y,Math.max(1,r.r*0.5),0,Math.PI*2); ctx.fill(); } ctx.restore(); });
 }
 
-function drawBeamFlashes() { beamFlashes.forEach(f=>{ const alpha=f.life/f.maxLife; ctx.save();ctx.globalAlpha=alpha;ctx.strokeStyle=f.color||"#88ddff"; ctx.lineWidth=(f.width||4)*(0.5+alpha*0.5);ctx.shadowColor=f.color||"#88ddff";ctx.shadowBlur=24*alpha; ctx.beginPath();ctx.moveTo(f.x1,f.y1);ctx.lineTo(f.x2,f.y2);ctx.stroke();ctx.restore(); }); }
+function drawBeamFlashes() { if (window.gameMode === "story") { ctx.save(); ctx.globalCompositeOperation = "lighter"; for (const f of beamFlashes) { const k = f.life / f.maxLife, w = (f.width || 4) * (0.35 + k * 0.65); LOOK.beam(ctx, f.x1, f.y1, f.x2, f.y2, Math.max(7, w * 3.1), f.color || "#88ddff", Math.min(1, k * 1.25)); if (f.life === f.maxLife || k > 0.6) LOOK.light(ctx, f.x1, f.y1, Math.max(10, w * 2.4), f.color || "#88ddff", k); } ctx.restore(); return; } beamFlashes.forEach(f=>{ const alpha=f.life/f.maxLife; ctx.save();ctx.globalAlpha=alpha;ctx.strokeStyle=f.color||"#88ddff"; ctx.lineWidth=(f.width||4)*(0.5+alpha*0.5);ctx.shadowColor=f.color||"#88ddff";ctx.shadowBlur=24*alpha; ctx.beginPath();ctx.moveTo(f.x1,f.y1);ctx.lineTo(f.x2,f.y2);ctx.stroke();ctx.restore(); }); }
 
 function drawBeamWarnings() {
   enemies.forEach(e=>{ if(e.type!=="Dreadnaught"||!e.beamWarningAngles)return; const ecx=e.x+e.w/2,ecy=e.y+e.h/2; const secs=Math.ceil(e.beamTimer/60); const pulse=0.35+0.55*Math.abs(Math.sin(Date.now()/120));

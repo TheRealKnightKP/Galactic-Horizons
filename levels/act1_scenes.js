@@ -85,7 +85,7 @@ window.GH_CUTS = {
     { music: "warm", set: "mess", menu: ["SOUP", "BREAD", "-WATER"], food: "bowl", title: "THREE TRADERS LATER", cam: [8, 48, 1.1, 0, 54, 1.2],
       cast: [{ who: "BADGER", x: -13, y: 88, h: 47, pose: "eat", face: 1 }, { who: "GALIANT", x: 14, y: 88, h: 44, pose: "sit", face: -1, light: -1 }],
       front: (c) => { c.fillStyle = "#e8c890"; for (const [x, w] of [[-0.6, 1.3], [1.4, 0.9]]) c.fillRect(x, 79.7, w, 0.7); for (let i = 0; i < 9; i++) c.fillRect(9.8 + (i * 7 % 5) * 0.9, 79.8 - (i % 3) * 0.35, 0.8, 0.6); },
-      lines: [["BADGER", "Soup. SOUP, G."], ["GALIANT", "Look. This piece of bread is Kestrel. This one is the belt.", { pose: { GALIANT: "eat" }, close: 1 }], ["GALIANT", "And all of this is them.", { cam: [6, 70, 2.3] }], ["BADGER", "That's a lot of bread."], ["GALIANT", "There used to be twenty suns between us and their border. Now there are nine."], ["BADGER", "...Eat your map, G.", { cam: [0, 58, 1.42], hold: 0.8 }]] },
+      lines: [["BADGER", "Soup. SOUP, G."], ["GALIANT", "Look. This piece of bread is Kestrel. This one is the belt.", { pose: { GALIANT: "eat" }, close: 1 }], ["GALIANT", "And all of this is them.", { cam: [6, 70, 2.3] }], ["BADGER", "That's a lot of bread."], ["GALIANT", "There used to be thirty suns between us and their border. Now there are nine."], ["BADGER", "...Eat your map, G.", { cam: [0, 58, 1.42], hold: 0.8 }]] },
   ],
   // RED TIDE: the order, and the lockers
   tide_in: [

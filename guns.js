@@ -1422,7 +1422,7 @@ const GN = (function () {
     c2.globalAlpha = r.ref ? 0.85 : 0.4; c2.lineWidth = wd; bolt(c2, sx, sy, r.x, r.y, 7, t * 0.5); c2.stroke();
     c2.globalAlpha = r.ref ? 1 : 0.5; c2.strokeStyle = "#fff"; c2.lineWidth = Math.max(1.4, wd * 0.32); bolt(c2, sx, sy, r.x, r.y, 9, t * 0.8 + 3); c2.stroke();
     for (const j of r.jumps) { c2.globalAlpha = 0.8; c2.strokeStyle = col; c2.lineWidth = 3; bolt(c2, j.x1, j.y1, j.x2, j.y2, 12, t + j.x2); c2.stroke(); c2.strokeStyle = "#fff"; c2.lineWidth = 1.2; c2.stroke(); }
-    if (r.ref) { c2.globalAlpha = 0.5 + 0.3 * Math.sin(t * 0.6); c2.fillStyle = col; c2.beginPath(); c2.arc(r.x, r.y, 6 + 8 * k, 0, 6.2832); c2.fill(); c2.globalAlpha = 1; c2.fillStyle = "#fff"; c2.beginPath(); c2.arc(r.x, r.y, 2.5 + 3 * k, 0, 6.2832); c2.fill(); }
+    if (r.ref) { c2.globalCompositeOperation = "lighter"; LOOK.light(c2, r.x, r.y, 20 + 24 * k, col, 0.75 + 0.2 * Math.sin(t * 0.6)); LOOK.light(c2, r.x, r.y, 7 + 8 * k, "#ffffff", 1); }
     c2.restore();
   }
 
@@ -1484,15 +1484,13 @@ const GN = (function () {
     const t = frameCount;
     for (const bm of S.beams) {
       const oc = bm.oc, col = oc ? "#6fb4ff" : "#c46bff", wd = (bm.host ? 5 : 7) * (oc ? T.bcn.ocWide : 1), fl = 0.75 + 0.25 * Math.sin(t * 0.4 + bm.x1 * 0.01);
-      c2.strokeStyle = col; c2.globalAlpha = 0.22 * fl; c2.lineWidth = wd * 2.2; c2.beginPath(); c2.moveTo(bm.x1, bm.y1); c2.lineTo(bm.x2, bm.y2); c2.stroke();
-      c2.globalAlpha = 0.75 * fl; c2.lineWidth = wd; c2.beginPath(); c2.moveTo(bm.x1, bm.y1); c2.lineTo(bm.x2, bm.y2); c2.stroke();
-      c2.globalAlpha = 1; c2.strokeStyle = "#fff"; c2.lineWidth = Math.max(1.5, wd * 0.3); c2.beginPath(); c2.moveTo(bm.x1, bm.y1); c2.lineTo(bm.x2, bm.y2); c2.stroke();
+      c2.globalCompositeOperation = "lighter"; LOOK.beam(c2, bm.x1, bm.y1, bm.x2, bm.y2, wd * 4.2, col, 0.95 * fl); LOOK.light(c2, bm.x1, bm.y1, wd * 2.2, col, 0.9); LOOK.light(c2, bm.x2, bm.y2, wd * 2.2, col, 0.9); c2.globalCompositeOperation = "source-over";
     }
     for (const d of S.dev) {
       if (d.dead) continue;
       const x = bcx(d), y = bcy(d), oc = d.oc > 0, col = oc ? "#6fb4ff" : "#c46bff", st = d.st === "stuck";
       if (d.st === "free" && !d.pair) { c2.strokeStyle = col; c2.globalAlpha = 0.35; c2.lineWidth = 1; c2.setLineDash([3, 4]); c2.beginPath(); c2.arc(x, y, 18 + 2 * Math.sin(t * 0.15), 0, 6.2832); c2.stroke(); c2.setLineDash([]); }
-      c2.globalAlpha = 0.3; c2.fillStyle = col; c2.beginPath(); c2.arc(x, y, st ? 13 : 10, 0, 6.2832); c2.fill();
+      c2.globalCompositeOperation = "lighter"; LOOK.light(c2, x, y, st ? 24 : 19, col, 0.55); c2.globalCompositeOperation = "source-over";
       c2.globalAlpha = 1; if (!GEAR.put(c2, "beacon", x, y, 0, 24, 0, (t * (oc ? 0.5 : 0.2) + (d.id || 0)) | 0)) { c2.fillStyle = col; c2.fillRect(x - 5, y - 5, 10, 10); }
       const f = Math.max(0, d.life / (st ? T.bcn.stuckLife : T.bcn.life));
       c2.strokeStyle = "#fff"; c2.globalAlpha = 0.5; c2.lineWidth = 1.5; c2.beginPath(); c2.arc(x, y, 16, -1.5708, -1.5708 + 6.2832 * f); c2.stroke();
@@ -1507,21 +1505,19 @@ const GN = (function () {
     if (S.mend && player && !player.dead) {                       // mending: a green pulse on the ship
       const c = pc(), k = 0.5 + 0.5 * Math.sin(frameCount * 0.35);
       c2.strokeStyle = "rgba(125,255,138," + (0.35 + k * 0.4) + ")"; c2.lineWidth = 3; c2.beginPath(); c2.arc(c.x, c.y, player.w * (0.75 + k * 0.1), 0, 6.2832); c2.stroke();
-      c2.fillStyle = "rgba(125,255,138,0.10)"; c2.fill();
+      c2.globalCompositeOperation = "lighter"; LOOK.light(c2, c.x, c.y, player.w * 1.1, "#5aff7a", 0.28); c2.globalCompositeOperation = "source-over"; c2.globalAlpha = 1;
     }
     for (const b of playerBullets) {
       const g = b._gn; if (!g || g === "ray") continue;
       const x = b.x + b.w / 2, y = b.y + b.h / 2, ang = Math.atan2(b.vy, b.vx), ca = Math.cos(ang), sa = Math.sin(ang);
       if (g === "rapid") {
         const L = b._orbit ? 5 : 8;
-        c2.strokeStyle = b.color; c2.globalAlpha = 0.35; c2.lineWidth = 4; c2.beginPath(); c2.moveTo(x - ca * L, y - sa * L); c2.lineTo(x + ca * 2, y + sa * 2); c2.stroke();
-        c2.globalAlpha = 1; c2.strokeStyle = "#fff"; c2.lineWidth = 1.5; c2.beginPath(); c2.moveTo(x - ca * L * 0.6, y - sa * L * 0.6); c2.lineTo(x + ca * 2, y + sa * 2); c2.stroke();
-        if (b._bst) { c2.strokeStyle = "#e8c8ff"; c2.globalAlpha = 0.5; c2.lineWidth = 7; c2.beginPath(); c2.moveTo(x - ca * (L + 4), y - sa * (L + 4)); c2.lineTo(x + ca * 3, y + sa * 3); c2.stroke(); c2.globalAlpha = 1; }
+        c2.globalCompositeOperation = "lighter"; LOOK.tracer(c2, x + ca * 2, y + sa * 2, ang, L * 2.6, b._bst ? 15 : 10, b._bst ? "#c89cff" : b.color, 1); c2.globalCompositeOperation = "source-over";
+        c2.globalAlpha = 1; c2.strokeStyle = "#fff"; c2.lineWidth = 1.4; c2.beginPath(); c2.moveTo(x - ca * L * 0.5, y - sa * L * 0.5); c2.lineTo(x + ca * 2, y + sa * 2); c2.stroke();
       } else if (g === "blast") {
         const pu = b._stuck ? 0.5 + 0.5 * Math.sin(frameCount * 0.18) : 0;
-        c2.fillStyle = b.color; c2.globalAlpha = 0.28; c2.beginPath(); c2.arc(x, y, 16 + 3 * pu, 0, 6.2832); c2.fill();
-        c2.globalAlpha = 0.9; c2.beginPath(); c2.arc(x, y, 9, 0, 6.2832); c2.fill(); c2.fillStyle = "#fff"; c2.globalAlpha = 1; c2.beginPath(); c2.arc(x, y, 4, 0, 6.2832); c2.fill();
-        if (b._boc) { c2.strokeStyle = "#c46bff"; c2.globalAlpha = 0.8; c2.lineWidth = 3; c2.beginPath(); c2.arc(x, y, 20 + 2 * Math.sin(frameCount * 0.2), 0, 6.2832); c2.stroke(); c2.fillStyle = "#c46bff"; c2.globalAlpha = 0.18; c2.beginPath(); c2.arc(x, y, T.bcn.bocPullR * 0.35, 0, 6.2832); c2.fill(); c2.globalAlpha = 1; }
+        RX.orb(c2, x, y, 9 + 1.4 * pu, b.color, frameCount);
+        if (b._boc) { c2.globalCompositeOperation = "lighter"; LOOK.light(c2, x, y, T.bcn.bocPullR * 0.42, "#c46bff", 0.4); LOOK.shock(c2, x, y, 22 + 2 * Math.sin(frameCount * 0.2), "#c46bff", 0.9); c2.globalCompositeOperation = "source-over"; c2.globalAlpha = 1; }
         if (b._hooked || b._launched) { c2.strokeStyle = "#ffe14a"; c2.globalAlpha = 0.7; c2.lineWidth = 2; c2.beginPath(); c2.arc(x, y, 13, 0, 6.2832); c2.stroke(); c2.globalAlpha = 1; }
         if (b._stuck) {                                                       // a stuck ball: the ring runs down with its life, a thin ring shows what a shot must pass through
           const f = 1;
@@ -1529,11 +1525,11 @@ const GN = (function () {
           if (S.mode === 2) { c2.strokeStyle = b.color; c2.globalAlpha = 0.25; c2.lineWidth = 1; c2.setLineDash([4, 5]); c2.beginPath(); c2.arc(x, y, T.ball.grab, 0, 6.2832); c2.stroke(); c2.setLineDash([]); }
         }
       } else if (g === "missile") {                                            // a proper missile: flame, fins, body with a colour band, red nose
-        if (b._oc) { c2.fillStyle = "#ffd24a"; c2.globalAlpha = 0.22 + 0.06 * b._oc; c2.beginPath(); c2.arc(x, y, 12 + 3 * b._oc, 0, 6.2832); c2.fill(); c2.globalAlpha = 1; }
-        if (b._nuke) { c2.fillStyle = "#ff3a1a"; c2.globalAlpha = 0.22 + 0.08 * Math.sin(frameCount * 0.3); c2.beginPath(); c2.arc(x, y, 34, 0, 6.2832); c2.fill(); c2.globalAlpha = 1; }
+        if (b._oc) { c2.globalCompositeOperation = "lighter"; LOOK.light(c2, x, y, 20 + 5 * b._oc, "#ffd24a", 0.4 + 0.08 * b._oc); c2.globalCompositeOperation = "source-over"; c2.globalAlpha = 1; }
+        if (b._nuke) { c2.globalCompositeOperation = "lighter"; LOOK.light(c2, x, y, 58, "#ff3a1a", 0.45 + 0.12 * Math.sin(frameCount * 0.3)); c2.globalCompositeOperation = "source-over"; c2.globalAlpha = 1; }
         GEAR.missile(c2, b._nuke ? "nuke" : "missile", x, y, ang, b._nuke ? 62 : b._big ? 44 : b._small ? 20 : 31, b._ally ? "#7dffb0" : b.color === "#fa4" ? "" : b.color);
       } else if (g === "reflect") {
-        c2.strokeStyle = "#9fe8ff"; c2.globalAlpha = 0.4; c2.lineWidth = 7; c2.beginPath(); c2.moveTo(x - ca * 20, y - sa * 20); c2.lineTo(x, y); c2.stroke();
+        c2.globalCompositeOperation = "lighter"; LOOK.tracer(c2, x + ca * 3, y + sa * 3, ang, 46, 17, "#9fe8ff", 1); c2.globalCompositeOperation = "source-over";
         c2.globalAlpha = 1; c2.strokeStyle = "#fff"; c2.lineWidth = 3; c2.beginPath(); c2.moveTo(x - ca * 12, y - sa * 12); c2.lineTo(x + ca * 3, y + sa * 3); c2.stroke();
       }
     }
@@ -1570,12 +1566,11 @@ const GN = (function () {
         c2.beginPath(); c2.arc(c.x, c.y, player.w * (S.chargeReady ? 1.1 : 1.6 - 0.5 * f), 0, 6.2832 * f); c2.stroke();
       }
       if (S.overBoom > 0 && S.overBoom % T.over.flash >= T.over.flash / 2) {    // the three red flashes
-        c2.globalAlpha = 0.75; c2.fillStyle = "#ff2a1a"; c2.beginPath(); c2.arc(c.x, c.y, player.w * 0.95, 0, 6.2832); c2.fill();
-        c2.globalAlpha = 1; c2.strokeStyle = "#ffd0c0"; c2.lineWidth = 2; c2.beginPath(); c2.arc(c.x, c.y, player.w * 1.2, 0, 6.2832); c2.stroke();
+        c2.globalCompositeOperation = "lighter"; LOOK.light(c2, c.x, c.y, player.w * 1.7, "#ff2a1a", 1); LOOK.shock(c2, c.x, c.y, player.w * 1.25, "#ff8a6a", 1); c2.globalCompositeOperation = "source-over"; c2.globalAlpha = 1;
       } else if (S.over > 0) { c2.globalAlpha = 0.18 + 0.5 * S.over / T.over.start; c2.strokeStyle = "#ff5a3a"; c2.lineWidth = 2; c2.beginPath(); c2.arc(c.x, c.y, player.w * 0.9, 0, 6.2832); c2.stroke(); }
       if (S.parryT > 0) {
         const a = aimAngle(), R = player.w * T.parry.reach + T.parry.reachAdd, k = S.parryT / hero().parry;
-        c2.globalAlpha = 0.18 + 0.3 * k; c2.fillStyle = "#9fe8ff"; c2.beginPath(); c2.moveTo(c.x, c.y); c2.arc(c.x, c.y, R, a - T.parry.arc, a + T.parry.arc); c2.closePath(); c2.fill();
+        const pg = c2.createRadialGradient(c.x, c.y, R * 0.25, c.x, c.y, R); pg.addColorStop(0, "rgba(120,220,255,0)"); pg.addColorStop(0.7, "rgba(120,220,255,0.35)"); pg.addColorStop(1, "rgba(225,250,255,0.95)"); c2.globalAlpha = 0.35 + 0.55 * k; c2.fillStyle = pg; c2.beginPath(); c2.moveTo(c.x, c.y); c2.arc(c.x, c.y, R, a - T.parry.arc, a + T.parry.arc); c2.closePath(); c2.fill();
         c2.globalAlpha = 0.95; c2.strokeStyle = "#e8fbff"; c2.lineWidth = 2.5; c2.beginPath(); c2.arc(c.x, c.y, R, a - T.parry.arc, a + T.parry.arc); c2.stroke();
       }
     }

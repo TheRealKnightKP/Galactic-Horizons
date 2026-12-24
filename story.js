@@ -203,8 +203,7 @@ const ST = (function () {
     S.dashT--;
     if (S.dashT === 0) { const k = p.maxSpeed * T.dash.carry; p.vx = S.dashX * k; p.vy = S.dashY * k; }
     // ghost trail
-    if (typeof _thrusterParticles !== "undefined" && _thrusterParticles.length < MAX_THRUSTER_PARTICLES)
-      _thrusterParticles.push({ x: p.x + p.w / 2, y: p.y + p.h / 2, vx: 0, vy: 0, life: 14, maxLife: 14, color: "#cfefff", shape: "classic", size: Math.max(3, p.w * 0.12) });
+    if (S.dashT % 2 === 0) FX.ghost(p.x + p.w / 2, p.y + p.h / 2, p.rotation || 0, p.w, p.h, "#8fd4ff", 15, 0.5);
     return true;
   }
   function addMomentum(n) { S.mom = clamp(S.mom + (n > 0 ? n * STY.mul("mom") : n), 0, T.mom.max); }
@@ -367,13 +366,13 @@ const ST = (function () {
   function drawGrid(c2) {
     const c = S.cam, vw = GAME_W / c.zt, vh = GAME_H / c.zt, step = 400; if (TER.on()) { LV.drawWorld(c2); BOX.drawWorld(c2); return; }
     const x0 = c.x - vw / 2, y0 = c.y - vh / 2;
-    c2.save(); c2.lineWidth = 1 / c.zt; c2.strokeStyle = "rgba(90,140,200,0.055)"; c2.beginPath();
+    c2.save(); c2.lineWidth = 1 / c.zt; if (!LV.on() || !LV.cur() || !LV.cur().env) { c2.strokeStyle = "rgba(90,140,200,0.055)"; c2.beginPath();
     for (let x = Math.ceil(x0 / step) * step; x < x0 + vw; x += step) { c2.moveTo(x, y0); c2.lineTo(x, y0 + vh); }
     for (let y = Math.ceil(y0 / step) * step; y < y0 + vh; y += step) { c2.moveTo(x0, y); c2.lineTo(x0 + vw, y); }
-    c2.stroke();
+    c2.stroke(); }
     c2.strokeStyle = "rgba(255,90,90,0.35)"; c2.lineWidth = 3 / c.zt; c2.strokeRect(0, 0, window.quadW, window.quadH);
     c2.restore();
-    LV.drawWorld(c2); if (LAB.on()) { EAT.under(c2, S.cam); SNF.draw(c2); } BOX.drawWorld(c2);                    // rocks and the exit gate
+    LV.drawWorld(c2); if (LAB.on()) { MID.drawWorld(c2); EAT.under(c2, S.cam); SNF.draw(c2); } BOX.drawWorld(c2);                    // rocks and the exit gate
   }
   function drawHUD(c2) { HUD.draw(c2); }      // hud.js
 

@@ -21,18 +21,21 @@
 // Hold fire (or a finger) to skip a cutscene: the pictures stop, but ships, flags and music still happen.
 const EV = (function () {
   "use strict";
-  const T = { bar: 0.115, type: 1.6, skip: 42, gap: 10 };
-  const S = { on: false, run: [], done: {}, bars: false, bk: 0, line: null, cam: null, hold: 0, tags: {}, log: [], flash: null, armed: false, plays: 0, skips: 0 };
+  const T = { wait: 720, bar: 0.115, type: 1.6, skip: 42, gap: 10 };
+  const S = { wait: [], on: false, run: [], done: {}, bars: false, bk: 0, line: null, cam: null, hold: 0, tags: {}, log: [], flash: null, armed: false, plays: 0, skips: 0 };
   const px = () => player.x + player.w / 2, py = () => player.y + player.h / 2;
   let _l = null, _lk = null;
   const list = () => { const c = LV.on() && LV.cur(); if (!c) return []; if (_lk === c && _l) return _l; _lk = c; return (_l = (c.events || []).concat(ACT.events(), c.haven ? ACT.big() : [])); };
   const flags = () => { const s = LV.loadSave(); return (s.flags = s.flags || {}); };
-  function reset() { Object.assign(S, { on: true, run: [], done: {}, bars: false, bk: 0, line: null, cam: null, hold: 0, tags: {}, flash: null, armed: false, said: {}, ask: null }); _l = null; const q = document.getElementById("evAsk"); if (q) q.remove(); }
+  function reset() { Object.assign(S, { wait: [], on: true, run: [], done: {}, bars: false, bk: 0, line: null, cam: null, hold: 0, tags: {}, flash: null, armed: false, said: {}, ask: null }); _l = null; const q = document.getElementById("evAsk"); if (q) q.remove(); }
   function check(w) {
     if (!w) return true; const E = LV.S.enc || {}; if (w.start) return true; if (w.near) return Math.hypot(px() - w.near[0], py() - w.near[1]) <= w.near[2]; if (w.wake) return E[w.wake] >= 1; if (w.clear) return E[w.clear] === 2; if (w.after !== undefined) return LV.S.clock >= w.after; if (w.branch) return ACT.S.branch === w.branch; if (w.shade) return !!ACT.S.shade && ACT.S.shade.t > 130;
     if (w.hull) { const e = w.hull[0] === "boss" ? enemies.find(q => q._boss && !q.dead) : S.tags[w.hull[0]]; return !!e && !e.dead && e.hp <= e.maxHp * w.hull[1]; } if (w.gone) return !S.tags[w.gone] || S.tags[w.gone].dead; return false;
   }
-  function play(ev) { S.done[ev.id] = 1; if (ev.talk) S.said[ev.id] = 1; S.plays++; S.run.push({ ev, i: -1, t: 0, st: null, cut: ev.steps.some(s => s.bars === true) }); }
+  // now: this one does not wait (a recorder you just found). wait: how long it may wait
+  // two people never talk over each other (V1.38): a line waits for the one before it, and is dropped when it waited so long that it makes no sense any more
+  function play(ev) { S.done[ev.id] = 1; if (ev.talk) S.said[ev.id] = 1; if (ev.now) { S.run = S.run.filter(r => !r.ev.talk); S.line = null; } else if (ev.talk && S.run.some(r => r.ev.talk)) { if (S.wait.length > 3) S.wait.shift(); S.wait.push({ ev, t: ev.wait || T.wait }); return; } begin(ev); }
+  function begin(ev) { S.plays++; S.run.push({ ev, i: -1, t: 0, st: null, cut: ev.steps.some(s => s.bars === true) }); }
   const ship = (tag) => (tag === "player" ? player : S.tags[tag]);
 
   // start a step. Returns true when it is already over
@@ -72,11 +75,12 @@ const EV = (function () {
   // every logic step. true = a cutscene is on and the game itself stands still
   function tick() {
     if (!S.on || !LV.on() || ST.S.deadT > 0) return false; const f = LV.loadSave().flags || {};
-    if (!LV.S.done) for (const ev of list()) { if (S.done[ev.id] || ev.if && !f[ev.if] || ev.unless && f[ev.unless] || ev.talk && (S.said[ev.id] || S.run.some(r => r.ev.talk))) continue; if (S.run.some(r => r.cut)) break; if (check(ev.when)) play(ev); }
+    if (!LV.S.done) for (const ev of list()) { if (S.done[ev.id] || ev.if && !f[ev.if] || ev.unless && f[ev.unless] || ev.talk && S.said[ev.id]) continue; if (ev.talk && ev.when && ev.when.wake && ev.when.wake !== "boss" && (LV.S.enc || {})[ev.when.wake] === 2) { S.done[ev.id] = S.said[ev.id] = 1; continue; } if (ev.talk && (S.wait.length || S.run.some(r => r.ev.talk))) continue; if (S.run.some(r => r.cut)) break; if (check(ev.when)) play(ev); }
+    if (S.wait.length) { for (const q of S.wait) q.t--; S.wait = S.wait.filter(q => q.t > 0); if (S.wait.length && !S.run.some(r => r.ev.talk || r.cut)) begin(S.wait.shift().ev); }
     for (const r of S.run.slice()) { let guard = 0; const st = r.ev.steps; if (r.i < 0) { r.i = 0; if (!st.length || !start(r, st[0])) continue; } else if (r.i < st.length && !going(r, st[r.i])) continue; do { r.i++; } while (r.i < st.length && start(r, st[r.i]) && guard++ < 40); }
     S.run = S.run.filter(r => r.i < r.ev.steps.length); if (S.bars && !S.run.some(r => r.cut)) { S.bars = false; S.cam = null; }      // nobody forgets to turn the lights back on
     S.bk += ((S.bars ? 1 : 0) - S.bk) * 0.14; if (S.bk < 0.01) S.bk = 0; if (S.flash && --S.flash.t <= 0) S.flash = null;
-    const l = S.line; if (l) { if (l.n < l.text.length) { l.n = Math.min(l.text.length, l.n + 1 / T.type); if ((l.n | 0) % 3 === 0 && l._k !== (l.n | 0)) { l._k = l.n | 0; SND.play("empty", { volume: 0.35, pitch: 1.5, ui: true }); } } else if (!l.cut && --l.t <= 0) S.line = null; else if (l.cut && ++l.w > 720) S.line = null; }      // twelve seconds without a press and it goes on by itself
+    const l = S.line; if (l) { if (l.n < l.text.length) { l.n = Math.min(l.text.length, l.n + 1 / T.type); if ((l.n | 0) % 3 === 0 && l._k !== (l.n | 0)) { l._k = l.n | 0; SND.play("empty", { volume: 0.35, pitch: 1.5, ui: true }); } } else if (!l.cut && (l.t -= S.wait.length ? 2.2 : 1) <= 0) S.line = null; else if (l.cut && ++l.w > 720) S.line = null; }      // twelve seconds without a press and it goes on by itself
     if (S.bars && !S.ask) { const h = Input.fire() || S.touch; if (h) { if (!S.armed) { S.armed = true; if (S.line) next(); } if (++S.hold >= T.skip) { S.hold = 0; skip(); } } else { S.hold = 0; S.armed = false; } }
     return S.bars;
   }
@@ -96,7 +100,7 @@ const EV = (function () {
   }
   // checkpoints: what has already happened
   const pack = () => { const d = Object.assign({}, S.done); for (const r of S.run) if (r.ev.steps.slice(Math.max(0, r.i)).some(s => s.choice)) delete d[r.ev.id]; return d; };      // a question still open is asked again
-  function unpack(d) { S.run = []; S.line = null; S.cam = null; S.bars = false; if (S.ask) { S.ask = null; const el = document.getElementById("evAsk"); if (el) el.remove(); } S.done = Object.assign({}, d || {}); }
+  function unpack(d) { S.wait = []; S.run = []; S.line = null; S.cam = null; S.bars = false; if (S.ask) { S.ask = null; const el = document.getElementById("evAsk"); if (el) el.remove(); } S.done = Object.assign({}, d || {}); }
   // a finger anywhere counts as a press during a cutscene
   if (typeof document !== "undefined") { const d = (v) => (e) => { if (S.bars && (e.pointerType === "touch" || !v)) S.touch = v; }; document.addEventListener("pointerdown", d(true), true); document.addEventListener("pointerup", d(false), true); document.addEventListener("pointercancel", d(false), true); }
   return { T, S, ask, answer, reset, tick, camera, draw, play, skip, next, check, pack, unpack, flags, bars: () => S.bars || S.bk > 0.5, on: () => S.bars };

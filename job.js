@@ -33,12 +33,13 @@ const JOB = (function () {
 
   // ── Every step (level.js), for the encounters that are jobs ──  returns true when it is over
   function start(en) {
+    if (MID.is(en)) { S.act = en; S.t = 0; enc()[en.id] = 1; FX.label(px(), player.y - 34, en.name, "#ffd98a", 16, 100); SND.play("check"); ST.buzz(30, "job"); MID.start(en); return; }
     S.act = en; S.i = 0; S.t = 0; S.ok = 0; S.hold = 0; S.stay = {}; S.base = frameCount; enc()[en.id] = 1; FX.label(px(), player.y - 34, en.name, "#9fe8ff", 14, 80); SND.play("check"); ST.buzz(20, "job"); if (en.give && GN.lim() === en.give) FX.label(px(), player.y - 56, "NEW GUN", "#ffe14a", 18, 110);
     if (en.job === "learn" && LEARN[en.teach].go) LEARN[en.teach].go(); if (en.job === "rescue") { S.n = 0; S.saved = []; S.lost = []; S.w = 0; dock(en); if (!en._saved) LV.saveCheckpoint(); }
     if (en.race) { const b = ACT.join(px() - 60, py() + 70) || ACT.badger(); if (b) b.scripted = true; S.race = { b, d: 0, done: 0, k: 0 }; }
   }
   function step(en) {
-    if (S.act !== en) return false; S.t++;
+    if (S.act !== en) return false; S.t++; if (MID.is(en)) { if (!MID.step(en)) return false; S.act = null; return true; }
     if (en.job === "learn") { for (const e of S.dummies) if (!e.dead) { e.vx = e.vy = 0; e.stunTimer = 2; } const l = LEARN[en.teach], h = GN.S.hook; if (h && h.st !== "fly" && h.st !== "back") S.hold++; if (l.again && S.dummies.length && S.dummies.every(e => e.dead) && l.prog() < 0.5) dummies(l.again); if (S.ok) { if (++S.ok > 40) { end(); return true; } } else if (l.prog() >= 0.999 && S.t > 20) { S.ok = 1; SND.play("check", { ui: true }); } return false; }
     if (en.job === "rings") return rings(en); if (en.job === "scan") return scan(en); if (en.job === "rescue") return rescue(en); return true;
   }
@@ -82,11 +83,11 @@ const JOB = (function () {
     const c = cur(); if (!has(c)) return; const m = c.encounters.find(e => e.leaves); if (m) { const s = enc()[m.id]; if (s === 1 && !S.mari) last(m); if (s === 2 && S.mari && !S.mari.dead && !S.mari.gone) { S.mari.gone = true; S.mari.stay = false; S.mari.way = [m.jump]; S.mari.maxSpeed = 5; } }
     for (const st of c.stations || []) if (st.fires) st.hot = Math.max(0, Math.min(1, (st.hot === undefined ? 1 : st.hot) + (enc()[c.calm] === 2 ? -0.0015 : 0.01)));
   }
-  function undo() { for (const e of S.dummies) e.dead = true; const b = ACT.badger(); if (b) b.scripted = false; begin(); }      // back to a checkpoint: whatever was going on starts again
+  function undo() { MID.undo(); for (const e of S.dummies) e.dead = true; const b = ACT.badger(); if (b) b.scripted = false; begin(); }      // back to a checkpoint: whatever was going on starts again
   function keep() { const s = LV.loadSave(), b = LV.S.boats; if (!b) return; s.story = s.story || {}; const o = s.story[LV.S.key]; if (o && o.saved.length > b.saved.length) return; s.story[LV.S.key] = b; LV.writeSave(); }      // the names. The finale will ask for them
 
   function target() {                                            // the objective line and its arrow
-    const c = cur(); if (!has(c)) return null; const m = S.mari, e = S.act; if (m && !m.dead && enc()[c.calm] !== 2) return null; if (!e) return null;
+    const c = cur(); if (!has(c)) return null; const m = S.mari, e = S.act; if (m && !m.dead && enc()[c.calm] !== 2) return null; if (!e) return null; if (MID.is(e)) return MID.target(e);
     if (e.job === "rings") { const p = e.pts[S.i]; return p ? { x: p[0], y: p[1], t: (e.race ? "RACE  " : "FLY THE RINGS  ") + S.i + "/" + e.pts.length } : null; }
     if (e.job === "scan") { let b = null, d = 1e9; e.pts.forEach((p, i) => { if ((S.stay[i] || 0) >= T.stay) return; const q = Math.hypot(px() - p[0], py() - p[1]); if (q < d) { d = q; b = p; } }); return b ? { x: b[0], y: b[1], t: (e.what || "CHECK THE BUOYS") + "  " + Object.values(S.stay).filter(v => v >= T.stay).length + "/" + e.pts.length } : null; }
     if (e.job === "learn") { const q = S.dummies.find(z => !z.dead); return q ? { x: mx(q), y: my(q), t: "TRY IT" } : { x: e.at.x, y: e.at.y, t: "TRY IT" }; }
@@ -107,14 +108,14 @@ const JOB = (function () {
     c.rotate(frameCount * (on ? 0.012 : 0.004)); for (let k = 0; k < 8; k++) { c.rotate(0.7854); c.fillStyle = "#c8d2e0"; c.fillRect(r - 10, -9, 20, 18); c.fillStyle = col; c.fillRect(r - 6, -4, 12, 8); } if (on) { c.globalCompositeOperation = "lighter"; c.globalAlpha = 0.35 + 0.3 * q; c.strokeStyle = col; c.lineWidth = 4; c.beginPath(); c.arc(0, 0, r - 13, 0, 6.2832); c.stroke(); for (let k = 0; k < 8; k++) { c.rotate(0.7854); LOOK.light(c, r, 0, 20, col, 0.6); } } c.restore();
   }
   function drawWorld(c) {
-    const l = cur(); if (!l) return; for (const s of l.stations || []) station(c, s); const e = S.act; if (!e) return; if (e.job === "rings") for (let i = Math.min(e.pts.length, S.i + 4) - 1; i >= S.i; i--) ring(c, e.pts[i], i, S.i);
+    MID.drawWorld(c); const l = cur(); if (!l) return; for (const s of l.stations || []) station(c, s); const e = S.act; if (!e) return; if (e.job === "rings") for (let i = Math.min(e.pts.length, S.i + 4) - 1; i >= S.i; i--) ring(c, e.pts[i], i, S.i);
     if (e.job === "scan") e.pts.forEach((p, i) => { const s = Math.min(1, (S.stay[i] || 0) / T.stay), d = s >= 1; c.save(); c.translate(p[0], p[1]); c.globalAlpha = d ? 0.25 : 0.7; c.strokeStyle = d ? "#7dff8a" : "#7fd0ff"; c.lineWidth = 2; c.setLineDash([14, 12]); c.lineDashOffset = -frameCount * 0.5; c.beginPath(); c.arc(0, 0, T.scan, 0, 6.2832); c.stroke(); c.setLineDash([]); if (s > 0 && !d) { c.globalAlpha = 1; c.lineWidth = 6; c.beginPath(); c.arc(0, 0, T.scan, -1.5708, -1.5708 + s * 6.2832); c.stroke(); } c.globalAlpha = d && e.look ? 0 : 1; if (e.look === "dead") { c.restore(); return; } if (e.look === "part") { A2.part(c, i); c.restore(); return; } c.fillStyle = "#59677c"; c.rotate(frameCount * 0.008); c.fillRect(-22, -4, 44, 8); c.fillRect(-4, -22, 8, 44); c.fillStyle = "#b9c6d8"; c.beginPath(); c.arc(0, 0, 11, 0, 6.2832); c.fill(); c.globalCompositeOperation = "lighter"; LOOK.light(c, 0, 0, 34, d ? "#7dff8a" : "#7fd0ff", 0.5 + 0.4 * Math.sin(frameCount * 0.1)); c.restore(); });
     if (e.job === "rescue") { const p = e.jump; c.save(); c.translate(p[0], p[1]); c.globalAlpha = 0.5 + 0.2 * Math.sin(frameCount * 0.08); c.strokeStyle = "#7fb0ff"; c.lineWidth = 3; for (let k = 0; k < 3; k++) { const r = 120 - ((frameCount * 0.5 + k * 40) % 120); c.beginPath(); c.arc(0, 0, r, 0, 6.2832); c.stroke(); } c.globalAlpha = 0.9; c.fillStyle = "#bcd4ff"; c.font = "bold 13px monospace"; c.textAlign = "center"; c.fillText("SAFE TO JUMP", 0, 150); c.restore(); }
   }
-  const low = () => (S.act && S.act.job === "rescue" ? 40 : S.mari && !S.mari.dead ? 62 : RIV.on() ? 38 : A2.low() || EAT.low());      // what people say moves down to leave room for the boats
+  const low = () => MID.low() || (S.act && S.act.job === "rescue" ? 40 : S.mari && !S.mari.dead ? 62 : RIV.on() ? 38 : A2.low() || EAT.low());      // what people say moves down to leave room for the boats
   function drawHUD(c) {
-    if (!cur() || EV.on()) return; const b = box(), u = HUD.U(); if (b) SIM.box(c, b); const l = S.act && S.act.job === "rescue" ? S.boats : S.mari && !S.mari.dead ? [S.mari] : []; if (!l.length) return; const w = Math.min(86 * u, (GAME_W * 0.52) / l.length - 7 * u), y = (S.mari && !S.act ? 66 : 44) * u;
+    MID.drawHUD(c); if (!cur() || EV.on()) return; const b = box(), u = HUD.U(); if (b) SIM.box(c, b); const l = S.act && S.act.job === "rescue" ? S.boats : S.mari && !S.mari.dead ? [S.mari] : []; if (!l.length) return; const w = Math.min(86 * u, (GAME_W * 0.52) / l.length - 7 * u), y = (S.mari && !S.act ? 66 : 44) * u;
     l.forEach((a, i) => { const x = GAME_W / 2 + (i - l.length / 2) * (w + 7 * u) + 3 * u, k = a.away ? 1 : a.dead ? 0 : a.hp / a.maxHp, col = a.away ? "#7fb0ff" : k > 0.5 ? "#7dff8a" : k > 0.25 ? "#ffb04a" : "#ff4a3a"; c.globalAlpha = 0.6; c.fillStyle = "#050a14"; c.fillRect(x, y, w, 5 * u); c.globalAlpha = a.docked ? 0.35 : 1; c.fillStyle = col; c.fillRect(x, y, w * k, 5 * u); HUD.text(c, a.away ? "SAFE" : a._name, x + w / 2, y + 14 * u, a.away ? "#9fc4ff" : a.dead ? "#ff6a5a" : "#cfe0f0", (ST.S.touch ? 6.4 : 7) * u, "center", a.docked ? 0.6 : 1); });
   }
-  return { low, T, S, LEARN, begin, guns, start, step, tick, undo, keep, target, sail, drawWorld, drawHUD, has };
+  return { talk, low, T, S, LEARN, begin, guns, start, step, tick, undo, keep, target, sail, drawWorld, drawHUD, has };
 })();

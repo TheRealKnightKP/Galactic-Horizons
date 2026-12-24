@@ -37,7 +37,7 @@ const RIV = (function () {
   const topGun = (p) => p.g.indexOf(Math.max(...p.g)), rare = (p) => p.g.indexOf(Math.min(...p.g)), pc = (v) => Math.round(v * 100);
 
   // ── What it says ───────────────────────────────────────────
-  function say(k, ls) { if (sb()) { A2.tell("riv_" + k); return; } if (S.said[k]) return; S.said[k] = 1; EV.play(ACT.talk("riv_" + k + "_" + S.deaths, {}, ls.map(l => (Array.isArray(l) ? l : ["SIM 5", l])))); }
+  function say(k, ls) { if (sb()) { A2.tell("riv_" + k); return; } if (S.said[k]) return; S.said[k] = 1; EV.play(ACT.talk("riv_" + k + "_" + S.deaths, {}, ls.map(l => (Array.isArray(l) ? l : ["SIM 5", l])), { wait: 240 })); }
   function facts(p) {                                            // true things only
     const o = [], W = ["Burst", "missiles"]; if (p.sure) { const i = topGun(p); o.push([(p.g[i] * 100 | 0) + "% " + ["Precision", "Burst", "missiles", "Utility", "Beacon", "blades"][i] + ". I counted. Every shot."]); }
     if (p.dashes > 12) { const i = p.dash.indexOf(Math.max(...p.dash)); o.push([["You dash straight at them. So do I.", "You dash left. When you panic, you always dash left.", "You dash right. When you panic, you always dash right.", "You dash away. Every time. Away."][i]]); }

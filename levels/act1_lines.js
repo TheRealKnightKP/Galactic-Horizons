@@ -47,6 +47,9 @@ window.GH_LINES = {
     e3: [["BADGER", "This one has numbers scratched on the hull. Lots of them. Going down."], ["GALIANT", "Rations. Every ship gets so much sunlight and no more."], ["BADGER", "And when it hits zero?"], ["GALIANT", "I don't think they stop flying."]],
     e4: [["BADGER", "Why build a gate? They could just shoot the traders."], ["GALIANT", "Shooting costs power. Waiting is free."]],
     boss: [["BADGER", "Big door with guns on it. You read the manual on these, right?"], ["GALIANT", "Twice. The front eats everything. We go around."]],
+    at_run: [["BADGER", "That little one has a box. It's not shooting. Why isn't it shooting?"], ["GALIANT", "It has the trade codes. Every safe road in the belt."], ["BADGER", "And it's LEAVING!"]],
+    say_caught: [["GALIANT", "Got it. Forty safe roads. They had all of them."], ["BADGER", "Had."]],
+    say_fled: [["BADGER", "It's through. They know we're coming now."], ["GALIANT", "They know which way the traders go. That's worse."]],
     end: [["BADGER", "Around, he says. Like it's easy."], ["GALIANT", "It looked easy when you did it."]],
   },
   l02: {
@@ -55,6 +58,10 @@ window.GH_LINES = {
     e2: [["BADGER", "First week at the academy, you parked a trainer in the cafeteria."], ["GALIANT", "The brakes were rated for..."], ["BADGER", "IN the cafeteria, G."], ["GALIANT", "They still had soup after."]],
     e3: [["GALIANT", "They left the station's lights on. Drones don't need lights."], ["BADGER", "So who are they for?"], ["GALIANT", "I don't know. Something they're more scared of than us."]],
     boss: [["GALIANT", "That one is bigger than the others. Someone welded more armor on it."], ["BADGER", "Then someone is about to be sad."]],
+    at_wake: [["GALIANT", "The station's guns are ours. They're not broken, they're asleep. Somebody has to sit next to the generators."], ["BADGER", "You sit. I'll be very loud over here."]],
+    say_gun1: [["GALIANT", "One. It still knows whose side it's on."]],
+    say_gun3: [["BADGER", "Oh, that is a BEAUTIFUL noise."]],
+    wake: [["GALIANT", "Nine days in the dark, and they woke up on the first try."], ["BADGER", "Are you crying about a gun?"], ["GALIANT", "It's a good gun."]],
     end: [["BADGER", "Hey. The pilots who flew these before us. Nobody says what happened to them."], ["GALIANT", "Missing in action. Every one."], ["BADGER", "Yeah. That's the part nobody says."]],
   },
   l03: {
@@ -63,6 +70,8 @@ window.GH_LINES = {
     e3: [["BADGER", "That medic went back for the others. Did you see that?"], ["GALIANT", "I saw."], ["BADGER", "I wish I hadn't."]],
     e2: [["GALIANT", "I froze back there. When the wall turned."], ["BADGER", "For one second. I counted."], ["GALIANT", "One second is a lot."], ["BADGER", "It's one second, G."]],
     shade: [["GALIANT", "Did you see that?"], ["BADGER", "See what?"], ["GALIANT", "Something went under us. Something big."], ["BADGER", "Let's finish this and go home."]],
+    at_fall: [["GALIANT", "The moon is still coming apart. Some of those are the size of a house."], ["BADGER", "When does it stop?"], ["GALIANT", "In about a thousand years."]],
+    fall: [["BADGER", "Nobody tell my mother about that."], ["GALIANT", "They live next to it. The Harvesters. They have to fly through that every day."]],
     end: [["BADGER", "Drinks are on me."], ["GALIANT", "You still owe me from the last time drinks were on you."]],
   },
   l06: {
@@ -71,6 +80,10 @@ window.GH_LINES = {
     e2: [["BADGER", "What do they want with a farm planet?"], ["GALIANT", "Nothing. They want the sun over it. The farms are just in the way."]],
     e3: [["BADGER", "If they kicked you out tomorrow, what would you do?"], ["GALIANT", "Fix ships. Somewhere quiet."], ["BADGER", "I'd come break them, so you'd have work."]],
     boss: [["GALIANT", "That skull isn't armor. That was an animal."], ["BADGER", "An animal that size?"], ["GALIANT", "There aren't any left."]],
+    at_bomb: [["BADGER", "Three bombers! They're not even looking at us!"], ["GALIANT", "They're looking at the town."]],
+    say_hit1: [["GALIANT", "No..."], ["BADGER", "There's more of them, G! Look at me! There's more of them!"]],
+    say_all: [["BADGER", "None. Not one got through."], ["GALIANT", "Somebody down there is waving a lamp."]],
+    say_some: [["BADGER", "We got here. That's what they'll remember."], ["GALIANT", "It's not what I'll remember."]],
     end: [["BADGER", "All the lights are back on. Look."], ["GALIANT", "I'm looking."]],
   },
   l07: {

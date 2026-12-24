@@ -1,4 +1,4 @@
-// lab.js - the test lab (V1.21.0, now about V1.36). Module LAB. Story Mode, under Practice.
+// lab.js - the test lab (V1.21.0, now about V1.38). Module LAB. Story Mode, under Practice.
 //
 // Whatever is new in this version, set up so you can try it: ships that come back, a list of things to do that ticks itself off, and a few switches.
 // EVERY UPDATE CHANGES `NOW`: the title, the list, the ships and the switches. Nothing else in here needs touching.
@@ -11,20 +11,21 @@ const LAB = (function () {
   const film = () => { const f = FILMS[S.val.film || 0]; Input.releaseAll(); CUT.play(f[1], () => { S.saw["f" + S.val.film] = true; S.saw.n = (S.saw.n || 0) + 1; flip("film", true); }); };
   const hide = () => { const a = Math.random() * 6.2832; BOX.begin("lab", Object.assign({}, GH_BOXES.l06, { at: [window.quadW / 2 + Math.cos(a) * 1500, Math.max(200, Math.min(window.quadH - 200, window.quadH / 2 + Math.sin(a) * 1500))] })); };
   const NOW = {
-    quick: "song",
-    ver: "1.37", title: "NEW ROOMS, NEW SONGS", sub: "eleven new songs, every scene again in real rooms, and a game that no longer stutters",
+    quick: "mid",
+    ver: "1.38", title: "NOT JUST FIGHTS", sub: "four missions got a new middle. Three of them can be tried right here",
     list: [
+      ["run", "MIDDLE: catch the courier. Use the hook", () => S.saw.midDone && S.saw.midDone.chase],
+      ["guns", "MIDDLE: wake the three guns", () => S.saw.midDone && S.saw.midDone.power],
+      ["bomb", "MIDDLE: stop the three bombers", () => S.saw.midDone && S.saw.midDone.bombers],
+      ["dash", "Dash five times and watch what stays behind", () => (IMP.S.n.dash || 0) > 4],
+      ["open", "Blow the armor off the Bulwark and look inside", () => S.saw.open],
       ["scene", "Pick a SCENE and WATCH it", () => S.saw.n > 0],
-      ["scene3", "Watch three of them", () => S.saw.n > 2],
-      ["song", "Pick a SONG and fight to it", () => S.val.song > 0 && S.kills > 2],
-      ["song3", "Hear three different songs", () => S.saw.songs && S.saw.songs.size > 2],
-      ["smooth", "Turn SMOOTH MOTION off and on, and fly in circles", () => S.saw.smooth > 1],
-      ["big", "Kill the Corsair", () => S.saw.corsair],
     ],
     ships: [["Raptor", 460, -0.4, 3], ["Rouge", 620, 0.9, 1], ["Corsair", 640, 2.6, 1], ["Sprite", 520, -2.0, 3], ["Bulwark", 980, 0.2, 1]],
     born: (e) => { S.saw = S.saw || {}; if (S.saw.pp === undefined) { S.saw.pp = GN.S.perfects; IMP.S.n = {}; } if (!BOX.S.test) hide(); if (!him()) { DUO.reset(true); WING.spawn("Badger", player.x - 80, player.y + 70, { name: "BADGER" }); } },
-    watch: () => { const b = him(); for (const q of S.slots) if (q.e && q.e.type === "Corsair" && q.e.dead) S.saw.corsair = true; if (BOX.S.str > 0.02) S.saw.heard = true; if (BOX.S.str > 0.72) S.saw.warm = true; if (b && b.down > 0 && b.down < 9999 && --b.down === 0) b.vanguardActive = false; },
+    watch: () => { const b = him(); if (S.slots.some(q => q.e && q.e.type === "Bulwark" && q.e._rx && q.e._rx.open > 0)) S.saw.open = true; for (const q of S.slots) if (q.e && q.e.type === "Corsair" && q.e.dead) S.saw.corsair = true; if (BOX.S.str > 0.02) S.saw.heard = true; if (BOX.S.str > 0.72) S.saw.warm = true; if (b && b.down > 0 && b.down < 9999 && --b.down === 0) b.vanguardActive = false; },
     switches: [
+      ["mid", "MIDDLE", [["NONE", ""], ["COURIER", "chase"], ["GUNS", "power"], ["BOMBERS", "bombers"]], (v) => middle(v)],
       ["film", "SCENE", FILMS, () => {}],
       ["play", "WATCH", [["▶", 0], ["▶", 1]], () => { if (S.t > 0) film(); }],
       ["song", "SONG", SONGS, (v) => { S.song = v; if (S.t > 0 && v) (S.saw.songs = S.saw.songs || new Set()).add(v); }],
@@ -38,10 +39,13 @@ const LAB = (function () {
       ["die", "YOU CAN DIE", [["NO", 0], ["YES", 1]], (v) => { S.safe = !v; }],
     ],
   };
-  const S = { on: false, kills: 0, slots: [], val: {}, done: {}, quiet: false, safe: true, t: 0 };
+  // one of the four middles, here in the arena (mid.js)
+  function middle(v) { for (const e of enemies) if (e._enc === "mid") e.dead = true; MID.begin(); S.mid = v && S.t > 0 ? MID.demo(v, window.quadW / 2, window.quadH / 2) : null; if (!S.mid) return; LV.S.enc = LV.S.enc || {}; LV.S.wave = LV.S.wave || {}; for (const q of S.slots) { if (q.e) q.e.dead = true; q.e = null; q.t = 1; } const w = NOW.switches.find(s => s[0] === "mid"); FX.label(player.x + player.w / 2, player.y - 40, w[2][S.val.mid][0], "#ffd98a", 20, 110); }
+  function middling() { if (!S.mid) return; for (const q of S.slots) q.t = Math.min(q.t, 60); if (MID.step(S.mid)) { (S.saw.midDone = S.saw.midDone || {})[S.mid.job] = 1; S.mid = null; S.val.mid = 0; SND.play("perfect"); bar(); } MID.tick(); }
+  const S = { mid: null, on: false, kills: 0, slots: [], val: {}, done: {}, quiet: false, safe: true, t: 0 };
   const on = () => S.on && window.gameMode === "story";
-  function open() { S.on = true; S.open = false; Object.assign(NOX.S, { baits: 0, hid: 0, never: 0 }); S.kills = 0; S.saw = {}; RIV.begin(); EAT.begin(); S.t = 0; S.done = {}; S.quiet = false; S.slots = []; RX.reset(); for (const s of NOW.ships) for (let i = 0; i < s[3]; i++) S.slots.push({ s, i, e: null, t: 0 }); for (const w of NOW.switches) { S.val[w[0]] = 0; w[3](w[2][0][1]); } for (const q of S.slots) put(q); bar(); }
-  function close() { if (S.on && S.val.smooth === 1) gameSettings.smooth = true; S.on = false; S.song = ""; MUS.force(null); SNF.close(); EAT.lab(0); NOX.on(0); NOX.S.head = true;  LRN.S.force = null; const el = document.getElementById("labBar"); if (el) el.remove(); }
+  function open() { S.on = true; S.open = false; Object.assign(NOX.S, { baits: 0, hid: 0, never: 0 }); S.kills = 0; S.saw = {}; RIV.begin(); EAT.begin(); MID.begin(); S.mid = null; S.t = 0; S.done = {}; S.quiet = false; S.slots = []; RX.reset(); for (const s of NOW.ships) for (let i = 0; i < s[3]; i++) S.slots.push({ s, i, e: null, t: 0 }); for (const w of NOW.switches) { S.val[w[0]] = 0; w[3](w[2][0][1]); } for (const q of S.slots) put(q); bar(); }
+  function close() { S.mid = null; MID.begin(); if (S.on && S.val.smooth === 1) gameSettings.smooth = true; S.on = false; S.song = ""; MUS.force(null); SNF.close(); EAT.lab(0); NOX.on(0); NOX.S.head = true;  LRN.S.force = null; const el = document.getElementById("labBar"); if (el) el.remove(); }
   function put(q) { const a = q.s[2] + (q.i - (q.s[3] - 1) / 2) * 0.22, x = window.quadW / 2 + Math.cos(a) * q.s[1], y = window.quadH / 2 + Math.sin(a) * q.s[1]; q.e = ST.spawnAt(q.s[0], x, y); if (q.e && NOW.born) NOW.born(q.e); if (q.e && S.t > 0) q.e._warp = 16; }
   function again() { for (const q of S.slots) { if (q.e && !q.e.dead) q.e.dead = true; q.e = null; q.t = 0; } enemies = enemies.filter(e => !e.dead); debris = []; _debrisArea = 0; enemyBullets = []; for (const q of S.slots) put(q); }
   function flip(id, still) { const w = NOW.switches.find(q => q[0] === id); if (!w) return; S.val[id] = (S.val[id] + 1) % w[2].length; w[3](w[2][S.val[id]][1]); if (!still) SND.play("ui", { ui: true }); bar(); }
@@ -53,7 +57,7 @@ const LAB = (function () {
     el.querySelectorAll("button").forEach(b => { b.onpointerdown = (e) => { e.preventDefault(); e.stopPropagation(); }; b.onclick = (e) => { e.stopPropagation(); b.blur(); const k = b.getAttribute("data-l"); if (k === "fold") { S.open = !S.open; bar(); } else if (k === "again") { SND.play("ui", { ui: true }); again(); } else flip(k); }; });
   }
   function tick() {
-    if (!on()) return; S.t++; SNF.step(); EAT.step(); if (NOW.watch) NOW.watch(); for (const q of S.slots) { if (q.e && !q.e.dead && enemies.includes(q.e)) { q.t = 0; if (S.quiet && q.e._fb && !(RX.CHARGE[q.e.type])) q.e._fb.cd = Math.max(q.e._fb.cd, 20); } else if (q.t++ === 0) S.kills++; else if (q.t > 200) { q.t = 0; put(q); } }
+    if (!on()) return; S.t++; middling(); SNF.step(); EAT.step(); if (NOW.watch) NOW.watch(); for (const q of S.slots) { if (q.e && !q.e.dead && enemies.includes(q.e)) { q.t = 0; if (S.quiet && q.e._fb && !(RX.CHARGE[q.e.type])) q.e._fb.cd = Math.max(q.e._fb.cd, 20); } else if (q.t++ === 0) S.kills++; else if (q.t > 200) { q.t = 0; put(q); } }
     if (S.quiet) enemyBullets.length = 0; if (S.safe && !player.dead) player.hp = Math.max(player.hp, player.maxHp * 0.4);
     if (S.t % 10 === 0) for (const l of NOW.list) if (!S.done[l[0]] && l[2]()) { S.done[l[0]] = S.t; SND.play("check", { ui: true }); }
   }

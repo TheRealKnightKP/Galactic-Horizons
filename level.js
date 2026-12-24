@@ -57,7 +57,7 @@ const LV = (function () {
     close();
     CUR = key && defs()[key] ? defs()[key] : L; S.key = CUR === L ? "level" : key;
     Object.assign(S, { on: true, hero, clock: 0, scriptT: 0, next: 0, boss: false, kills: 0, total: totalEnemies(), deaths: 0, cps: [], cpCount: 0, cpFlash: 0, done: false, endT: 0, shown: false, result: null, spawnedSinceCp: 0, enc: {}, wave: {}, calm: 0, gate: false, saved: null });
-    SNF.begin(); if (CUR.skin) { player.img = getImage(SHIPS[CUR.skin].image); player._skin = CUR.skin; } SIM.begin(CUR); JOB.begin(); RIV.begin(); BOX.begin(CUR === L ? null : key);
+    SNF.begin(); if (CUR.skin) { player.img = getImage(SHIPS[CUR.skin].image); player._skin = CUR.skin; } SIM.begin(CUR); JOB.begin(); MID.begin(); RIV.begin(); BOX.begin(CUR === L ? null : key);
     if (lin()) { player.x = CUR.start.x - player.w / 2; player.y = CUR.start.y - player.h / 2; TER.load(CUR); ART.forget(8); if (CUR.env && CUR.env.planets) ready(S.key); buildRocks(); S.rockHits = 0; ART.bakeAll(rocks.filter(k => !k.tall), CUR.start.x, CUR.start.y); TER.tops(rocks.filter(k => k.tall), CUR.start.x, CUR.start.y); if (TER.kind() === "atmo") TER.cloudArt(); for (const p of (CUR.env && CUR.env.planets) || []) { if (p.dim === undefined) p.dim = 0.5; ART.planet(p); } }      // paint everything now, not in the middle of a fight
     else { rocks = []; TER.load(null); }
     S.start = { x: player.x, y: player.y };
@@ -145,7 +145,7 @@ const LV = (function () {
     if (player && player.dead) return;
     if (!SIM.teaching()) S.clock++;                            // lessons are not on the clock
     if (ST.S.deadT > 0) return;
-    rockStep(); SIM.tick(); JOB.tick(); SNF.step(); A2.step(); EAT.step();
+    rockStep(); SIM.tick(); JOB.tick(); MID.tick(); SNF.step(); A2.step(); EAT.step();
     ACT.tick(); let allClear = true;
     for (const en of encs()) {
       const st = S.enc[en.id] || 0;
@@ -182,6 +182,7 @@ const LV = (function () {
         rocks.push({ x: f.x + Math.cos(a) * d, y: f.y + Math.sin(a) * d, r: cry ? rad * 0.62 : rad, pts, rot: rnd() * 6.28, pal: hot ? "hot" : cry ? "crystal" : f.pal || (CUR.env && CUR.env.rock), hot, cry, hp: 60 + rad * 1.2, drift: f.drift, tall: f.tall, f, cd: 0 });
       }
     }
+    MID.stones(rocks, CUR);
   }
   // ── Rocks that do something ──
   // hot: full of fuel. Any shot sets it off and everything near it pays, you too. crystal: bends a hitscan to the nearest ship like a ball does, then goes dark for a while
@@ -219,7 +220,7 @@ const LV = (function () {
     }
     if (S.rockCd > 0) S.rockCd--;
     for (const e of enemies.concat(allies)) {
-      if (e.dead || e.w > 400) continue;                       // only small and mid ships are shoved; a capital ship ignores rocks
+      if (e.dead || e.w > 400 || e._path) continue;                       // only small and mid ships are shoved; a capital ship ignores rocks
       const ex = e.x + e.w / 2, ey = e.y + e.h / 2, er = Math.min(e.w, e.h) * 0.45;
       for (const k of nearRocks(ex, ey, er + 4)) { const dx = ex - k.x, dy = ey - k.y, d = Math.hypot(dx, dy) || 1, min = k.r * 0.9 + er; if (d < min) { e.x += dx / d * (min - d); e.y += dy / d * (min - d); } }
     }
@@ -316,9 +317,10 @@ const LV = (function () {
 
   // objective line and an arrow to the next thing to do (screen space)
   function target() {
+    if (LAB.S.mid && LAB.on()) return MID.target(LAB.S.mid);
     if (!lin()) { if (S.boss && !S.done) { const b = enemies.find(q => q._boss && !q.dead); return b ? { x: b.x + b.w / 2, y: b.y + b.h / 2, t: "KILL THE " + b.type.toUpperCase() } : null; } return null; }
     const at = ACT.target() || SNF.target() || A2.target() || EAT.target(); if (at) return at;
-    if (SIM.teaching()) return null; { const jt = JOB.target(); if (jt) return jt; } for (const en of encs()) if (!en.run && !en.act && (!S.enc[en.id] || S.enc[en.id] === 1)) { if (S.enc[en.id] === 1) { const e = enemies.find(q => q._lv && !q.dead && q._enc === en.id); return e ? { x: e.x + e.w / 2, y: e.y + e.h / 2, t: "CLEAR " + en.name } : { x: en.at.x, y: en.at.y, t: en.name }; } return { x: en.at.x, y: en.at.y, t: en.job || en.name === "" ? "GO" : "ADVANCE" }; }
+    if (SIM.teaching()) return null; { const jt = JOB.target(); if (jt) return jt; } for (const en of encs()) if (!en.run && !en.act && (!S.enc[en.id] || S.enc[en.id] === 1)) { if (S.enc[en.id] === 1) { let e = null, n = 0, d = 1e9; for (const q of enemies) { if (!q._lv || q.dead || q._enc !== en.id) continue; n++; const v = q._boss ? -1 : Math.hypot(q.x - player.x, q.y - player.y); if (v < d) { d = v; e = q; } } return e ? { x: e.x + e.w / 2, y: e.y + e.h / 2, t: e._boss || en.id === "boss" ? (en.name ? "DEFEAT " + en.name : "DEFEAT IT") : (en.name ? en.name + "  \u00b7  " : "") + n + " LEFT" } : { x: en.at.x, y: en.at.y, t: en.name }; } return { x: en.at.x, y: en.at.y, t: en.job || en.name === "" ? "GO" : "ADVANCE" }; }
     if (CUR.arena) return null; return { x: CUR.exit.x, y: CUR.exit.y, t: S.gate ? "REACH THE GATE" : "CLEAR THE AREA" };
   }
   // ── Backdrop and world drawing (linear levels) ─────────────

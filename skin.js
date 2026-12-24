@@ -147,13 +147,18 @@ const SKIN = (function () {
     c.save(); c.globalAlpha = f.alpha === undefined ? 1 : f.alpha; c.translate(x, y); c.rotate(a); if (f.fire) { const g = c.globalAlpha; fire(c, o, false, f.col || "#6fb4ff", f.fire, f.fire > 1, name); c.globalAlpha = g; } c.rotate(Math.PI); if (MDL.big(name, c, w, o._bank, o._skV)) { c.restore(); return true; } c.scale(1, 1 - T.bank * Math.abs(o._bank)); show(c, s, o, get(img, Math.max(w, 60)), a + Math.PI, name); o.type = name; GEAR.dress(c, o, a + Math.PI, true); c.restore(); return true;
   }
   // one flame for every engine. Turned with the ship, nose to the right
+  // engine fire (V1.38): three painted flames a colour, one after the other, instead of a flat leaf. The nozzle is on the right side of the picture
+  const jets = new Map(); function jet3(col) {
+    let a = jets.get(col); if (a) return a; const W = 112, H = 48; a = [0, 1, 2].map(v => LOOK.dye(LOOK.maskOf("jet" + v, W, H, (x, y) => { const u = 1 - x / W, r = (y - H / 2) / (H / 2), n = vn(u * 5 + v * 11, r * 2.2 + 5 + v) * 0.6 + vn(u * 11 + v * 7, r * 5 + 20) * 0.4, w = Math.pow(1 - u, 0.62) * (u < 0.07 ? 0.72 + u * 4 : 1) * (0.80 + 0.30 * n) * 0.92, q = r / Math.max(0.03, w), I = Math.exp(-q * q * 2.9) * Math.pow(1 - u, 0.42) * (0.70 + 0.55 * n), c0 = Math.max(0, Math.min(1, (I - 0.50) / 0.34)); return [I * 1.25 - 0.03, c0 * c0]; }), col));
+    if (jets.size > 24) jets.clear(); jets.set(col, a); return a;
+  }
+  function burn(c, col, x, y, L, W, seed, al) { const P = jet3(col), f = frameCount + seed * 5; c.globalAlpha = al; c.drawImage(P[(f >> 2) % 3], x - L, y - W / 2, L, W); c.globalAlpha = al * 0.55; c.drawImage(P[((f >> 1) + 1) % 3], x - L * 0.66, y - W * 0.36, L * 0.66, W * 0.72); }
   function fire(c, o, isP, col, k, boost, name) {
     const J = JET[name]; if (!J) return false; const w = o.w, h = o.h * (1 - T.bank * Math.abs(o._bank || 0)), big = o.w > 140 ? 0.6 : 1; c.save(); c.globalCompositeOperation = "lighter";
     J.forEach(([u, v, z], i) => { if (o.kit && o._engOut && i === J.length - 1) return; const x = (0.5 - u) * w, y = (0.5 - v) * h * (o.w && o.h ? 1 : 1), W = z * w * 0.5, fl = 0.82 + 0.18 * Math.sin(now(o) * (1.1 + i * 0.23) + i * 2 + (o._skS || 0)), L = (W * 2.2 + w * 0.36 * k * z * 8) * big * fl * (boost ? 1.75 : 1);
-      LOOK.light(c, x - L * 0.18, y, W * 2.4 + L * 0.22, col, 0.42 * Math.min(1, k)); c.globalAlpha = 0.7; c.fillStyle = col; c.beginPath(); c.moveTo(x + W * 0.4, y - W); c.quadraticCurveTo(x - L * 0.45, y - W * 0.85, x - L, y); c.quadraticCurveTo(x - L * 0.45, y + W * 0.85, x + W * 0.4, y + W); c.closePath(); c.fill();
-      c.globalAlpha = 0.95; c.fillStyle = "#fff"; c.beginPath(); c.moveTo(x + W * 0.3, y - W * 0.5); c.quadraticCurveTo(x - L * 0.3, y - W * 0.4, x - L * 0.55, y); c.quadraticCurveTo(x - L * 0.3, y + W * 0.4, x + W * 0.3, y + W * 0.5); c.closePath(); c.fill();
-      if (boost && !low()) { c.globalAlpha = 0.8; for (let d = 0; d < 3; d++) { const X = x - L * (0.28 + d * 0.2), q = W * (0.5 - d * 0.12); c.beginPath(); c.moveTo(X + q * 1.3, y); c.lineTo(X, y - q); c.lineTo(X - q * 1.3, y); c.lineTo(X, y + q); c.closePath(); c.fill(); } } });
+      LOOK.light(c, x - L * 0.18, y, W * 2.4 + L * 0.22, col, 0.42 * Math.min(1, k)); burn(c, col, x + W * 0.35, y, L * 1.12, W * 3.0, i + Math.round((o._skS || 0) * 7), 0.95);
+      if (boost && !low()) for (let d = 0; d < 4; d++) LOOK.light(c, x - L * (0.20 + d * 0.17), y, W * (1.05 - d * 0.18), "#ffffff", 0.75 - d * 0.13); });
     c.restore(); return true;
   }
-  return { free, wear, show, doll, JOINT, turn, warm, needs, T, S, JET, get, cut, bake, lean, over, fire, clear: () => { sets.clear(); cuts.clear(); pool.clear(); pooled = 0; }, held: () => cuts.size };
+  return { burn, free, wear, show, doll, JOINT, turn, warm, needs, T, S, JET, get, cut, bake, lean, over, fire, clear: () => { sets.clear(); cuts.clear(); pool.clear(); pooled = 0; }, held: () => cuts.size };
 })();

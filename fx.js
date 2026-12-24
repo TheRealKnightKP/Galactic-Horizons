@@ -273,11 +273,12 @@ const FX = (function () {
       let g = ring("ghost", ax, ay, 0, 0, 16, boosted ? "#7fffd4" : "#aee6ff", 0.55); if (g) { g.ang = player.rotation || 0; g.w = w; g.h = h; }
       if (boosted) { g = ring("ghost", (ax + bx) / 2, (ay + by) / 2, 0, 0, 12, "#7fffd4", 0.4); if (g) { g.ang = player.rotation || 0; g.w = w; g.h = h; } }
     }
-    const l = ring("line", ax, ay, 0, 0, 10, col, 0.7, Math.max(3, h * 0.45)); if (l) { l.x2 = bx; l.y2 = by; }
+    const l = ring("line", ax, ay, 0, 0, 10, col, window.gameMode === "story" ? 0.28 : 0.7, Math.max(3, h * 0.45)); if (l) { l.x2 = bx; l.y2 = by; }
     ring("ring", bx, by, 5, boosted ? 48 : 34, 12, col, 0.85, 2);
     sparks(bx, by, boosted ? 12 : 7, 3, 14, 1.6, col, 1, 0, TAU);
     shake("dodge");
   }
+  function ghost(x, y, a, w, h, col, life, al) { if (!on("ghosts")) return; const g = ring("ghost", x, y, 0, 0, life, col, al); if (g) { g.ang = a; g.w = w; g.h = h; } }
   function miniDodge(t) {
     if (!t || (t._fxMd && frameCount - t._fxMd < 8)) return;
     t._fxMd = frameCount;
@@ -456,9 +457,17 @@ const FX = (function () {
   }
   // Used by spawnThrusterParticles: 0 when trails are off, else how fast the ship is against its top speed.
   function trailK(obj, spd) { return on("trails") ? Math.min(1.6, spd / Math.max(0.5, obj.maxSpeed || 3)) : 0; }
+  // one soft ribbon of light that thins out behind the ship (V1.38); pieces with round ends showed as a row of discs
+  function ribbon(w, a0) {
+    const P = []; for (let i = 0; i < tn; i++) { const k = trailAt(i), q = P[P.length - 1]; if (q && Math.hypot(k[0] - q[0], k[1] - q[1]) < 1.5) continue; if (q && Math.hypot(k[0] - q[0], k[1] - q[1]) > 260) break; P.push([k[0], k[1]]); } const n = P.length; if (n < 3) return;
+    const e = P[n - 1], s = P[0], g = ctx.createLinearGradient(s[0], s[1], e[0], e[1]), c = thrCol(); g.addColorStop(0, c); g.addColorStop(1, "rgba(0,0,0,0)"); ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = g;
+    for (const [q, a] of [[1, 0.40], [0.62, 0.55], [0.28, 0.85]]) { ctx.globalAlpha = Math.min(1, a0 * a * 1.5); ctx.beginPath(); for (let d = 1; d >= -1; d -= 2) for (let j = 0; j < n; j++) { const i = d > 0 ? j : n - 1 - j, A = P[Math.max(0, i - 1)], B = P[Math.min(n - 1, i + 1)], l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, h = w * 0.5 * q * (1 - i / (n - 1)) * d, x = P[i][0] - (B[1] - A[1]) / l * h, y = P[i][1] + (B[0] - A[0]) / l * h; if (d > 0 && !j) ctx.moveTo(x, y); else ctx.lineTo(x, y); } ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+  }
   function drawTrail() {
     if (!on("trails") || !player || player.dead || trailRatio < 0.6 || tn < 3) return;
     const w = player.h * 0.55 * Math.min(1, trailRatio), a0 = 0.3 * Math.min(1, trailRatio - 0.5);
+    if (window.gameMode === "story") { ribbon(w, a0); return; }
     ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.strokeStyle = thrCol(); ctx.lineCap = "round";
     let k = trailAt(0), x0 = k[0], y0 = k[1];
     for (let i = 1; i < tn; i++) {
@@ -540,12 +549,12 @@ const FX = (function () {
       const k = 1 - r.life / r.max, al = r.a * (r.life / r.max);
       ctx.save(); ctx.globalAlpha = al;
       switch (r.kind) {
-        case "ring": ctx.strokeStyle = r.col; ctx.lineWidth = Math.max(0.8, r.lw * (1 - k * 0.6)); ctx.beginPath(); ctx.arc(r.x, r.y, Math.max(0.5, r.r0 + (r.r1 - r.r0) * k), 0, TAU); ctx.stroke(); break;
-        case "disc": ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = r.col; ctx.beginPath(); ctx.arc(r.x, r.y, Math.max(0.5, r.r0 + (r.r1 - r.r0) * k), 0, TAU); ctx.fill(); break;
+        case "ring": if (window.gameMode === "story" && r.r1 > 26 && r.r1 > r.r0) { ctx.globalCompositeOperation = "lighter"; LOOK.shock(ctx, r.x, r.y, Math.max(1, r.r0 + (r.r1 - r.r0) * (1 - (1 - k) * (1 - k))), r.col, Math.min(1, al * (0.55 + 0.16 * r.lw))); break; } ctx.strokeStyle = r.col; ctx.lineWidth = Math.max(0.8, r.lw * (1 - k * 0.6)); ctx.beginPath(); ctx.arc(r.x, r.y, Math.max(0.5, r.r0 + (r.r1 - r.r0) * k), 0, TAU); ctx.stroke(); break;
+        case "disc": ctx.globalCompositeOperation = "lighter"; if (window.gameMode === "story") { LOOK.light(ctx, r.x, r.y, Math.max(1, (r.r0 + (r.r1 - r.r0) * k) * 1.5), r.col, Math.min(1, al * 1.3)); break; } ctx.fillStyle = r.col; ctx.beginPath(); ctx.arc(r.x, r.y, Math.max(0.5, r.r0 + (r.r1 - r.r0) * k), 0, TAU); ctx.fill(); break;
         case "cone": {
           ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = r.col; const L = r.r1 * (1 - k * 0.4), wd = r.lw;
           ctx.translate(r.x, r.y); ctx.rotate(r.ang); ctx.beginPath(); ctx.moveTo(0, -wd * 0.5); ctx.lineTo(L, 0); ctx.lineTo(0, wd * 0.5); ctx.closePath(); ctx.fill(); break; }
-        case "ghost": ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = r.col; shipPath(ctx, r.x, r.y, r.ang, r.w, r.h); ctx.fill(); break;
+        case "ghost": ctx.globalCompositeOperation = "lighter"; if (window.gameMode === "story") LOOK.ghost(ctx, r.x, r.y, r.ang, r.w, r.col); else { ctx.fillStyle = r.col; shipPath(ctx, r.x, r.y, r.ang, r.w, r.h); ctx.fill(); } break;
         case "line": ctx.globalCompositeOperation = "lighter"; ctx.strokeStyle = r.col; ctx.lineCap = "round"; ctx.lineWidth = Math.max(0.8, r.lw * (1 - k)); ctx.beginPath(); ctx.moveTo(r.x, r.y); ctx.lineTo(r.x2, r.y2); ctx.stroke(); break;
       }
       ctx.restore();
@@ -661,5 +670,5 @@ const FX = (function () {
   return { update, draw, drawScreen, clear, stats, on, hold, frozen, setHold, hitStop, slowmo, tickReal, timeScale, ring, label, burst,
            kick, kicking, kx: () => kx, ky: () => ky, kdecay, shake, burstScale,
            noteCrit, onDamage, onKill, muzzle, boostStart, missileImpact, overheat, gunBroken,
-           dodge, miniDodge, block, trailK };
+           ghost, dodge, miniDodge, block, trailK };
 })();

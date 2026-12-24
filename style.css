@@ -309,3 +309,13 @@ body.cut .menu, body.cut .toast, body.cut #gameNotif, body.cut #specialToast, bo
 .gh-rec { font-size: 11px; color: #a98a5a; padding: 6px 0 2px; } .gh-rec.got { color: #ffc46a; font-weight: bold; }
 /* a scene inside a mission: the thumbs still work (hold to skip), but nothing covers the picture */
 #storyUI { transition: opacity 0.25s; } body.scene #storyUI { opacity: 0; }
+/* Galiant's notes (V1.38) */
+.gh-notes { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(150px, 250px) 1fr; gap: 14px; width: 100%; max-width: 1080px; margin: 0 auto; }
+.gh-pages { overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 4px; padding-right: 4px; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
+.menu .gh-pg { flex: none; width: auto; margin: 0; padding: 9px 10px; text-align: left; font-size: 12.5px; line-height: 1.3; background: rgba(14,28,46,0.6); color: #cfe0f4; border: 1px solid transparent; border-radius: 3px; } .gh-pg i { display: inline-block; width: 2em; font-style: normal; color: #7f98b6; } .menu .gh-pg.on { border-color: var(--cy); background: rgba(20,56,94,0.8); color: #fff; } .gh-pg.off { color: #56687e; background: none; }
+.menu .gh-new { box-shadow: inset 3px 0 0 var(--gold); color: #ffe9a8; }
+.gh-paper { min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; display: grid; grid-template-columns: minmax(180px, 44%) 1fr; background: linear-gradient(180deg, #ece4d2, #dcd0b8); border-radius: 4px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); color: #22283a; scrollbar-width: thin; }
+.gh-pic { min-height: 220px; background: #0b1222 center/cover no-repeat; box-shadow: inset -12px 0 22px rgba(0,0,0,0.35); filter: saturate(0.75) contrast(0.96); }
+.gh-hand { padding: clamp(14px, 4vh, 34px) clamp(16px, 3vw, 36px); background: repeating-linear-gradient(180deg, transparent 0 1.83em, rgba(60,90,150,0.16) 1.83em 1.9em); font: italic 16.5px/1.9em Georgia, "Times New Roman", serif; } .gh-hand h3 { margin: 0 0 0.4em; font: italic bold 24px/1.3 Georgia, "Times New Roman", serif; color: #17203a; } .gh-hand p { margin: 0 0 0.75em; max-width: 34em; color: #2a3046; } .gh-hand s { color: #8b86a0; }
+@media (max-height: 460px) { .gh-hand { font-size: 13.5px; } .gh-hand h3 { font-size: 18px; } .gh-pic { min-height: 100%; } .menu .gh-pg { padding: 6px 8px; font-size: 11px; } .gh-notes { grid-template-columns: 170px 1fr; gap: 8px; } .gh-paper { grid-template-columns: 34% 1fr; } }
+@media (max-width: 640px) { .gh-notes { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } .gh-pages { flex-direction: row; overflow-x: auto; } .gh-paper { grid-template-columns: 1fr; grid-template-rows: 30vh auto; } .gh-pic { min-height: 0; } }

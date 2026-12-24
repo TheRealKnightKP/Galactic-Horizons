@@ -20,7 +20,7 @@ const BOX = (function () {
   function take() {
     if (S.test) S.got = true; else { const s = LV.loadSave(); s.box = s.box || {}; s.box[S.key] = 1; LV.writeSave(); } S.found++; const [x, y] = S.d.at, him = !!ACT.badger(), n = S.test ? 1 : count();
     FX.ring("ring", x, y, 8, 150, 26, "#ffc46a", 1, 4); FX.label(x, y - 34, "RECORDER " + n + " OF " + total(), "#ffc46a", 17, 120); SND.play("check"); ST.buzz(40, "box"); STY.feed("box", 80); enemyBullets.length = 0; player.dodgeIFrames = Math.max(player.dodgeIFrames || 0, 60);
-    EV.play(ACT.talk("box_" + S.key, {}, S.d.says.concat(him ? S.d.then : []))); if (S.d.watch) S.watch = { t: -Math.round(60 * 3.2 * S.d.says.length) };
+    EV.play(ACT.talk("box_" + S.key, {}, S.d.says.concat(him ? S.d.then : []), { now: true })); if (S.d.watch) S.watch = { t: -Math.round(60 * 3.2 * S.d.says.length) };
   }
   // very far away, for a moment, something the shape of your ship. It does nothing. It is gone when you go and look
   function watching() {

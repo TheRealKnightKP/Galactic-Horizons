@@ -237,3 +237,11 @@ The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter
 - `music.js`: songs `tide reef sky hall lantern call dark venge road fleet throat` (l02 l03 l06 l07 l09 l13 l14 l16 l17 l18 l19), moods `brief` and `grief`. Made by `tools/music/songs.py`.
 - `art.js`: worlds come painted (`assets/planet_<level>_<n>.webp`), rocks are baked from `rock_ground.webp`. `terrain.js`: floors and walls from `tiles_steel.webp` / `tiles_bone.webp`, `ground.pic` for a painted country. `LV.ready(key)` fetches all of it while you look at the mission on the map.
 - `tools/scenes`, `tools/planets`: how all of these pictures are made.
+
+## V1.38.0: Not just fights
+
+- `mid.js` (new, module `MID`): four jobs for the middle of a mission, used like the ones in `job.js` (`job: "chase" | "power" | "fall" | "bombers"` in an encounter, see the top of the file). In `l01` (`run`), `l02` (`wake`), `l03` (`fall`), `l06` (`bomb`); the later encounters moved and the S and P times went up. `MID.demo(kind, x, y)` for the test lab.
+- `levels/notes.js` (new): Galiant's notebook, one page per mission, drafts to rewrite. `UI.open("notes")`, read pages in the save (`read`). Pictures: `tools/scenes/notepics.mjs`.
+- `look.js`: brushes for every effect: `tracer`, `beam`, `shock`, `zone`, `lane`, `puffs`, `ghost`. A shape is counted once (`maskOf`), a colour is two strokes (`dye`). `skin.js` `burn()` is engine fire. `react.js` `hole()` is what you see under an open plate.
+- `events.js`: a talk waits for the one before it (`S.wait`), and what belongs to a part that is over is not said.
+- `level.js` `target()`: the nearest ship and how many are left.

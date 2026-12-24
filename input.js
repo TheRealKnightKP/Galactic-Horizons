@@ -335,7 +335,7 @@ const Input = (function () {
   function _back(root) {
     const s = document.getElementById("settingsMenu");
     if (s && _visible(s) && typeof closeSettings === "function") { closeSettings(); return; }
-    if (root.id === "armoryMenu" || root.id === "helpMenu") { UI.close(); return; }
+    if (root.id === "armoryMenu" || root.id === "helpMenu" || root.id === "notesMenu") { UI.close(); return; }
     if (root.id === "controlsMenu") { CTL.close(); return; }
     if (typeof gamePaused !== "undefined" && gamePaused && typeof resumeGame === "function") { resumeGame(); return; }
     const list = _cands(root);
@@ -382,7 +382,7 @@ const Input = (function () {
     if (act) {                                            // the browser presses the focused button; with nothing focused it is the main one
       const a = document.activeElement; if (a && root.contains(a) && a !== root) return true; const d = root.querySelector("[data-gp-default]"); if (d && !e.repeat) { e.preventDefault(); d.click(); return true; } return false;
     }
-    if (!dir) { if (typeof gamePaused !== "undefined" && gamePaused && root.id !== "armoryMenu" && root.id !== "helpMenu" && root.id !== "controlsMenu") return false; _back(root); e.preventDefault(); return true; }   // the pause key closes the pause menu itself
+    if (!dir) { if (typeof gamePaused !== "undefined" && gamePaused && root.id !== "armoryMenu" && root.id !== "helpMenu" && root.id !== "notesMenu" && root.id !== "controlsMenu") return false; _back(root); e.preventDefault(); return true; }   // the pause key closes the pause menu itself
     const a = document.activeElement; if (a && root.contains(a) && a !== document.body) nav.el = a;
     nav.layer = root; _move(dir, root); e.preventDefault(); return true;
   }

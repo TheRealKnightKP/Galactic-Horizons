@@ -28,11 +28,11 @@ const UI = (function () {
     const all = (t, w) => { for (const k in t) if (t[k] && t[k].image && !/Eldritch/.test(t[k].image) && (!w || w.includes(k))) { getImage(t[k].image); for (const f of t[k].animFrames || []) getImage(f); } }; all(ENEMIES, ["Raptor", "Sprite", "Rouge", "Corsair", "Healer", "Bulwark", "Prometheus", "Dominion", "Dreadnaught"]); all(SHIPS, ["Starlight", "Comet", "Vengeance", "Retribution"]);
     const mine = Object.keys(imgCache), t0 = Date.now(), id = setInterval(() => { if (Date.now() - t0 < 60000 && !mine.every(k => imgCache[k].complete)) return; clearInterval(id); for (const t of [ENEMIES, SHIPS, ALLY_SHIP_DEFS]) all(t); }, 400); }
   // ── Play ── the first choice, the three stories, the map between missions, and practice. S.view says which one the screen shows
-  function enter(view) { preload(); if (view) S.view = view; { const n = $("gameNotif"); if (n) n.style.opacity = "0"; } for (const id of ["topMenu", "armoryMenu", "helpMenu"]) { const e = $(id); if (e) e.style.display = "none"; } $("storyMenu").style.display = "flex"; hub(); eight(); }
+  function enter(view) { preload(); if (view) S.view = view; { const n = $("gameNotif"); if (n) n.style.opacity = "0"; } for (const id of ["topMenu", "armoryMenu", "helpMenu", "notesMenu"]) { const e = $(id); if (e) e.style.display = "none"; } $("storyMenu").style.display = "flex"; hub(); eight(); }
   function eight() { if (S.view === "map" && BOX.ready()) CUT.play("eight", () => hub()); }      // the last recorder has something after it
   function view(v) { click(); S.view = v; S.ask = 0; if (v === "practice" && GH_LEVELS[S.lv]) S.lv = "free"; if (v === "map" && !GH_LEVELS[S.lv]) S.lv = MAP.front() || "l00"; hub(); refocus("#storyMenu [data-gp-default]"); }
   const PRACTICE = [["level", "Survival test", () => "3 minutes, then the Dominion"], ["free", "Playground", () => "spawn what you want, no grading"], ["lab", "Test lab", () => "new in " + LAB.NOW.ver + ": " + LAB.NOW.title.toLowerCase()]];
-  const top = (back, title, more) => '<div class="gh-top"><button class="gh-ghost" onclick="' + back + '">← Back</button><h2>' + title + "</h2>" + (more ? '<span class="gh-pts" title="P-points">' + VAR.points() + ' P</span><button class="gh-ghost" onclick="UI.open(\'armory\')">Armory</button><button class="gh-ghost" onclick="UI.open(\'help\')">How to play</button>' : "") + "</div>";
+  const top = (back, title, more) => '<div class="gh-top"><button class="gh-ghost" onclick="' + back + '">← Back</button><h2>' + title + "</h2>" + (more ? '<span class="gh-pts" title="P-points">' + VAR.points() + ' P</span>' + (S.view === "map" ? '<button class="gh-ghost' + (fresh() ? " gh-new" : "") + '" onclick="UI.open(\'notes\')">Notes</button>' : "") + '<button class="gh-ghost" onclick="UI.open(\'armory\')">Armory</button><button class="gh-ghost" onclick="UI.open(\'help\')">How to play</button>' : "") + "</div>";
   const foot = (body) => '<div class="gh-foot">' + body + '<button class="gh-go" data-gp-default="1" onclick="UI.launch()">Launch</button></div>';
   function hub() {
     const el = $("storyMenu"); if (!el) return; if (!S.loaded) { S.loaded = true; load(); } if (!SCREEN[S.view]) S.view = "play"; el.className = "menu gh-screen gh-v-" + S.view; el.innerHTML = SCREEN[S.view](); MAP.S.on = S.view === "map"; if (S.view === "map") place(); paint(el);
@@ -94,9 +94,9 @@ const UI = (function () {
   function ensure(id) { let el = $(id); if (!el) { el = document.createElement("div"); el.id = id; el.className = "menu gh-screen"; el.style.display = "none"; document.body.appendChild(el); } return el; }
   function open(what, from) {
     click(); S.from = from || "hub"; for (const id of ["storyMenu", "pauseMenu", "topMenu", "settingsMenu"]) { const e = $(id); if (e && e.style.display !== "none") { e.style.display = "none"; if (!from) S.from = id; } }
-    const el = ensure(what + "Menu"); el.style.display = "flex"; if (what === "armory") armory(); else help();
+    const el = ensure(what + "Menu"); el.style.display = "flex"; if (what === "armory") armory(); else if (what === "notes") notes(); else help();
   }
-  function close() { click(); for (const id of ["armoryMenu", "helpMenu"]) { const e = $(id); if (e) e.style.display = "none"; } const b = $(S.from) || $("storyMenu"); if (b.id === "storyMenu") { b.style.display = "flex"; hub(); } else b.style.display = "block"; }
+  function close() { click(); for (const id of ["armoryMenu", "helpMenu", "notesMenu"]) { const e = $(id); if (e) e.style.display = "none"; } const b = $(S.from) || $("storyMenu"); if (b.id === "storyMenu") { b.style.display = "flex"; hub(); } else b.style.display = "block"; }
   function armory() {
     const el = ensure("armoryMenu"), m = GN.MODES[S.gun], L = VAR.LIST[m.id], pts = VAR.points();
     el.innerHTML = '<div class="gh-top"><button class="gh-ghost" onclick="UI.close()">← Back</button><h2>Armory</h2><span class="gh-pts">' + pts + ' P</span></div><div class="gh-guns">' + GN.MODES.map((q, i) => '<button class="gh-gun' + (i === S.gun ? " on" : "") + '" style="--c:' + q.color + '" onclick="UI.gun(' + i + ')"><canvas data-gun="' + q.id + '" width="64" height="64"></canvas><span>' + q.name + "</span></button>").join("") + '</div><div class="gh-vars">'
@@ -106,6 +106,16 @@ const UI = (function () {
   function gun(i) { click(); S.gun = i; armory(); refocus(".gh-gun.on"); }
   function buy(i) { if (VAR.buy(GN.MODES[S.gun].id, i)) SND.play("check", { ui: true }); armory(); refocus(".gh-gun.on"); }
   function fit(i) { click(); VAR.fit(GN.MODES[S.gun].id, i); armory(); refocus(".gh-gun.on"); }
+
+  // ── Galiant's notes (levels/notes.js) ──────────────────────
+  const pages = () => Object.keys(window.GH_NOTES || {}).filter(k => GH_LEVELS[k]).sort((a, b) => GH_LEVELS[a].order - GH_LEVELS[b].order), have = (k) => !!LV.bestOf(k), readOf = () => { const s = LV.loadSave(); return (s.read = s.read || {}); }, fresh = () => pages().filter(k => have(k) && !readOf()[k]).length;
+  function page(k) { click(); S.note = k; notes(); refocus(".gh-pg.on"); }
+  function notes() {
+    const el = ensure("notesMenu"), l = pages(), got = l.filter(have); if (!S.note || !have(S.note)) S.note = got.find(k => !readOf()[k]) || got[got.length - 1] || null; const n = S.note && GH_NOTES[S.note], r = readOf(); if (n && !r[S.note]) { r[S.note] = 1; LV.writeSave(); }
+    el.innerHTML = '<div class="gh-top"><button class="gh-ghost" data-gp-default="1" onclick="UI.close()">← Back</button><h2>Galiant\'s notes</h2><span class="gh-pts">' + got.length + " / " + l.length + '</span></div><div class="gh-notes"><div class="gh-pages">' + l.map((k, i) => have(k) ? '<button class="gh-pg' + (k === S.note ? " on" : "") + (r[k] ? "" : " gh-new") + '" onclick="UI.page(\'' + k + '\')"><i>' + (i + 1) + "</i>" + esc(GH_NOTES[k].t) + "</button>" : '<span class="gh-pg off"><i>' + (i + 1) + "</i>" + esc(GH_LEVELS[k].secret || GH_LEVELS[k].act > 1 && !LV.isOpen(k) ? "..." : "after " + GH_LEVELS[k].name.toLowerCase()) + "</span>").join("") + "</div>"
+      + (n ? '<div class="gh-paper"><div class="gh-pic" style="background-image:url(assets/' + n.pic + ')"></div><div class="gh-hand"><h3>' + esc(n.t) + "</h3>" + n.s.map(q => q[0] === "-" ? "<p><s>" + esc(q.slice(1)) + "</s></p>" : "<p>" + esc(q) + "</p>").join("") + "</div></div>" : '<div class="gh-paper"><div class="gh-hand"><h3>Empty</h3><p>He writes a page after every mission.</p></div></div>') + "</div>";
+    const on = el.querySelector(".gh-pg.on"); if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
 
   // ── How to play ────────────────────────────────────────────
   function help() {
@@ -131,7 +141,7 @@ const UI = (function () {
   function endCard(r, saved, name, next) {
     const row = (k, v, g) => '<div class="gh-er"><span>' + k + "</span><b>" + v + '</b><i style="color:' + COL[g] + '">' + g + "</i></div>", big = r.p ? "P" : r.overall;
     return '<div class="gh-end' + (r.p ? " p" : "") + '"><div class="gh-en">' + esc(name) + ' COMPLETE</div><div class="gh-eh"><div id="lvOverall" style="color:' + COL[big] + '">' + big + '</div><div>' + (r.p ? "PERFECT<br>S in everything, no deaths" : "OVERALL RANK") + (r.deaths ? '<br><span class="bad">DEATHS ' + r.deaths + " (P rank lost)</span>" : r.saved ? '<br><span class="bad">BADGER TOOK ONE FOR YOU (P rank lost)</span>' : '<br><span class="ok">DEATHS 0</span>') + "</div></div>"
-      + row("TIME", LV.fmt(r.time), r.grades.time) + row("KILLS", r.kills + " / " + r.total, r.grades.kills) + row("STYLE", Math.round(r.style) + " pts", r.grades.style) + recNote()
+      + row("TIME", LV.fmt(r.time), r.grades.time) + row("KILLS", r.kills + " / " + r.total, r.grades.kills) + row("STYLE", Math.round(r.style) + " pts", r.grades.style) + recNote() + ((window.GH_NOTES || {})[LV.S.key] && !readOf()[LV.S.key] ? '<div class="gh-rec got">NEW PAGE IN GALIANT\'S NOTES</div>' : "")
       + (saved ? '<div class="gh-es">BEST ' + saved.best.rank + (saved.isBest ? " (NEW BEST)" : "") + (saved.gain ? " &nbsp; +" + saved.gain + " P-POINTS" : "") + " &nbsp; TOTAL " + saved.pts + "</div>" : "")
       + '<div class="gh-eb">' + (next ? '<button id="lvNext" class="gh-go">Next: ' + esc(next.name) + "</button>" : "") + '<button id="lvRetry"' + (next ? "" : ' class="gh-go"') + '>Retry</button><button id="lvLeave">Leave</button></div><div class="gh-note">Enter = ' + (next ? "next" : "retry") + ", R = retry, Esc = leave</div></div>";
   }
@@ -179,5 +189,5 @@ const UI = (function () {
     i.textContent = !story ? "" : LV.on() ? LV.cur().name + "   " + LV.fmt(LV.S.clock) + "   " + LV.S.kills + "/" + LV.S.total + "   deaths " + LV.S.deaths : LAB.on() ? "Test lab " + LAB.NOW.ver : "Playground";
   }
 
-  return { act, early, tape, watch, view, begin, resume, erase, fly, S, heroFor, HEROES, settings, tab, restart, pauseInfo, enter, hub, pickHero, pickLevel, launch, open, close, armory, gun, buy, fit, help, endCard, scene, levels };
+  return { page, notes, fresh, act, early, tape, watch, view, begin, resume, erase, fly, S, heroFor, HEROES, settings, tab, restart, pauseInfo, enter, hub, pickHero, pickLevel, launch, open, close, armory, gun, buy, fit, help, endCard, scene, levels };
 })();
