@@ -41,7 +41,7 @@ const CB = (function () {
     Healer: {
       weak: [{ n: "Core", x: 265, y: 240, r: 26 }],
       engines: [{ n: "Main engine", x: 545, y: 240, r: 26 }, { n: "Pod engine", x: 551, y: 127, r: 16 }, { n: "Pod engine", x: 551, y: 352, r: 16 }],
-      mounts: [{ n: "Arm gun", x: 44, y: 165, r: 16 }, { n: "Arm gun", x: 44, y: 312, r: 16 }, { n: "Pod gun", x: 368, y: 122, r: 14 }, { n: "Pod gun", x: 368, y: 356, r: 14 }],
+      mounts: [{ n: "Arm gun", x: 44, y: 165, r: 16 }, { n: "Arm gun", x: 44, y: 312, r: 16 }, { n: "Pod gun", x: 373, y: 125, r: 14 }, { n: "Pod gun", x: 373, y: 354, r: 14 }],
       heavy: [],
       special: [{ id: "emitter", n: "Heal emitter", x: 188, y: 240, r: 22 }],
     },
@@ -55,7 +55,7 @@ const CB = (function () {
     },
     Dreadnaught: {
       weak: [{ n: "Spine nexus", x: 370, y: 240, r: 26 }],
-      engines: [{ n: "Main engine", x: 585, y: 240, r: 22 }, { n: "Pod engine", x: 590, y: 108, r: 18 }, { n: "Pod engine", x: 590, y: 372, r: 18 }],
+      engines: [{ n: "Main engine", x: 585, y: 240, r: 22 }, { n: "Pod engine", x: 586, y: 109, r: 18 }, { n: "Pod engine", x: 586, y: 370, r: 18 }],
       mounts: [{ n: "Eye cannon", x: 190, y: 205, r: 20 }, { n: "Eye cannon", x: 190, y: 275, r: 20 }, { n: "Claw cannon", x: 40, y: 118, r: 24 },
                { n: "Claw cannon", x: 40, y: 362, r: 24 }, { n: "Rib cannon", x: 350, y: 150, r: 20 }, { n: "Rib cannon", x: 350, y: 330, r: 20 }],
       heavy: [],
