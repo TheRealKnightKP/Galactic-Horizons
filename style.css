@@ -306,3 +306,5 @@ body.cut .menu, body.cut .toast, body.cut #gameNotif, body.cut #specialToast, bo
 @media (pointer: coarse) { .menu .gh-ghost.gh-re { padding: 8px 11px; } .menu .gh-slot button.gh-era { padding: 9px 12px; min-height: 32px; } }      /* thumbs are not cursors */
 .gh-it b { white-space: nowrap; }
 .gh-rec { font-size: 11px; color: #a98a5a; padding: 6px 0 2px; } .gh-rec.got { color: #ffc46a; font-weight: bold; }
+/* a scene inside a mission: the thumbs still work (hold to skip), but nothing covers the picture */
+#storyUI { transition: opacity 0.25s; } body.scene #storyUI { opacity: 0; }

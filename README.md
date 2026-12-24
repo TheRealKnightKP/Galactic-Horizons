@@ -218,3 +218,8 @@ The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter
 - `impact.js` (IMP): freeze, flinch, debris, thump and camera punch, all from one number, the weight of the hit (1 is about one Precision shot). Numbers in `T`, one entry point per event (`landed`, `killed`, `hurt`, `shot`, `parry`, `dash`, `grab`, `blast`, `part`).
 - Freezes use `FX.hold`; `FX.hitStop` in Story Mode now goes through `IMP.freeze`. Budget: about a quarter of the time at the very most.
 - `gameSettings.impact` (0 to 1), Settings > Screen. `window.GH_NOFREEZE` turns all of it off for the tests that count frames.
+
+## V1.36.1: Mission 5, told again
+
+- `levels/l15.js`: `moon: {...}`, played by the "The moon" part of `act2.js` (dark, wrecks, signal, the scenes). Its `name` is a getter: THREE PATROLS until he is beaten.
+- `story.moon` in the save means the walk was told; delete it to see it again.

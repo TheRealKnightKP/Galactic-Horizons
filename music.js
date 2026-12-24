@@ -185,7 +185,7 @@ const MUS = (function () {
     if (S.next < now - 0.3 || S.next > now + 2) { const p = live.hero || live.base; if (p) { const n = Math.ceil((now + 0.06 - p.t0) / p.d); S.step = p.s0 + n; S.next = p.t0 + n * p.d; } else S.next = now + 0.06; }      // after a stall it finds its place in the recording again
     let g = 0; while (S.next < now + T.ahead && g++ < 12) { onStep(S.step, S.next); S.step++; S.next += 60 / bpm() / 4; }
     // under water while paused, dead, or choosing a gun
-    const m = typeof gamePaused !== "undefined" && gamePaused ? 0.028 : CUT.on() ? 1 : window.gameMode === "story" && state === "playing" ? (ST.S.deadT > 0 ? 0.03 : LV.frozen() ? 0.07 : ST.timeK && ST.timeK() < 0.9 ? 0.09 : 1) : 1; if (Math.abs(m - S.muffle) > 0.001) { S.muffle = m; filt.frequency.setTargetAtTime(18000 * m, now, m < 1 ? 0.05 : 0.12); }
+    const m = typeof gamePaused !== "undefined" && gamePaused ? 0.028 : CUT.on() ? 1 : window.gameMode === "story" && state === "playing" ? (ST.S.deadT > 0 ? 0.03 : A2.hush() ? A2.hush() : LV.frozen() ? 0.07 : ST.timeK && ST.timeK() < 0.9 ? 0.09 : 1) : 1; if (Math.abs(m - S.muffle) > 0.001) { S.muffle = m; filt.frequency.setTargetAtTime(18000 * m, now, m < 1 ? 0.05 : 0.12); }
   }
   function force(name) { const i = typeof name === "number" ? name : NAMES.indexOf(name); S.force = i >= 0 ? i : null; }
   // for the tests: run steps without sound

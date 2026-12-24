@@ -9,7 +9,7 @@ GH_MAPS[2] = {
     l12: { at: [0.155, 0.30], art: "fronts", place: "Ferro's Gap", hold: ["X", "X"], news: [["Every ship to Ferro's Gap", "before"], ["Third Fleet has left", "after"]] },
     l13: { at: [0.25, 0.68], art: "trail", place: "Past the last beacon", hold: ["H", "H"], news: [["Comet Two is late", "before"], ["Search for Comet Two is over", "after"]] },
     l14: { at: [0.345, 0.3], art: "darksun", place: "Sable's second sun", hold: ["H", "X"], news: [["Sable went dark", "before"], ["It was on for eleven seconds", "after"]] },
-    l15: { at: [0.44, 0.68], art: "shadow", place: "A dead moon", hold: ["H", "X"], news: [["Something out there flies like a Warden", "before"], ["Nobody asks Galiant about it", "after"]] },
+    l15: { at: [0.44, 0.68], art: "shadow", place: "A dead moon", hold: ["H", "X"], news: [["Three patrols went in", "before"], ["Nobody asks Galiant about it", "after"]] },
     l16: { at: [0.535, 0.3], art: "dock", place: "Lantern dock", hold: ["W", "W"], news: [["Test pilot asks for scrap metal", "before"], ["What IS that ship?", "after"]] },
     l17: { at: [0.63, 0.68], art: "road", place: "The Bone Road", hold: ["H", "X"], news: [["Convoys, always the same way", "before"], ["We know where it is", "after"]] },
     l18: { at: [0.725, 0.3], art: "eater", place: "The Sun Eater", hold: ["H", "H"], news: [["All fleets, one target", "before"], ["The shield is down", "after"]] },

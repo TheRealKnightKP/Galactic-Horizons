@@ -55,7 +55,12 @@ GH_LINES.l14 = {
   end: [["GALIANT", "It's on. The sun is on!"], ["GALIANT", "Badger, look at--"], ["GALIANT", "...Never mind."]],
 };
 GH_LINES.l15 = {
-  say_riv_hello: [["GALIANT", "White stripe. ...No."], ["GALIANT", "Badger, it's me. Badger?"], ["SHADOW", "It's me. It's me. It's me."]],
+  start: [["GALIANT", "Command, I'm at the moon. No lights. Nobody."], ["COMMAND", "...ant, say ag... breaking u..."], ["GALIANT", "Command?"]],
+  at_w1: [["GALIANT", "That's patrol one. That's what's left of patrol one."]],
+  w1: [["GALIANT", "One cut each. Straight through. Harvesters don't cut. Harvesters chew."], ["GALIANT", "They never even turned around."]],
+  at_w2: [["GALIANT", "Wait. Those aren't ours. Those are THEIRS."]],
+  w2: [["GALIANT", "Somebody out here is killing everybody."], ["GALIANT", "Two hits. Same second. From two sides."], ["GALIANT", "One ship can't do that. You need two ships that know each other. You need..."], ["GALIANT", "No."]],
+  say_riv_hello: [["GALIANT", "Badger, it's ME!"], ["SHADOW", "It's me. It's me. It's me."]],
   say_riv_again1: [["SHADOW", "Again. Like the simulator."]],
   say_riv_again2: [["SHADOW", "He always gets up. We like that about him."]],
   say_riv_cross: [["SHADOW", "Crossfire!"], ["GALIANT", "That's OURS."]],
@@ -154,7 +159,7 @@ Object.assign(GH_CUTS, {
   shadowb_in: [
     { music: "cold", set: "brief", place: "A DEAD MOON", title: "WARDEN COMMAND", cam: [-4, 50, 1.02, 2, 52, 1.14],
       cast: [{ who: "GALIANT", x: -14, y: 90, h: 46, pose: "stand", face: 1 }, { who: "COMMAND", x: 18, y: 90, h: 49, pose: "stand", face: -1, light: -1 }],
-      lines: [["COMMAND", "Three patrols lost at this moon. One ship did it. It flies like a Warden."], ["GALIANT", "Which Warden?"], ["COMMAND", "You're not going because we want you to go. You're going because you'd go anyway."]] },
+      lines: [["COMMAND", "Three patrols went to this moon. Nobody came back."], ["GALIANT", "Harvesters?"], ["COMMAND", "We don't know. The last one left its radio on. Eleven seconds of nothing, and then somebody says two words."], ["GALIANT", "What words?"], ["COMMAND", "\"Nice one.\""], ["GALIANT", "...I'll go."]] },
   ],
   shadowb_out: [
     { music: "cold", set: "patrol", solo: "Comet", cam: [0, 50, 1.0, 5, 50, 1.1], sounds: [[1.4, "boom", 0.3]], lines: [["GALIANT", "He's alive. They took him back, so he's alive."], ["GALIANT", "I'm not going to get him in this ship."]] },

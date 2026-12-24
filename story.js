@@ -240,7 +240,7 @@ const ST = (function () {
   }
 
   // every animation frame, before the game steps (game.js): the weapon wheel answers at full speed even while time is slow
-  function poll() { if (S.on && typeof player !== "undefined" && player && !gamePaused) GN.wheelTick(); }
+  function poll() { { const b = EV.on(); if (b !== S.barsCls) { S.barsCls = b; document.body.classList.toggle("scene", b); } } if (S.on && typeof player !== "undefined" && player && !gamePaused) GN.wheelTick(); }
   function timeK() { const W = GN.wheel; return S.on && W.open && performance.now() - W.at < T.wheelSlowMs ? T.wheelSlow : S.on ? DUO.slow() : 1; }
 
   function onKill(e) { if (!active() || !e || e.isAlly) return; IMP.killed(e, !e._byAlly); DUO.killed(e); if (!e._byAlly) { STY.onKill(e); HX.onKill(e); } LV.onKill(e); EAT.died(e); }
