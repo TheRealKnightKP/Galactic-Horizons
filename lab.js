@@ -1,4 +1,4 @@
-// lab.js - the test lab (V1.21.0, now about V1.38). Module LAB. Story Mode, under Practice.
+// lab.js - the test lab (V1.21.0, now about V1.39). Module LAB. Story Mode, under Practice.
 //
 // Whatever is new in this version, set up so you can try it: ships that come back, a list of things to do that ticks itself off, and a few switches.
 // EVERY UPDATE CHANGES `NOW`: the title, the list, the ships and the switches. Nothing else in here needs touching.
@@ -12,20 +12,20 @@ const LAB = (function () {
   const hide = () => { const a = Math.random() * 6.2832; BOX.begin("lab", Object.assign({}, GH_BOXES.l06, { at: [window.quadW / 2 + Math.cos(a) * 1500, Math.max(200, Math.min(window.quadH - 200, window.quadH / 2 + Math.sin(a) * 1500))] })); };
   const NOW = {
     quick: "mid",
-    ver: "1.38", title: "NOT JUST FIGHTS", sub: "four missions got a new middle. Three of them can be tried right here",
+    ver: "1.39", title: "CUT THE LINES", sub: "lines of sunlight you can cut, floors you can shoot out, and missions that start at once",
     list: [
-      ["run", "MIDDLE: catch the courier. Use the hook", () => S.saw.midDone && S.saw.midDone.chase],
+      ["lines", "MIDDLE: cut both lines. Try the hook on a gun", () => S.saw.midDone && S.saw.midDone.lines],
+      ["glass", "MIDDLE: GLASS. Shoot out a window", () => MID.S.panes.some(p => p.st > 0) && !S.mid && (S.saw.glass = true) || S.saw.glass],
+      ["out", "Get three ships pulled through one window", () => MID.S.panes.some(p => p.out > 2) && (S.saw.out3 = true) || S.saw.out3],
+      ["run", "MIDDLE: catch the courier", () => S.saw.midDone && S.saw.midDone.chase],
       ["guns", "MIDDLE: wake the three guns", () => S.saw.midDone && S.saw.midDone.power],
       ["bomb", "MIDDLE: stop the three bombers", () => S.saw.midDone && S.saw.midDone.bombers],
-      ["dash", "Dash five times and watch what stays behind", () => (IMP.S.n.dash || 0) > 4],
-      ["open", "Blow the armor off the Bulwark and look inside", () => S.saw.open],
-      ["scene", "Pick a SCENE and WATCH it", () => S.saw.n > 0],
     ],
     ships: [["Raptor", 460, -0.4, 3], ["Rouge", 620, 0.9, 1], ["Corsair", 640, 2.6, 1], ["Sprite", 520, -2.0, 3], ["Bulwark", 980, 0.2, 1]],
     born: (e) => { S.saw = S.saw || {}; if (S.saw.pp === undefined) { S.saw.pp = GN.S.perfects; IMP.S.n = {}; } if (!BOX.S.test) hide(); if (!him()) { DUO.reset(true); WING.spawn("Badger", player.x - 80, player.y + 70, { name: "BADGER" }); } },
     watch: () => { const b = him(); if (S.slots.some(q => q.e && q.e.type === "Bulwark" && q.e._rx && q.e._rx.open > 0)) S.saw.open = true; for (const q of S.slots) if (q.e && q.e.type === "Corsair" && q.e.dead) S.saw.corsair = true; if (BOX.S.str > 0.02) S.saw.heard = true; if (BOX.S.str > 0.72) S.saw.warm = true; if (b && b.down > 0 && b.down < 9999 && --b.down === 0) b.vanguardActive = false; },
     switches: [
-      ["mid", "MIDDLE", [["NONE", ""], ["COURIER", "chase"], ["GUNS", "power"], ["BOMBERS", "bombers"]], (v) => middle(v)],
+      ["mid", "MIDDLE", [["NONE", ""], ["LINES", "lines"], ["GLASS", "glass"], ["COURIER", "chase"], ["GUNS", "power"], ["BOMBERS", "bombers"]], (v) => middle(v)],
       ["film", "SCENE", FILMS, () => {}],
       ["play", "WATCH", [["▶", 0], ["▶", 1]], () => { if (S.t > 0) film(); }],
       ["song", "SONG", SONGS, (v) => { S.song = v; if (S.t > 0 && v) (S.saw.songs = S.saw.songs || new Set()).add(v); }],
@@ -41,7 +41,7 @@ const LAB = (function () {
   };
   // one of the four middles, here in the arena (mid.js)
   function middle(v) { for (const e of enemies) if (e._enc === "mid") e.dead = true; MID.begin(); S.mid = v && S.t > 0 ? MID.demo(v, window.quadW / 2, window.quadH / 2) : null; if (!S.mid) return; LV.S.enc = LV.S.enc || {}; LV.S.wave = LV.S.wave || {}; for (const q of S.slots) { if (q.e) q.e.dead = true; q.e = null; q.t = 1; } const w = NOW.switches.find(s => s[0] === "mid"); FX.label(player.x + player.w / 2, player.y - 40, w[2][S.val.mid][0], "#ffd98a", 20, 110); }
-  function middling() { if (!S.mid) return; for (const q of S.slots) q.t = Math.min(q.t, 60); if (MID.step(S.mid)) { (S.saw.midDone = S.saw.midDone || {})[S.mid.job] = 1; S.mid = null; S.val.mid = 0; SND.play("perfect"); bar(); } MID.tick(); }
+  function middling() { if (!S.mid) { MID.tick(); return; } for (const q of S.slots) q.t = Math.min(q.t, 60); if (MID.step(S.mid)) { (S.saw.midDone = S.saw.midDone || {})[S.mid.job] = 1; S.mid = null; S.val.mid = 0; SND.play("perfect"); bar(); } MID.tick(); }
   const S = { mid: null, on: false, kills: 0, slots: [], val: {}, done: {}, quiet: false, safe: true, t: 0 };
   const on = () => S.on && window.gameMode === "story";
   function open() { S.on = true; S.open = false; Object.assign(NOX.S, { baits: 0, hid: 0, never: 0 }); S.kills = 0; S.saw = {}; RIV.begin(); EAT.begin(); MID.begin(); S.mid = null; S.t = 0; S.done = {}; S.quiet = false; S.slots = []; RX.reset(); for (const s of NOW.ships) for (let i = 0; i < s[3]; i++) S.slots.push({ s, i, e: null, t: 0 }); for (const w of NOW.switches) { S.val[w[0]] = 0; w[3](w[2][0][1]); } for (const q of S.slots) put(q); bar(); }

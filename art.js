@@ -22,6 +22,7 @@ const ART = (function () {
   const canvas = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 
   function planet(p) {
+    if (p.pic && !(p.pic.complete && !p.pic.naturalWidth)) return null;      // it is painted already, or its picture is on the way
     const dim = p.dim === undefined ? 1 : p.dim, key = [p.c1, p.c2, p.c3, p.kind, p.seed, p.x, dim].join(); let cv = cache.get(key); if (cv) return cv;
     const N = gameSettings.quality === "high" ? T.planet : T.planetLow, R = N / 2 / 1.09, C = N / 2; cv = canvas(N, N); const c = cv.getContext("2d"), im = c.createImageData(N, N), D = im.data;
     const A = rgb(p.c1), B = rgb(p.c2), X = p.c3 ? rgb(p.c3) : mix(A, [255, 255, 255], 0.5), kind = p.kind || "rock", sd = p.seed === undefined ? Math.round(p.x || 0) % 97 : p.seed, tl = 0.35, ct = Math.cos(tl), st = Math.sin(tl), atm = mix(A, [190, 220, 255], 0.55);
@@ -49,7 +50,7 @@ const ART = (function () {
   }
   function drawPlanet(c, p, sx, sy, r) {
     const im = p.pic; if (im && im.complete && im.naturalWidth) { const hx = r * (p.ring ? 2.09 : 1.09), hy = r * (p.ring ? 1.11 : 1.09); c.drawImage(im, sx - hx, sy - hy, hx * 2, hy * 2); return; }      // painted in advance by tools/planets, rings and all
-    const cv = planet(p), q = r * 1.09;
+    const cv = planet(p), q = r * 1.09; if (!cv) return;
     if (p.ring) ring(c, p, sx, sy, r, true); c.drawImage(cv, sx - q, sy - q, q * 2, q * 2); if (p.ring) ring(c, p, sx, sy, r, false);
   }
   // the world behind the title and the opening: the same planet, baked once at full size into a picture
@@ -72,9 +73,10 @@ const ART = (function () {
   const PAL = { rock: ["#8d8173", "#2b2722"], iron: ["#8a8f98", "#23262c"], ice: ["#b9d6ea", "#2c4a63"], rust: ["#a86a45", "#33190f"], ember: ["#7a5a55", "#1d1012"], hot: ["#d8622a", "#3a0f08"], crystal: ["#d6f6ff", "#2f7fae"], bone: ["#cbb894", "#3d2f24"] };
   // the ground of an asteroid: a painted tile of slopes and shade (tools/planets/rock.c) laid over a lumpy ball. The light is worked out for the way each rock is turned
   let _gnd = null, _gwait = false; function ground() { if (_gnd) return _gnd; const im = getImage("rock_ground.webp"); if (!im.complete) return (_gwait = true, null); _gwait = false; if (!im.naturalWidth) return null; try { const c = canvas(512, 512), x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(im, 0, 0, 512, 512); _gnd = x.getImageData(0, 0, 512, 512).data; } catch (e) { _gnd = null; } return _gnd; }
-  function bakeRock(k) {
-    const G = ground(), hi = gameSettings.quality === "high", pad = 4, n = k.pts.length, M = Math.max(...k.pts) * 1.03, q = Math.max(0.55, Math.min(hi ? 1.9 : 1.3, (hi ? 210 : 150) / k.r)), N = Math.ceil(M * 2 * q) + pad * 2, C = N / 2, cv = canvas(N, N), c = cv.getContext("2d"), im = c.createImageData(N, N), D = im.data;
-    const P = PAL[k.pal] || PAL.rock, A = rgb(P[0]), B = rgb(P[1]), ca = Math.cos(k.rot || 0), sa = Math.sin(k.rot || 0), lx = L[0] * ca + L[1] * sa, ly = -L[0] * sa + L[1] * ca, ox = (Math.abs(k.x) * 0.37 | 0) % 512, oy = (Math.abs(k.y) * 0.53 | 0) % 512, cry = !!k.cry || k.pal === "crystal", hot = !!k.hot || k.pal === "hot", TS = 0.62 + 40 / k.r;
+  // every pixel of one rock. Nothing from outside is used in here: the same text also runs in a worker
+  function stone(k, G) {
+    const pad = 4, hi = k.hi, L = k.L, sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, n = k.pts.length, M = Math.max(...k.pts) * 1.03, q = Math.max(0.55, Math.min(hi ? 1.9 : 1.3, (hi ? 210 : 150) / k.r)), N = Math.ceil(M * 2 * q) + pad * 2, C = N / 2, D = new Uint8ClampedArray(N * N * 4);
+    const A = k.A, B = k.B, ca = Math.cos(k.rot || 0), sa = Math.sin(k.rot || 0), lx = L[0] * ca + L[1] * sa, ly = -L[0] * sa + L[1] * ca, ox = (Math.abs(k.x) * 0.37 | 0) % 512, oy = (Math.abs(k.y) * 0.53 | 0) % 512, cry = !!k.cry || k.pal === "crystal", hot = !!k.hot || k.pal === "hot", TS = 0.62 + 40 / k.r;
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       const x = (i + 0.5 - C) / q, y = (j + 0.5 - C) / q, dd = Math.hypot(x, y) || 1e-6, a = (Math.atan2(y, x) / 6.28319 + 1) % 1 * n, i0 = a | 0, f = a - i0, r0 = k.pts[i0 % n], r1 = k.pts[(i0 + 1) % n], o = (j * N + i) * 4;
       if (cry) {      // cut like a gem: one flat face for every side and a table on top
@@ -85,10 +87,33 @@ const ART = (function () {
       const e = f * f * (3 - 2 * f), R = (r0 + (r1 - r0) * (f * 0.45 + e * 0.55)) * (1 + (gs - 0.5) * 0.05), d = dd / R; if (d >= 1.01) continue; const s = 0.16 * d + 0.76 * Math.pow(d, 3.2), z = Math.sqrt(Math.max(0.02, 1 - s * s)), nx = x / dd * s - (gx * 0.75 + lx0 * 0.4) * z, ny = y / dd * s - (gy * 0.75 + ly0 * 0.4) * z, l = Math.hypot(nx, ny, z), nl = (nx * lx + ny * ly + z * L[2]) / l, lit = Math.max(0, nl) * 1.12, sh = 0.36 + gs * 1.02, back = Math.max(0, -(nx * lx + ny * ly) / l - 0.35) * 0.35, rim = 1 - 0.55 * sm(0.86, 1, d);
       for (let q2 = 0; q2 < 3; q2++) D[o + q2] = Math.min(255, (A[q2] * lit * sh + B[q2] * (0.34 + 0.3 * sh)) * rim + [70, 96, 150][q2] * back); if (hot && G) { const g = sm(0.47, 0.30, gs) * (0.5 + 0.5 * z); D[o] = Math.min(255, D[o] + 255 * g); D[o + 1] = Math.min(255, D[o + 1] + 105 * g * g); D[o + 2] = Math.min(255, D[o + 2] + 24 * g * g); } D[o + 3] = 255 * sm(1.01, 1.01 - 1.6 / (R * q), d);
     }
-    c.putImageData(im, 0, 0); k._cv = cv; k._q = N / q; return cv;
+    return { D, N, w: N / q };
+  }
+  const brief = (k) => { const P = PAL[k.pal] || PAL.rock; return { x: k.x, y: k.y, r: k.r, pts: k.pts, rot: k.rot, pal: k.pal, cry: !!k.cry, hot: !!k.hot, hi: gameSettings.quality === "high", L, A: rgb(P[0]), B: rgb(P[1]) }; };
+  function put(k, cv, w) { k._cv = cv; k._q = w; k._at = performance.now(); if (k._key) made.set(k._key, [cv, w]); }
+  function bakeRock(k) { const o = stone(brief(k), ground()), cv = canvas(o.N, o.N); cv.getContext("2d").putImageData(new ImageData(o.D, o.N, o.N), 0, 0); put(k, cv, o.w); return cv; }
+  // Rocks are made next to the game, in a worker (V1.39): a field of a hundred used to stop it for more than half a second and then make every frame of the first seconds late.
+  // made: what is done already, by level, so trying again is instant. flying: what the worker has. If it does not answer, the old way still works
+  const made = new Map(), flying = new Map(); let _wk = null, _id = 0, _quiet = 0;
+  function worker() {
+    if (_wk !== null) return _wk; _wk = false; if (window.GH_NOWORKER || typeof Worker === "undefined" || typeof createImageBitmap === "undefined") return false;
+    try {
+      const src = "const stone = " + stone.toString() + "; let G = null; onmessage = async (e) => { const m = e.data; if (m.G !== undefined) { G = m.G; return; } const o = stone(m.k, G); let b = null; try { b = await createImageBitmap(new ImageData(o.D, o.N, o.N)); } catch (x) {} if (b) postMessage({ id: m.id, b, w: o.w }, [b]); else postMessage({ id: m.id, D: o.D, N: o.N, w: o.w }, [o.D.buffer]); };";
+      _wk = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" }))); _wk.onerror = () => { _wk = false; for (const k of flying.values()) queue.unshift(k); flying.clear(); };
+      _wk.onmessage = (e) => { const m = e.data, k = flying.get(m.id); flying.delete(m.id); _quiet = 0; if (k && !k._cv) { let cv = m.b; if (!cv) { cv = canvas(m.N, m.N); cv.getContext("2d").putImageData(new ImageData(m.D, m.N, m.N), 0, 0); } put(k, cv, m.w); } send(); };
+      _wk.postMessage({ G: ground() });
+    } catch (e) { _wk = false; } return _wk;
+  }
+  function send() { if (!_wk) return; while (queue.length && flying.size < 4) { const k = queue.shift(); if (k._cv) continue; flying.set(++_id, k); _wk.postMessage({ id: _id, k: brief(k) }); } }
+  // one mission's rocks, the nearest to x, y first. key: they are kept under it (three missions at most)
+  function bakeAll(list, x, y, key, early) {
+    queue.length = 0; if (key) { const q = key + gameSettings.quality + "|"; const L0 = [...new Set([...made.keys()].map(k => k.split("|")[0] + "|"))].filter(k => k !== q); while (L0.length > 2) { const d = L0.shift(); for (const k of [...made.keys()]) if (k.startsWith(d)) made.delete(k); } list.forEach((k) => { k._key = q + (k.x | 0) + "," + (k.y | 0) + "," + k.r.toFixed(1); const m = made.get(k._key); if (m) { k._cv = m[0]; k._q = m[1]; k._at = 0; } }); }
+    for (const k of list.filter(k => !k._cv).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))) { k._wait = true; queue.push(k); } if (!_gnd && (ground(), _gwait)) { getImage("rock_ground.webp").addEventListener("load", () => step(), { once: true }); return; } if (worker()) { _quiet = 0; send(); return; } if (early) { queue.length = 0; return; } const t0 = performance.now(); for (let i = 0; i < 6 || queue.length && performance.now() - t0 < 600; i++) step();
   }
   function rock(k) { if (k._cv) return k._cv; if (!k._wait) { k._wait = true; queue.push(k); } return null; }
-  function bakeAll(list, x, y) { queue.length = 0; const l = list.slice().sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)); for (const k of l) { k._wait = true; queue.push(k); } const t0 = performance.now(); for (let i = 0; i < 6 || queue.length && performance.now() - t0 < 600; i++) step(); }      // as many as fit before the level starts: later, each one costs a frame
-  function step() { if (!_gnd && (ground(), _gwait)) return; const k = queue.shift(); if (k && !k._cv) bakeRock(k); }      // one a frame, so a big field never stops the game
-  return { T, ground, waiting: () => !_gnd && (ground(), _gwait), titlePlanet, L, planet, drawPlanet, rock, bakeAll, step, fbm, noise, h3, mix, rgb, sm, canvas, clear: () => { cache.clear(); queue.length = 0; }, forget: (n) => { for (const k of [...cache.keys()].slice(0, Math.max(0, cache.size - n))) cache.delete(k); }, left: () => queue.length };
+  function step() {                                              // once a frame
+    if (!queue.length && !flying.size) return; if (!_gnd && (ground(), _gwait)) return;
+    if (worker()) { send(); if (++_quiet < 90 || !flying.size) return; const [id, k] = flying.entries().next().value; flying.delete(id); if (!k._cv) bakeRock(k); return; } const k = queue.shift(); if (k && !k._cv) bakeRock(k);      // one a frame, so a big field never stops the game
+  }
+  return { T, ground, waiting: () => !_gnd && (ground(), _gwait), titlePlanet, L, planet, drawPlanet, rock, bakeAll, step, fbm, noise, h3, mix, rgb, sm, canvas, clear: () => { cache.clear(); queue.length = 0; }, forget: (n) => { for (const k of [...cache.keys()].slice(0, Math.max(0, cache.size - n))) cache.delete(k); }, left: () => queue.length + flying.size, busy: () => _wk !== false, made };
 })();

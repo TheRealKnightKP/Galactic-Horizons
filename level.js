@@ -58,7 +58,7 @@ const LV = (function () {
     CUR = key && defs()[key] ? defs()[key] : L; S.key = CUR === L ? "level" : key;
     Object.assign(S, { on: true, hero, clock: 0, scriptT: 0, next: 0, boss: false, kills: 0, total: totalEnemies(), deaths: 0, cps: [], cpCount: 0, cpFlash: 0, done: false, endT: 0, shown: false, result: null, spawnedSinceCp: 0, enc: {}, wave: {}, calm: 0, gate: false, saved: null });
     SNF.begin(); if (CUR.skin) { player.img = getImage(SHIPS[CUR.skin].image); player._skin = CUR.skin; } SIM.begin(CUR); JOB.begin(); MID.begin(); RIV.begin(); BOX.begin(CUR === L ? null : key);
-    if (lin()) { player.x = CUR.start.x - player.w / 2; player.y = CUR.start.y - player.h / 2; TER.load(CUR); ART.forget(8); if (CUR.env && CUR.env.planets) ready(S.key); buildRocks(); S.rockHits = 0; ART.bakeAll(rocks.filter(k => !k.tall), CUR.start.x, CUR.start.y); TER.tops(rocks.filter(k => k.tall), CUR.start.x, CUR.start.y); if (TER.kind() === "atmo") TER.cloudArt(); for (const p of (CUR.env && CUR.env.planets) || []) { if (p.dim === undefined) p.dim = 0.5; ART.planet(p); } }      // paint everything now, not in the middle of a fight
+    if (lin()) { player.x = CUR.start.x - player.w / 2; player.y = CUR.start.y - player.h / 2; TER.load(CUR); ART.forget(8); if (CUR.env && CUR.env.planets) ready(S.key); buildRocks(); S.rockHits = 0; ART.bakeAll(rocks.filter(k => !k.tall), CUR.start.x, CUR.start.y, S.key); TER.tops(rocks.filter(k => k.tall), CUR.start.x, CUR.start.y); if (TER.kind() === "atmo") TER.cloudArt(); for (const p of (CUR.env && CUR.env.planets) || []) { if (p.dim === undefined) p.dim = 0.5; ART.planet(p); } }      // paint everything now, not in the middle of a fight
     else { rocks = []; TER.load(null); }
     S.start = { x: player.x, y: player.y };
     for (const [t, x, y, o] of (lin() && CUR.allies) || []) WING.spawn(t, x, y, o); HX.escort(); if (lin()) ACT.begin(S.key); A2.begin(); EAT.begin(); S.wing0 = WING.pack();
@@ -135,7 +135,7 @@ const LV = (function () {
       if (en.run) e._opt = true; else e._lv = true; e._enc = en.id; if (en.raid) e._raid = true; if (o) { if (o.set) Object.assign(e, o.set); if (o.boss) e._boss = true; if (o.name) e._name = o.name; if (o.hp) { e.hp = e.maxHp = Math.round(e.maxHp * o.hp); } if (o.size) { e.w = Math.round(e.w * o.size); e.h = Math.round(e.h * o.size); e.x = x - e.w / 2; e.y = y - e.h / 2; } }
       LOOK.warp(e);
     }
-    if (n) { FX.label(pcx(), player.y - 30, "WAVE " + (n + 1) + " OF " + wavesOf(en).length, "#ffb04a", 13, 60); return; }
+    if (n && MID.is(en)) return; if (n) { FX.label(pcx(), player.y - 30, "WAVE " + (n + 1) + " OF " + wavesOf(en).length, "#ffb04a", 13, 60); return; }
     for (const [t, x, y, o] of en.allies || []) WING.spawn(t, x, y, o);
     FX.label(pcx(), player.y - 30, en.name, en.boss ? "#ff4d6e" : "#9fb4c8", en.boss ? 16 : 12, en.boss ? 90 : 60);
     if (en.boss) ST.buzz(80, "boss");
@@ -170,9 +170,12 @@ const LV = (function () {
   // asteroid fields: deterministic rocks from each field's seed, so a retry is the same level
   let rocks = [];
   // everything a mission shows is fetched while you look at it on the map: its worlds, its rocks, its walls and the rooms of its scenes
+  // and its rocks, while you look at it on the map
+  function early(k) { const L = GH_LEVELS[k]; if (!L || active() || !L.start) return; const l = rocksOf(L); MID.stones(l, L); ART.bakeAll(l.filter(q => !q.tall), L.start.x, L.start.y, k, true); }
   function ready(k) { const L = GH_LEVELS[k]; if (!L) return; getImage("rock_ground.webp"); (L.env && L.env.planets || []).forEach((p, i) => { p.pic = getImage("planet_" + k + "_" + i + ".webp"); if (p.pic.decode) p.pic.decode().catch(() => {}); }); if (L.map && L.map.ground && L.map.ground.pic) getImage(L.map.ground.pic); if (L.map && L.map.carve) getImage("tiles_" + (L.map.look || "steel") + ".webp"); for (const id of [L.intro, L.outro]) if (window.GH_CUTS && GH_CUTS[id]) STG.need(GH_CUTS[id]); }
-  function buildRocks() {
-    rocks = [];
+  // the rocks of a mission are the same every time, so they can be made before it starts
+  function rocksOf(L) {
+    const rocks = [], CUR = L;
     for (const f of (CUR.env && CUR.env.fields) || []) {
       let r = f.seed >>> 0; const rnd = () => { r = (r * 1664525 + 1013904223) >>> 0; return r / 4294967296; };
       for (let i = 0; i < f.n; i++) {
@@ -182,8 +185,9 @@ const LV = (function () {
         rocks.push({ x: f.x + Math.cos(a) * d, y: f.y + Math.sin(a) * d, r: cry ? rad * 0.62 : rad, pts, rot: rnd() * 6.28, pal: hot ? "hot" : cry ? "crystal" : f.pal || (CUR.env && CUR.env.rock), hot, cry, hp: 60 + rad * 1.2, drift: f.drift, tall: f.tall, f, cd: 0 });
       }
     }
-    MID.stones(rocks, CUR);
+    return rocks;
   }
+  function buildRocks() { rocks = rocksOf(CUR); rocks.forEach((k, i) => { k._n = i; }); MID.stones(rocks, CUR); }
   // ── Rocks that do something ──
   // hot: full of fuel. Any shot sets it off and everything near it pays, you too. crystal: bends a hitscan to the nearest ship like a ball does, then goes dark for a while
   function heatRock(k, dmg, mine) { if (k.dead) return; k.hp -= dmg; k.lit = 14; if (k.hp <= 0) blow(k, mine); }
@@ -354,8 +358,8 @@ const LV = (function () {
       if (Math.abs(k.x - cam.x) > vw * far + k.r || Math.abs(k.y - cam.y) > vh * far + k.r) continue;
       S.drawn++; if (k.tall) { TER.spire(c2, k); continue; }
       c2.save(); c2.translate(k.x, k.y); c2.rotate(k.rot); const cv = ART.rock(k);
-      if (cv) c2.drawImage(cv, -k._q / 2, -k._q / 2, k._q, k._q);
-      else { c2.beginPath(); for (let i = 0; i < k.pts.length; i++) { const a = i / k.pts.length * 6.2832; c2[i ? "lineTo" : "moveTo"](Math.cos(a) * k.pts[i], Math.sin(a) * k.pts[i]); } c2.closePath(); c2.fillStyle = "#4a4640"; c2.fill(); }
+      if (cv) { const al = k._at ? Math.min(1, (performance.now() - k._at) / 260) : 1; if (al < 1) c2.globalAlpha = al; else k._at = 0; c2.drawImage(cv, -k._q / 2, -k._q / 2, k._q, k._q); c2.globalAlpha = 1; }
+      else if (!ART.busy()) { c2.beginPath(); for (let i = 0; i < k.pts.length; i++) { const a = i / k.pts.length * 6.2832; c2[i ? "lineTo" : "moveTo"](Math.cos(a) * k.pts[i], Math.sin(a) * k.pts[i]); } c2.closePath(); c2.fillStyle = "#4a4640"; c2.fill(); }
       c2.restore();
       if (k.hot || k.cry) { const on = k.lit > 0, p = 0.5 + 0.5 * Math.sin(frameCount * 0.07 + k.x); c2.globalCompositeOperation = "lighter"; LOOK.light(c2, k.x, k.y, k.r * (on ? 2 : 1.35), k.hot ? "#ff5a1a" : "#7fd8ff", k.hot ? 0.3 + 0.2 * p + (on ? 0.4 : 0) : k.cd > 0 ? 0.08 : 0.35 + 0.15 * p); c2.globalCompositeOperation = "source-over"; c2.globalAlpha = 1; }
     }
@@ -410,5 +414,5 @@ const LV = (function () {
 
   function info() { return { on: S.on, clock: S.clock, scriptT: S.scriptT, next: S.next, boss: S.boss, kills: S.kills, total: S.total, deaths: S.deaths, cps: S.cps.length, cpCount: S.cpCount, done: S.done, shown: S.shown, alive: alive(), result: S.result, key: S.key, enc: S.enc, gate: S.gate, rocks: rocks.length, drawn: S.drawn, rockHits: S.rockHits }; }
 
-  return { ready, live, wake, SLOTS, useSlot, peek, putSlot, eraseSlot, isOpen, slot: () => _slot, recount, L, S, ORDER, begin, close, update, rollback, onKill, finish, gradeOf, result, drawHUD, frozen, info, showEnd, on: active, saveCheckpoint, alive, fmt, has, worldOf, drawBackdrop, drawWorld, loadSave, writeSave, nextOf, wavesOf, block, anchorAt, crystals, struck, shootLine, blow, recordRun, bestOf, wipeSave, target, defs, cur: () => CUR, rocks: () => rocks };
+  return { early, ready, live, wake, SLOTS, useSlot, peek, putSlot, eraseSlot, isOpen, slot: () => _slot, recount, L, S, ORDER, begin, close, update, rollback, onKill, finish, gradeOf, result, drawHUD, frozen, info, showEnd, on: active, saveCheckpoint, alive, fmt, has, worldOf, drawBackdrop, drawWorld, loadSave, writeSave, nextOf, wavesOf, block, anchorAt, crystals, struck, shootLine, blow, recordRun, bestOf, wipeSave, target, defs, cur: () => CUR, rocks: () => rocks };
 })();

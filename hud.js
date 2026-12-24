@@ -51,7 +51,7 @@ const HUD = (function () {
     const t = LV.target(), boss = enemies.find(e => e._boss && !e.dead);
     if (SNF.S.boss && SNF.S.e) SNF.bar(c, x, y); else if (boss) bossBar(c, boss, x, y);                            // a boss gets the whole top
     else { S.bossS = 1; if (t) text(c, t.t, x, y + 14 * u, "#9fe8ff", 9.5 * u, "center"); }
-    if (L.cpFlash > 0 && !(boss && EV.S.line)) text(c, "CHECKPOINT", x, y + (boss ? 72 : 28) * u, "#7dff8a", 12 * u, "center", Math.min(1, L.cpFlash / 30));
+    if (L.cpFlash > 0 && !(boss && EV.S.line)) text(c, "CHECKPOINT", x, y + (boss ? 72 : 28) * u + (boss ? 0 : JOB.low()), "#7dff8a", 12 * u, "center", Math.min(1, L.cpFlash / 30));
     if (!t || L.done) return; const sx = GAME_W / 2 + (t.x - cam.x) * cam.zt, sy = GAME_H / 2 + (t.y - cam.y) * cam.zt; if (sx > 30 && sx < GAME_W - 30 && sy > 40 && sy < GAME_H - 60) return;
     const a = Math.atan2(sy - GAME_H / 2, sx - GAME_W / 2), mx = GAME_W / 2 - (touch() ? 150 : 40), my = GAME_H / 2 - (touch() ? 62 : a > 0 ? 112 : EV.S.line ? 108 : 78), q = Math.min(mx / Math.abs(Math.cos(a) || 1e-6), my / Math.abs(Math.sin(a) || 1e-6)), ax = GAME_W / 2 + Math.cos(a) * q, ay = GAME_H / 2 + Math.sin(a) * q;
     c.globalAlpha = 0.75 + 0.25 * Math.sin(frameCount * 0.12); c.fillStyle = "#9fe8ff"; c.save(); c.translate(ax, ay); c.rotate(a); c.beginPath(); c.moveTo(13, 0); c.lineTo(-8, -9); c.lineTo(-3, 0); c.lineTo(-8, 9); c.closePath(); c.fill(); c.restore();

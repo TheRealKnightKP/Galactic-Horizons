@@ -245,3 +245,10 @@ The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter
 - `look.js`: brushes for every effect: `tracer`, `beam`, `shock`, `zone`, `lane`, `puffs`, `ghost`. A shape is counted once (`maskOf`), a colour is two strokes (`dye`). `skin.js` `burn()` is engine fire. `react.js` `hole()` is what you see under an open plate.
 - `events.js`: a talk waits for the one before it (`S.wait`), and what belongs to a part that is over is not said.
 - `level.js` `target()`: the nearest ship and how many are left.
+
+## V1.39.0: Cut the lines
+
+- `mid.js`: a fifth job, `lines` (in `l04`, encounter `lines`; everything before it moved down by 2600), and `panes: [[x, y, w, h]]` in a level: glass that can be shot out (`l07`).
+- `art.js`: rocks are made in a worker (`worker()`, the text of `stone()` runs there) and kept by mission (`made`). `LV.early(key)` starts it from the map, `LOOK.early(key)` does the sky and the brushes. Without workers it falls back to the old way. Painted worlds are not worked out a second time any more.
+- `look.js`: `hits()` and `deaths()` draw the old marks of `game.js` with the new brushes.
+- `events.js`: a talk can have `now: true` (does not wait) or `wait: frames`.

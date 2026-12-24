@@ -164,9 +164,10 @@ const LOOK = (function () {
     _bg = { cv: big, layers, COLS, W: GAME_W + 140, H: GAME_H + 92 };
   }
   const PAL0 = { bg: "#04070f", c1: "#3a2f8a", c2: "#14607a", k: 0.42 };
+  const skyKey = (k, pal) => k + pal.bg + pal.c1 + pal.c2 + (pal.k || "") + GAME_W;
   function backdrop(c) {
     if (SIM.backdrop(c) || TER.backdrop(c)) return;
-    const lv = LV.on() && LV.cur() && LV.cur().env, pal = (lv && lv.sky) || PAL0, key = ((LV.S && LV.S.key) || "free") + pal.bg + pal.c1 + pal.c2 + (pal.k || "") + GAME_W; if (key !== _bgKey) { _bgKey = key; build(key, pal); }
+    const lv = LV.on() && LV.cur() && LV.cur().env, pal = (lv && lv.sky) || PAL0, key = skyKey((LV.S && LV.S.key) || "free", pal); if (key !== _bgKey) { _bgKey = key; build(key, pal); }
     const cam = ST.S.cam, W = GAME_W, H = GAME_H, qw = window.quadW || 6000, qh = window.quadH || 3600;
     c.globalAlpha = 1; c.drawImage(_bg.cv, Math.round(-70 - (cam.x / qw - 0.5) * 112), Math.round(-46 - (cam.y / qh - 0.5) * 74), _bg.W, _bg.H);      // it hangs far back: over a whole map it only drifts a little
     if (pal.noStars) return;
@@ -202,10 +203,13 @@ const LOOK = (function () {
     }
     c.restore();
   }
+  let _brushed = false; function brushes() { if (_brushed) return; _brushed = true; const z = page(2, 2).getContext("2d"); tracer(z, 0, 0, 0, 9, 3, "#ff4a5a", 1); beam(z, 0, 0, 5, 5, 9, "#ffffff", 1); lane(z, 0, 0, 0, 9, 9, 1, "#ff5a3a"); for (const q of ["#ffd9a0", "#ff8a4a", "#ffffff", "#ffe14a", "#ffb04a", "#7fd0ff", "#9fe8ff", "#ff9a7a"]) shock(z, 0, 0, 3, q, 1); zone(z, 0, 0, 3, 0.5, "#ff8a3a"); SKIN.burn(z, "#ffb45a", 0, 0, 3, 3, 0, 1); }
+  // things a mission needs that can be made while you look at it on the map (V1.39)
+  function early(k) { const L = GH_LEVELS[k]; if (window.gameMode === "story" && state === "playing") return; brushes(); if (!L || !L.env || L.map) return; const pal = L.env.sky || PAL0, key = skyKey(k, pal); if (key !== _bgKey) { _bgKey = key; build(key, pal); } }
   // before a level starts: every kind of ship in it is drawn once where nobody sees it, so its pictures, its scratch picture and its guns are there when it arrives (V1.37)
   function prewarm(list) {
     const cam = ST.S.cam; for (const [t, n] of list) { const d = ENEMIES[t] || FOE.EXTRA[t], w = ST.T.size[t] || 60; if (!d || t === "Dominion" || !d.image) continue; const os = []; for (let i = 0; i < Math.min(5, n); i++) { const o = { type: t, x: cam.x - w / 2, y: cam.y - w * 0.375, w, h: w * 0.75, img: getImage(d.image), rotation: 0, spriteAngleOffset: Math.PI, vx: 1, vy: 0, speed: 2, hp: 1, maxHp: 1, _hitF: 0 }; if (!o.img.complete || !o.img.naturalWidth) break; try { if (KIT.wants(o)) KIT.attach(o); ship(o); } catch (e) {} os.push(o); } for (const o of os) SKIN.free(o); }
-    { const z = page(2, 2).getContext("2d"); tracer(z, 0, 0, 0, 9, 3, "#ff4a5a", 1); beam(z, 0, 0, 5, 5, 9, "#ffffff", 1); lane(z, 0, 0, 0, 9, 9, 1, "#ff5a3a"); for (const q of ["#ffd9a0", "#ff8a4a", "#ffffff", "#ffe14a", "#ffb04a", "#7fd0ff", "#9fe8ff", "#ff9a7a"]) shock(z, 0, 0, 3, q, 1); zone(z, 0, 0, 3, 0.5, "#ff8a3a"); SKIN.burn(z, "#ffb45a", 0, 0, 3, 3, 0, 1); }      // the brushes
+    brushes();      // the brushes
     getImage("tiles_bone.webp"); for (const q of ["#ffe2a8", "#8fdcff", "#ffd9a0", "#ff7a2a", "#ff5a2a", "#ff4a5a", "#ffa03a", "#ffe9b8", "#ffb04a", "#7dffb0", "#7fd0ff", "#9fe8ff"]) glow(q);
   }
   // where you were a moment ago: the shape of your ship in light (V1.38)
@@ -236,6 +240,17 @@ const LOOK = (function () {
     c.globalCompositeOperation = "lighter"; for (const p of L) { const v = puffOf(p.color); if (v.dark || !edgeOn(p.x, p.y, 40)) continue; const t = Math.min(1, p.life / p.maxLife), s = Math.hypot(p.vx, p.vy); if (p.shape === "blade" || p.size < 3 && s > 0.35) { const k = p.shape === "blade" ? 2.6 : 2.2; c.globalAlpha = Math.min(1, t * 1.3); c.strokeStyle = p.color; c.lineWidth = Math.max(0.5, p.size * 0.75 * t); c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * k, p.y - p.vy * k); c.stroke(); } else { const r = p.size * (1.5 + 1.5 * (1 - t)); c.globalAlpha = t * t * 0.62; c.drawImage(v.cv, p.x - r, p.y - r, r * 2, r * 2); } }
     c.restore();
   }
+  // the small marks a hit leaves, and the old explosions of ships that still use them, with the same brushes (V1.39)
+  function hits(c, L) {
+    if (!L.length) return; c.save(); c.globalCompositeOperation = "lighter"; c.lineCap = "round"; for (const e of L) {
+      const t = 1 - e.life / e.maxLife, a = e.life / e.maxLife; if (!edgeOn(e.x, e.y, 60)) continue;
+      if (e.type === "ballistic") shock(c, e.x, e.y, Math.max(1, e.maxR * (1 - (1 - t) * (1 - t))), "#ff9a3a", a); else if (e.type === "laser_pellet") { c.globalAlpha = a; c.strokeStyle = "#ff9a7a"; c.lineWidth = 1.5 * a + 0.4; c.beginPath(); c.moveTo(e.x, e.y); c.lineTo(e.x - e.vx * 3, e.y - e.vy * 3); c.stroke(); }
+      else if (e.type === "distortion_wave") { const q = e.life - (e.delay || 0); if (q > 0) shock(c, e.x, e.y, Math.max(1, e.maxR * (1 - q / e.maxLife)), "#bb66ff", q / e.maxLife * 0.8); } else if (e.type === "railgun_circle") light(c, e.x, e.y, Math.max(1, e.maxR * Math.min(1, t * 2.5) * 1.5), t < 0.4 ? "#fff0d0" : "#ff7a1a", a);
+      else if (e.ring) { const r = (e.r || 0) + ((e.maxR || 20) - (e.r || 0)) * t; if (e.maxR > 14) shock(c, e.x, e.y, Math.max(1, r), e.color || "#ffffff", a * 0.8); else { c.globalAlpha = a * 0.7; c.strokeStyle = e.color || "#ffffff"; c.lineWidth = Math.max(0.6, 1.8 * (1 - t)); c.beginPath(); c.arc(e.x, e.y, Math.max(0.5, r), 0, 6.2832); c.stroke(); } }
+      else if (e.arc) beam(c, e.x, e.y, e.tx, e.ty, 9, e.color || "#44ffff", a);
+    } c.restore();
+  }
+  function deaths(c, L) { c.save(); c.globalCompositeOperation = "lighter"; for (const e of L) { if (e.delay > 0 || !edgeOn(e.x, e.y, 200)) continue; const t = 1 - e.life / e.maxLife, a = e.life / e.maxLife; if (e.type === "death_exp") { const r = e.radius * Math.min(1, t * 2.8); light(c, e.x, e.y, Math.max(1, r * 1.8), e.color, a); light(c, e.x, e.y, Math.max(1, r * 0.7), "#fff0d0", a * a); } else if (e.type === "death_shockwave") shock(c, e.x, e.y, Math.max(1, e.maxR * t), "#cfd8ff", (1 - t) * 0.8); } c.restore(); }
   const clear = () => { _ex.length = 0; _spr.clear(); _white.clear(); };
-  return { maskOf, dye, tracer, beam, shock, zone, lane, puffs, ghost, prewarm, auraOf, T, whiteOf, explode, explosions, warp, ship, hurt, telegraphs, bullets, backdrop, dust, glow, light, sprite, edgeOn, clear, stats: () => ({ sprites: _spr.size, glows: Object.keys(_glow).length, bg: _bgKey }) };
+  return { early, hits, deaths, maskOf, dye, tracer, beam, shock, zone, lane, puffs, ghost, prewarm, auraOf, T, whiteOf, explode, explosions, warp, ship, hurt, telegraphs, bullets, backdrop, dust, glow, light, sprite, edgeOn, clear, stats: () => ({ sprites: _spr.size, glows: Object.keys(_glow).length, bg: _bgKey }) };
 })();

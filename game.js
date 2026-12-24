@@ -720,6 +720,7 @@ function updateHitEffects() {
 }
 
 function drawHitEffects() {
+  if (window.gameMode === "story") { LOOK.hits(ctx, hitEffects); return; }
   hitEffects.forEach(e => {
     const t=1-e.life/e.maxLife, alpha=e.life/e.maxLife;
     if (e.type==="ballistic") {
@@ -953,6 +954,7 @@ function updateDeathEffects() {
 }
 
 function drawDeathEffects() {
+  if (window.gameMode === "story") { if (deathEffects.length) LOOK.deaths(ctx, deathEffects); return; }
   deathEffects.forEach(e=>{
     if(e.delay>0)return;
     const t=1-e.life/e.maxLife, alpha=e.life/e.maxLife;
@@ -3933,6 +3935,7 @@ function drawBullets() {
 }
 
 function drawNukeRings() {
+  if (window.gameMode === "story") { if (nukeRings.length) { ctx.save(); ctx.globalCompositeOperation = "lighter"; for (const r of nukeRings) { const k = r.life / r.maxLife; LOOK.shock(ctx, r.x, r.y, Math.max(1, r.r), r.color, Math.min(1, k * 1.2)); if (k > 0.5) LOOK.light(ctx, r.x, r.y, Math.max(1, r.r * 0.9), r.color, (k - 0.5) * 0.8); } ctx.restore(); } return; }
   nukeRings.forEach(r=>{ const alpha=r.life/r.maxLife; ctx.save(); ctx.globalAlpha=alpha*0.85; ctx.strokeStyle=r.color; ctx.lineWidth=Math.max(2, 8*alpha); ctx.shadowColor=r.color; ctx.shadowBlur=20*alpha; ctx.beginPath(); ctx.arc(r.x,r.y,Math.max(1,r.r),0,Math.PI*2); ctx.stroke();
     if(alpha>0.6){ ctx.globalAlpha=(alpha-0.6)*2*0.3; ctx.fillStyle=r.color; ctx.beginPath(); ctx.arc(r.x,r.y,Math.max(1,r.r*0.5),0,Math.PI*2); ctx.fill(); } ctx.restore(); });
 }
