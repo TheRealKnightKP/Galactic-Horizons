@@ -129,6 +129,7 @@ body.intro .menu, body.intro #loginOverlay, body.intro #gameNotif { visibility: 
 /* A question in the middle of a scene */
 .gh-ask { background: linear-gradient(0deg, rgba(3,7,15,0.75), rgba(3,7,15,0.25)); } .gh-askbox { width: min(760px, 92vw); text-align: center; font-family: var(--mono); } .gh-askbox h2 { color: #fff; font-style: italic; margin: 0 0 12px; font-size: clamp(16px, 4.6vh, 26px); } .gh-askbox > div { display: flex; gap: 14px; }
 .gh-endwrap.gh-ask button { flex: 1; margin: 0; padding: clamp(12px, 4vh, 26px) 18px; text-align: left; background: rgba(8,16,30,0.94); color: var(--tx); cursor: pointer; } .gh-ask button b { display: block; font-size: clamp(15px, 4vh, 21px); color: #fff; margin-bottom: 6px; } .gh-ask button span { font-size: 12.5px; line-height: 1.5; color: #b9cbe0; }
+.gh-endwrap.gh-ask button.pic { padding-top: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; } .gh-ask button i { display: block; flex: none; height: clamp(90px, 30vh, 210px); margin: 0 -18px 12px; background-size: cover; background-position: center; filter: saturate(0.7) brightness(0.7); transition: filter .15s; } .gh-ask button:hover i, .gh-ask button:focus i { filter: none; }
 .gh-endwrap.gh-ask button:hover, .gh-endwrap.gh-ask button:focus { border-color: var(--gold); background: rgba(34,58,92,0.95); }
 
 /* Log in: play first, account second */
@@ -279,6 +280,7 @@ body.cut .menu, body.cut .toast, body.cut #gameNotif, body.cut #specialToast, bo
 .gh-en { font-size: 13px; color: var(--dim); }
 .gh-eh { display: flex; align-items: center; gap: 18px; margin: 4px 0 8px; font-size: 12px; line-height: 1.6; color: #c4d4e6; }
 #lvOverall { font-size: clamp(52px, 17vh, 86px); font-weight: bold; font-style: italic; line-height: 1; animation: ghStamp 0.35s cubic-bezier(0.2,1.6,0.4,1) 0.12s backwards; }
+.gh-end { position: relative; } .gh-epic { position: absolute; right: 0; top: 0; height: min(39%, 176px); aspect-ratio: 1 / 1; background-size: 100% 100%, 100% 100%, cover; background-position: 0 0, 0 0, 50% 45%; pointer-events: none; } .gh-end > :not(.gh-epic) { position: relative; } #pauseInfo { white-space: pre-line; }
 .gh-end .bad { color: #ff8a6a; } .gh-end .ok { color: #7dff8a; }
 .gh-er { display: flex; align-items: center; gap: 14px; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 14px; }
 .gh-er span { width: 64px; color: var(--dim); } .gh-er b { flex: 1; text-align: right; font-weight: normal; } .gh-er i { width: 34px; text-align: right; font-size: 26px; font-weight: bold; }

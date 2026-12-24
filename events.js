@@ -65,7 +65,7 @@ const EV = (function () {
   // the question. Real buttons, so a mouse, a finger, the arrow keys and a controller all work
   function ask(q) {
     S.ask = q; S.line = null; let el = document.getElementById("evAsk"); if (el) el.remove(); el = document.createElement("div"); el.id = "evAsk"; el.className = "gh-endwrap gh-ask"; el.setAttribute("data-gp-layer", "1");
-    el.innerHTML = '<div class="gh-askbox"><h2>' + q.title + "</h2><div>" + q.opts.map(([id, n, d], i) => '<button data-id="' + id + '"' + (i ? "" : ' data-gp-default="1"') + "><b>" + n + "</b><span>" + d + "</span></button>").join("") + "</div></div>"; document.body.appendChild(el);
+    el.innerHTML = '<div class="gh-askbox"><h2>' + q.title + "</h2><div>" + q.opts.map(([id, n, d, pic], i) => '<button data-id="' + id + '"' + (i ? "" : ' data-gp-default="1"') + (pic ? ' class="pic"' : "") + ">" + (pic ? '<i style="background-image:url(assets/' + pic + ')"></i>' : "") + "<b>" + n + "</b><span>" + d + "</span></button>").join("") + "</div></div>"; document.body.appendChild(el);
     const t0 = performance.now(); el.querySelectorAll("button").forEach(b => b.addEventListener("click", () => { if (performance.now() - t0 < 350) return; answer(b.getAttribute("data-id")); })); try { el.querySelector("button").focus({ preventScroll: true }); } catch (e) {}
   }
   function answer(id) { if (!S.ask) return; ACT.S.branch = id; S.ask = null; const el = document.getElementById("evAsk"); if (el) el.remove(); SND.play("check", { ui: true }); }

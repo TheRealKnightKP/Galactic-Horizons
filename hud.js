@@ -86,6 +86,14 @@ const HUD = (function () {
     if (m.id === "beacon" && GN.devSlots() > 0) for (let i = 0; i < GN.T.bcn.max; i++) { c.globalAlpha = 0.9; c.fillStyle = i < GN.devSlots() ? m.color : "rgba(255,255,255,0.15)"; c.fillRect(x0 + tw + 8 + i * 6, y0 + ch - 9, 4, 8); }
   }
   const CAST = { burst: "ball", missile: "mark", utility: "hook", beacon: "device", saw: "recall", precision: "snap" };
+  // the name of the mission, in the first seconds of it (V1.40)
+  function mission(c) {
+    const L = LV.on() && LV.cur(), T = 250, t = LV.S.clock; if (!L || !L.act && !L.secret || t > T || LV.S.deaths || EV.bars() || LV.S.done || !L.name) { S.mis = 0; return; } if (t < 4) S.mis = 1; if (!S.mis) return;
+    const M = (window.GH_MAPS || {})[L.act], p = M && M.places[LV.S.key], q = 1 - Math.pow(1 - clamp((t - 14) / 34, 0, 1), 3), o = Math.min(1, (T - t) / 46) * clamp((t - 14) / 16, 0, 1); if (!(o > 0)) return; const u = U(), y = GAME_H * (touch() ? 0.715 : 0.70), x = GAME_W / 2, z = Math.min(1, GAME_W * (touch() ? 0.40 : 0.7) / (L.name.length * 27 * u)), fs = 34 * u * z; c.save();
+    const g = c.createLinearGradient(x - 340 * u, 0, x + 340 * u, 0); g.addColorStop(0, "rgba(3,7,15,0)"); g.addColorStop(0.5, "rgba(3,7,15,0.62)"); g.addColorStop(1, "rgba(3,7,15,0)"); c.globalAlpha = o; c.fillStyle = g; c.fillRect(x - 340 * u, y - fs * 1.15, 680 * u, fs * 1.15 + 34 * u); c.restore();
+    c.save(); c.globalAlpha = o; c.font = "italic " + F(fs, true); c.textAlign = "left"; const W = [...L.name].map(ch => c.measureText(ch).width + fs * 0.05), w = W.reduce((a, b) => a + b, 0); let X = x - w / 2; [...L.name].forEach((ch, i) => { const k = clamp((t - 14 - i * 1.6) / 16, 0, 1), e = 1 - Math.pow(1 - k, 3); c.globalAlpha = o * k; c.fillStyle = "#000"; c.fillText(ch, X + 2, y + 2 + (1 - e) * 12); c.fillStyle = "#ffffff"; c.fillText(ch, X, y + (1 - e) * 12); X += W[i]; });
+    c.globalAlpha = o; const lw = Math.max(w, 160 * u) * q; c.fillStyle = "#4ab8ff"; c.fillRect(x - lw / 2, y + 9 * u, lw, 2 * u); const nr = M ? Object.keys(M.places).filter(k => GH_LEVELS[k] && !GH_LEVELS[k].secret).sort((a, b) => GH_LEVELS[a].order - GH_LEVELS[b].order).indexOf(LV.S.key) + 1 : 0; text(c, (nr ? "ACT " + L.act + "  \u00b7  " + nr : "") + (p ? (nr ? "  \u00b7  " : "") + p.place.toUpperCase() : ""), x, y + 26 * u, "#9fc4e8", 10 * u, "center", o); c.restore();
+  }
   function wing(c) {
     if (!allies.length || touch()) return; const u = U(), x = GAME_W - 14; let y = 52; for (const a of allies.slice(0, 5)) { if (a.dead || a.wait || a.def.civ) continue; text(c, a._name + (a.state !== "ESCORT" ? "  " + a.state : ""), x, y, "#7dffb0", 8.5 * u, "right", 0.85); c.globalAlpha = 0.4; c.fillStyle = "#0a1a12"; c.fillRect(x - 70 * u, y + 4, 70 * u, 3); c.globalAlpha = 0.9; c.fillStyle = "#57e08a"; c.fillRect(x - 70 * u, y + 4, 70 * u * clamp(a.hp / a.maxHp, 0, 1), 3); y += 19 * u; }
   }
@@ -104,7 +112,7 @@ const HUD = (function () {
   function tick(c, x, y, g) { c.beginPath(); for (const [a, b] of [[1, 0], [-1, 0], [0, -1]]) { c.moveTo(x + a * g, y + b * g); c.lineTo(x + a * (g + 8), y + b * (g + 8)); } c.stroke(); }
   function draw(c) {
     if (!player) return; if (CUT.draw(c)) return; TER.clouds(c, true); c.save(); c.textBaseline = "alphabetic";
-    if (!(typeof EV !== "undefined" && EV.bars && EV.bars())) { threats(c); { const l = SCR.notch(); if (l) { c.save(); c.translate(l, 0); } vitals(c); style(c); if (l) c.restore(); } objective(c); LAB.draw(c); SIM.drawHUD(c); JOB.drawHUD(c); ACT.drawHUD(c); DUO.drawHUD(c); SNF.drawHUD(c); A2.drawHUD(c); EAT.drawHUD(c); BOX.drawHUD(c); motion(c); guns(c); wing(c); AIM.draw(c); crosshair(c); GN.drawWheel(c); }
+    if (!(typeof EV !== "undefined" && EV.bars && EV.bars())) { threats(c); { const l = SCR.notch(); if (l) { c.save(); c.translate(l, 0); } vitals(c); style(c); if (l) c.restore(); } objective(c); mission(c); LAB.draw(c); SIM.drawHUD(c); JOB.drawHUD(c); ACT.drawHUD(c); DUO.drawHUD(c); SNF.drawHUD(c); A2.drawHUD(c); EAT.drawHUD(c); BOX.drawHUD(c); motion(c); guns(c); wing(c); AIM.draw(c); crosshair(c); GN.drawWheel(c); }
     EV.draw(c);
     if (ST.S.deadT > 0) { const k = 1 - ST.S.deadT / ST.T.deathFrames; c.globalAlpha = Math.min(0.75, k * 2); c.fillStyle = "#1a0206"; c.fillRect(0, 0, GAME_W, GAME_H); text(c, "DESTROYED", GAME_W / 2, GAME_H / 2, "#ff5a6a", 38, "center", Math.min(1, k * 3)); if (LV.on()) text(c, "back to the last checkpoint", GAME_W / 2, GAME_H / 2 + 24, "#c9d6e4", 12, "center", Math.min(1, k * 3)); }
     c.restore();

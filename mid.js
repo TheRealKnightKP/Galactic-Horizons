@@ -1,23 +1,24 @@
 // mid.js - what happens in the middle of a mission (V1.38.0). Module MID.
 //
-// Five jobs that are not "clear the group": they start and end like the ones in job.js (an encounter with job: "...").
+// Six jobs that are not "clear the group": they start and end like the ones in job.js (an encounter with job: "...").
 //   chase    a courier runs with something. path: the way it takes. It is a little faster than you when you are close and waits when you are far, every hole in it
 //            makes it slower, the hook holds it. If it gets to the end of the path it is gone, and has told somebody (late: who comes because of it)
 //   power    pts: three generators to sit next to. Each one wakes a gun of the station, and the guns stay. waves come at `when` (frames) and one more when all three are on
 //   fall     a moon that is coming apart: big rocks fly through from the right until you are past `to`. They hit whoever is in the way
 //   bombers  the ships of waves[0] fly to `town` and drop what they carry. Stop them before they get there
 //   lines    (V1.39) lines of sunlight across the way. waves[0]: two guns for every line, left and right. Lose one and the line goes. More ships come after each cut. Touching a line burns, a dash goes through
-// say_... lines: caught, fled, gun1, gun2, gun3, hit1, hit2, hit3, all, some, line1, line2, line3
+//   catch    (V1.40) somebody throws you what you are missing. parts: the names. They fly past from the left: be in the way or hook them. A part that gets away is thrown again
+// say_... lines: part1, part2, part3, part4, miss, caught, fled, gun1, gun2, gun3, hit1, hit2, hit3, all, some, line1, line2, line3
 //
 // And one toy that needs no job: panes: [[x, y, w, h]] in a level is a floor of glass. Shoot it and everything near it goes out (V1.39)
 const MID = (function () {
   "use strict";
   const T = { near: 240, far: 1000, fast: 1.10, slow: 0.66, stay: 80, reach: 160, gun: 24, gunR: 860, gunDmg: 58, burn: 0.07, whip: 100, glass: 26, suck: 330, pull: 780, stones: 27, stoneHit: 0.10, bomb: 1.45, town: 190 };
-  const S = { en: null, t: 0, w: 0, on: [], hold: [], guns: [], out: 0, hits: 0, stopped: 0, seen: 0, flash: 0, runner: null, stones: [], end: "", lines: [], cuts: 0, sun: 0, panes: [] }, KINDS = { chase: 1, power: 1, fall: 1, bombers: 1, lines: 1 }, TAU = 6.2832;
+  const S = { en: null, t: 0, w: 0, on: [], hold: [], guns: [], out: 0, hits: 0, stopped: 0, seen: 0, flash: 0, runner: null, stones: [], end: "", lines: [], cuts: 0, sun: 0, panes: [], items: [], got: 0, missed: 0, next: 0, list: [] }, KINDS = { chase: 1, power: 1, fall: 1, bombers: 1, lines: 1, catch: 1 }, TAU = 6.2832;
   const px = () => player.x + player.w / 2, py = () => player.y + player.h / 2, mx = (e) => e.x + e.w / 2, my = (e) => e.y + e.h / 2, is = (en) => !!(en && KINDS[en.job]), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const say = (x, y, s, c, z, t) => FX.label(x, y, s, c, z || 15, t || 80), snd = (n, x, o) => SND.play(n, Object.assign({ x }, o)), mine = () => enemies.filter(e => !e.dead && e._enc === S.en.id), h1 = (n) => { const s = Math.sin(n * 91.7 + 4.1) * 43758.5453; return s - Math.floor(s); };
 
-  function begin() { Object.assign(S, { en: null, t: 0, w: 0, on: [], hold: [], guns: [], out: 0, hits: 0, stopped: 0, seen: 0, flash: 0, runner: null, stones: [], end: "", lines: [], cuts: 0, sun: 0 }); glassUp(); }
+  function begin() { Object.assign(S, { en: null, t: 0, w: 0, on: [], hold: [], guns: [], out: 0, hits: 0, stopped: 0, seen: 0, flash: 0, runner: null, stones: [], end: "", lines: [], cuts: 0, sun: 0, items: [], got: 0, missed: 0, next: 0, list: [] }); glassUp(); }
   // the rocks of the fall are made with the others (level.js), somewhere nobody is, so their pictures are ready
   function stones(list, L) {
     const run = L.encounters && L.encounters.find(e => e.job === "chase"); if (run) { const P = [[run.waves[0][0][1], run.waves[0][0][2]]].concat(run.path); for (let i = list.length - 1; i >= 0; i--) { const k = list[i]; for (let n = 1; n < P.length; n++) { const [ax, ay] = P[n - 1], [bx, by] = P[n], lx = bx - ax, ly = by - ay, u = clamp(((k.x - ax) * lx + (k.y - ay) * ly) / (lx * lx + ly * ly), 0, 1); if (Math.hypot(ax + lx * u - k.x, ay + ly * u - k.y) < k.r + 78) { list.splice(i, 1); break; } } } }      // there is a way through, and the courier knows it
@@ -28,11 +29,12 @@ const MID = (function () {
     Object.assign(S, { en, t: 0, w: 0, on: [], hold: [], out: 0, hits: 0, stopped: 0, seen: 0, runner: null, end: "" });
     if (en.job === "chase" || en.job === "bombers") LV.wake(en, 0); if (en.job === "chase") { S.runner = mine()[0] || null; if (S.runner) S.runner._path = en.path; }
     if (en.job === "bombers") mine().forEach((e, i) => { if (e.type !== "Corsair") return; e._path = [[en.town[0], en.town[1] + (i - 1) * 90]]; e._pv = T.bomb; e._bomb = true; e._d0 = Math.hypot(mx(e) - en.town[0], my(e) - en.town[1]); });
+    if (en.job === "catch") Object.assign(S, { items: [], got: 0, missed: 0, next: 50, list: en.parts.slice() });
     if (en.job === "lines") { LV.wake(en, 0); S.w = 1; S.cuts = 0; const g = mine(); S.lines = []; for (let i = 0; i + 1 < g.length; i += 2) S.lines.push({ a: g[i], b: g[i + 1], cut: 0, k: 1, w: 0, cd: 0, s: i * 1.7 }); }
     if (en.job === "power") { S.guns = en.pts.map((p, i) => ({ x: p[0], y: p[1], on: 0, a: -1.57, cd: i * 8 })); }
   }
   // true when it is over
-  function step(en) { if (S.en !== en) { start(en); return false; } S.t++; if (S.flash > 0) S.flash--; const over = en.job === "chase" ? chase(en) : en.job === "power" ? power(en) : en.job === "fall" ? fall(en) : en.job === "lines" ? lines(en) : bombers(en); if (over) { park(); S.en = null; } return over; }
+  function step(en) { if (S.en !== en) { start(en); return false; } S.t++; if (S.flash > 0) S.flash--; const over = en.job === "chase" ? chase(en) : en.job === "power" ? power(en) : en.job === "fall" ? fall(en) : en.job === "lines" ? lines(en) : en.job === "catch" ? catching(en) : bombers(en); if (over) { park(); S.en = null; } return over; }
   function tick() { for (const g of S.guns) if (g.on) shoot(g); for (const p of S.panes) pane(p); }      // the guns you woke keep shooting for the rest of the mission
 
   // ── They fly where they have to, not where you are ─────────  (foes.js asks)
@@ -103,6 +105,21 @@ const MID = (function () {
   }
   const cam0 = () => ST.S.cam;
 
+  // ── Catching ── the rest of your ship, thrown after you
+  function catching(en) {
+    const cam = cam0(), vw = GAME_W / cam.zt / 2; if (--S.next <= 0 && S.items.length < 2 && S.list.length) { const y0 = clamp(py() + (Math.random() - 0.5) * 620, 200, window.quadH - 200), ty = clamp(py() + (Math.random() < 0.5 ? -1 : 1) * (110 + Math.random() * 150), 220, window.quadH - 220), v = 4.3 + S.got * 0.35, x0 = cam.x - vw - 90; S.items.push({ n: S.list.shift(), x: x0, y: y0, vx: v, vy: (ty - y0) / (vw * 1.7 / v), rot: Math.random() * 6, spin: (Math.random() - 0.5) * 0.09, t: 0, pull: 0, tr: [] }); S.next = 170; snd("missile", x0, { pitch: 0.7, volume: 0.7 }); }
+    const h = GN.S.hook; for (const k of S.items) {
+      k.t++; k.rot += k.spin; k.tr.push([k.x, k.y]); if (k.tr.length > 26) k.tr.shift(); const dx = px() - k.x, dy = py() - k.y, d = Math.hypot(dx, dy) || 1; if (h && h.st === "fly" && Math.hypot(h.x - k.x, h.y - k.y) < 54 && !k.pull) { k.pull = 1; GN.releaseHook(); snd("grab", k.x); }
+      if (k.pull) { k.pull = Math.min(17, k.pull + 1.1); k.x += dx / d * k.pull; k.y += dy / d * k.pull; } else { k.x += k.vx; k.y += k.vy; if (d < 130) { k.x += dx / d * 1.3; k.y += dy / d * 1.3; } }
+      if (d < 38 + player.w * 0.4 && !player.dead) { k.done = 1; S.got++; say(px(), player.y - 44, k.n, "#ffd98a", 20, 130); snd("part", px(), { pitch: 1.2 }); snd("clang", px(), { volume: 0.7 }); FX.ring("ring", px(), py(), 14, 150, 22, "#ffd98a", 1, 5); FX.burst(px(), py(), 18, 5, 24, 2.4, "#ffe9b0"); player.hp = Math.min(player.maxHp, player.hp + player.maxHp * 0.12); player.shields = Math.min(player.maxShields || 0, (player.shields || 0) + (player.maxShields || 0) * 0.5); ST.addMomentum(25); STY.feed("part", 150); addShake(4); ST.buzz(40, "part"); JOB.talk("part" + S.got); if (S.w < en.waves.length) LV.wake(en, S.w++); }
+      else if (k.x > cam.x + vw + 420 || k.y < -200 || k.y > window.quadH + 200) { k.done = 1; S.missed++; S.list.push(k.n); S.next = Math.max(S.next, 60); if (S.missed === 1) JOB.talk("miss"); }
+    }
+    S.items = S.items.filter(k => !k.done); return S.got === en.parts.length && !LV.live(en.id);
+  }
+  function parts(c) {
+    for (const k of S.items) { if (!LOOK.edgeOn(k.x, k.y, 260)) continue; const n = k.tr.length; c.save(); c.globalCompositeOperation = "lighter"; for (let i = 1; i < n; i++) LOOK.beam(c, k.tr[i - 1][0], k.tr[i - 1][1], k.tr[i][0], k.tr[i][1], 5 + 24 * i / n, "#ffb04a", 0.42 * i / n); LOOK.light(c, k.x, k.y, 74, "#ffcf7a", 0.55 + 0.15 * Math.sin(k.t * 0.2)); c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; c.translate(k.x, k.y); c.rotate(k.rot); if (!GEAR.put(c, "cache", 0, 0, 0, 62, 0)) { c.fillStyle = "#c9a45a"; c.fillRect(-20, -20, 40, 40); } c.rotate(-k.rot); const p = 1 - k.t % 60 / 60; c.globalAlpha = p * 0.8; c.strokeStyle = "#ffe9b0"; c.lineWidth = 1.6; c.beginPath(); c.arc(0, 0, 34 + 30 * (1 - p), 0, TAU); c.stroke(); c.globalAlpha = 0.95; c.font = "bold 11px monospace"; c.textAlign = "center"; c.fillStyle = "#0a0805"; c.fillText(k.n, 1, -39); c.fillStyle = "#ffe6b0"; c.fillText(k.n, 0, -40); c.restore(); }
+  }
+
   // ── The glass ── a floor you can shoot out. For a few seconds everything near it is pulled through the hole, then the shutter closes
   function glassUp() { const L = LV.cur && LV.cur(); S.panes = ((L && L.panes) || []).map(([x, y, w, h]) => ({ x, y, w, h, hp: T.glass, st: 0, t: 0, out: 0, seed: x * 0.13 + y * 0.07 })); }
   const inP = (p, x, y, m) => Math.abs(x - p.x) < p.w / 2 + (m || 0) && Math.abs(y - p.y) < p.h / 2 + (m || 0);
@@ -137,6 +154,7 @@ const MID = (function () {
   function target(en) {
     if (en.job === "chase") { const e = S.runner; return e && !e.dead ? { x: mx(e), y: my(e), t: "CATCH IT" } : null; }
     if (en.job === "power") { let b = null, d = 1e9; en.pts.forEach((p, i) => { if (S.guns[i] && S.guns[i].on) return; const q = Math.hypot(px() - p[0], py() - p[1]); if (q < d) { d = q; b = p; } }); if (b) return { x: b[0], y: b[1], t: "WAKE THE GUNS  " + S.guns.filter(g => g.on).length + "/3" }; const e = enemies.find(q => q._lv && !q.dead && q._enc === en.id); return e ? { x: mx(e), y: my(e), t: "LET THEM HAVE IT" } : { x: en.at.x, y: en.at.y, t: "GET READY" }; }
+    if (en.job === "catch") { const k = S.items.slice().sort((a, b) => b.x - a.x)[0], e = mine()[0]; return S.got < en.parts.length ? { x: k ? k.x : px(), y: k ? k.y : py(), t: "CATCH THE PARTS  " + S.got + "/" + en.parts.length } : e ? { x: mx(e), y: my(e), t: LV.live(en.id) + " LEFT" } : null; }
     if (en.job === "lines") { let b = null, d = 1e9; for (const l of S.lines) { if (l.cut) continue; for (const e of [l.a, l.b]) { const q = Math.hypot(mx(e) - px(), (my(e) - py()) * 2); if (q < d) { d = q; b = e; } } } if (b) return { x: mx(b), y: my(b), t: "CUT THE LINES  " + S.cuts + "/" + S.lines.length }; const e = mine()[0]; return e ? { x: mx(e), y: my(e), t: LV.live(en.id) + " LEFT" } : { x: en.at.x, y: en.at.y, t: "GET READY" }; }
     if (en.job === "fall") return { x: en.to + 200, y: en.at.y, t: px() >= en.to ? "LET IT PASS" : "GET THROUGH" };
     const b = mine().filter(e => e._bomb).sort((a, c) => Math.hypot(mx(a) - en.town[0], my(a) - en.town[1]) - Math.hypot(mx(c) - en.town[0], my(c) - en.town[1]))[0], e = b || mine()[0]; return e ? { x: mx(e), y: my(e), t: b ? "STOP THE BOMBERS" : "CLEAR THE ESCORT" } : null;
@@ -153,7 +171,7 @@ const MID = (function () {
   // ── In the world, under the ships ──────────────────────────
   let _gun = null; function gunPic() { if (_gun) return _gun; const im = getImage("Turret3D.webp"); if (!im.complete || !im.naturalWidth) return null; const v = document.createElement("canvas"); v.width = im.naturalWidth; v.height = im.naturalHeight; const q = v.getContext("2d"); q.drawImage(im, 0, 0); q.globalCompositeOperation = "color"; q.fillStyle = "#4f86c8"; q.fillRect(0, 0, v.width, v.height); q.globalCompositeOperation = "destination-in"; q.drawImage(im, 0, 0); return (_gun = v); }
   function drawWorld(c) {
-    const en = S.en; for (const p of S.panes) glassDraw(c, p);
+    const en = S.en; for (const p of S.panes) glassDraw(c, p); if (S.items.length) parts(c);
     { const want = S.lines.length ? S.cuts / S.lines.length : 0; S.sun += (want - S.sun) * 0.012; if (S.sun > 0.01) { const m = cam0(), vh = GAME_H / m.zt; c.save(); c.globalCompositeOperation = "lighter"; LOOK.light(c, m.x, m.y - vh * 0.95, vh * 1.35, "#ffb45a", 0.36 * S.sun); c.restore(); } }      // every line you cut, more of the sun gets here
     if (S.lines.length) { c.save(); c.globalCompositeOperation = "lighter"; for (const l of S.lines) { const ax = mx(l.a), ay = my(l.a), bx = mx(l.b), by = my(l.b); if (!LOOK.edgeOn((ax + bx) / 2, (ay + by) / 2, Math.abs(bx - ax) / 2 + 200)) continue;
       if (!l.cut) { const p = 0.86 + 0.14 * Math.sin(frameCount * 0.21 + l.s); LOOK.beam(c, ax, ay, bx, by, 74 * p, "#ff9a2a", 0.55); LOOK.beam(c, ax, ay, bx, by, 26, "#ffd27a", 0.95); for (let i = 0; i < 9; i++) { const f = (frameCount * 0.009 + i / 9 + l.s) % 1; LOOK.light(c, ax + (bx - ax) * f, ay + (by - ay) * f, 26, "#ffe9b0", 0.75); } }
@@ -165,11 +183,12 @@ const MID = (function () {
     if (en && en.job === "bombers") { const [x, y] = en.town, r = T.town, hot = S.hits > 0; c.save(); c.translate(x, y); c.globalAlpha = 0.75; c.strokeStyle = hot ? "#ff7a4a" : "#ffd98a"; c.lineWidth = 3; c.setLineDash([26, 18]); c.lineDashOffset = frameCount * 0.3; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke(); c.setLineDash([]); c.globalCompositeOperation = "lighter"; LOOK.light(c, 0, 0, r * 1.5, hot ? "#ff5a2a" : "#ffc46a", 0.22 + 0.05 * Math.sin(frameCount * 0.07)); c.globalCompositeOperation = "source-over"; c.globalAlpha = 0.95; c.fillStyle = hot ? "#ffb09a" : "#ffe6b0"; c.font = "bold 14px monospace"; c.textAlign = "center"; c.fillText("THE TOWN", 0, r + 22); c.restore(); }
   }
   // back to a checkpoint. What was finished stays finished: the guns are still awake
-  function undo() { glassUp(); S.lines = []; S.cuts = 0; const L = LV.cur(), en = L && L.encounters && L.encounters.find(e => e.job === "power"), done = en && LV.S.enc[en.id] === 2; park(); S.en = null; S.t = 0; S.runner = null; S.guns = done ? en.pts.map((p, i) => ({ x: p[0], y: p[1], on: 60, a: 0, cd: i * 8 })) : []; const ln = L && L.encounters && L.encounters.find(e => e.job === "lines"); if (ln && LV.S.enc[ln.id] === 2) { S.lines = [{ cut: 1, k: 0, a: { x: 0, y: 0, w: 0, h: 0, dead: true }, b: { x: 0, y: 0, w: 0, h: 0, dead: true } }]; S.cuts = S.sun = 1; } }
+  function undo() { glassUp(); S.items = []; S.got = 0; S.lines = []; S.cuts = 0; const L = LV.cur(), en = L && L.encounters && L.encounters.find(e => e.job === "power"), done = en && LV.S.enc[en.id] === 2; park(); S.en = null; S.t = 0; S.runner = null; S.guns = done ? en.pts.map((p, i) => ({ x: p[0], y: p[1], on: 60, a: 0, cd: i * 8 })) : []; const ln = L && L.encounters && L.encounters.find(e => e.job === "lines"); if (ln && LV.S.enc[ln.id] === 2) { S.lines = [{ cut: 1, k: 0, a: { x: 0, y: 0, w: 0, h: 0, dead: true }, b: { x: 0, y: 0, w: 0, h: 0, dead: true } }]; S.cuts = S.sun = 1; } }
   // the test lab: one of them, around the middle of the arena
   function demo(kind, x, y) {
     if (kind === "glass") { S.panes = [[x - 420, y, 170, 170], [x, y - 60, 170, 170], [x + 420, y, 170, 170]].map(([a, b, w, h]) => ({ x: a, y: b, w, h, hp: T.glass, st: 0, t: 0, out: 0, seed: a * 0.13 })); return null; }
     const C = (n) => ({ boss: false, name: "BOMBER " + n }), H = (n) => ({ hp: n }); return {
+      catch: { id: "mid", job: "catch", name: "CATCH", at: { x, y }, parts: ["LEFT WING", "TAIL FIN", "SPARE ENGINE"], waves: [[["Sprite", x + 700, y - 200], ["Sprite", x + 700, y + 200]], [["Raptor", x + 800, y - 300], ["Raptor", x + 800, y + 300]], [["Rouge", x + 900, y]]] },
       lines: { id: "mid", job: "lines", name: "THE LINES", at: { x, y }, waves: [[["Turret", x - 700, y - 330, H(1.6)], ["Turret", x + 700, y - 330, H(1.6)], ["Turret", x - 700, y + 330, H(1.6)], ["Turret", x + 700, y + 330, H(1.6)]], [["Raptor", x - 500, y - 700], ["Raptor", x + 500, y - 700], ["Sprite", x, y - 750]], [["Corsair", x, y + 900], ["Sprite", x - 400, y + 800], ["Sprite", x + 400, y + 800]]] }, chase: { id: "mid", job: "chase", name: "THE COURIER", at: { x, y }, path: [[x + 900, y - 600], [x + 200, y - 1100], [x - 900, y - 500], [x - 700, y + 600], [x + 300, y + 900], [x + 1100, y + 200], [x + 200, y - 900]], waves: [[["Raptor", x + 420, y, { name: "THE COURIER", hp: 6, size: 1.25 }]]] },
       power: { id: "mid", job: "power", name: "WAKE THE GUNS", at: { x, y }, pts: [[x - 420, y - 260], [x + 460, y - 120], [x, y + 420]], when: [60, 420], waves: [[["Sprite", x + 900, y - 300], ["Sprite", x + 900, y], ["Sprite", x + 900, y + 300]], [["Raptor", x - 900, y - 200], ["Sprite", x - 900, y], ["Sprite", x - 900, y + 200]], [["Rouge", x + 1000, y - 300], ["Rouge", x + 1000, y + 300], ["Sprite", x + 900, y - 100], ["Sprite", x + 900, y + 100], ["Sprite", x - 900, y - 300], ["Sprite", x - 900, y + 300]]] },
       bombers: { id: "mid", job: "bombers", name: "BOMBERS", at: { x, y }, town: [x - 900, y], when: [700], waves: [[["Corsair", x + 900, y - 420, C(1)], ["Corsair", x + 1250, y, C(2)], ["Corsair", x + 900, y + 420, C(3)]]] } }[kind];

@@ -362,6 +362,14 @@ const ST = (function () {
 
   // ── Backdrop and HUD (screen space) ────────────────────────
   function drawBackdrop(c2) { LOOK.backdrop(c2); LV.drawBackdrop(c2); }      // sky, then the planets of a handcrafted level
+  // the end of the map: a wall of red light, only as bright as you are close (V1.40)
+  function edges(c2, x0, y0, vw, vh) {
+    const W = window.quadW, H = window.quadH, p = player, px = p.x + p.w / 2, py = p.y + p.h / 2, t = frameCount; c2.globalCompositeOperation = "lighter";
+    for (const [on, d, x1, y1, x2, y2, nx, ny] of [[x0 < 40, px, 0, Math.max(0, y0), 0, Math.min(H, y0 + vh), 1, 0], [x0 + vw > W - 40, W - px, W, Math.max(0, y0), W, Math.min(H, y0 + vh), -1, 0], [y0 < 40, py, Math.max(0, x0), 0, Math.min(W, x0 + vw), 0, 0, 1], [y0 + vh > H - 40, H - py, Math.max(0, x0), H, Math.min(W, x0 + vw), H, 0, -1]]) {
+      if (!on) continue; const k = 0.25 + 0.75 * clamp(1 - d / 420, 0, 1); LOOK.beam(c2, x1, y1, x2, y2, 16, "#ff4a4a", 0.55 * k); const D = 70 + 60 * k, g = c2.createLinearGradient(x1, y1, x1 + nx * D, y1 + ny * D); g.addColorStop(0, "rgba(255,60,50," + 0.26 * k + ")"); g.addColorStop(1, "rgba(255,60,50,0)"); c2.globalAlpha = 1; c2.fillStyle = g; c2.fillRect(Math.min(x1, x1 + nx * D), Math.min(y1, y1 + ny * D), nx ? D : x2 - x1, ny ? D : y2 - y1);
+      if (k > 0.4) { c2.strokeStyle = "#ff6a5a"; c2.lineWidth = 1.4; const L = nx ? y2 - y1 : x2 - x1, s = 34, a = nx ? py : px, b = nx ? y1 : x1; for (let i = Math.floor((a - 260 - b) / s); i * s < a + 260 - b; i++) { const q = b + i * s; if (q < b || q > b + L) continue; const f = Math.max(0, 1 - Math.abs(q - a) / 260) * (k - 0.4) * 1.4, e = 10 + 8 * Math.sin(t * 0.12 + i); c2.globalAlpha = f; c2.beginPath(); if (nx) { c2.moveTo(x1 + nx * e, q - 8); c2.lineTo(x1 + nx * (e + 9), q); c2.lineTo(x1 + nx * e, q + 8); } else { c2.moveTo(q - 8, y1 + ny * e); c2.lineTo(q, y1 + ny * (e + 9)); c2.lineTo(q + 8, y1 + ny * e); } c2.stroke(); } }      // arrows: back that way
+    } c2.globalCompositeOperation = "source-over"; c2.globalAlpha = 1;
+  }
   // Faint grid and the world edge, drawn inside the camera transform so movement reads in empty space.
   function drawGrid(c2) {
     const c = S.cam, vw = GAME_W / c.zt, vh = GAME_H / c.zt, step = 400; if (TER.on()) { LV.drawWorld(c2); BOX.drawWorld(c2); return; }
@@ -370,7 +378,7 @@ const ST = (function () {
     for (let x = Math.ceil(x0 / step) * step; x < x0 + vw; x += step) { c2.moveTo(x, y0); c2.lineTo(x, y0 + vh); }
     for (let y = Math.ceil(y0 / step) * step; y < y0 + vh; y += step) { c2.moveTo(x0, y); c2.lineTo(x0 + vw, y); }
     c2.stroke(); }
-    c2.strokeStyle = "rgba(255,90,90,0.35)"; c2.lineWidth = 3 / c.zt; c2.strokeRect(0, 0, window.quadW, window.quadH);
+    edges(c2, x0, y0, vw, vh);
     c2.restore();
     LV.drawWorld(c2); if (LAB.on()) { MID.drawWorld(c2); EAT.under(c2, S.cam); SNF.draw(c2); } BOX.drawWorld(c2);                    // rocks and the exit gate
   }

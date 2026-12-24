@@ -118,7 +118,7 @@ window.GH_SCENES = {
   call: [["MARIGOLD", "Any ship, any ship! This is Lantern Station! They came out of nowhere. We have families here!"], ["COMMAND", "Test pilots, the patrol fleet is forty minutes out."], ["BADGER", "We're four. G?"], ["GALIANT", "Already turning."]],
   arrive: [["GALIANT", "That's a Dreadnaught."], ["BADGER", "How do we kill it?"], ["GALIANT", "We don't. Fly!"]],
   haven: [["MARIGOLD", "Is that the Wardens? Thank the stars. Our drives need one more minute."], ["COMMAND", "Test pilots, leave the haulers. Those prototypes are worth more than they are. Come home. That is an order."], ["BADGER", "There are families on those ships."], ["BADGER", "G? What do we do?"]],
-  ask: { title: "WHAT DO YOU DO?", opts: [["stay", "Hold the line", "Protect the haulers until their drives are ready."], ["go", "Follow orders", "Leave them and run for the gate."]] },
+  ask: { title: "WHAT DO YOU DO?", opts: [["stay", "Hold the line", "Protect the haulers until their drives are ready.", "choice_stay.webp"], ["go", "Follow orders", "Leave them and run for the gate.", "choice_go.webp"]] },
   stay: [["GALIANT", "We stay. One minute."], ["BADGER", "One minute. We can do anything for a minute."]],
   hit: [["BADGER", "G, behind you!"], ["GALIANT", "Badger? Badger!"], ["BADGER", "I'm... I'm still here. Half of me is."]],
   jumped: [["MARIGOLD", "Drives are hot. We won't forget this, pilot."], ["GALIANT", "Badger, the gate. Go, go!"]],

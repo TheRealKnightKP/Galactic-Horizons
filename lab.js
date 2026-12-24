@@ -1,4 +1,4 @@
-// lab.js - the test lab (V1.21.0, now about V1.39). Module LAB. Story Mode, under Practice.
+// lab.js - the test lab (V1.21.0, now about V1.40). Module LAB. Story Mode, under Practice.
 //
 // Whatever is new in this version, set up so you can try it: ships that come back, a list of things to do that ticks itself off, and a few switches.
 // EVERY UPDATE CHANGES `NOW`: the title, the list, the ships and the switches. Nothing else in here needs touching.
@@ -12,20 +12,20 @@ const LAB = (function () {
   const hide = () => { const a = Math.random() * 6.2832; BOX.begin("lab", Object.assign({}, GH_BOXES.l06, { at: [window.quadW / 2 + Math.cos(a) * 1500, Math.max(200, Math.min(window.quadH - 200, window.quadH / 2 + Math.sin(a) * 1500))] })); };
   const NOW = {
     quick: "mid",
-    ver: "1.39", title: "CUT THE LINES", sub: "lines of sunlight you can cut, floors you can shoot out, and missions that start at once",
+    ver: "1.40", title: "CATCH", sub: "your own ship, thrown after you in pieces, and every scene again with better people in it",
     list: [
-      ["lines", "MIDDLE: cut both lines. Try the hook on a gun", () => S.saw.midDone && S.saw.midDone.lines],
+      ["catch", "MIDDLE: catch all three parts. The hook works too", () => S.saw.midDone && S.saw.midDone.catch],
+      ["lines", "MIDDLE: cut both lines", () => S.saw.midDone && S.saw.midDone.lines],
       ["glass", "MIDDLE: GLASS. Shoot out a window", () => MID.S.panes.some(p => p.st > 0) && !S.mid && (S.saw.glass = true) || S.saw.glass],
       ["out", "Get three ships pulled through one window", () => MID.S.panes.some(p => p.out > 2) && (S.saw.out3 = true) || S.saw.out3],
-      ["run", "MIDDLE: catch the courier", () => S.saw.midDone && S.saw.midDone.chase],
-      ["guns", "MIDDLE: wake the three guns", () => S.saw.midDone && S.saw.midDone.power],
-      ["bomb", "MIDDLE: stop the three bombers", () => S.saw.midDone && S.saw.midDone.bombers],
+      ["scene", "Pick a SCENE and WATCH it", () => S.saw.n > 0],
+      ["wall", "Fly to the end of the map and look at the wall", () => (S.saw.wall = S.saw.wall || player.x < 60 || player.y < 60 || player.x > window.quadW - 60 - player.w || player.y > window.quadH - 60 - player.h)],
     ],
     ships: [["Raptor", 460, -0.4, 3], ["Rouge", 620, 0.9, 1], ["Corsair", 640, 2.6, 1], ["Sprite", 520, -2.0, 3], ["Bulwark", 980, 0.2, 1]],
     born: (e) => { S.saw = S.saw || {}; if (S.saw.pp === undefined) { S.saw.pp = GN.S.perfects; IMP.S.n = {}; } if (!BOX.S.test) hide(); if (!him()) { DUO.reset(true); WING.spawn("Badger", player.x - 80, player.y + 70, { name: "BADGER" }); } },
     watch: () => { const b = him(); if (S.slots.some(q => q.e && q.e.type === "Bulwark" && q.e._rx && q.e._rx.open > 0)) S.saw.open = true; for (const q of S.slots) if (q.e && q.e.type === "Corsair" && q.e.dead) S.saw.corsair = true; if (BOX.S.str > 0.02) S.saw.heard = true; if (BOX.S.str > 0.72) S.saw.warm = true; if (b && b.down > 0 && b.down < 9999 && --b.down === 0) b.vanguardActive = false; },
     switches: [
-      ["mid", "MIDDLE", [["NONE", ""], ["LINES", "lines"], ["GLASS", "glass"], ["COURIER", "chase"], ["GUNS", "power"], ["BOMBERS", "bombers"]], (v) => middle(v)],
+      ["mid", "MIDDLE", [["NONE", ""], ["LINES", "lines"], ["GLASS", "glass"], ["CATCH", "catch"], ["COURIER", "chase"], ["GUNS", "power"], ["BOMBERS", "bombers"]], (v) => middle(v)],
       ["film", "SCENE", FILMS, () => {}],
       ["play", "WATCH", [["▶", 0], ["▶", 1]], () => { if (S.t > 0) film(); }],
       ["song", "SONG", SONGS, (v) => { S.song = v; if (S.t > 0 && v) (S.saw.songs = S.saw.songs || new Set()).add(v); }],

@@ -252,3 +252,10 @@ The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter
 - `art.js`: rocks are made in a worker (`worker()`, the text of `stone()` runs there) and kept by mission (`made`). `LV.early(key)` starts it from the map, `LOOK.early(key)` does the sky and the brushes. Without workers it falls back to the old way. Painted worlds are not worked out a second time any more.
 - `look.js`: `hits()` and `deaths()` draw the old marks of `game.js` with the new brushes.
 - `events.js`: a talk can have `now: true` (does not wait) or `wait: frames`.
+
+## V1.40.0: Catch
+
+- `mid.js`: a sixth job, `catch` (`parts`: the names of what is thrown), in `l16` after `e2`; the later encounters moved by 2200.
+- `stage.js`: the near arm is lit on its own layer and fades into the shoulder, `cloth()` breaks up the light, `tin()`, `boatPic()`, `tapeOn()` are the new props. `rooms.js` `shards()`: the Sun Eater in seven pieces.
+- `hud.js` `mission()`: the name of a mission in its first seconds. `events.js` `ask()`: an option can have a picture (`assets/choice_*.webp`). `story.js` `edges()`: the end of the map.
+- Pictures of the notes taken again.
