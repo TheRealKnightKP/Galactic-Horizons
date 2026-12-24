@@ -113,8 +113,11 @@ const CUT = (function () {
   // ── Draw ───────────────────────────────────────────────────
   function wrap(c, text, w) { const out = []; let s = ""; for (const k of text.split(" ")) { const t = s ? s + " " + k : k; if (c.measureText(t).width > w && s) { out.push(s); s = k; } else s = t; } out.push(s); return out; }
   // true = it drew the whole screen (the menu and the game both ask)
+  // too slow? Then the people are painted smaller and less often, before anything else. The time between two pictures tells, whatever makes it slow
+  function pace(now) { if (S.tier === undefined) S.tier = IS_MOBILE ? 1 : gameSettings.quality === "low" ? 2 : 0; const d = now - (S.was || now); S.was = now; if (d <= 0 || d > 400) return; S.pt = (S.pt || 0) + d; S.pn = (S.pn || 0) + 1; if (S.pt < 1200) return; if (S.pt / S.pn > 23 && S.tier < 2) S.tier++; S.pt = S.pn = 0; }
   function draw(c, now) {
     amb(); if (!S.on) return false; now = now === undefined ? performance.now() : now; const dt = S.last ? Math.min(0.1, (now - S.last) / 1000) : 0; S.last = now; pad(); if (S.on) step(dt); if (!S.on) return false; if (window.GH_FAST && (S.few = (S.few | 0) + 1) % 8) return true;      // (the tests only look at one picture in eight)
+    pace(now); S.frame = (S.frame | 0) + 1;
     const s = shot(), W = GAME_W, H = GAME_H, u = H / 100, t = S.t, l = s.lines || [], cur = S.li >= 0 && S.li < l.length ? l[S.li] : null, li = cur && S.n < cur[1].length ? cur[0] : null, wait = !STG.ready(s) && S.wait < 4;
     c.save(); c.globalAlpha = 1; c.globalCompositeOperation = "source-over"; c.fillStyle = "#000"; c.fillRect(0, 0, W, H); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
     let end = s.t || 0; for (const q of l) end += q[1].length / T.type + T.gap + q[1].length * T.perChar; const [cx, cy, z0] = STG.look(s, t, S.li < l.length ? S.li : l.length - 1, end, W / u), z = z0 * u; S.z = Math.round(z * (typeof renderScale === "number" ? Math.min(2, renderScale) : 1) * 4) / 4;

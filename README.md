@@ -281,3 +281,8 @@ The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter
 
 - `model.js`: `filesOf()` also knows what a script brings in (the Dreadnaught at Haven); nothing is unpacked bigger than it is painted (`foeNeed`); the Dreadnaught's two lights and its aura are kept as one picture until the light has moved.
 - `skin.js`: a flame starts round; nozzles of the Dreadnaught where they are on the model. `duo.js`: the tip is shown twice a mission at most.
+
+## V1.42.2: the scenes run
+
+- `stage.js`: a cap on how big and how often a person is painted (`PT`), one per frame; blurred rooms and cloth are made before the scene needs them.
+- `cut.js`: `pace()` measures the time between pictures and lowers the tier when a scene is slow. `game.js`: nothing behind a scene is drawn.

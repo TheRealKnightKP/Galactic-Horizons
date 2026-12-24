@@ -3973,6 +3973,7 @@ function render() {
   }
 
   if (state === "menu" && typeof UI !== "undefined") { UI.scene(ctx); return; }   // the moving scene behind the menus
+  if (window.gameMode === "story" && state === "playing" && CUT.S.on && CUT.draw(ctx)) return;      // a scene covers everything: nothing behind it is drawn
   _shadowsCrowd = (enemies.length + allies.length) > 12;
   if (window.gameMode === "story") ST.drawBackdrop(ctx);
   else { if (!_starCanvas) _buildStarBg(); ctx.drawImage(_starCanvas, 0, 0); }
