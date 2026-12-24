@@ -8,8 +8,9 @@ const DARE = (function () {
   const T = { pay: 3, paint: 10, show: 200, fast: 1.02 };
   const S = { key: null, d: null, n: 0, bad: false, had: false, won: false, t: 0, show: 0, used: {}, hooks: 0, held: false };
   const ALL = () => window.GH_DARES || {}, kept = () => { const s = LV.loadSave(); return (s.dares = s.dares || {}); }, has = (k) => !!kept()[k], count = () => Object.keys(kept()).filter((k) => ALL()[k]).length, total = () => Object.keys(ALL()).length;
-  const open = () => !!LV.bestOf("l08"), on = () => !!S.d && LV.on() && LV.S.key === S.key && !LV.S.done;
-  function begin(key) { const d = key && open() && ALL()[key] || null; Object.assign(S, { key, d, n: 0, bad: false, had: !!d && has(key), won: false, t: 0, show: 0, used: {}, hooks: 0, held: false }); }
+  const open = () => !!LV.bestOf("l08"), on = () => !!S.d && (S.test ? LAB.on() : LV.on() && LV.S.key === S.key && !LV.S.done);
+  function begin(key) { const d = key && open() && ALL()[key] || null; Object.assign(S, { test: false, key, d, n: 0, bad: false, had: !!d && has(key), won: false, t: 0, show: 0, used: {}, hooks: 0, held: false }); }
+  const demo = (ev, n) => { const l = Object.values(ALL()).find((d) => d.ev === ev || d.no === ev); Object.assign(S, { test: !!l, key: "lab", d: l ? Object.assign({}, l, n ? { n } : {}) : null, n: 0, bad: false, had: false, won: false, t: 0, show: l ? T.show : 0, used: {}, hooks: 0, held: false }); };      // the test lab
   function up(n) { if (S.bad || S.d.n && S.n >= S.d.n) return; S.n = n; S.show = T.show; if (S.n >= S.d.n) { SND.play("perfect", { volume: 0.6, pitch: 1.2 }); ST.buzz(30, "dare"); } }
   function fail() { if (S.bad) return; S.bad = true; S.show = T.show; SND.play("empty", { ui: true }); }
   function event(kind) { if (on() && S.d.ev === kind) up(S.n + 1); }
@@ -31,7 +32,7 @@ const DARE = (function () {
   }
   const ok = () => !!S.d && !S.bad && (!S.d.n || S.n >= S.d.n);
   function finish() {                                            // before the run is written down, so the points are in the total
-    if (!S.d || LV.S.key !== S.key) return; if (S.d.ev === "boats") S.n = Math.max(S.n, JOB.S.saved.length); if (!ok() || S.had) return; kept()[S.key] = 1; LV.loadSave().pts += T.pay; S.won = true; LV.writeSave();
+    if (S.test || !S.d || LV.S.key !== S.key) return; if (S.d.ev === "boats") S.n = Math.max(S.n, JOB.S.saved.length); if (!ok() || S.had) return; kept()[S.key] = 1; LV.loadSave().pts += T.pay; S.won = true; LV.writeSave();
   }
 
   // ── What the screen says ───────────────────────────────────
@@ -45,7 +46,7 @@ const DARE = (function () {
     if (full) { c.beginPath(); c.moveTo(x + 1.5 * u, y - 4 * u); c.lineTo(x + 3.6 * u, y - 1.6 * u); c.lineTo(x + 9 * u, y - 10 * u); c.stroke(); } text(c, S.d.w + (S.bad ? ": NOT THIS TIME" : S.d.n ? "  " + S.n + "/" + S.d.n : ""), x + 13 * u, y, col, 9 * u, "left", k); return 1;
   }
   function wrap(t, n) { const o = [""]; for (const w of t.split(" ")) { if ((o[o.length - 1] + w).length > n && o[o.length - 1]) o.push(""); o[o.length - 1] += (o[o.length - 1] ? " " : "") + w; } return o; }
-  const paint = () => count() >= T.paint, streaks = () => paint() && !!LV.loadSave().streaks;
+  const paint = () => count() >= T.paint, streaks = () => S.force || paint() && !!LV.loadSave().streaks;
   function wear(v) { LV.loadSave().streaks = v ? 1 : 0; LV.writeSave(); }
-  return { T, S, ALL, begin, event, step, finish, ok, has, count, total, open, card, line, pause, hud, wrap, prog, paint, streaks, wear, esc };
+  return { T, S, ALL, begin, demo, event, step, finish, ok, has, count, total, open, card, line, pause, hud, wrap, prog, paint, streaks, wear, esc };
 })();

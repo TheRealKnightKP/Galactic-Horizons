@@ -41,8 +41,8 @@ const CUT = (function () {
     else if (S.t >= (s.t || 0) || S.w > 1e3) S.out = 0.001;
   }
 
-  // what changes with a line: somebody moves, turns, something is heard.  ["WHO", "text", { pose: { WHO: "chin" }, face: { WHO: -1 }, s: ["boom", 0.5], cam: [x, y, zoom], close: 1, hold: 1.5 }]
-  function cue(s, q) { const d = q && q[2]; if (!d) return; for (const f of s.cast || []) { if (d.pose && d.pose[f.who]) f.pose = d.pose[f.who]; if (d.face && d.face[f.who]) f.face = d.face[f.who]; } if (d.s) SND.play(d.s[0], { ui: true, volume: d.s[1] || 0.6 }); if (d.set) Object.assign(s, d.set); }
+  // what changes with a line: somebody moves, turns, something is heard.  ["WHO", "text", { pose: { WHO: "chin" }, face: { WHO: -1 }, s: ["boom", 0.5], cam: [x, y, zoom], close: 1, hold: 1.5 }]   over: [near, far], side: 1   seen over somebody's shoulder, for this line
+  function cue(s, q) { const d = q && q[2]; if (s._cast && !(d && d.over)) { s.cast = s._cast; s._cast = null; } if (!d) return; if (d.over) { s._cast = s._cast || s.cast; s.cast = STG.over(d.over, d.side, d); } for (const f of s.cast || []) { if (d.pose && d.pose[f.who]) f.pose = d.pose[f.who]; if (d.face && d.face[f.who]) f.face = d.face[f.who]; } if (d.s) SND.play(d.s[0], { ui: true, volume: d.s[1] || 0.6 }); if (d.set) Object.assign(s, d.set); }
 
   // ── People ─────────────────────────────────────────────────
   // angles in degrees from straight down, positive = forward (the way they face). arms and legs: [upper, lower]
@@ -118,7 +118,7 @@ const CUT = (function () {
     const s = shot(), W = GAME_W, H = GAME_H, u = H / 100, t = S.t, l = s.lines || [], cur = S.li >= 0 && S.li < l.length ? l[S.li] : null, li = cur && S.n < cur[1].length ? cur[0] : null, wait = !STG.ready(s) && S.wait < 4;
     c.save(); c.globalAlpha = 1; c.globalCompositeOperation = "source-over"; c.fillStyle = "#000"; c.fillRect(0, 0, W, H); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
     let end = s.t || 0; for (const q of l) end += q[1].length / T.type + T.gap + q[1].length * T.perChar; const [cx, cy, z0] = STG.look(s, t, S.li < l.length ? S.li : l.length - 1, end, W / u), z = z0 * u; S.z = Math.round(z * (typeof renderScale === "number" ? Math.min(2, renderScale) : 1) * 4) / 4;
-    if (!wait) { c.save(); c.translate(W / 2, H * (T.top + 1 - T.bar) / 2); c.scale(z, z); c.translate(-cx, -cy); try { SETS[s.set](c, W / u, t, s, li); if (s.prop) s.prop(c, W / u, t); for (const f of s.cast || []) STG.person(c, f, t, li, dt); if (FRONT[s.set]) FRONT[s.set](c, W / u, t, s); if (s.front) s.front(c, W / u, t); } catch (e) { window.__ghErrors = (window.__ghErrors || 0) + 1; S.err = String(e && e.stack || e); } c.restore(); }
+    if (!wait) { c.save(); c.translate(W / 2, H * (T.top + 1 - T.bar) / 2); c.scale(z, z); c.translate(-cx, -cy); try { SETS[s.set](c, W / u, t, s, li); if (s.prop) s.prop(c, W / u, t); for (const f of s.cast || []) if (!f.soft) STG.person(c, f, t, li, dt); if (FRONT[s.set]) FRONT[s.set](c, W / u, t, s); for (const f of s.cast || []) if (f.soft) STG.deep(c, 1.22, () => STG.person(c, f, t, li, dt)); if (s.front) s.front(c, W / u, t); } catch (e) { window.__ghErrors = (window.__ghErrors || 0) + 1; S.err = String(e && e.stack || e); } c.restore(); }
     c.globalAlpha = 1; c.globalCompositeOperation = "source-over"; const v = c.createRadialGradient(W / 2, H / 2, H * 0.40, W / 2, H / 2, W * 0.64); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,0.6)"); c.fillStyle = v; c.fillRect(0, 0, W, H); STG.grain(c, W, H, t);
     const b = H * T.bar, f = Math.max(1 - ease(t / T.fade), S.out ? ease(S.out / T.fade) : 0); if (f > 0) { c.globalAlpha = f; c.fillStyle = "#000"; c.fillRect(0, 0, W, H); } c.globalAlpha = 1; c.fillStyle = "#000"; c.fillRect(0, 0, W, H * T.top); c.fillRect(0, H - b, W, b);
     if (s.title && t < T.title + 0.6) title(c, s.title, t, W, H, b);

@@ -4,6 +4,9 @@
 //   A line is ["WHO", "what they say", { what else happens }]. The last part is optional:
 //     pose: { WHO: "chin" }   face: { WHO: -1 }   s: ["boom", 0.5]   close: 1 (or a zoom)   cam: [x, y, zoom]   hold: 1.5 (seconds more)
 //   Without close or cam the camera chooses by itself: everybody first, then whoever is talking.
+//     over: ["BADGER", "GALIANT"], side: 1   seen over Badger's shoulder, Galiant on the right (-1: on the left). For this line only
+//     set: { set: "front", cast: [GH_SEAT("BADGER")] }   from this line on: another room, other people. GH_SEAT is somebody in a cockpit, seen from in front
+window.GH_SEAT = (who, o) => Object.assign({ who: who || "GALIANT", x: 0, y: 84, h: 100, view: "front", pose: "fly", arms: "sticks", under: "#4ab8ff" }, o || {});
 window.GH_CUTS = {
   // a new story starts here, and goes straight into the simulator
   opening: [
@@ -14,7 +17,7 @@ window.GH_CUTS = {
       lines: [["BADGER", "Could they turn ours off?"], ["GALIANT", "That's what the Wardens are for."], ["BADGER", "Whoa. Which one is that?", { pose: { BADGER: "ledge2" }, cam: [2, 50, 1.2] }], ["GALIANT", "Starlight, mark two. The left engine is loud. Somebody should look at it."], ["BADGER", "I'm going to fly one of those."], ["GALIANT", "I'm going to fix the engine.", { hold: 0.8 }]] },
     { music: "warm", set: "hall", comet: 1, title: "WARDEN ACADEMY, LAST YEAR", cam: [6, 52, 1.04, 0, 56, 1.16],
       cast: [{ who: "GALIANT", x: -13, y: 91, h: 47, pose: "arms", face: 1 }, { who: "BADGER", x: 12, y: 91, h: 49, pose: "open", face: -1, light: -1, walk: [62, 12, 0.8, 3.6] }],
-      lines: [["BADGER", "They picked me, G! Test pilot! Prototypes!"], ["GALIANT", "Which ones? What engine? Is it a twin core?", { pose: { GALIANT: "talk" } }], ["BADGER", "It's classified. I can't even tell you it's classified.", { pose: { BADGER: "hips" } }], ["GALIANT", "What happened to the test pilots before you?", { close: 2.2, pose: { GALIANT: "stand" } }], ["BADGER", "...Also classified.", { pose: { BADGER: "rub" }, close: 1 }], ["BADGER", "I'll call you, okay?", { cam: [0, 60, 1.4] }]] },
+      lines: [["BADGER", "They picked me, G! Test pilot! Prototypes!"], ["GALIANT", "Which ones? What engine? Is it a twin core?", { pose: { GALIANT: "talk" } }], ["BADGER", "It's classified. I can't even tell you it's classified.", { pose: { BADGER: "hips" } }], ["GALIANT", "What happened to the test pilots before you?", { over: ["BADGER", "GALIANT"], side: -1, close: 2.2, pose: { GALIANT: "stand" } }], ["BADGER", "...Also classified.", { over: ["GALIANT", "BADGER"], side: 1, them: { arms: "chin" }, pose: { BADGER: "rub" }, close: 1 }], ["BADGER", "I'll call you, okay?", { cam: [0, 60, 1.4] }]] },
     { music: "cold", set: "sim", title: "TODAY, 4 AM", pod: [-24, 66], cam: [18, 40, 1.05, -6, 54, 1.2],
       cast: [{ who: "GALIANT", x: -30, y: 66, h: 45, pose: "pod", face: 1 }],
       lines: [["GALIANT", "He never called.", { cam: [-20, 52, 1.7] }], ["GALIANT", "Okay. One more run.", { hold: 0.5 }]] },
@@ -28,7 +31,7 @@ window.GH_CUTS = {
     { music: "cold", set: "office", title: "THE INSTRUCTOR'S OFFICE", cam: [0, 52, 1.04, 4, 54, 1.14],
       cast: [{ who: "INSTRUCTOR", x: 25, y: 91, h: 50, pose: "back", face: -1, coat: 1, light: 1, back: "#5a2c14" }, { who: "GALIANT", x: -12, y: 91, h: 46, pose: "slump", face: 1, light: 1, rim: "#ffa662", back: "#4a2412" }],
       lines: [["INSTRUCTOR", "The best simulator score in the history of this academy. And you flew a real ship into a real wall."], ["GALIANT", "In the simulator the wall is four meters further back.", { pose: { GALIANT: "stand" } }], ["INSTRUCTOR", "The war takes every pilot we have. It does not take pilots who hit walls."],
-        ["INSTRUCTOR", "There is one job left that doesn't ask for a passed exam. The last pilots didn't come back to complain about it.", { cam: [8, 58, 1.42] }], ["GALIANT", "Test pilot.", { close: 2.2 }], ["GALIANT", "One of those pilots. Was his name Badger?", { close: 2.3 }], ["INSTRUCTOR", "Sign here, please.", { pose: { INSTRUCTOR: "reach" }, cam: [8, 56, 1.3], hold: 1 }]] },
+        ["INSTRUCTOR", "There is one job left that doesn't ask for a passed exam. The last pilots didn't come back to complain about it.", { over: ["GALIANT", "INSTRUCTOR"], side: 1, them: { arms: "back", back: "#5a2c14" }, me: { rim: "#ffa662", back: "#4a2412" }, cam: [8, 58, 1.42] }], ["GALIANT", "Test pilot.", { close: 2.2 }], ["GALIANT", "One of those pilots. Was his name Badger?", { over: ["INSTRUCTOR", "GALIANT"], side: -1, them: { rim: "#ffa662", back: "#4a2412" }, me: { back: "#5a2c14" }, close: 2.3 }], ["INSTRUCTOR", "Sign here, please.", { pose: { INSTRUCTOR: "reach" }, cam: [8, 56, 1.3], hold: 1 }]] },
   ],
 
   // FIRST FLIGHT: before and after
@@ -63,7 +66,7 @@ window.GH_CUTS = {
       lines: [["BADGER", "Three weeks and you haven't hit a single wall."], ["GALIANT", "There aren't any walls out here."], ["BADGER", "See? You found the right job."]] },
     { music: "warm", set: "cockpit", out: "planet", cam: [6, 48, 1.06, -4, 52, 1.2],
       cast: [{ who: "GALIANT", x: -15, y: 79, h: 48, pose: "fly", face: 1 }],
-      lines: [["GALIANT", "What are we even guarding?"], ["BADGER", "Lantern Station. Six boats, one kitchen, and four hundred people who didn't want to live near the war."], ["GALIANT", "And where's the war?", { pose: { GALIANT: "fly3" }, close: 1.9 }], ["BADGER", "Other side of that planet. Probably.", { cam: [4, 48, 1.12] }]] },
+      lines: [["GALIANT", "What are we even guarding?"], ["BADGER", "Lantern Station. Six boats, one kitchen, and four hundred people who didn't want to live near the war.", { set: { set: "front", world: 1, cast: [GH_SEAT("BADGER")] }, cam: [0, 50, 1.2] }], ["GALIANT", "And where's the war?", { set: { set: "cockpit", cast: [{ who: "GALIANT", x: -15, y: 79, h: 48, pose: "fly3", face: 1 }] }, pose: { GALIANT: "fly3" }, close: 1.9 }], ["BADGER", "Other side of that planet. Probably.", { set: { set: "front", cast: [GH_SEAT("BADGER", { turn: 14 })] }, cam: [0, 46, 1.36] }]] },
   ],
   lantern_out: [
     () => {
@@ -72,7 +75,7 @@ window.GH_CUTS = {
       return { music: "warm", set: "bay", title: "PICKET STATION, THAT EVENING", cam: [6, 48, 1.04, 0, 58, 1.24],
         cast: folk.concat([{ who: "BADGER", x: -22, y: 92, h: 45, pose: "hips", face: 1 }, { who: "GALIANT", x: -9, y: 92, h: 43, pose: n ? "stand" : "slump", face: 1 }, { who: "MARIGOLD", x: 13, y: 92, h: 43, pose: "talk", face: -1, coat: 1, light: -1 }], n ? [{ who: "KID", hat: 3, kid: 1, x: 3, y: 93, h: 25, pose: "look", face: -1, light: -1 }] : []),
         lines: (n === 6 ? [["MARIGOLD", "All six boats. I counted twice, because I didn't believe it."]] : n ? [["MARIGOLD", W + " made it. " + st.lost.slice(0, 2).join(" and ") + (st.lost.length > 2 ? " and the others" : "") + " didn't. I want you to know the names."], ["GALIANT", "I'll remember them."]] : [["MARIGOLD", "None of the boats made it. The people in my hold are all that's left of Lantern."], ["GALIANT", "I'm sorry."], ["MARIGOLD", "You came. Nobody else did."]])
-          .concat(n ? [["KID", "Are you heroes?", { close: 1 }], ["GALIANT", "No. We're test pilots.", { pose: { GALIANT: "rub" } }], ["BADGER", "He's shy."]] : [], [["MARIGOLD", "I called the Wardens nine times. You know who answered? Two boys who weren't supposed to be here.", { pose: { MARIGOLD: "hips" } }], ["MARIGOLD", "We're moving to Haven. If you ever pass by, the soup is on me.", { cam: [0, 58, 1.3], hold: 0.6 }]]) };
+          .concat(n ? [["KID", "Are you heroes?", { close: 1 }], ["GALIANT", "No. We're test pilots.", { pose: { GALIANT: "rub" } }], ["BADGER", "He's shy."]] : [], [["MARIGOLD", "I called the Wardens nine times. You know who answered? Two boys who weren't supposed to be here.", { over: ["GALIANT", "MARIGOLD"], side: 1, them: { arms: "hips" }, pose: { MARIGOLD: "hips" } }], ["MARIGOLD", "We're moving to Haven. If you ever pass by, the soup is on me.", { cam: [0, 58, 1.3], hold: 0.6 }]]) };
     },
   ],
   // THE BROKEN BELT: why it matters, and what it was for
@@ -91,7 +94,7 @@ window.GH_CUTS = {
   tide_in: [
     { music: "brief", set: "brief", holo: "drones", title: "BRIEFING ROOM", sounds: [[0.3, "ui", 0.6]], cam: [0, 46, 1.04, 2, 52, 1.16],
       cast: [{ who: "COMMAND", x: -44, y: 92, h: 49, pose: "back", face: 1, coat: 1 }, { who: "GALIANT", x: 40, y: 92, h: 44, pose: "chin", face: -1, light: -1 }, { who: "BADGER", x: 54, y: 92, h: 46, pose: "hips", face: -1, light: -1 }],
-      lines: [["COMMAND", "Tide Station. We left it nine days ago. The drones moved in the same night."], ["GALIANT", "How many?"], ["COMMAND", "We stopped counting at four thousand. They don't waste pilots on a wreck."], ["COMMAND", "Your prototypes need a live test.", { cam: [-34, 58, 1.7] }], ["BADGER", "Are we the test, or are the ships the test?", { pose: { BADGER: "talk" } }], ["COMMAND", "Yes.", { close: 2.2, hold: 0.7 }]] },
+      lines: [["COMMAND", "Tide Station. We left it nine days ago. The drones moved in the same night."], ["GALIANT", "How many?"], ["COMMAND", "We stopped counting at four thousand. They don't waste pilots on a wreck.", { over: ["GALIANT", "COMMAND"], side: -1 }], ["COMMAND", "Your prototypes need a live test.", { cam: [-34, 58, 1.7] }], ["BADGER", "Are we the test, or are the ships the test?", { pose: { BADGER: "talk" } }], ["COMMAND", "Yes.", { close: 2.2, hold: 0.7 }]] },
   ],
   tide_out: [
     { music: "cold", set: "lockers", title: "TEST PILOT QUARTERS", cam: [-18, 40, 1.14, 0, 47, 1.14],
@@ -118,7 +121,7 @@ window.GH_CUTS = {
   sky_out: [
     { music: "warm", set: "town", t: 10, title: "THAT EVENING", sounds: [[1.5, "flyby", 0.5]], cam: [-10, 42, 1.12, 3, 52, 1.22],
       cast: [{ who: "KID", hat: 3, kid: 1, x: -8, y: 84, h: 24, pose: "ledge2", face: 1, rim: "#ffc890", back: "#7a4a34" }, { who: "GRAN", x: 12, y: 84, h: 36, pose: "sit", face: -1, light: -1, rim: "#ffc890", back: "#7a4a34" }],
-      lines: [["KID", "There's only two of them."], ["GRAN", "Two was enough.", { cam: [4, 58, 1.6] }], ["KID", "I'm going to fly one of those.", { close: 1 }], ["GRAN", "Soup first.", { cam: [0, 50, 1.24], hold: 1 }]] },
+      lines: [["KID", "There's only two of them."], ["GRAN", "Two was enough.", { cam: [4, 58, 1.6] }], ["KID", "I'm going to fly one of those.", { close: 1 }], ["GRAN", "Soup first.", { set: { cast: [{ who: "KID", hat: 3, kid: 1, x: -8, y: 84, h: 24, view: "back", rim: "#ffc890", back: "#7a4a34" }, { who: "GRAN", x: 4, y: 84, h: 36, view: "back", coat: 1, rim: "#ffc890", back: "#7a4a34", light: -1 }] }, cam: [0, 50, 1.24], hold: 1 }]] },
   ],
   // THE LONG HALL: he has a plan, and what was in there
   hall_in: [
@@ -131,20 +134,20 @@ window.GH_CUTS = {
       parts: (c, W, t) => STG.bone(c, 14, 38, 66, t),
       cast: [{ who: "GALIANT", x: -30, y: 91, h: 41, pose: "chin", face: 1 }, { who: "BADGER", x: -46, y: 92, h: 44, pose: "look", face: 1 }],
       lines: [["BADGER", "So that's what they were loading. Bones."], ["GALIANT", "It's not decoration. It's the hull. They hunt something the size of a station and build a ship inside it.", { pose: { GALIANT: "point" } }], ["BADGER", "Hunt what?"], ["GALIANT", "Nobody has seen one alive in a hundred years."],
-        ["GALIANT", "I read their loading list. It's the same word on every line. I think it means \"cold\".", { pose: { GALIANT: "stand" }, face: { GALIANT: -1 }, close: 1 }], ["BADGER", "Cold?"], ["GALIANT", "Their own suns are dying, Badger. They're not angry at us. They're freezing.", { close: 2.2 }], ["BADGER", "...Great. Now I feel bad AND I hate corridors.", { pose: { BADGER: "slump" }, cam: [-22, 58, 1.4], hold: 0.8 }]] },
+        ["GALIANT", "I read their loading list. It's the same word on every line. I think it means \"cold\".", { pose: { GALIANT: "stand" }, face: { GALIANT: -1 }, close: 1 }], ["BADGER", "Cold?"], ["GALIANT", "Their own suns are dying, Badger. They're not angry at us. They're freezing.", { over: ["BADGER", "GALIANT"], side: 1, close: 2.2 }], ["BADGER", "...Great. Now I feel bad AND I hate corridors.", { pose: { BADGER: "slump" }, cam: [-22, 58, 1.4], hold: 0.8 }]] },
   ],
   // LONG SHADOW: nobody has done it in nine years
   shadow_in: [
     { music: "brief", set: "brief", holo: "tower", title: "BRIEFING ROOM", sounds: [[0.3, "ui", 0.6]], cam: [0, 42, 1.08, 0, 50, 1.16],
       cast: [{ who: "COMMAND", x: -46, y: 92, h: 49, pose: "point", face: 1, coat: 1 }, { who: "GALIANT", x: 43, y: 92, h: 44, pose: "stand", face: -1, light: -1 }, { who: "BADGER", x: 57, y: 92, h: 46, pose: "arms", face: -1, light: -1 }],
-      lines: [["COMMAND", "A Dominion. It comes before the harvest. It holds the sun still, so the rest can feed."], ["COMMAND", "If it finishes docking, Kestrel has about a month.", { cam: [0, 40, 1.4] }], ["COMMAND", "Nobody has brought one down in nine years.", { pose: { COMMAND: "back" }, close: 1 }], ["BADGER", "Who tried?"], ["COMMAND", "People with more ships than you."], ["GALIANT", "If it goes wrong up there, who comes to get us?", { close: 1 }], ["COMMAND", "That will be all, pilots."], ["BADGER", "That's a no, G.", { face: { BADGER: -1 }, close: 1, hold: 0.6 }]] },
+      lines: [["COMMAND", "A Dominion. It comes before the harvest. It holds the sun still, so the rest can feed."], ["COMMAND", "If it finishes docking, Kestrel has about a month.", { cam: [0, 40, 1.4] }], ["COMMAND", "Nobody has brought one down in nine years.", { over: ["BADGER", "COMMAND"], side: -1, pose: { COMMAND: "back" }, close: 1 }], ["BADGER", "Who tried?"], ["COMMAND", "People with more ships than you."], ["GALIANT", "If it goes wrong up there, who comes to get us?", { over: ["COMMAND", "GALIANT"], side: 1, close: 1 }], ["COMMAND", "That will be all, pilots."], ["BADGER", "That's a no, G.", { face: { BADGER: -1 }, close: 1, hold: 0.6 }]] },
   ],
   shadow_out: [
     () => {
       const folk = []; for (let i = 0; i < 16; i++) { const a = i / 15, k = i % 5; folk.push({ who: "FOLK", hat: 1 + i % 3, x: (i % 2 ? 1 : -1) * (39 + a * 44), y: 87 + (i % 3) * 1.5, h: 37 + (i * 7 % 5), pose: ["talk", "hips", "salute", "open", "back"][k], face: i % 2 ? -1 : 1, rim: "#5f84ad", light: i % 2 ? -1 : 1 }); }
       return { music: "warm", set: "bay", ships: [["Badger", -26, 46], ["Comet", 28, 46]], title: "THE FIRST DOMINION IN NINE YEARS", sounds: [[0.4, "perfect", 0.5]], cam: [0, 44, 1.04, 0, 56, 1.26],
         cast: folk.concat([{ who: "COMMAND", x: -17, y: 92, h: 48, pose: "back", face: 1, coat: 1 }, { who: "BADGER", x: 6, y: 92, h: 46, pose: "hips", face: -1, light: -1 }, { who: "GALIANT", x: 21, y: 92, h: 43, pose: "slump", face: -1, light: -1 }]),
-        lines: [["COMMAND", "The Wardens thank you, Badger."], ["BADGER", "Badger and Galiant.", { pose: { BADGER: "point" }, face: { BADGER: 1 }, cam: [10, 58, 1.7] }], ["COMMAND", "The report has one line for a name."], ["BADGER", "Then write small.", { pose: { BADGER: "arms" }, face: { BADGER: -1 }, close: 1 }], ["GALIANT", "It's fine, Badger."], ["BADGER", "It's not fine. One day a whole fleet is going to shout your name, G. And I'll say I knew you when you hit a wall.", { pose: { BADGER: "open" }, face: { BADGER: 1 }, cam: [12, 58, 1.7, 13, 57, 1.9], hold: 1 }]] };
+        lines: [["COMMAND", "The Wardens thank you, Badger.", { over: ["BADGER", "COMMAND"], side: -1 }], ["BADGER", "Badger and Galiant.", { pose: { BADGER: "point" }, face: { BADGER: 1 }, cam: [10, 58, 1.7] }], ["COMMAND", "The report has one line for a name."], ["BADGER", "Then write small.", { pose: { BADGER: "arms" }, face: { BADGER: -1 }, close: 1 }], ["GALIANT", "It's fine, Badger."], ["BADGER", "It's not fine. One day a whole fleet is going to shout your name, G. And I'll say I knew you when you hit a wall.", { pose: { BADGER: "open" }, face: { BADGER: 1 }, cam: [12, 58, 1.7, 13, 57, 1.9], hold: 1 }]] };
     },
   ],
   // BONE THRONE: the boat

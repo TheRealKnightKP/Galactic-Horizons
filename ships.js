@@ -388,6 +388,7 @@ const SH = (function () {
     for (const e of enemies) {
       const m = e.mod; if (!m || e.dead || !m.lines.length) continue;
       for (const L of m.lines) {
+        if (window.gameMode === "story") { LOOK.aim(ctx, L.x1, L.y1, Math.atan2(L.y2 - L.y1, L.x2 - L.x1), Math.hypot(L.x2 - L.x1, L.y2 - L.y1), L.col, L.lock, L.a, Math.max(13, L.w * 3)); continue; }
         ctx.save(); ctx.lineCap = "round";
         const pulse = 0.5 + 0.5 * Math.abs(Math.sin(fc() * 0.4)), lk = L.lock;
         ctx.globalAlpha = lk ? 0.95 : (0.25 + 0.35 * pulse) * L.a; ctx.strokeStyle = L.col; ctx.lineWidth = lk ? L.w : Math.max(1.5, L.w * 0.5);

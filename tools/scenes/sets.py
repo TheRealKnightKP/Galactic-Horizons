@@ -227,6 +227,36 @@ def cockpit_front():
     reset(102); base(); world((.02,.03,.05),.8); poly([(.72,.0),(4.4,.0),(4.4,1.02),(2.0,1.06),(1.2,1.12),(.86,.86)],-.5,.7,M['wall2'],.03); poly([(-6,-1),(6,-1),(6,.14),(-6,.14)],-.6,.4,M['wall3'],.02); poly([(1.12,1.12),(2.0,1.06),(2.05,1.34),(1.30,1.48)],-.3,.5,M['black'],.02); o=box(1.18,-.05,1.28,.03,.44,.30,glowm('scrn',(.4,.8,1.),5),0,(0,.42,0))
     for i in range(5): box(1.5+i*.42,-.52,.72,.26,.03,.16,M['black'],.01); box(1.5+i*.42,-.54,.72,.18,.01,.05,M[('bluelo','warmlo','bluelo','green','bluelo')[i]],0)
     tube([(.95,-.1,.86),(.78,-.1,1.10)],.03,M['black'],smooth=False); cyl(.77,-.1,1.13,.045,.10,M['red']); area((1.3,-1.6,2.2),(1.6,-.3,.8),1.2,75,(.45,.65,1.)); area((-3,-3,2),(0,0,.2),1.5,14,(.4,.5,.9))
+def front():     # the cockpit from the front: he looks at you. Twice the size of the others, he fills the picture
+    reset(131); base(); world((.012,.018,.032),.6); D1=[glowm('db',(.2,.5,1.),1.1),glowm('dw',(1.,.6,.25),1.1),glowm('dg',(.2,1.,.4),.9)]
+    # the wall behind the seat, with a hatch in it
+    poly([(-2.5,-.8),(2.5,-.8),(2.52,.6),(2.44,1.5),(2.02,2.42),(1.12,3.0),(0,3.18),(-1.12,3.0),(-2.02,2.42),(-2.44,1.5),(-2.52,.6)],2.78,.2,M['wall3'],.03); poly([(-9,-3),(-2.3,-3),(-2.3,.62),(-3.4,.60),(-6,.30),(-9,.05)],1.5,1.4,M['wall3'],.05); poly([(2.3,-3),(9,-3),(9,.05),(6,.30),(3.4,.60),(2.3,.62)],1.5,1.4,M['wall3'],.05); [box(k*(3.6+i*1.3),.78,-.35-.05*i,1.2,.08,1.1,M['wall2'],.03) for k in(-1,1) for i in range(4)]
+    wall(-1.72,1.72,-.6,2.36,2.62,[M['wall2'],M['wall3'],M['wall']],cell=.5,dep=.08,vent=.22,lamp=(M['bluelo'],.12),seed=9); cyl(0,2.55,1.62,.80,.16,M['wall2'],(math.pi/2,0,0),40,bev=.03); cyl(0,2.45,1.62,.62,.10,M['wall3'],(math.pi/2,0,0),40,bev=.02); [cyl(math.cos(a)*.71,2.44,1.62+math.sin(a)*.71,.035,.06,M['steel'],(math.pi/2,0,0),10) for a in [i/12*math.tau for i in range(12)]]
+    pipes(-2.,2.,2.45,(2.50,2.62),[M['steel'],M['yellow'],M['wall2']]); [box(k*1.42,2.50,2.0-i*.2,.20,.03,.045,D1[i%3],0) for k in(-1,1) for i in range(5)]
+    # the canopy: three bows, one behind the other, two rails along it
+    for y,r,w in((-.55,.13,1.13),(1.05,.09,1.0),(2.5,.12,.9)):
+        P=[(-2.75*w,.55),(-2.72*w,1.5),(-2.25*w,2.45),(-1.25*w,3.12),(0,3.32),(1.25*w,3.12),(2.25*w,2.45),(2.72*w,1.5),(2.75*w,.55)]; tube([(x,y,z) for x,z in P],r,M['wall2']); tube([(x*.965,y-.05,z*.975) for x,z in P],.018,M['steel'])
+    for x,z in((-1.38,3.10),(1.38,3.10),(-2.62,1.9),(2.62,1.9)): tube([(x*1.13,-.6,z),(x,1.05,z*.99),(x*.92,2.6,z*.97)],.055,M['wall2'],smooth=False)
+    # the sides: consoles that run past him to the back
+    for k in(-1,1):
+        poly([(k*1.42,-.8),(k*3.4,-.8),(k*3.4,.78),(k*2.3,.74),(k*1.5,.50)] if k>0 else [(k*3.4,-.8),(k*1.42,-.8),(k*1.5,.50),(k*2.3,.74),(k*3.4,.78)],1.0,3.6,M['wall3'],.03); box(k*2.72,1.,.80,1.2,3.5,.06,M['wall2'],.02)
+        for j in range(6):
+            for i in range(3): box(k*(1.72+i*.20),-.55+j*.42,.585+i*.085,.13,.20,.03,(D1+[M['black'],M['black']])[(i*3+j*2)%5],.004,(0,-k*.33,0))
+        for j in range(3): cyl(k*2.62,-.4+j*.7,.90,.03,.16,M['steel'],(0,k*.25*(j-1),0),12); cyl(k*2.62,-.4+j*.7,.99,.05,.07,M[('red','yellow','black')[j]],(0,0,0),14,bev=.01)
+        tube([(k*2.05,2.3,2.4),(k*1.75,1.7,1.7),(k*1.95,1.4,1.05),(k*1.7,1.1,.62)],.045,M['black']); tube([(k*2.2,2.3,2.2),(k*1.95,1.6,1.4),(k*2.15,1.2,.85)],.028,M['yellow' if k>0 else 'red'])
+    # the seat
+    mat('seat',(.030,.034,.044),.62,.05,scale=9,bump=.3); 
+    poly([(-.62,-.6),(.62,-.6),(.70,.4),(.66,1.25),(.44,1.52),(-.44,1.52),(-.66,1.25),(-.70,.4)],.75,.24,M['seat'],.09); poly([(-.36,1.50),(.36,1.50),(.40,1.80),(.33,2.42),(.20,2.52),(-.20,2.52),(-.33,2.42),(-.40,1.80)],.72,.22,M['seat'],.08); poly([(-.80,-.6),(-.66,-.6),(-.74,.5),(-.70,1.36),(-.84,1.30),(-.90,.4)],.62,.44,M['wall2'],.03); poly([(.66,-.6),(.80,-.6),(.90,.4),(.84,1.30),(.70,1.36),(.74,.5)],.62,.44,M['wall2'],.03)
+    for k in(-1,1): tube([(k*.20,.62,1.72),(k*.30,.42,1.44),(k*.34,.40,1.1)],.035,M['yellow'],smooth=False); cyl(k*.47,.72,1.66,.035,.36,M['steel'],n=12)
+    # light: the screens in front of him from below, the sky from both sides
+    area((0,-1.7,-.1),(0,.6,1.5),1.7,46,(.30,.68,1.),.7); area((-3.8,-.8,3.4),(0,.8,1.2),1.8,150,(.45,.60,1.)); area((3.9,.6,3.0),(0,1.4,1.1),1.6,190,(.55,.70,1.)); area((0,2.1,3.1),(0,2.5,1.),1.,14,(1.,.62,.34)); point((-1.62,2.2,1.2),5,(.3,.6,1.)); point((1.62,2.2,1.2),5,(1.,.6,.3))
+def front_front():   # the edge of the desk, between him and you
+    reset(132); base(); world((.02,.03,.05),.8); D1=[glowm('db',(.2,.5,1.),1.2),glowm('dw',(1.,.6,.25),1.2),glowm('dg',(.2,1.,.4),1.)]
+    poly([(-6,-2.2),(6,-2.2),(6,.30),(3.2,.30),(2.3,.10),(1.1,.02),(.7,.20),(-.7,.20),(-1.1,.02),(-2.3,.10),(-3.2,.30),(-6,.30)],-1.4,.5,M['wall3'],.05); poly([(-.62,.10),(.62,.10),(.56,.44),(-.56,.44)],-1.3,.24,M['black'],.04)
+    for i in range(16): x=-3.0+i*.40; box(x,-1.72,-.10-.02*(i%3),.22,.05,.12,M['black'],.015); 
+    [box(-3.0+i*.40,-1.62,.0+(.31 if abs(-3.0+i*.4)>3.2 else .10),.10,.10,.035,D1[i%3],.004) for i in range(16) if abs(-3+i*.4)>1.15]
+    for k in(-1,1): tube([(k*1.62,-1.2,-.1),(k*1.62,-1.2,.42)],.045,M['steel'],smooth=False); cyl(k*1.62,-1.2,.50,.085,.18,M['black'],n=16,bev=.02); cyl(k*1.62,-1.29,.55,.025,.03,M['redl'],(math.pi/2,0,0),10)
+    area((0,-.7,.9),(0,-1.4,.1),2.2,34,(.30,.66,1.),.4); area((-3,-3,2),(0,-1,.2),1.5,16,(.4,.5,.9)); area((3.2,.2,1.6),(1.5,-1.3,.2),1.,40,(.55,.70,1.))
 def shop():      # Lantern dock: where the Vengeance is made
     reset(111); base(); mat('rust',(.16,.075,.04),.7,.3,scale=5); mat('green1',(.05,.10,.07),.5,.4); world((.012,.011,.014),.6); floor(M['floor'],x=10,y1=8,tile=1.1); H=(1.7,5.9,1.0,3.7); wall(-9,9,0,6,6.,[M['wall3'],mat('rust2',(.085,.05,.035),.75,.3,scale=5),M['wall3'],mat('gr2',(.045,.055,.05),.6,.4)],cell=1.3,vent=.14,holes=[H],lamp=(M['warmlo'],.12),seed=15); frame(*H,5.7,M['rust'],.22,.4)
     [box(1.7+4.2*i/3,5.8,2.35,.1,.2,2.7,M['rust'],.02) for i in(1,2)]
@@ -257,7 +287,7 @@ def bridge():    # the command ship: everybody is looking the same way
     for i in range(3): tube([(-1.7,2.6-i*.0,.0),(-1.7,2.6,.95)],.02,M['steel'],smooth=False)
     tube([(-6,2.7,.95),(6,2.7,.95)],.028,M['steel'],smooth=False); [tube([(x,2.7,0),(x,2.7,.95)],.016,M['steel'],smooth=False) for x in[-5.4+i*1.2 for i in range(10)]]
     area((0,8.8,3.4),(0,0,1),12,460,(.4,.6,1.),4); area((0,4,6),(0,4,0),3,60,(.5,.7,1.)); area((-5,-4,4),(0,2,1),2,20,(.45,.55,.9)); area((5,-2,2),(0,2,1),1,16,(1,.55,.3))
-O=dict(crates=dict(mk=0,bloom=.2),bay=dict(mist=(.045,.085,.17),mk=.34,near=11,far=20,bloom=.45),cradle=dict(mk=0,bloom=.3),mess=dict(mist=(.12,.085,.06),mk=.18,near=10,far=15,bloom=.45),mess_front=dict(mk=0,bloom=0,expo=.8),brief=dict(mist=(.03,.09,.17),mk=.30,near=10,far=16,bloom=.55),lockers=dict(mist=(.07,.085,.11),mk=.12,near=10,far=13,bloom=.4),sim=dict(mist=(.02,.07,.16),mk=.30,near=11,far=15,bloom=.45),simpod=dict(mk=0,bloom=.5),hall=dict(mist=(.06,.12,.25),mk=.38,near=10,far=19,bloom=.5),office=dict(mist=(.28,.13,.05),mk=.16,near=10,far=14,bloom=.45),roof=dict(mist=(.045,.075,.17),mk=.50,near=16,far=90,bloom=.4),town=dict(mist=(.17,.095,.10),mk=.52,near=14,far=85,bloom=.45),town_dark=dict(mist=(.052,.058,.078),mk=.62,near=13,far=80,bloom=.2),cockpit=dict(mk=0,bloom=.45),cockpit_front=dict(mk=0,bloom=.45),shop=dict(mist=(.10,.075,.06),mk=.24,near=10,far=16,bloom=.45),bridge=dict(mist=(.03,.06,.13),mk=.34,near=11,far=20,bloom=.45))
+O=dict(front=dict(mist=(.03,.05,.10),mk=.10,near=11,far=14,bloom=.4),front_front=dict(mk=0,bloom=.15,expo=.7),crates=dict(mk=0,bloom=.2),bay=dict(mist=(.045,.085,.17),mk=.34,near=11,far=20,bloom=.45),cradle=dict(mk=0,bloom=.3),mess=dict(mist=(.12,.085,.06),mk=.18,near=10,far=15,bloom=.45),mess_front=dict(mk=0,bloom=0,expo=.8),brief=dict(mist=(.03,.09,.17),mk=.30,near=10,far=16,bloom=.55),lockers=dict(mist=(.07,.085,.11),mk=.12,near=10,far=13,bloom=.4),sim=dict(mist=(.02,.07,.16),mk=.30,near=11,far=15,bloom=.45),simpod=dict(mk=0,bloom=.5),hall=dict(mist=(.06,.12,.25),mk=.38,near=10,far=19,bloom=.5),office=dict(mist=(.28,.13,.05),mk=.16,near=10,far=14,bloom=.45),roof=dict(mist=(.045,.075,.17),mk=.50,near=16,far=90,bloom=.4),town=dict(mist=(.17,.095,.10),mk=.52,near=14,far=85,bloom=.45),town_dark=dict(mist=(.052,.058,.078),mk=.62,near=13,far=80,bloom=.2),cockpit=dict(mk=0,bloom=.45),cockpit_front=dict(mk=0,bloom=.45),shop=dict(mist=(.10,.075,.06),mk=.24,near=10,far=16,bloom=.45),bridge=dict(mist=(.03,.06,.13),mk=.34,near=11,far=20,bloom=.45))
 if __name__=='__main__':
     out,scale,spp=sys.argv[1],float(sys.argv[2]),int(sys.argv[3]); os.makedirs(out,exist_ok=True)
     for n in sys.argv[4:]:

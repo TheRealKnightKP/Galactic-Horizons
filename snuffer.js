@@ -137,7 +137,7 @@ const SNF = (function () {
     if (!S.on || !lev()) return; c.save(); if (S.show) lampDraw(c, S.show); for (const l of S.lamps) lampDraw(c, l); const e = S.e || (S.dead && S.dead.t < 130 ? S.dead : null); if (e) { const D = !S.e, u = T.U, tl = pic("SnufferTail3D"), hd = pic("Snuffer3D");
       if (ok(tl)) for (let i = e.tail.length - 1; i >= 0; i--) { const q = e.tail[i]; if (q.off) continue; const k = 0.98 - i * 0.075, f = i === e.tail.length - 1; c.save(); c.translate(q.x, q.y); c.rotate(q.a + Math.PI); if (f) c.drawImage(tl, 400, 50, 400, 300, -1.8 * u * k, -1.35 * u * k, 3.6 * u * k, 2.7 * u * k); else c.drawImage(tl, 0, 0, 400, 400, -2 * u * k, -2 * u * k, 4 * u * k, 4 * u * k); c.restore(); }
       if (ok(hd) && !(D && e.off)) { const s = 7.4 * u, n = Math.round(clamp(e.open || 0, 0, 1) * 4), sh = !D && e.mode === "stun" ? Math.sin(frameCount * 1.7) * 3 : 0; c.save(); c.translate(e.x + sh, e.y); c.rotate(e.a + Math.PI); c.drawImage(hd, n * 900, 0, 900, 900, -s / 2, -s / 2, s, s); c.restore(); }
-      if (!D && e.mode === "beam" && e.t < 70) { c.globalAlpha = 0.3 + 0.4 * e.t / 70; c.strokeStyle = "#ffd27a"; c.lineWidth = 2; c.setLineDash([16, 12]); c.beginPath(); c.moveTo(e.x, e.y); c.lineTo(e.x + Math.cos(e.a) * 1500, e.y + Math.sin(e.a) * 1500); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; } } c.restore();
+      if (!D && e.mode === "beam" && e.t < 70) { LOOK.aim(c, e.x, e.y, e.a, 1500, "#ffd27a", e.t > 54, e.t / 60, 34); c.globalAlpha = 1; } } c.restore();
   }
   // dark.js asks what else makes light: lit(x, y, r, strength), beam(x, y, angle, length, strength)
   function lights(lit, beam_) {

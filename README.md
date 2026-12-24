@@ -259,3 +259,11 @@ The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter
 - `stage.js`: the near arm is lit on its own layer and fades into the shoulder, `cloth()` breaks up the light, `tin()`, `boatPic()`, `tapeOn()` are the new props. `rooms.js` `shards()`: the Sun Eater in seven pieces.
 - `hud.js` `mission()`: the name of a mission in its first seconds. `events.js` `ask()`: an option can have a picture (`assets/choice_*.webp`). `story.js` `edges()`: the end of the map.
 - Pictures of the notes taken again.
+
+## V1.41.0: Badger's list
+
+- `dare.js` (module DARE) and `levels/dares.js`: one dare per mission (`ev` + `n`: something the style meter hears, or `no`: something that must not happen). Open after First Flight, saved in `dares`, 3 P each, once. Ten of them unlock `streaks` (`model.js` draws the player's Comet from Badger's sheet).
+- `pilot.js` (module PILOT): the pilot's record in place of the Account page, and the page of the list next to Galiant's notes.
+- Scenes: `view: "front" | "back"` for people (`stage.js` `facing()`), `over: ["BADGER", "GALIANT"], side: 1` on a line for a shot over somebody's shoulder, the set `front` (Blender, `tools/scenes`) with `mirror`, and `set: { set, cast }` on a line to cut to another angle. Hologram titles fade out in close-ups.
+- `look.js` `aim()`: one look for everything that aims (snipers, the Dominion's ray and hook, the Snuffer, the Sun Eater, the rival).
+- `sim.js`: a new backdrop and glass for the simulator missions. `story.js`: a sky for the practice arenas. `hud.js`: a mission fades in out of the jump.

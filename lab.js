@@ -1,4 +1,4 @@
-// lab.js - the test lab (V1.21.0, now about V1.40). Module LAB. Story Mode, under Practice.
+// lab.js - the test lab (V1.21.0, now about V1.41). Module LAB. Story Mode, under Practice.
 //
 // Whatever is new in this version, set up so you can try it: ships that come back, a list of things to do that ticks itself off, and a few switches.
 // EVERY UPDATE CHANGES `NOW`: the title, the list, the ships and the switches. Nothing else in here needs touching.
@@ -11,20 +11,22 @@ const LAB = (function () {
   const film = () => { const f = FILMS[S.val.film || 0]; Input.releaseAll(); CUT.play(f[1], () => { S.saw["f" + S.val.film] = true; S.saw.n = (S.saw.n || 0) + 1; flip("film", true); }); };
   const hide = () => { const a = Math.random() * 6.2832; BOX.begin("lab", Object.assign({}, GH_BOXES.l06, { at: [window.quadW / 2 + Math.cos(a) * 1500, Math.max(200, Math.min(window.quadH - 200, window.quadH / 2 + Math.sin(a) * 1500))] })); };
   const NOW = {
-    quick: "mid",
-    ver: "1.40", title: "CATCH", sub: "your own ship, thrown after you in pieces, and every scene again with better people in it",
+    quick: "dare",
+    ver: "1.41", title: "THE LIST", sub: "a dare from Badger for every mission, his paint on your Comet, and new angles in the scenes",
     list: [
-      ["catch", "MIDDLE: catch all three parts. The hook works too", () => S.saw.midDone && S.saw.midDone.catch],
-      ["lines", "MIDDLE: cut both lines", () => S.saw.midDone && S.saw.midDone.lines],
-      ["glass", "MIDDLE: GLASS. Shoot out a window", () => MID.S.panes.some(p => p.st > 0) && !S.mid && (S.saw.glass = true) || S.saw.glass],
-      ["out", "Get three ships pulled through one window", () => MID.S.panes.some(p => p.out > 2) && (S.saw.out3 = true) || S.saw.out3],
+      ["crash", "DARE: CRASHES. Swing three ships into something", () => S.saw.dares && S.saw.dares.crash],
+      ["parry", "DARE: PARRIES. Three of them", () => S.saw.dares && S.saw.dares.parry],
+      ["hook", "DARE: NO HOOK. Break it on purpose", () => DARE.S.test && DARE.S.d && DARE.S.d.no === "hook" && DARE.S.bad && (S.saw.broke = true) || S.saw.broke],
+      ["paint", "PAINT: put his white streaks on", () => !!DARE.S.force],
+      ["aim", "Let the big one aim at you, and get out of the band", () => S.aims > 60],
       ["scene", "Pick a SCENE and WATCH it", () => S.saw.n > 0],
-      ["wall", "Fly to the end of the map and look at the wall", () => (S.saw.wall = S.saw.wall || player.x < 60 || player.y < 60 || player.x > window.quadW - 60 - player.w || player.y > window.quadH - 60 - player.h)],
     ],
-    ships: [["Raptor", 460, -0.4, 3], ["Rouge", 620, 0.9, 1], ["Corsair", 640, 2.6, 1], ["Sprite", 520, -2.0, 3], ["Bulwark", 980, 0.2, 1]],
+    ships: [["Raptor", 460, -0.4, 3], ["Rouge", 620, 0.9, 1], ["Corsair", 640, 2.6, 1], ["Sprite", 520, -2.0, 3], ["Dominion", 1050, 0.2, 1]],
     born: (e) => { S.saw = S.saw || {}; if (S.saw.pp === undefined) { S.saw.pp = GN.S.perfects; IMP.S.n = {}; } if (!BOX.S.test) hide(); if (!him()) { DUO.reset(true); WING.spawn("Badger", player.x - 80, player.y + 70, { name: "BADGER" }); } },
-    watch: () => { const b = him(); if (S.slots.some(q => q.e && q.e.type === "Bulwark" && q.e._rx && q.e._rx.open > 0)) S.saw.open = true; for (const q of S.slots) if (q.e && q.e.type === "Corsair" && q.e.dead) S.saw.corsair = true; if (BOX.S.str > 0.02) S.saw.heard = true; if (BOX.S.str > 0.72) S.saw.warm = true; if (b && b.down > 0 && b.down < 9999 && --b.down === 0) b.vanguardActive = false; },
+    watch: () => { const b = him(); DARE.step(); if (DARE.S.test && DARE.S.d && DARE.S.d.ev && DARE.ok()) (S.saw.dares = S.saw.dares || {})[DARE.S.d.ev] = 1; if (S.slots.some(q => q.e && q.e.type === "Bulwark" && q.e._rx && q.e._rx.open > 0)) S.saw.open = true; for (const q of S.slots) if (q.e && q.e.type === "Corsair" && q.e.dead) S.saw.corsair = true; if (BOX.S.str > 0.02) S.saw.heard = true; if (BOX.S.str > 0.72) S.saw.warm = true; if (b && b.down > 0 && b.down < 9999 && --b.down === 0) b.vanguardActive = false; },
     switches: [
+      ["dare", "DARE", [["NONE", ""], ["CRASHES", "crash"], ["PARRIES", "parry"], ["CLOSE ONES", "graze"], ["NO HOOK", "hook"]], (v) => { if (S.t > 0) DARE.demo(v, v === "hook" ? 0 : 3); }],
+      ["paint", "PAINT", [["YOURS", 0], ["HIS", 1]], (v) => { DARE.S.force = !!v; }],
       ["mid", "MIDDLE", [["NONE", ""], ["LINES", "lines"], ["GLASS", "glass"], ["CATCH", "catch"], ["COURIER", "chase"], ["GUNS", "power"], ["BOMBERS", "bombers"]], (v) => middle(v)],
       ["film", "SCENE", FILMS, () => {}],
       ["play", "WATCH", [["▶", 0], ["▶", 1]], () => { if (S.t > 0) film(); }],
@@ -44,8 +46,8 @@ const LAB = (function () {
   function middling() { if (!S.mid) { MID.tick(); return; } for (const q of S.slots) q.t = Math.min(q.t, 60); if (MID.step(S.mid)) { (S.saw.midDone = S.saw.midDone || {})[S.mid.job] = 1; S.mid = null; S.val.mid = 0; SND.play("perfect"); bar(); } MID.tick(); }
   const S = { mid: null, on: false, kills: 0, slots: [], val: {}, done: {}, quiet: false, safe: true, t: 0 };
   const on = () => S.on && window.gameMode === "story";
-  function open() { S.on = true; S.open = false; Object.assign(NOX.S, { baits: 0, hid: 0, never: 0 }); S.kills = 0; S.saw = {}; RIV.begin(); EAT.begin(); MID.begin(); S.mid = null; S.t = 0; S.done = {}; S.quiet = false; S.slots = []; RX.reset(); for (const s of NOW.ships) for (let i = 0; i < s[3]; i++) S.slots.push({ s, i, e: null, t: 0 }); for (const w of NOW.switches) { S.val[w[0]] = 0; w[3](w[2][0][1]); } for (const q of S.slots) put(q); bar(); }
-  function close() { S.mid = null; MID.begin(); if (S.on && S.val.smooth === 1) gameSettings.smooth = true; S.on = false; S.song = ""; MUS.force(null); SNF.close(); EAT.lab(0); NOX.on(0); NOX.S.head = true;  LRN.S.force = null; const el = document.getElementById("labBar"); if (el) el.remove(); }
+  function open() { S.on = true; S.open = false; Object.assign(NOX.S, { baits: 0, hid: 0, never: 0 }); S.kills = 0; S.saw = {}; S.aims = 0; RIV.begin(); EAT.begin(); MID.begin(); S.mid = null; S.t = 0; S.done = {}; S.quiet = false; S.slots = []; RX.reset(); for (const s of NOW.ships) for (let i = 0; i < s[3]; i++) S.slots.push({ s, i, e: null, t: 0 }); for (const w of NOW.switches) { S.val[w[0]] = 0; w[3](w[2][0][1]); } for (const q of S.slots) put(q); bar(); }
+  function close() { DARE.S.force = false; if (DARE.S.test) DARE.begin(null); S.mid = null; MID.begin(); if (S.on && S.val.smooth === 1) gameSettings.smooth = true; S.on = false; S.song = ""; MUS.force(null); SNF.close(); EAT.lab(0); NOX.on(0); NOX.S.head = true;  LRN.S.force = null; const el = document.getElementById("labBar"); if (el) el.remove(); }
   function put(q) { const a = q.s[2] + (q.i - (q.s[3] - 1) / 2) * 0.22, x = window.quadW / 2 + Math.cos(a) * q.s[1], y = window.quadH / 2 + Math.sin(a) * q.s[1]; q.e = ST.spawnAt(q.s[0], x, y); if (q.e && NOW.born) NOW.born(q.e); if (q.e && S.t > 0) q.e._warp = 16; }
   function again() { for (const q of S.slots) { if (q.e && !q.e.dead) q.e.dead = true; q.e = null; q.t = 0; } enemies = enemies.filter(e => !e.dead); debris = []; _debrisArea = 0; enemyBullets = []; for (const q of S.slots) put(q); }
   function flip(id, still) { const w = NOW.switches.find(q => q[0] === id); if (!w) return; S.val[id] = (S.val[id] + 1) % w[2].length; w[3](w[2][S.val[id]][1]); if (!still) SND.play("ui", { ui: true }); bar(); }
