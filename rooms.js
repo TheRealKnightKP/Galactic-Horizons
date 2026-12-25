@@ -32,7 +32,7 @@
 
   // ── A recording ────────────────────────────────────────────
   // the camera over the console, the last days of somebody you never meet. The picture is old and tired, and at the end of the second one it stops
-  const seat = (who) => ({ who, x: 0, y: 84, h: 100, view: "front", pose: "fly", arms: "sticks", under: "#ffb060", rim: "#ffd9a0" });
+  const seat = (who) => GH_SEAT(who, { under: "#ffb060", rim: "#ffd9a0" });
   R.tape = (c, W, t, s) => { R.front(c, W, t, { seed: 60 + (s.n || 1) * 7 + s.tape.length, lamp: "#ffa850", shake: s.n === 2 ? 0.35 : 0 }); };
   F.tape = (c, W, t, s) => {
     F.front(c, W, t, {}); const cs = CUT.S, l = s.lines || [], end = s.n === 2 && cs.li >= l.length - 1 && cs.li >= 0 && cs.n >= l[l.length - 1][1].length, li = l[cs.li], v = li && cs.n < li[1].length ? 0.45 + 0.55 * Math.abs(Math.sin(t * 9.3) * Math.sin(t * 5.1 + 1)) : 0.05, bad = Math.sin(t * 1.7) * Math.sin(t * 4.3) > 0.82, k = s.k || 1; void k;
@@ -43,7 +43,7 @@
     const m = STG.cam, X0 = m.x, Y0 = m.y, q = 1 / m.z; c.save(); c.translate(X0, Y0); c.scale(q, q); const L = -W * 0.42, Rr = W * 0.42, top = -29; txt(c, "COMET " + { TOVA: "ONE", RIN: "TWO", MILO: "THREE", OSK: "FOUR" }[s.tape], L, top, "#ffc46a", 4.2, "left"); txt(c, s.tape + ", RECORDING " + s.n + " OF 2", L, top + 5, "#e0b070", 2.6, "left"); if (Math.sin(t * 5) > 0) glow(c, Rr - 12, top - 1.3, 3, "#ff4a3a", 1); txt(c, "PLAY", Rr, top - 0.3, "#ffc46a", 2.8, "right"); const e = 412 + t; txt(c, "0" + (e / 60 | 0) + ":" + ("0" + (e % 60 | 0)).slice(-2) + "." + (e * 10 % 10 | 0), Rr, top + 5, "#e0b070", 2.6, "right");
     c.strokeStyle = "#ffc46a"; c.lineWidth = 0.35; c.beginPath(); for (let i = 0; i <= 90; i++) { const x = L + i / 90 * W * 0.26, n = Math.sin(x * 0.9 + t * 21) * 0.5 + Math.sin(x * 2.3 - t * 33) * 0.3 + (h1(i + (t * 24 | 0)) - 0.5) * (bad ? 1.6 : 0.5); c[i ? "lineTo" : "moveTo"](x, 32 + n * 5 * v * Math.sin(i / 90 * Math.PI)); } c.stroke(); c.restore();
   };
-  R.tapeOf = (d) => { const c = (w) => [seat(w)]; let last = d.who; return { set: "tape", music: "cold", amb: "", tape: d.who, n: d.n, wait: 1.1, cam: [0, 47, 1.2, 0, 45, 1.3], cast: c(d.who), lines: d.says.map(([w, x], i) => { const o = { cam: [i % 2 ? -3 : 2, 46, 1.36 + i * 0.12, i % 2 ? -3 : 2, 45, 1.46 + i * 0.12] }; if (w !== last) { o.set = { cast: c(w) }; last = w; } if (i === d.says.length - 1) o.hold = d.n === 2 ? 1.2 : 0.5; return [w, x, o]; }) }; };
+  R.tapeOf = (d) => { const c = (w) => [seat(w)]; let last = d.who; return { set: "tape", music: "cold", amb: "", tape: d.who, n: d.n, wait: 1.1, cam: [0, 47, 1.14, 0, 45, 1.24], cast: c(d.who), lines: d.says.map(([w, x], i) => { const o = { cam: [i % 2 ? -3 : 2, 46, 1.36 + i * 0.12, i % 2 ? -3 : 2, 45, 1.46 + i * 0.12] }; if (w !== last) { o.set = { cast: c(w) }; last = w; } if (i === d.says.length - 1) o.hold = d.n === 2 ? 1.2 : 0.5; return [w, x, o]; }) }; };
 
   // ── From one hangar to all of it ───────────────────────────
   // the galaxy is painted once: four arms, a core, dust, and who holds what. gx, gy: where a place is in it (-1 to 1)

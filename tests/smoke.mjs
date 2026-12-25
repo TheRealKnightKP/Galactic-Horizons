@@ -4720,6 +4720,27 @@ oldL01 = false;
   for (const [n, ok, d] of out) report(n, ok, d); report('r55: no page errors', !errs.length, errs.join('; ')); await ctx.close();
 }
 
+// r56: people, rooms and ships at one scale, and nothing to ride in Act 1 (V1.43.1)
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } }), page = await ctx.newPage(), errs = []; page.on('pageerror', e => errs.push(e.message)); await page.route(/google/, r => r.abort()); await page.goto(`http://localhost:${port}/index.html?nointro=1`); await page.waitForTimeout(700);
+  const out = await page.evaluate(async () => {
+    const o = [], add = (n, ok, d) => o.push([n, !!ok, d === undefined ? '' : typeof d === 'string' ? d : JSON.stringify(d)]), all = []; window.GH_NOLOAD = true; window.requestAnimationFrame = () => 0; loginGuest(); enterStoryMenu(); for (const id in GH_CUTS) for (const s0 of GH_CUTS[id]) { let s; try { s = typeof s0 === 'function' ? s0() : s0; } catch (e) { continue; } all.push([id, s]); }
+    { const bad = []; for (const k in GH_LEVELS) { const c = GH_LEVELS[k]; if (c.act === 1 || !c.act) for (const a of c.allies || []) if (a[3] && a[3].board) bad.push(k); } add('r56 act 1: no ship to take over', !bad.length, bad); add('r56 act 1: and the briefing of Long Shadow does not promise one', !/tempest|empty/i.test(GH_LEVELS.l04.brief), GH_LEVELS.l04.brief); }
+    { const bad = []; let n = 0; for (const [id, s] of all) if (Array.isArray(s.ships)) for (const q of s.ships) { n++; if (!STG.PL['ship_' + q]) bad.push(id + ' ' + q); } add('r56 ships: every ship in a hangar is a picture at full size', n >= 8 && !bad.length, [n, bad]); }
+    { const bad = []; let n = 0; for (const [id, s] of all) for (const f of s.cast || []) if (f.walk) { n++; const [a, b, t0, t1] = f.walk, v = Math.abs(b - a) / 26 / (t1 - t0); if (v < 0.6 || v > 1.7 || b !== f.x || Math.sign(b - a) !== f.face) bad.push([id, f.who, v.toFixed(2)]); } add('r56 walks: at the speed of a walk, forwards, and they end where they stand', n >= 5 && !bad.length, [n, bad]); }
+    { const bad = []; for (const [id, s] of all) for (const q of [s, ...(s.lines || []).map(l => l[2] && l[2].set).filter(Boolean)]) { const k = q.set || s.set; if (k !== 'cockpit' && k !== 'front') continue; for (const f of q.cast || []) if (f.h !== 112 || f.y !== 89) bad.push(id); } add('r56 cockpit: the same size from the side and from the front', !bad.length, bad); }
+    if (FOLK.start()) {
+      window.GH_FAST = false; const v = document.createElement('canvas'); v.width = 960; v.height = 540; const c = v.getContext('2d'); let now = 5000; const see = async (id, i, t, li) => { await Promise.all(STG.need(GH_CUTS[id]).map(n => getImage('set_' + n + '.webp').decode().catch(() => 0))); const s1 = typeof GH_CUTS[id][i] === 'function' ? GH_CUTS[id][i]() : GH_CUTS[id][i]; await Promise.all(s1.cast.map(f => FOLK.load(FOLK.name(f)).job)); CUT.play(id, () => {}); Object.assign(CUT.S, { i, t, li: -1 }); for (let k = 0; k < 50; k++) { CUT.S.t = t; CUT.draw(c, now += 40); } return CUT.S.list[i]; };
+      let s = await see('two_in', 0, 3), e = s.cast.map(f => FOLK.eyes(f)); add('r56 scale: two at the counter sit on the same side of it, eyes level', e[0] && e[1] && Math.abs(e[0][2] - e[1][2]) < 0.35 && Math.abs(e[0][1] - e[1][1]) < 0.25 && e[0][1] > 1.0 && e[0][1] < 1.45, e); CUT.stop(true);
+      s = await see('quiet_out', 0, 3); e = s.cast.map(f => FOLK.eyes(f)); add('r56 scale: standing, their eyes are where the eyes of grown ups are', e.every(q => q && q[1] > 1.45 && q[1] < 1.75), e); CUT.stop(true);
+      s = await see('opening', 1, 3); add('r56 scale: the two on the roof are smaller than when they are grown', FOLK.TALL.galiant_kid < FOLK.TALL.galiant - 0.4 && s.cast.every(f => FOLK.tall(f) < 45), s.cast.map(f => FOLK.tall(f))); CUT.stop(true);
+      s = await see('opening', 2, 1.6); const b = s.cast[1], y1 = FOLK.turned(b); add('r56 walks: the whole body goes the way they walk', Math.abs(y1) > 80 * Math.PI / 180, y1); CUT.stop(true); s = await see('opening', 2, 5); add('r56 walks: and turns back when they stop', Math.abs(FOLK.turned(s.cast[1])) < 72 * Math.PI / 180, FOLK.turned(s.cast[1])); CUT.stop(true); window.GH_FAST = true;
+    }
+    add('r56 no errors', !window.__ghErrors && !FOLK.S.errors, [window.__ghErrors, FOLK.S.why]); return o;
+  });
+  for (const [n, ok, d] of out) report(n, ok, d); report('r56: no page errors', !errs.length, errs.join('; ')); await ctx.close();
+}
+
   // r9: a device the browser calls a phone still plays with a real mouse and keyboard (touchscreen laptops, Android with a mouse)
   for (const [label, uaOpt] of [['phone-detected PC', { userAgent: 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36' }], ['plain PC', {}]]) {
     const ctx9 = await browser.newContext({ viewport: { width: 1600, height: 900 }, ...uaOpt }); const pg9 = await ctx9.newPage(); const e9 = [];

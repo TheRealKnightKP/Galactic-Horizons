@@ -4,7 +4,7 @@ def base():
     mat('wall',(.085,.105,.15),.42,.7); mat('wall2',(.12,.14,.19),.38,.75); mat('wall3',(.055,.07,.105),.5,.6); mat('dark',(.018,.022,.03),.5,.4); mat('steel',(.42,.45,.5),.3,1.,bump=.05); mat('floor',(.05,.06,.08),.24,.55,scale=2.2,var=.22,bump=.25); mat('yellow',(.55,.33,.03),.5,.1); mat('red',(.35,.03,.02),.5,.1); mat('black',(.006,.007,.01),.6,.1); mat('white',(.6,.62,.65),.5,.1)
     glowm('blue',(.25,.62,1.),7); glowm('bluelo',(.2,.5,1.),2.2); glowm('warm',(1.,.62,.26),9); glowm('warmlo',(1.,.6,.25),2.5); glowm('cool',(.75,.87,1.),8); glowm('redl',(1.,.08,.04),9); glowm('green',(.2,1.,.4),6)
 def floor(m,x=14,y0=-9,y1=14,z=0,tile=1.2,line=.012): 
-    box(0,(y0+y1)/2,z-.1,x*2,y1-y0,.2,M['black'],0); nx=int(x*2/tile); ny=int((y1-y0)/tile)
+    box(0,(y0+y1)/2,z-.12,x*2,y1-y0,.2,M['black'],0); nx=int(x*2/tile); ny=int((y1-y0)/tile)
     for i in range(nx):
         for j in range(ny): box(-x+(i+.5)*tile,y0+(j+.5)*tile,z-.02+random.random()*.002,tile-line,tile-line,.04,m,.004,(random.uniform(-.0005,.0005),random.uniform(-.0005,.0005),0))
 def pipes(x0,x1,y,zs,ms):
@@ -12,47 +12,32 @@ def pipes(x0,x1,y,zs,ms):
         r=.03+.03*random.random(); cyl((x0+x1)/2,y,z,r,x1-x0,random.choice(ms),(0,math.pi/2,0),14)
         for k in range(int((x1-x0)/1.4)): cyl(x0+.7+k*1.4,y,z,r*1.5,.07,M['dark'],(0,math.pi/2,0),14)
 
-def bay():
-    reset(11); base(); world((.01,.016,.03),.6); floor(M['floor'],x=16,y1=16)
-    hx=5.6; hz=(0.55,5.3); H=(-hx,hx,*hz)
-    wall(-16,16,0,9,9.,[M['wall'],M['wall2'],M['wall3']],cell=1.5,dep=.12,holes=[H],lamp=(M['bluelo'],.12),seed=3); frame(-hx,hx,*hz,8.55,M['wall2'],.42,.6,cham=1.25); 
+def bay():       # the test hangar: 23 m wide, 13 deep. The ships (ships3.py) are 12.5 m long and stand in it
+    reset(11); base(); world((.01,.016,.03),.6); floor(M['floor'],x=18,y1=18,tile=1.5); yw=13.
+    hx=8.4; hz=(.55,6.3); H=(-hx,hx,*hz); wall(-20,20,0,11,yw,[M['wall'],M['wall2'],M['wall3']],cell=1.8,dep=.14,holes=[H],lamp=(M['bluelo'],.12),seed=3); frame(*H,yw-.5,M['wall2'],.5,.7,cham=1.5)
+    box(0,yw-.42,6.86,12.6,.06,.07,M['blue'],0); box(0,yw-.62,.26,17,.05,.06,M['bluelo'],0)
     for k in(-1,1):
-        for z in(1.2,2.4,3.6): box(k*(hx+.21),8.5,z,.05,.05,.5,M['blue'],0)
-    box(0,8.6,5.74,8.4,.05,.05,M['blue'],0); box(0,8.4,.30,11.4,.05,.05,M['bluelo'],0)
-    # ribs that come towards you, catwalks and hoses
-    for y in(6.6,3.6,.4):
+        for z in(1.4,2.8,4.2): box(k*(hx+.25),yw-.56,z,.07,.05,.7,M['blue'],0)
+        box(k*8.95,yw-.6,6.75,.22,.1,.16,M['redl'],0)
+    # ribs, beams under the roof, catwalks, hoses
+    for y in(11.2,7.6,4.):
         for k in(-1,1):
-            x=k*(6.6 if y>5 else 6.0 if y>2 else 5.35); box(x,y,3.4,.55,.5,7,M['wall3'],.05); box(x-k*.29,y-.06,3.2,.05,.12,5.4,M['steel'],.01); box(x-k*.31,y-.26,3.0,.03,.03,4.4,M['bluelo'],0); poly([(x-k*.2,5.6),(x-k*2.6,7.4),(x-k*2.6,7.9),(x-k*.2,6.4)],y-.2,.4,M['wall3'],.03)
-            for i in range(3): box(x-k*.3,y-.27,.4+i*.11,.03,.02,.07,M['yellow'],0)
+            x=k*(9.9 if y>10 else 8.9 if y>6 else 7.9); box(x,y,4.5,.65,.6,9,M['wall3'],.06); box(x-k*.34,y-.08,4.2,.06,.14,7.6,M['steel'],.01); box(x-k*.36,y-.31,3.8,.04,.04,5.8,M['bluelo'],0)
+            for i in range(4): box(x-k*.36,y-.32,.4+i*.13,.04,.02,.08,M['yellow'],0)
+        box(0,y,7.2,22,.35,.45,M['wall3'],.04); [box(-9+i*1.5,y,6.75,.10,.12,.75,M['wall2'],.01,(0,.6*(1 if i%2 else -1),0)) for i in range(13)]; box(0,y,6.4,22,.22,.16,M['wall2'],.02)
+        for x in(-5,0,5): box(x,y-.24,6.36,2.6,.10,.08,M['cool'],0)
     for k in(-1,1):
-        for y in(5.2,2.):
-            box(k*7.4,y,2.55,2.6,2.6,.08,M['dark'],.01); 
-            for i in range(9): tube([(k*6.15,y-1.2+i*.3,2.6),(k*6.15,y-1.2+i*.3,3.45)],.014,M['steel'],smooth=False)
-            for z in(3.05,3.45): tube([(k*6.15,y-1.3,z),(k*6.15,y+1.3,z)],.02,M['steel'],smooth=False)
-        tube([(k*4.6,7.9,4.9),(k*4.3,7.2,3.4),(k*4.7,6.8,1.6),(k*4.2,6.2,.12),(k*3.2,5.6,.06)],.05,M['black']); tube([(k*4.9,7.9,4.7),(k*4.7,7.1,3.),(k*5.1,6.6,1.2),(k*4.8,5.8,.08),(k*4.1,5.2,.05)],.035,M['yellow'])
-    pipes(-9,9,7.6,(6.9,7.1,7.35),[M['steel'],M['wall2'],M['yellow']])
-    # things that stand around
-    mat('crateb',(.05,.12,.24),.5,.3); mat('crateo',(.42,.16,.03),.5,.2)
-    for x,y,w,h,d,m,r in((-3.75,3.2,1.1,.85,.9,'crateb',.15),(-3.95,3.3,.8,.6,.7,'crateo',-.1),(-4.6,1.6,.9,.7,.8,'crateo',.3),(3.9,4.0,1.2,.9,.9,'crateb',-.2),(4.55,2.2,.8,.65,.7,'wall2',.2),(4.35,2.25,.6,.4,.5,'crateo',.5)):
-        zz=.85 if (x,w)==(-3.95,.8) else .65 if (x,w)==(4.35,.6) else 0; crate(x,y,zz,w,h,d,M[m],M['dark'],r)
-    for x,y in((-3.0,5.2),(-2.75,5.45),(3.1,5.6)): cyl(x,y,.45,.24,.9,M['red'] if x<-2.8 else M['wall2'],bev=.02); cyl(x,y,.45,.25,.04,M['steel']); cyl(x,y,.75,.25,.04,M['steel'])
-    box(2.7,6.4,.5,.9,.5,1.,M['wall2'],.03); box(2.7,6.12,.82,.6,.02,.3,M['bluelo'],0); 
-    # the floor marks
-    for i in range(-9,10): box(i*.72,-.9,.003,.42,.09,.004,M['yellow'],0); 
-    for k in(-1,1):
-        for i in range(8): box(k*2.05,.4+i*.8,.003,.07,.5,.004,M['yellow'],0)
-    for x in(-3.,0,3.): spot((x,1.2,7.6),(x*.9,2.2,0),900,(.78,.88,1.),40,.7,.12); cyl(x,1.2,7.4,.22,.3,M['dark'])
-    area((0,8.2,3),(0,0,1),8,420,(.28,.55,1.),4.2); area((-6,-4,6),(0,2,1),3,160,(.5,.62,.9)); area((6.4,-3,2.4),(2,3,1),1.6,70,(1.,.6,.3)); area((0,-6,5),(0,1,1.5),5,90,(.35,.5,.85))
-def cradle():
-    reset(5); base(); world((.02,.03,.05),1.); 
-    for k in(-1,1):
-        box(k*1.02,.2,1.35,.16,.5,2.7,M['wall2'],.03); box(k*1.02,-.08,1.35,.06,.06,2.5,M['steel'],.01); 
-        for z in(.7,1.75): box(k*.74,.2,z,.46,.3,.10,M['steel'],.02); box(k*.52,.12,z,.10,.4,.22,M['black'],.03); cyl(k*.9,.0,z,.06,.24,M['yellow'],(math.pi/2,0,0),16)
-        tube([(k*1.02,-.05,2.6),(k*1.3,-.1,2.2),(k*1.18,-.1,1.),(k*1.35,-.12,.05)],.03,M['black']); box(k*1.02,-.02,2.75,.1,.1,.06,M['redl'],0)
-    box(0,.3,.05,2.5,1.1,.10,M['wall3'],.03); box(0,-.22,.07,2.2,.03,.04,M['bluelo'],0)
-    for i in range(12): box(-1.1+i*.2,-.255,.05,.1,.01,.08,M['yellow'],0,(0,.5,0))
-    spot((0,-.5,5),(0,.2,1),420,(.8,.9,1.),40); area((-2,-3,2),(0,0,1.4),1.5,60,(.45,.65,1.)); area((2.4,.8,2.4),(0,0,1.2),.8,70,(1,.75,.5))
-
+        for y in(9.4,5.8):
+            box(k*10.4,y,3.05,2.8,3.4,.10,M['dark'],.01); [tube([(k*9.05,y-1.6+i*.4,3.1),(k*9.05,y-1.6+i*.4,4.1)],.018,M['steel'],smooth=False) for i in range(9)]; [tube([(k*9.05,y-1.7,z),(k*9.05,y+1.7,z)],.025,M['steel'],smooth=False) for z in(3.6,4.1)]
+        tube([(k*7.4,12.2,6.),(k*7.1,11.6,4.2),(k*7.5,11.,2.),(k*7.,10.4,.12),(k*6.,9.8,.06)],.06,M['black']); tube([(k*7.7,12.2,5.8),(k*7.5,11.4,3.8),(k*7.9,11.,1.5),(k*7.6,10.2,.08),(k*6.9,9.6,.05)],.045,M['yellow'])
+    pipes(-12,12,11.8,(7.5,7.8,8.1),[M['steel'],M['wall2'],M['yellow']]); mat('crateb',(.05,.12,.24),.5,.3); mat('crateo',(.42,.16,.03),.5,.2)
+    for x,y,z,w,h,d,m,r in((-6.4,9.6,0,1.1,.85,.9,'crateb',.15),(-6.6,9.7,.85,.8,.6,.7,'crateo',-.1),(-7.4,7.6,0,.9,.7,.8,'crateo',.3),(6.5,10.3,0,1.2,.9,.9,'crateb',-.2),(7.6,8.6,0,.8,.65,.7,'wall2',.2),(7.4,8.65,.65,.6,.4,.5,'crateo',.5),(-5.2,10.9,0,.9,.7,.7,'wall2',.1)): crate(x,y,z,w,h,d,M[m],M['dark'],r)
+    for x,y in((-4.3,11.2),(-4.0,11.5),(5.2,11.4)): cyl(x,y,.45,.24,.9,M['red'] if x<-4.1 else M['wall2'],bev=.02); cyl(x,y,.45,.25,.04,M['steel']); cyl(x,y,.75,.25,.04,M['steel'])
+    box(3.9,11.6,.5,.9,.5,1.,M['wall2'],.03); box(3.9,11.32,.82,.6,.02,.3,M['bluelo'],0)
+    for i in range(-12,13): box(i*.72,-.9,.003,.42,.09,.004,M['yellow'],0)
+    for k in(-1,1): [box(k*(3.1+0*i),1.2+i*1.1,.003,.09,.7,.004,M['yellow'],0) for i in range(10)]
+    for x,y in((-5,2.5),(0,2.5),(5,2.5),(-5,8),(0,8),(5,8)): spot((x,y,9.5),(x*.95,y+.3,0),560,(.78,.88,1.),62,.7,.25)
+    area((0,12.2,3.6),(0,0,1),14,900,(.28,.55,1.),5); area((-7,-4,6),(0,3,1),4,260,(.5,.62,.9)); area((8,-3,2.6),(3,4,1),2,110,(1.,.6,.3)); area((0,-6,5),(0,1,1.5),5,110,(.35,.5,.85))
 def crates():   # what they sit on in the hangar
     reset(6); base(); mat('cb',(.05,.11,.21),.42,.35); mat('co',(.36,.14,.03),.5,.2); world((.03,.05,.09),1.)
     for x,m,h in((-.5,'cb',.40),(.54,'co',.40)):
@@ -82,10 +67,11 @@ def mess():
         tube([(x,y,5.4),(x,y,3.25)],.012,M['black'],smooth=False); cyl(x,y,3.16,.30,.2,M['dark'],r2=.07); cyl(x,y,3.06,.09,.05,M['warm']); spot((x,y,3.05),(x,y,0),560 if (x,y)!=(0,.2) else 800,(1.,.66,.34),105,.8,.09)
     # posters
     box(6.3,4.9,2.4,.9,.02,1.2,M['cream'],0); box(6.3,4.88,2.55,.6,.02,.5,M['red'],0); area((2.1,4.6,2.2),(1,0,1),5.4,70,(.35,.55,1.),1.4); area((-3,-5,4),(0,2,1),3,130,(1.,.7,.45)); area((-4.2,3.4,3.4),(-4.2,5,2.4),2.4,60,(1.,.7,.4),.2); area((5,-4,3),(1,2,1),3,30,(.4,.55,.9))
-def mess_front():
-    reset(22); base(); mat('wood',(.20,.10,.045),.36,.0,scale=9); world((.03,.025,.02),.5); box(0,-.75,Z(79)*.93,X(124),.85,.05,M['wood'],.02); box(0,-1.19,Z(79)*.93-.03,X(124),.03,.07,M['steel'],.01); box(0,-.75,Z(79)*.93-.08,X(116),.7,.08,M['dark'],.01)
-    for k in(-1,1): box(k*1.7,-.75,.1,.12,.5,.7,M['steel'],.02)
-    spot((0,-.6,3.),(0,-.7,0),300,(1.,.66,.34),100,.8,.09); area((3,-3,2),(0,-.7,.4),2,30,(.4,.55,1.))
+def mess_front():   # the counter they eat at: 74 cm high, and closed towards you
+    reset(22); base(); mat('wood',(.20,.10,.045),.36,.0,scale=9); mat('wood2',(.11,.06,.032),.5,.0,scale=7); world((.03,.025,.02),.5); w=X(124); box(0,-.75,.735,w,.85,.05,M['wood'],.02); box(0,-1.19,.705,w,.03,.07,M['steel'],.01); box(0,-1.02,.35,w-.16,.06,.70,M['wood2'],.01); n=9
+    for i in range(n): box((i-(n-1)/2)*(w-.2)/n,-1.06,.38,(w-.2)/n-.05,.03,.52,M['wood'],.012)
+    box(0,-1.07,.05,w-.14,.05,.10,M['black'],.01); tube([(-w/2+.1,-1.22,.20),(w/2-.1,-1.22,.20)],.022,M['steel'],smooth=False); [box((i-3)*.72,-1.14,.20,.03,.18,.03,M['steel'],.004) for i in range(7)]
+    spot((0,-.6,3.),(0,-.7,0),300,(1.,.66,.34),100,.8,.09); area((3,-3,2),(0,-.7,.4),2,60,(.4,.55,1.)); area((-2,-4,1.6),(0,-1,.4),2.4,40,(1.,.66,.36))
 
 def brief():
     reset(31); base(); world((.006,.012,.024),.6); floor(M['floor'],x=11,y1=9,tile=1.5)
@@ -207,56 +193,93 @@ def town(dark):
         n=9; pts=[(x-w/2-3,-9)]+[(x-w/2+w*i/n+random.uniform(-.8,.8),h*random.uniform(.90,1.)) for i in range(n+1)]+[(x+w/2+4,-9)]; poly(pts,72,16,M['mesa'],.4)
     if dark: area((6,16,16),(0,8,-2),14,1500,(.55,.62,.85)); area((-3,-4,3),(0,1,zf),2,16,(.5,.55,.8)); area((-20,60,20),(0,70,4),30,9000,(.5,.42,.42))
     else: area((-16,40,7),(0,6,zf-1),20,9000,(1.,.5,.26)); area((4,12,9),(0,3,zf),5,220,(.45,.5,.9)); area((-3,-4,3),(0,1,zf),2,22,(1.,.62,.36))
-def cockpit():   # from the side: he sits in it, looking right. The seat and the back wall are here, the desk is in cockpit_front
-    reset(101); base(); world((.012,.018,.032),.6); 
-    # the hull below and behind, and the canopy: four bows over a hole
-    out=[(-9,-4),(9,-4),(9,.62),(3.05,.62),(2.3,.86),(-1.55,.98),(-2.05,2.5),(-2.6,3.35),(-9,3.9)]; poly(out,1.3,1.2,M['wall'],.03); 
-    for i,(a,b) in enumerate((((-2.05,2.2),(-1.6,3.5)),)): pass
-    for y in(1.0,2.6):
-        tube([(-2.7,y,3.2),(-1.5,y,4.05),(.4,y,4.15),(2.0,y,3.2),(3.2,y,1.3),(3.6,y,.5)],.085,M['wall2']); 
-    for t in((-1.5,4.05),(.4,4.15),(2.0,3.2)): tube([(t[0],1.0,t[1]),(t[0],2.6,t[1])],.05,M['wall2'],smooth=False)
-    tube([(.4,1.,4.12),(.75,1.,2.6),(.55,1.,.95)],.045,M['wall2']); box(.6,1.2,.93,4.6,.5,.10,M['steel'],.03)
-    # panels on the wall behind him
-    wall(-6,-2.2,.2,3.4,1.2,[M['wall2'],M['wall3'],M['wall']],cell=.6,dep=.05,vent=.2,lamp=(M['bluelo'],.35),seed=5)
-    for i in range(9): box(-1.3+i*.34,1.24,.62+.12*(i%2),.24,.05,.10,M[random.choice(['black','wall3'])],.01); box(-1.3+i*.34,1.21,.62+.12*(i%2),.14,.01,.03,M[('bluelo','warmlo','green','bluelo')[i%4]],0)
-    tube([(-3.4,.9,3.1),(-2.6,.8,2.4),(-2.3,.8,1.5),(-1.9,.7,.7)],.04,M['black']); tube([(-3.2,.9,3.2),(-2.4,.75,2.6),(-2.0,.8,1.6),(-1.6,.7,.5)],.025,M['yellow'])
-    # the seat
-    poly([(-1.05,.30),(-.62,.30),(-.92,1.55),(-1.10,2.05),(-1.42,2.0),(-1.40,1.4)],.2,.62,M['black'],.05); poly([(-1.02,.26),(.05,.34),(.10,.52),(-.80,.50)],.2,.62,M['black'],.05); box(-1.28,.5,1.88,.12,.5,.34,M['wall3'],.05); box(-.5,.5,.12,1.,.5,.24,M['wall2'],.03)
-    area((1.4,.4,1.2),(-.6,.3,1.3),.8,70,(.35,.7,1.)); area((2.5,3.4,4.),(-1,1,1),2,260,(.55,.7,1.)); area((-4,-3,3),(-3,1,1.5),1.5,120,(.45,.55,.85)); area((-2.4,-.2,.5),(-3,1,1.5),.6,9,(1,.5,.25))
-def cockpit_front():
-    reset(102); base(); world((.02,.03,.05),.8); poly([(.72,.0),(4.4,.0),(4.4,1.02),(2.0,1.06),(1.2,1.12),(.86,.86)],-.5,.7,M['wall2'],.03); poly([(-6,-1),(6,-1),(6,.14),(-6,.14)],-.6,.4,M['wall3'],.02); poly([(1.12,1.12),(2.0,1.06),(2.05,1.34),(1.30,1.48)],-.3,.5,M['black'],.02); o=box(1.18,-.05,1.28,.03,.44,.30,glowm('scrn',(.4,.8,1.),5),0,(0,.42,0))
-    for i in range(5): box(1.5+i*.42,-.52,.72,.26,.03,.16,M['black'],.01); box(1.5+i*.42,-.54,.72,.18,.01,.05,M[('bluelo','warmlo','bluelo','green','bluelo')[i]],0)
-    tube([(.95,-.1,.86),(.78,-.1,1.10)],.03,M['black'],smooth=False); cyl(.77,-.1,1.13,.045,.10,M['red']); area((1.3,-1.6,2.2),(1.6,-.3,.8),1.2,75,(.45,.65,1.)); area((-3,-3,2),(0,0,.2),1.5,14,(.4,.5,.9))
-def front():     # the cockpit from the front: he looks at you. Twice the size of the others, he fills the picture
-    reset(131); base(); world((.012,.018,.032),.6); D1=[glowm('db',(.2,.5,1.),1.1),glowm('dw',(1.,.6,.25),1.1),glowm('dg',(.2,1.,.4),.9)]
-    # the wall behind the seat, with a hatch in it
-    poly([(-2.5,-.8),(2.5,-.8),(2.52,.6),(2.44,1.5),(2.02,2.42),(1.12,3.0),(0,3.18),(-1.12,3.0),(-2.02,2.42),(-2.44,1.5),(-2.52,.6)],2.78,.2,M['wall3'],.03); poly([(-9,-3),(-2.3,-3),(-2.3,.62),(-3.4,.60),(-6,.30),(-9,.05)],1.5,1.4,M['wall3'],.05); poly([(2.3,-3),(9,-3),(9,.05),(6,.30),(3.4,.60),(2.3,.62)],1.5,1.4,M['wall3'],.05); [box(k*(3.6+i*1.3),.78,-.35-.05*i,1.2,.08,1.1,M['wall2'],.03) for k in(-1,1) for i in range(4)]
-    wall(-1.72,1.72,-.6,2.36,2.62,[M['wall2'],M['wall3'],M['wall']],cell=.5,dep=.08,vent=.22,lamp=(M['bluelo'],.12),seed=9); cyl(0,2.55,1.62,.80,.16,M['wall2'],(math.pi/2,0,0),40,bev=.03); cyl(0,2.45,1.62,.62,.10,M['wall3'],(math.pi/2,0,0),40,bev=.02); [cyl(math.cos(a)*.71,2.44,1.62+math.sin(a)*.71,.035,.06,M['steel'],(math.pi/2,0,0),10) for a in [i/12*math.tau for i in range(12)]]
-    pipes(-2.,2.,2.45,(2.50,2.62),[M['steel'],M['yellow'],M['wall2']]); [box(k*1.42,2.50,2.0-i*.2,.20,.03,.045,D1[i%3],0) for k in(-1,1) for i in range(5)]
-    # the canopy: three bows, one behind the other, two rails along it
-    for y,r,w in((-.55,.13,1.13),(1.05,.09,1.0),(2.5,.12,.9)):
-        P=[(-2.75*w,.55),(-2.72*w,1.5),(-2.25*w,2.45),(-1.25*w,3.12),(0,3.32),(1.25*w,3.12),(2.25*w,2.45),(2.72*w,1.5),(2.75*w,.55)]; tube([(x,y,z) for x,z in P],r,M['wall2']); tube([(x*.965,y-.05,z*.975) for x,z in P],.018,M['steel'])
-    for x,z in((-1.38,3.10),(1.38,3.10),(-2.62,1.9),(2.62,1.9)): tube([(x*1.13,-.6,z),(x,1.05,z*.99),(x*.92,2.6,z*.97)],.055,M['wall2'],smooth=False)
-    # the sides: consoles that run past him to the back
+# ── The cockpit ── one model, seen from two sides. f: forward, s: to his left, u: up, and 0,0,0 is between his hips. The camera is 3.6 m away in both
+PITZ,PITD,PITX=.97,3.6,-.35
+def pit(part,front):
+    """part 0: what is behind him in the picture, 1: what is in front of him"""
+    base(); mat('skin',(.030,.055,.30),.30,.35,bump=.05); mat('skin2',(.012,.020,.085),.35,.5); mat('pad',(.022,.026,.036),.62,.05,scale=14); mat('tub',(.060,.078,.115),.45,.5); mat('tub2',(.095,.120,.17),.40,.55); S=[glowm('sb',(.12,.42,1.),1.5),glowm('sw',(1.,.55,.18),1.5),glowm('sg',(.16,1.,.42),1.2)]; glowm('scr1',(.10,.44,.9),2.0); glowm('scr2',(.95,.42,.10),1.6); glowm('line',(.2,.62,1.),5)
+    old=set(D.objects); near=lambda s: part==(1 if s<0 else 0) if not front else True
+    def side(pts,s0,w,m,b=.012): o=poly([(a,b_) for a,b_ in pts],s0,w,m,b); return o          # a shape in the f,u plane, from s0, w wide
+    def cross(pts,f,d,m,b=.012): o=poly([(-a,b_) for a,b_ in pts],0,d,m,b); o.rotation_euler=(0,0,math.radians(90)); o.location=(f+d,0,0); return o   # a shape across, from f, d deep
+    def bow(f0,f1,w,z0,z1,r,m,half=None):     # over his head from one sill to the other
+        P=[(f0,-w,z0),(f0+(f1-f0)*.45,-w*.96,z0+(z1-z0)*.50),(f0+(f1-f0)*.85,-w*.66,z0+(z1-z0)*.88),(f1,0,z1),(f0+(f1-f0)*.85,w*.66,z0+(z1-z0)*.88),(f0+(f1-f0)*.45,w*.96,z0+(z1-z0)*.50),(f0,w,z0)]; P=P[3:] if half==1 else P[:4] if half==-1 else P; tube(P,r,m)
+    back=part==0; W=.56; sill=.30
+    # his seat
+    if back:
+        side([(-.20,-.09),(.34,-.03),(.36,-.13),(-.20,-.22)],-.22,.44,M['pad'],.035); side([(-.15,-.16),(-.33,.66),(-.45,.64),(-.30,-.20)],-.23,.46,M['pad'],.04); side([(-.31,.66),(-.335,.93),(-.45,.92),(-.44,.64)],-.15,.30,M['pad'],.04)
+        for k in(-1,1): side([(-.10,-.16),(-.26,.58),(-.36,.56),(-.24,-.18)],k*.235-(.03 if k<0 else 0),.03+.0,M['tub2'],.01); side([(-.13,.30),(-.17,.60),(-.23,.60),(-.19,.28)],k*.185-.03,.06,M['pad'],.02)
+        box(-.40,0,.18,.10,.34,1.3,M['tub2'],.02); [box(-.44,k*.12,.40,.06,.05,.9,M['tub2'],.01) for k in(-1,1)]; box(.02,0,-.28,.46,.36,.12,M['tub2'],.02)
+        # the wall behind the seat
+        cross([(-W,-.52),(W,-.52),(W,.32),(.47,.72),(.30,.98),(-.30,.98),(-.47,.72),(-W,.32)],-.66,.08,M['tub'],.015)
+        for k in(-1,1):
+            for i,(z,h) in enumerate(((.02,.22),(.27,.20),(.50,.16))): w_=.16 if i<2 else .11; box(-.575,k*(.40 if i<2 else .35),z,.03,w_,h,M['tub2'],.01); [box(-.556,k*(.40 if i<2 else .35)-.045+.045*q,z+h*.25,.01,.026,.012,S[(q+i)%3],0) for q in range(3)]; [box(-.556,k*(.40 if i<2 else .35),z-h*.10-.03*q,.012,w_*.7,.008,M['black'],0) for q in range(3)]
+            tube([(-.56,k*.27,.92),(-.52,k*.30,.55),(-.55,k*.275,.1),(-.5,k*.30,-.4)],.016,M['black']); tube([(-.56,k*.24,.94),(-.53,k*.255,.5),(-.55,k*.245,0)],.010,M['yellow' if k>0 else 'red'])
+        box(-.57,0,.955,.05,.44,.03,M['yellow'],.005); [box(-.543,-.18+i*.06,.955,.004,.024,.031,M['black'],0) for i in range(7)]
+    # the tub: floor, walls, a console on each side with a stick on it
+    if back: box(.30,0,-.51,1.9,W*2,.05,M['dark'],0); [box(.62,k*.12,-.40,.05,.12,.16,M['steel'],.01,(0,-.5,0)) for k in(-1,1)]
     for k in(-1,1):
-        poly([(k*1.42,-.8),(k*3.4,-.8),(k*3.4,.78),(k*2.3,.74),(k*1.5,.50)] if k>0 else [(k*3.4,-.8),(k*1.42,-.8),(k*1.5,.50),(k*2.3,.74),(k*3.4,.78)],1.0,3.6,M['wall3'],.03); box(k*2.72,1.,.80,1.2,3.5,.06,M['wall2'],.02)
-        for j in range(6):
-            for i in range(3): box(k*(1.72+i*.20),-.55+j*.42,.585+i*.085,.13,.20,.03,(D1+[M['black'],M['black']])[(i*3+j*2)%5],.004,(0,-k*.33,0))
-        for j in range(3): cyl(k*2.62,-.4+j*.7,.90,.03,.16,M['steel'],(0,k*.25*(j-1),0),12); cyl(k*2.62,-.4+j*.7,.99,.05,.07,M[('red','yellow','black')[j]],(0,0,0),14,bev=.01)
-        tube([(k*2.05,2.3,2.4),(k*1.75,1.7,1.7),(k*1.95,1.4,1.05),(k*1.7,1.1,.62)],.045,M['black']); tube([(k*2.2,2.3,2.2),(k*1.95,1.6,1.4),(k*2.15,1.2,.85)],.028,M['yellow' if k>0 else 'red'])
-    # the seat
-    mat('seat',(.030,.034,.044),.62,.05,scale=9,bump=.3); 
-    poly([(-.62,-.6),(.62,-.6),(.70,.4),(.66,1.25),(.44,1.52),(-.44,1.52),(-.66,1.25),(-.70,.4)],.75,.24,M['seat'],.09); poly([(-.36,1.50),(.36,1.50),(.40,1.80),(.33,2.42),(.20,2.52),(-.20,2.52),(-.33,2.42),(-.40,1.80)],.72,.22,M['seat'],.08); poly([(-.80,-.6),(-.66,-.6),(-.74,.5),(-.70,1.36),(-.84,1.30),(-.90,.4)],.62,.44,M['wall2'],.03); poly([(.66,-.6),(.80,-.6),(.90,.4),(.84,1.30),(.70,1.36),(.74,.5)],.62,.44,M['wall2'],.03)
-    for k in(-1,1): tube([(k*.20,.62,1.72),(k*.30,.42,1.44),(k*.34,.40,1.1)],.035,M['yellow'],smooth=False); cyl(k*.47,.72,1.66,.035,.36,M['steel'],n=12)
-    # light: the screens in front of him from below, the sky from both sides
-    area((0,-1.7,-.1),(0,.6,1.5),1.7,46,(.30,.68,1.),.7); area((-3.8,-.8,3.4),(0,.8,1.2),1.8,150,(.45,.60,1.)); area((3.9,.6,3.0),(0,1.4,1.1),1.6,190,(.55,.70,1.)); area((0,2.1,3.1),(0,2.5,1.),1.,14,(1.,.62,.34)); point((-1.62,2.2,1.2),5,(.3,.6,1.)); point((1.62,2.2,1.2),5,(1.,.6,.3))
-def front_front():   # the edge of the desk, between him and you
-    reset(132); base(); world((.02,.03,.05),.8); D1=[glowm('db',(.2,.5,1.),1.2),glowm('dw',(1.,.6,.25),1.2),glowm('dg',(.2,1.,.4),1.)]
-    poly([(-6,-2.2),(6,-2.2),(6,.30),(3.2,.30),(2.3,.10),(1.1,.02),(.7,.20),(-.7,.20),(-1.1,.02),(-2.3,.10),(-3.2,.30),(-6,.30)],-1.4,.5,M['wall3'],.05); poly([(-.62,.10),(.62,.10),(.56,.44),(-.56,.44)],-1.3,.24,M['black'],.04)
-    for i in range(16): x=-3.0+i*.40; box(x,-1.72,-.10-.02*(i%3),.22,.05,.12,M['black'],.015); 
-    [box(-3.0+i*.40,-1.62,.0+(.31 if abs(-3.0+i*.4)>3.2 else .10),.10,.10,.035,D1[i%3],.004) for i in range(16) if abs(-3+i*.4)>1.15]
-    for k in(-1,1): tube([(k*1.62,-1.2,-.1),(k*1.62,-1.2,.42)],.045,M['steel'],smooth=False); cyl(k*1.62,-1.2,.50,.085,.18,M['black'],n=16,bev=.02); cyl(k*1.62,-1.29,.55,.025,.03,M['redl'],(math.pi/2,0,0),10)
-    area((0,-.7,.9),(0,-1.4,.1),2.2,34,(.30,.66,1.),.4); area((-3,-3,2),(0,-1,.2),1.5,16,(.4,.5,.9)); area((3.2,.2,1.6),(1.5,-1.3,.2),1.,40,(.55,.70,1.))
+        if not near(k) or front and not back: continue
+        if front or k>0: box(.25,k*(W+.015),-.10,1.8,.03,sill*2+.2,M['tub'],.004)
+        if not front and k<0: side([(-.30,-.52),(1.0,-.52),(1.0,.02),(.62,.04),(.52,.10),(-.05,.10),(-.30,.02)],-W,.24,M['tub'],.015)
+        else: side([(-.30,-.52),(1.0,-.52),(1.0,.12),(-.30,.08)],k*.44-.12,.24,M['tub'],.015)
+        c=.105; [box(-.18+i*.115,k*.47,c+.004,.075,.09,.012,M['black'],.003) for i in range(4)]; [box(-.18+i*.115+q*.025-.012,k*.47,c+.013,.014,.05,.006,S[(i+q)%3],0) for i in range(4) for q in(0,1)]
+        [(cyl(-.20+i*.05,k*.38,c+.014,.010,.03,M['steel'],n=10)) for i in range(5)]; box(.68,k*.46,c+.01,.20,.13,.02,M['black'],.004); box(.68,k*.46,c+.022,.16,.10,.004,M['scr1' if k>0 else 'scr2'],0)
+        # the stick (his hand is on it)
+        cyl(.36,k*.275,.115,.045,.03,M['black'],n=20,bev=.006); tube([(.36,k*.275,.12),(.375,k*.27,.18)],.014,M['steel'],smooth=False); cyl(.38,k*.268,.215,.019,.09,M['black'],(0,.18,0),n=14,bev=.006); box(.39,k*.268,.262,.034,.034,.018,M['redl'],.004)
+        if front or k>0:
+            for i in range(5): box(-.1+i*.2,k*(W-.004),.20,.13,.012,.09,M['tub2'],.004); box(-.1+i*.2,k*(W-.012),.225,.05,.006,.010,S[i%3],0)
+    # the desk with the screens. From in front you look over the back of it
+    if not front and back or front and not back:
+        old2=set(D.objects)
+        side([(.80,-.10),(.74,.30),(.80,.44),(.98,.47),(1.24,.40),(1.24,-.50),(.86,-.50)],-W,W*2,M['tub'],.02); side([(.70,.42),(.82,.475),(1.10,.49),(1.16,.44),(.98,.455),(.80,.44)],-.40,.80,M['pad'],.012)
+        [box(.752,s,.20,.02,w_,.18,M['black'],.006,(0,-.15,0)) for s,w_ in((-.33,.24),(0,.32),(.33,.24))]; [box(.741,s,.20,.004,w_-.03,.15,M[m],0,(0,-.15,0)) for s,w_,m in((-.33,.24,'scr1'),(0,.32,'scr1'),(.33,.24,'scr2'))]; [box(.735,-.45+i*.06,.345,.02,.03,.016,S[i%3],0,(0,.6,0)) for i in range(16)]
+        if not front: box(.80,0,.50,.05,.10,.04,M['black'],.006)
+    if front and not back:      # the back of it, and the nose of the ship under it
+        [box(1.165,k*.30,.462,.012,.13,.024,M['yellow'],.002) for k in(-1,1)]; [box(1.158,k*.30-.045+i*.03,.462,.004,.012,.025,M['black'],0,(.5,0,0)) for k in(-1,1) for i in range(4)]; box(1.0,0,.492,.10,.20,.03,M['black'],.006); [box(1.052,-.06+i*.04,.494,.004,.022,.010,S[i%3],0) for i in range(4)]
+        [box(1.20,k*.50,.40,.10,.06,.05,M['tub2'],.01) for k in(-1,1)]; [box(1.252,k*.50,.405,.004,.035,.012,S[1],0) for k in(-1,1)]
+        [box(1.255,-.36+i*.24,.18,.02,.17,.24,M['tub2'],.01) for i in range(4)]; [box(1.27,-.36+i*.24+q*.04-.04,.26,.006,.02,.010,S[(i+q)%3],0) for i in range(4) for q in range(3)]
+        for o in set(D.objects)-old2: o.location.z-=.10
+        cross([(-.62,-.60),(.62,-.60),(.60,.20),(.42,.33),(-.42,.33),(-.60,.20)],1.30,.05,M['skin2'],.02); side([(1.33,.33),(2.2,.02),(2.2,-.9),(1.33,-.9)],-.50,1.0,M['skin'],.03); [side([(1.36,.34),(2.2,.04),(2.2,.028),(1.36,.322)],k*.30-.012,.024,M['line'],0) for k in(-1,1)]
+    # the canopy
+    rail=M['tub2']
+    for k in(-1,1):
+        if not front and not near(k) or front and not back: continue
+        q=0 if front or k>0 else -.24      # cut down on your side, so you see his hands
+        tube([(-.66,k*W,sill+.02+q),(.55,k*W,sill+.02+q),(1.02,k*W*.95,sill+.10+q)],.026,rail,smooth=False)
+        if not q: tube([(-.66,k*(W-.03),sill+.05),(.95,k*(W-.03),sill+.05)],.006,S[0],smooth=False)
+    if front: 
+        if back: bow(-.62,-.56,W,sill,1.24,.036,rail); bow(-.60,-.54,W-.03,sill,1.205,.007,M['line']); 
+        else: bow(1.04,.50,W*.97,sill-.02,1.14,.026,rail)
+    else:
+        h,q=(1,0) if back else (-1,-.24); bow(-.62,-.56,W,sill+q,1.24,.034,rail,h); bow(1.02,.50,W*.97,sill+.10+q,1.14,.024,rail,h)
+    if back: tube([(-.56,0,1.24),(0,0,1.28),(.50,0,1.14)],.018,rail); [box(-.30,k*.10,1.262,.12,.05,.02,M['black'],.005) for k in(-1,1)]
+    # the ship around it
+    if not front:
+        if back:   # cut open, so you see what is under the skin
+            side([(-3.4,.80),(-1.6,1.10),(-.62,1.22),(-.62,1.13),(-1.6,1.01),(-3.4,.71)],-.45,1.0,M['skin'],.02); side([(-3.4,.705),(-1.6,1.005),(-.64,1.125),(-.64,1.11),(-1.6,.99),(-3.4,.69)],-.452,.02,M['line'],0)
+            box(-2.1,.62,.1,2.9,.06,2.4,M['tub'],0); wall(-3.4,-.68,-.8,.98,.50,[M['tub2'],M['tub'],M['wall3']],cell=.42,dep=.06,vent=.25,lamp=(M['bluelo'],.3),seed=8)
+            for i,(x,w_) in enumerate(((-.86,.05),(-1.34,.06),(-1.95,.07))): box(x,.1,.1,w_,.9,2.0,M['wall3'],.01); box(x,-.36,.1,w_+.03,.03,1.9,M['steel'],.005)
+            cyl(-1.10,.12,.36,.15,.30,M['steel'],(math.pi/2,0,0),24,bev=.02); cyl(-1.10,-.04,.36,.10,.02,M['black'],(math.pi/2,0,0),24); box(-1.64,.12,.60,.36,.4,.24,M['wall2'],.02); [box(-1.75+i*.07,-.085,.66,.035,.01,.02,S[i%3],0) for i in range(4)]; box(-1.64,.12,.20,.40,.42,.36,M['tub2'],.02); [box(-1.64,-.095,.12+i*.05,.3,.01,.018,M['black'],0) for i in range(5)]
+            for r,m,z in((.022,'black',.86),(.016,'yellow',.80),(.020,'red',.74),(.026,'steel',-.02)): tube([(-3.4,-.10,z-.1),(-2.2,-.14,z-.03),(-1.4,-.10,z+.02),(-.70,-.02,z)],r,M[m])
+            side([(1.16,.44),(1.9,.24),(3.2,-.02),(3.2,-.10),(1.9,.16),(1.16,.36)],-.45,1.0,M['skin'],.02); side([(1.18,.355),(1.9,.155),(3.2,-.105),(3.2,-.12),(1.9,.14),(1.18,.34)],-.452,.02,M['line'],0); box(2.2,.62,-.45,2.1,.06,1.1,M['tub'],0); [box(1.40+i*.34,.1,-.02-i*.07,.26,.4,.22,M['tub2' if i%2 else 'wall3'],.015) for i in range(4)]; [box(1.33+i*.34+q*.06,-.105,.03-i*.07,.03,.01,.016,S[(i+q)%3],0) for i in range(4) for q in range(3)]; tube([(1.2,-.12,.22),(1.7,-.14,.06),(2.6,-.14,-.12)],.018,M['yellow']); tube([(1.2,-.12,.17),(1.7,-.14,.0),(2.6,-.14,-.2)],.022,M['black'])
+        else: side([(-3.4,-1.4),(3.4,-1.4),(3.4,-.30),(1.0,-.18),(.62,-.12),(-.30,-.12),(-.66,-.16),(-3.4,-.20)],-W-.06,.05,M['skin'],.015); side([(-3.4,-.225),(-.66,-.185),(-.30,-.145),(.62,-.145),(1.0,-.205),(3.4,-.325),(3.4,-.345),(1.0,-.225),(.62,-.165),(-.30,-.165),(-.66,-.205),(-3.4,-.245)],-W-.066,.01,M['line'],0)
+    elif back:   # the shoulders of the ship, going back from the cockpit, and the spine behind him
+        cross([(-.60,-.6),(.60,-.6),(.62,.28),(.40,.86),(.20,1.10),(-.20,1.10),(-.40,.86),(-.62,.28)],-2.6,1.9,M['skin2'],.04)
+        for k in(-1,1):
+            P=[(k*.60,.26),(k*1.10,.20),(k*2.3,-.08),(k*3.0,-.28),(k*3.0,-.44),(k*1.2,-.32),(k*.60,-.7)]; cross(P if k<0 else P[::-1],-1.7,1.5,M['skin'],.03); Q=[(k*.66,.268),(k*1.10,.214),(k*2.3,-.066),(k*2.3,-.078),(k*1.10,.200),(k*.66,.252)]; cross(Q if k<0 else Q[::-1],-.215,.02,M['line'],0)
+            box(-.9,k*1.25,.32,1.2,.52,.34,M['skin2'],.06); box(-.29,k*1.25,.32,.02,.42,.24,M['black'],.03); [box(-.275,k*1.25,.24+i*.055,.012,.40,.010,M['steel'],0) for i in range(4)]; box(-.27,k*1.25,.445,.01,.44,.012,M['line'],0)
+    # light: the screens from below, the sky from above, something cold behind him
+    area((.66,0,.24),(-.2,0,.6),.5,5.5,(.35,.70,1.)); area((.9,-.2,2.3),(-.1,0,.2),1.4,95,(.62,.76,1.)); area((-1.5,-1.6,2.2),(-.7,.2,.2),1.1,46,(.45,.60,.95)); area((1.4,-2.2,1.0),(.2,.3,.1),1.6,34,(.55,.66,.95)); 
+    if front: area((3.2,-1.,1.5),(-.4,0,.3),1.4,85,(.62,.72,1.)); area((-.45,0,1.6),(-.6,0,.4),.5,10,(.4,.65,1.))
+    e=D.objects.new('pit',None); rooms.sc.collection.objects.link(e)
+    for o in list(D.objects):
+        if o not in old and o is not e and o.parent is None: o.parent=e
+    if front: e.rotation_euler=(0,0,-math.pi/2); e.location=(0,PITD-9,PITZ)
+    else: e.location=(PITX,PITD-9,PITZ)
+def cockpit(): reset(101); world((.02,.028,.05),.7); pit(0,False)
+def cockpit_front(): reset(102); world((.02,.028,.05),.7); pit(1,False)
+def front(): reset(131); world((.02,.028,.05),.7); pit(0,True)
+def front_front(): reset(132); world((.02,.028,.05),.7); pit(1,True)
 def shop():      # Lantern dock: where the Vengeance is made
     reset(111); base(); mat('rust',(.16,.075,.04),.7,.3,scale=5); mat('green1',(.05,.10,.07),.5,.4); world((.012,.011,.014),.6); floor(M['floor'],x=10,y1=8,tile=1.1); H=(1.7,5.9,1.0,3.7); wall(-9,9,0,6,6.,[M['wall3'],mat('rust2',(.085,.05,.035),.75,.3,scale=5),M['wall3'],mat('gr2',(.045,.055,.05),.6,.4)],cell=1.3,vent=.14,holes=[H],lamp=(M['warmlo'],.12),seed=15); frame(*H,5.7,M['rust'],.22,.4)
     [box(1.7+4.2*i/3,5.8,2.35,.1,.2,2.7,M['rust'],.02) for i in(1,2)]
@@ -287,7 +310,7 @@ def bridge():    # the command ship: everybody is looking the same way
     for i in range(3): tube([(-1.7,2.6-i*.0,.0),(-1.7,2.6,.95)],.02,M['steel'],smooth=False)
     tube([(-6,2.7,.95),(6,2.7,.95)],.028,M['steel'],smooth=False); [tube([(x,2.7,0),(x,2.7,.95)],.016,M['steel'],smooth=False) for x in[-5.4+i*1.2 for i in range(10)]]
     area((0,8.8,3.4),(0,0,1),12,460,(.4,.6,1.),4); area((0,4,6),(0,4,0),3,60,(.5,.7,1.)); area((-5,-4,4),(0,2,1),2,20,(.45,.55,.9)); area((5,-2,2),(0,2,1),1,16,(1,.55,.3))
-O=dict(front=dict(mist=(.03,.05,.10),mk=.10,near=11,far=14,bloom=.4),front_front=dict(mk=0,bloom=.15,expo=.7),crates=dict(mk=0,bloom=.2),bay=dict(mist=(.045,.085,.17),mk=.34,near=11,far=20,bloom=.45),cradle=dict(mk=0,bloom=.3),mess=dict(mist=(.12,.085,.06),mk=.18,near=10,far=15,bloom=.45),mess_front=dict(mk=0,bloom=0,expo=.8),brief=dict(mist=(.03,.09,.17),mk=.30,near=10,far=16,bloom=.55),lockers=dict(mist=(.07,.085,.11),mk=.12,near=10,far=13,bloom=.4),sim=dict(mist=(.02,.07,.16),mk=.30,near=11,far=15,bloom=.45),simpod=dict(mk=0,bloom=.5),hall=dict(mist=(.06,.12,.25),mk=.38,near=10,far=19,bloom=.5),office=dict(mist=(.28,.13,.05),mk=.16,near=10,far=14,bloom=.45),roof=dict(mist=(.045,.075,.17),mk=.50,near=16,far=90,bloom=.4),town=dict(mist=(.17,.095,.10),mk=.52,near=14,far=85,bloom=.45),town_dark=dict(mist=(.052,.058,.078),mk=.62,near=13,far=80,bloom=.2),cockpit=dict(mk=0,bloom=.45),cockpit_front=dict(mk=0,bloom=.45),shop=dict(mist=(.10,.075,.06),mk=.24,near=10,far=16,bloom=.45),bridge=dict(mist=(.03,.06,.13),mk=.34,near=11,far=20,bloom=.45))
+O=dict(front=dict(mist=(.03,.05,.10),mk=.12,near=4.4,far=8,bloom=.35),front_front=dict(mk=0,bloom=.3),crates=dict(mk=0,bloom=.2),bay=dict(mist=(.045,.085,.17),mk=.32,near=12,far=25,bloom=.45),mess=dict(mist=(.12,.085,.06),mk=.18,near=10,far=15,bloom=.45),mess_front=dict(mk=0,bloom=0,expo=.8),brief=dict(mist=(.03,.09,.17),mk=.30,near=10,far=16,bloom=.55),lockers=dict(mist=(.07,.085,.11),mk=.12,near=10,far=13,bloom=.4),sim=dict(mist=(.02,.07,.16),mk=.30,near=11,far=15,bloom=.45),simpod=dict(mk=0,bloom=.5),hall=dict(mist=(.06,.12,.25),mk=.38,near=10,far=19,bloom=.5),office=dict(mist=(.28,.13,.05),mk=.16,near=10,far=14,bloom=.45),roof=dict(mist=(.045,.075,.17),mk=.50,near=16,far=90,bloom=.4),town=dict(mist=(.17,.095,.10),mk=.52,near=14,far=85,bloom=.45),town_dark=dict(mist=(.052,.058,.078),mk=.62,near=13,far=80,bloom=.2),cockpit=dict(mk=0,bloom=.35),cockpit_front=dict(mk=0,bloom=.3),shop=dict(mist=(.10,.075,.06),mk=.24,near=10,far=16,bloom=.45),bridge=dict(mist=(.03,.06,.13),mk=.34,near=11,far=20,bloom=.45))
 if __name__=='__main__':
     out,scale,spp=sys.argv[1],float(sys.argv[2]),int(sys.argv[3]); os.makedirs(out,exist_ok=True)
     for n in sys.argv[4:]:

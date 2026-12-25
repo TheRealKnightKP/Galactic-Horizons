@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.43.0";
+const CACHE = "galactic-horizons-v1.43.1";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -184,7 +184,7 @@ const ASSETS = [
   "./assets/sounds/music_shadow_boss.mp3",
   "./assets/sounds/music_shadow_last.mp3",
   "./assets/folk_badger.bin", "./assets/folk_badger.webp", "./assets/folk_badger_kid.bin", "./assets/folk_badger_kid.webp", "./assets/folk_command.bin", "./assets/folk_command.webp", "./assets/folk_dock.bin", "./assets/folk_dock.webp", "./assets/folk_folkk.bin", "./assets/folk_folkk.webp", "./assets/folk_folkm.bin", "./assets/folk_folkm.webp", "./assets/folk_folko.bin", "./assets/folk_folko.webp", "./assets/folk_folkw.bin", "./assets/folk_folkw.webp", "./assets/folk_galiant.bin", "./assets/folk_galiant.webp", "./assets/folk_galiant_kid.bin", "./assets/folk_galiant_kid.webp", "./assets/folk_gran.bin", "./assets/folk_gran.webp", "./assets/folk_instructor.bin", "./assets/folk_instructor.webp", "./assets/folk_kid.bin", "./assets/folk_kid.webp", "./assets/folk_marigold.bin", "./assets/folk_marigold.webp", "./assets/folk_milo.bin", "./assets/folk_milo.webp", "./assets/folk_osk.bin", "./assets/folk_osk.webp", "./assets/folk_rin.bin", "./assets/folk_rin.webp", "./assets/folk_tova.bin", "./assets/folk_tova.webp",
-  "./assets/set_bay.webp", "./assets/set_bridge.webp", "./assets/set_brief.webp", "./assets/set_cockpit.webp", "./assets/set_cockpit_front.webp", "./assets/set_cradle.webp", "./assets/set_crates.webp", "./assets/set_front.webp", "./assets/set_front_front.webp", "./assets/set_hall.webp", "./assets/set_lockers.webp", "./assets/set_mess.webp", "./assets/set_mess_front.webp", "./assets/set_office.webp", "./assets/set_roof.webp", "./assets/set_shop.webp", "./assets/set_sim.webp", "./assets/set_simpod.webp", "./assets/set_town.webp", "./assets/set_town_dark.webp",
+  "./assets/set_bay.webp", "./assets/set_bridge.webp", "./assets/set_brief.webp", "./assets/set_cockpit.webp", "./assets/set_cockpit_front.webp", "./assets/set_ship_badger.webp", "./assets/set_ship_comet.webp", "./assets/set_ship_hall.webp", "./assets/set_ship_left.webp", "./assets/set_ship_right.webp", "./assets/set_ship_shop.webp", "./assets/set_ship_venge.webp", "./assets/set_crates.webp", "./assets/set_front.webp", "./assets/set_front_front.webp", "./assets/set_hall.webp", "./assets/set_lockers.webp", "./assets/set_mess.webp", "./assets/set_mess_front.webp", "./assets/set_office.webp", "./assets/set_roof.webp", "./assets/set_shop.webp", "./assets/set_sim.webp", "./assets/set_simpod.webp", "./assets/set_town.webp", "./assets/set_town_dark.webp",
   "./assets/note_l00.webp", "./assets/note_l08.webp", "./assets/note_l09.webp", "./assets/note_l01.webp", "./assets/note_l02.webp", "./assets/note_l03.webp", "./assets/note_l06.webp", "./assets/note_l07.webp", "./assets/note_l04.webp", "./assets/note_l05.webp", "./assets/note_l11.webp", "./assets/note_l12.webp", "./assets/note_l13.webp", "./assets/note_l14.webp", "./assets/note_l15.webp", "./assets/note_l16.webp", "./assets/note_l17.webp", "./assets/note_l18.webp", "./assets/note_l19.webp", "./assets/note_l20.webp",
   "./assets/card_story.webp", "./assets/card_practice.webp", "./assets/choice_stay.webp", "./assets/choice_go.webp", "./assets/rock_ground.webp", "./assets/land_kestrel.webp", "./assets/tiles_steel.webp", "./assets/tiles_bone.webp", "./assets/planet_l08_0.webp", "./assets/planet_l08_1.webp", "./assets/planet_l09_0.webp", "./assets/planet_l09_1.webp", "./assets/planet_l01_0.webp", "./assets/planet_l01_1.webp", "./assets/planet_l02_0.webp", "./assets/planet_l02_1.webp", "./assets/planet_l03_0.webp", "./assets/planet_l03_1.webp", "./assets/planet_l04_0.webp", "./assets/planet_l05_0.webp", "./assets/planet_l05_1.webp", "./assets/planet_l07_0.webp", "./assets/planet_l11_0.webp", "./assets/planet_l11_1.webp", "./assets/planet_l12_0.webp", "./assets/planet_l13_0.webp", "./assets/planet_l15_0.webp", "./assets/planet_l16_0.webp", "./assets/planet_l17_0.webp", "./assets/planet_l17_1.webp",
   "./assets/sounds/music_tide_calm.mp3", "./assets/sounds/music_tide_fight.mp3", "./assets/sounds/music_tide_heavy.mp3", "./assets/sounds/music_tide_boss.mp3", "./assets/sounds/music_tide_last.mp3",
@@ -372,19 +372,25 @@ const PRINTS = {
   "./assets/folk_rin.webp": "7d2aaf3864b3",
   "./assets/folk_tova.bin": "8c50169e33e7",
   "./assets/folk_tova.webp": "f0dfee771aa5",
-  "./assets/set_bay.webp": "2a04f74d6556",
+  "./assets/set_bay.webp": "698d67ee044a",
   "./assets/set_bridge.webp": "47cd4c1d3a41",
   "./assets/set_brief.webp": "a977365b4843",
-  "./assets/set_cockpit.webp": "b25c9722781c",
-  "./assets/set_cockpit_front.webp": "4aa79a140a8b",
-  "./assets/set_cradle.webp": "0504e3e150ae",
+  "./assets/set_cockpit.webp": "c0eefe988d36",
+  "./assets/set_cockpit_front.webp": "86b6cc2cadf9",
+  "./assets/set_ship_badger.webp": "e38e3accaa70",
+  "./assets/set_ship_comet.webp": "463ca84adbe2",
+  "./assets/set_ship_hall.webp": "a1f8daadc414",
+  "./assets/set_ship_left.webp": "123f953665af",
+  "./assets/set_ship_right.webp": "2389b367570a",
+  "./assets/set_ship_shop.webp": "1afc78e670f1",
+  "./assets/set_ship_venge.webp": "d06e17b4fcae",
   "./assets/set_crates.webp": "46a1db1c5df1",
-  "./assets/set_front.webp": "525b30572014",
-  "./assets/set_front_front.webp": "15975a0d21cb",
+  "./assets/set_front.webp": "09ce1964bea4",
+  "./assets/set_front_front.webp": "614a9aa02ab3",
   "./assets/set_hall.webp": "d5997caea8e4",
   "./assets/set_lockers.webp": "f987f6efb572",
   "./assets/set_mess.webp": "3cbea29b765f",
-  "./assets/set_mess_front.webp": "ecd47bdedbdc",
+  "./assets/set_mess_front.webp": "8e5dba4a6f10",
   "./assets/set_office.webp": "59b3b4a56045",
   "./assets/set_roof.webp": "9c8765b7ab97",
   "./assets/set_shop.webp": "e41f27f76962",
@@ -894,4 +900,5 @@ the engine that iPhones use, without one error.
 -V1.42.1 - Went round every mission with the new ships and cleaned up. Flames start inside the nozzle instead of at a straight line, and the Dreadnaught burns out of all five of its engines. Its flesh is raw meat now and not glass. The chase at Haven has it ready before it shows up, so no hitch when it does. The WITH BADGER tip comes twice in a mission at most.
 -V1.42.2 - The scenes were really laggy, and that was the people in them: each one got painted from scratch in 25 layers, 30 times a second, almost as big as the screen. Now they are painted smaller and less often, never two in the same frame, and the fight behind a scene is not drawn anymore. If a scene still runs slow it turns itself down.
 -V1.43.0 - EVERYBODY HAS A FACE. The black shapes in the scenes are gone. Galiant, Badger, Command, the Instructor, Marigold's captain, Gran and the kid are 3D people now, PS2 style, standing in the real rooms with the light of the room on them. They look at whoever is talking, they blink, they move their mouths, and every line has a face for the one who says it and one for the one who hears it. The two on the roof are eight years old, and the people you save at Lantern really stand there. The recordings are video now, so you finally meet Tova, Rin, Milo (yes, in the jacket) and Osk. The camera goes closer because now there is something to look at. There is also a loading screen with my ships and some tips on it, but it only shows up when something is really not ready. And all of this is lighter than the black shapes were. The lab has it all: scenes, recordings, and a switch to put the shapes back.
+-V1.43.1 - THE SCENES, AT THE RIGHT SIZE. Everybody walks where their feet point now, no more crab walking. The cockpit is one cockpit: from the side and from the front you see the same seat, the same sticks and the same screens, and the pilot fits in it. The ships in the hangar are real size, twelve meters of Comet over your head instead of a toy on a stand, and the hangar got bigger so they fit. People are as tall as they should be next to doors and counters, and when two of them talk they look each other in the eyes. And the empty Tempest in Long Shadow is gone. It was too easy to win in it, so now you climb that one in your own ship.
 */

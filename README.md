@@ -295,3 +295,10 @@ The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter
 - `stage.js`: `crew()` and `folks()` hand the people to `folk.js`; `cover3()` is the camera when there are faces. The crowd is painted eight times a second on its own picture. Without WebGL2 the old shapes are still there.
 - `rooms.js`: the recordings are video (`R.tape`, `F.tape`).
 - `load.js` (new): the loading screen. After a quarter of a second of waiting, never before; missions use it too.
+
+## V1.43.1: one scale
+
+- `folk.js`: everybody has a height in metres (`TALL`) and stands on the floor of the room at that size; before, the scene said how big they were in the picture. They turn all the way into a walk and back out of it, and the head and body turn further to whoever they talk to.
+- `stage.js`: `walkAt()` (steps as long as the way they make), `see` in a scene (what they look at when nobody talks), ships are `ships: ["comet"]` instead of a drawing stood on its tail.
+- New rooms: the hangar (23 m wide), the counter of the mess, and one cockpit model for both angles (`pit()` in `tools/scenes/sets.py`). `tools/scenes/ships3.py` renders the 3D ships into the rooms.
+- Long Shadow: no Tempest to take over. In Act 2 and in practice nothing changed.

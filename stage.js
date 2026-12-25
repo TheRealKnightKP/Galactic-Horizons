@@ -12,14 +12,13 @@ const STG = (function () {
   const al = (c, a, f) => { const g = c.globalAlpha; c.globalAlpha = g * a; f(); c.globalAlpha = g; };
   // where each picture belongs: x, y, width, height in units. Cut to what is on it (tools/scenes/pack.py)
   const PL = /*PLATES*/{bay: [-120.0, -7.5, 240.0, 115.0],
-    cradle: [-36.43, 17.38, 72.86, 74.17],
     crates: [-23.21, 79.05, 47.5, 12.86],
     mess: [-120.0, -7.5, 240.0, 115.0],
-    mess_front: [-71.55, 79.88, 143.1, 22.38],
+    mess_front: [-74.52, 67.98, 149.05, 30.6],
     brief: [-120.0, -7.5, 240.0, 115.0],
     lockers: [-120.0, -7.5, 240.0, 115.0],
-    cockpit: [-120.0, -7.5, 240.0, 115.0],
-    cockpit_front: [-120.0, 51.43, 240.0, 56.07],
+    cockpit: [-120.0, -0.95, 240.0, 108.45],
+    cockpit_front: [-120.0, 1.07, 175.95, 106.43],
     hall: [-120.0, -7.5, 240.0, 115.0],
     office: [-120.0, -7.5, 240.0, 115.0],
     roof: [-120.0, 13.69, 240.0, 93.81],
@@ -29,8 +28,15 @@ const STG = (function () {
     town_dark: [-120.0, 24.76, 240.0, 82.74],
     shop: [-120.0, -7.5, 240.0, 115.0],
     bridge: [-120.0, -7.5, 240.0, 115.0],
-    front: [-120.0, -3.1, 240.0, 110.6],
-    front_front: [-120.0, 78.1, 240.0, 29.4]}/*END*/;
+    front: [-120.0, -0.83, 240.0, 108.33],
+    front_front: [-68.57, 1.79, 137.02, 105.71],
+    ship_badger: [8.57, -7.5, 111.43, 115.0],
+    ship_comet: [4.52, -7.5, 115.48, 115.0],
+    ship_hall: [-51.55, 21.55, 145.83, 31.43],
+    ship_left: [-120.0, -7.5, 240.0, 115.0],
+    ship_right: [-19.88, -7.5, 139.88, 115.0],
+    ship_shop: [-110.24, -7.5, 230.24, 115.0],
+    ship_venge: [-120.0, -7.5, 240.0, 115.0]}/*END*/;
   const file = (n) => "set_" + n + ".webp", img = (n) => getImage(file(n)), ok = (im) => im.complete && im.naturalWidth > 0, soft = {};
   const at3 = (x, y, z) => { const k = 9 / (9 + (y || 0)); return [x * 26 * k, 50 - (z - 1.5385) * 26 * k, k]; };
   const cam = { x: 0, y: 50, z: 1 };
@@ -82,12 +88,16 @@ const STG = (function () {
     eat:    { lean: 16, sit: 1, legs: [[84, 4], [80, -4]], arms: [[44, 104], [30, 66]], head: 18 },
     cheer:  { lean: -8, sit: 1, legs: [[84, 6], [80, -2]], arms: [[128, 150], [36, 60]], head: -10 },
   });
+  // somebody walks: f.walk [from x, to x, from second, to second]. They slow down at the end, and the steps are as long as the way they make: nobody slides
+  function walkAt(f, t) {
+    if (!f.walk) return { x: f.x, go: 0 }; const [a, b, t0, t1] = f.walk, u = clamp((t - t0) / (t1 - t0), 0, 1), k = u < 0.8 ? u / 0.9 : 1 - ((1 - u) / 0.2) ** 2 / 9, m = Math.abs(b - a) / 26 * k; return { x: a + (b - a) * k, go: u > 0 && u < 1 ? m / 1.4 * TAU / 6.4 + 0.001 : 0, amp: clamp((1 - u) / 0.2, 0.12, 1), dir: Math.sign(b - a) || 1 };
+  }
   const flat = (p) => [p.lean, ...p.legs[0], ...p.legs[1], ...p.arms[0], ...p.arms[1], p.head], sitting = (p) => !!p.sit;
   // the angles right now: on the way from the last pose to this one
   function pose(f, id, dt, t) {
     let a = act.get(id); const want = flat(P[f.pose] || P.stand); if (!a) act.set(id, a = { v: want.slice(), face: f.face || 1, talk: 0 }); const k = 1 - Math.exp(-dt * 7); a.v = a.v.map((v, i) => v + (want[i] - v) * k); a.talk += ((f.act ? 1 : 0) - a.talk) * (1 - Math.exp(-dt * 6));
     const v = a.v.slice(), T = t + (f.x || 0) * 0.7; v[0] += Math.sin(T * 0.8) * 0.7; v[9] += Math.sin(T * 0.55 + 1) * 1.6;      // nobody stands completely still
-    if (f.go) { const s = Math.sin(f.go * 6.4), s2 = Math.sin(f.go * 6.4 + Math.PI), kn = (q) => Math.max(0, -Math.cos(f.go * 6.4 + (q ? Math.PI : 0))) * 46; v[0] = 5; v[1] = s * 27; v[2] = s * 27 - kn(0); v[3] = s2 * 27; v[4] = s2 * 27 - kn(1); v[5] = s2 * 24; v[6] = s2 * 24 + 22; v[7] = s * 24; v[8] = s * 24 + 18; }
+    if (f.go) { const m = f.amp || 1, s = Math.sin(f.go * 6.4) * m, s2 = Math.sin(f.go * 6.4 + Math.PI) * m, kn = (q) => Math.max(0, Math.cos(f.go * 6.4 + (q ? Math.PI : 0))) * 44 * m; v[0] = 4; v[1] = s * 24 + kn(0) * 0.35; v[2] = s * 24 - kn(0) * 0.8 - 3; v[3] = s2 * 24 + kn(1) * 0.35; v[4] = s2 * 24 - kn(1) * 0.8 - 3; v[5] = s2 * 24; v[6] = s2 * 24 + 22; v[7] = s * 24; v[8] = s * 24 + 18; }
     const g = a.talk; if (g > 0.01) { v[9] += Math.sin(T * 4.6) * 2.6 * g + Math.sin(T * 7.3) * 1.2 * g; if (!sitting(P[f.pose] || P.stand) || f.pose === "lounge") { v[5] += (16 + Math.sin(T * 3.1) * 12) * g * (f.pose === "back" || f.pose === "arms" ? 0 : 1); v[6] += (34 + Math.sin(T * 3.7 + 1) * 22) * g * (f.pose === "back" || f.pose === "arms" ? 0 : 1); } else v[6] += Math.sin(T * 3.4) * 9 * g; } return { v, sit: (P[f.pose] || P.stand).sit };
   }
   const D = Math.PI / 180, limb = (c, x1, y1, r1, x2, y2, r2) => { const a = Math.atan2(y2 - y1, x2 - x1), nx = Math.cos(a + Math.PI / 2), ny = Math.sin(a + Math.PI / 2); c.beginPath(); c.arc(x1, y1, r1, a + Math.PI / 2, a - Math.PI / 2); c.lineTo(x2 - nx * r2, y2 - ny * r2); c.arc(x2, y2, r2, a - Math.PI / 2, a + Math.PI / 2); c.closePath(); c.fill(); }, dir = (x, y, a, l) => [x + Math.sin(a * D) * l, y + Math.cos(a * D) * l];
@@ -159,8 +169,8 @@ const STG = (function () {
   const PT = [{ hz: 20, cap: 780, soft: 300 }, { hz: 14, cap: 560, soft: 200 }, { hz: 10, cap: 400, soft: 140 }], paints = { f: -1, n: 0 };
   const held = new Map();
   function person(c, f, t, li, dt) {
-    const id = f.who + (f.id || "") + (f.view || "") + (f.soft ? "s" : "") + (f.who === "FOLK" ? f.x : ""), face = f.face || 1; let x = f.x, go = 0; if (f.walk) { const [a, b, t0, t1] = f.walk, k = clamp((t - t0) / (t1 - t0), 0, 1); x = a + (b - a) * k; if (k > 0 && k < 1) go = (t - t0) * 0.78 + 0.01; }
-    const g = Object.assign({}, f, { act: li === f.who, go }), A = pose(g, id, dt || 0.016, t), H = f.h || 44, had = held.get(id), lt = f.light === undefined ? 1 : f.light, col = f.rim || TINT[f.who] || "#8fb4d8", back = f.back || "#33538a", Tq = PT[CUT.S.tier | 0], z = Math.min(Math.min(CUT.S.z || 1, 26) * (f.soft ? 0.34 : 1), (f.soft ? Tq.soft : Tq.cap) / (H * 1.42)), pad = H * 0.42, w = H * 1.7, h = H * 1.42, up = A.sit ? H * 0.72 : H * 1.12, W = Math.ceil(w * z), Q = Math.ceil(h * z);
+    const id = f.who + (f.id || "") + (f.view || "") + (f.soft ? "s" : "") + (f.who === "FOLK" ? f.x : ""), face = f.face || 1; const wk = walkAt(f, t); let x = wk.x, go = wk.go;
+    const g = Object.assign({}, f, { act: li === f.who, go, amp: wk.amp }), A = pose(g, id, dt || 0.016, t), H = f.h || 44, had = held.get(id), lt = f.light === undefined ? 1 : f.light, col = f.rim || TINT[f.who] || "#8fb4d8", back = f.back || "#33538a", Tq = PT[CUT.S.tier | 0], z = Math.min(Math.min(CUT.S.z || 1, 26) * (f.soft ? 0.34 : 1), (f.soft ? Tq.soft : Tq.cap) / (H * 1.42)), pad = H * 0.42, w = H * 1.7, h = H * 1.42, up = A.sit ? H * 0.72 : H * 1.12, W = Math.ceil(w * z), Q = Math.ceil(h * z);
     const X0 = x - w * 0.5, Y0 = f.y - up, under = () => { if (A.sit || f.soft) return; al(c, 0.55, () => { const gr = c.createRadialGradient(x, 0, 0, x, 0, H * 0.24); gr.addColorStop(0, "#000"); gr.addColorStop(1, "rgba(0,0,0,0)"); c.save(); c.translate(0, f.y + 0.3); c.scale(1, 0.16); c.fillStyle = gr; c.fillRect(x - H * 0.3, -H * 0.3, H * 0.6, H * 0.6); c.restore(); }); };
     if (W < 4 || W > 3000 || window.GH_FAST) return; if (had && had.k === CUT.S.id + CUT.S.i + (f.pose || "") + face + H + (f.rim || "") && t >= had.t && (t - had.t < 1 / (f.soft ? 8 : Tq.hz) - 0.004 || paints.f === CUT.S.frame && t - had.t < 0.25) && Math.abs(z / had.z - 1) < 0.12) { under(); shine(c, had.v, had.W, had.Q); c.drawImage(had.v, 0, 0, had.W, had.Q, X0, Y0, w, h); return; }
     function shine(c, v, W, Q) { if (!A.sit && !f.soft && f.shine !== 0) al(c, 0.16, () => { c.save(); c.translate(0, f.y * 2 + 1.2); c.scale(1, -1); c.drawImage(v, 0, 0, W, Q, X0, Y0, w, h); c.restore(); }); }
@@ -183,7 +193,8 @@ const STG = (function () {
   }
   // ── The people in 3D (folk.js) ─────────────────────────────
   // who looks at whom, who says what with which face. The last line stays on their faces until somebody else talks
-  const OWN = { look: 1, work: 1, head: 1, slump2: 1, ledge2: 1, kneel: 1, pod: 1, podup: 1, fly2: 1, slump: 1 }, talk = { k: "", li: -2, t0: 0, who: "", to: "", moods: {} };
+  // OWN: these look at what they do, or at the thing the scene is about (see: [right, up, towards you], in metres), until they talk themselves
+  const OWN = { look: 1, work: 1, head: 1, ledge2: 1, kneel: 1, pod: 1, podup: 1, fly2: 1 }, SEE = { cockpit: [2.4, 1.62, 6.8], brief: [0, 1.75, -2.2], sim: [1.6, 2.6, -2] }, talk = { k: "", li: -2, t0: 0, who: "", to: "", moods: {} };
   function told(s, t) {
     const cs = CUT.S, l = s.lines || [], k = cs.plays + cs.id + cs.i; if (talk.k !== k) { if (talk.k) FOLK.clear(); Object.assign(talk, { k, li: -2, t0: 0, who: "", to: "", moods: {} }); } if (cs.li === talk.li) return; talk.li = cs.li; const q = l[cs.li]; if (!q) return; talk.t0 = t; if (talk.who && talk.who !== q[0]) talk.to = talk.who; talk.who = q[0]; const m = ((window.GH_MOODS || {})[q[1].slice(0, 20)] || "").split(" "); talk.moods = { me: m[0] || "neutral", you: m[1] || "neutral" };
   }
@@ -191,10 +202,10 @@ const STG = (function () {
   function crew(c, s, l, t, dt, w) {
     if (!l.length) return; told(s, t); const cast = (s.cast || []).filter((f) => f.who !== "FOLK"), cs = CUT.S, cur = (s.lines || [])[cs.li];
     w.of = (f) => {
-      const id = "3" + f.who + (f.id || "") + (f.kid ? "k" : "") + (f.view || "") + (f.who === "FOLK" ? f.x : ""), says = !!cur && cur[0] === f.who, g = Object.assign({}, f, { act: says && t - talk.t0 < cur[1].length / 19 }); let go = 0; if (f.walk) { const [a, b, t0, t1] = f.walk, k = clamp((t - t0) / (t1 - t0), 0, 1); f.x0 = f.x; f.x = a + (b - a) * k; if (k > 0 && k < 1) go = (t - t0) * 0.78 + 0.01; } f.go = g.go = go; const A = pose(g, id, w.crowd ? 0.12 : dt || 0.016, t); A.talk = act.get(id).talk;
-      const at = says ? cast.find((q) => q !== f && q.who === talk.to) || cast.find((q) => q !== f) : cast.find((q) => q !== f && q.who === talk.who) || (f.who === "FOLK" ? cast[1] || cast[0] : null) || (cur || !talk.who ? cast.find((q) => q !== f) : null); return { A, set: s.set, t, dt: w.crowd ? 0.12 : dt || 0.016, tier: cs.tier | 0, soft: w.soft, say: says ? cur[1] : "", sayT: t - talk.t0, strong: says, mood: says ? talk.moods.me : f.who === talk.who ? talk.moods.me : talk.moods.you, look: at && !f.go && (says || !OWN[f.pose]) ? FOLK.eyes(at) || null : null };
+      const id = "3" + f.who + (f.id || "") + (f.kid ? "k" : "") + (f.view || "") + (f.who === "FOLK" ? f.x : ""), says = !!cur && cur[0] === f.who, g = Object.assign({}, f, { act: says && t - talk.t0 < cur[1].length / 19 }); if (f.walk) { const k = walkAt(f, t); f.x0 = f.x; f.x = k.x; f.dir = k.dir; f.go = g.go = k.go; g.amp = k.amp; } const A = pose(g, id, w.crowd ? 0.12 : dt || 0.016, t); A.talk = act.get(id).talk;
+      const at = says ? cast.find((q) => q !== f && q.who === talk.to) || cast.find((q) => q !== f) : cast.find((q) => q !== f && q.who === talk.who) || (f.who === "FOLK" ? cast[1] || cast[0] : null) || (cur || !talk.who ? cast.find((q) => q !== f) : null); return { A, set: s.set, t, dt: w.crowd ? 0.12 : dt || 0.016, tier: cs.tier | 0, soft: w.soft, say: says ? cur[1] : "", sayT: t - talk.t0, strong: says, mood: says ? talk.moods.me : f.who === talk.who ? talk.moods.me : talk.moods.you, look: f.go ? null : (at && f.pose !== "head" && (says && !(/^(point|work|ledge2)$/.test(f.pose) && t - talk.t0 < 1.3) || !OWN[f.pose] && !says) ? FOLK.eyes(at) : null) || (f.pose === "head" || f.view ? null : f.see || s.see || SEE[s.set] || null) };
     };
-    if (!w.soft) for (const f of l) if (!f.view || f.y < 100) { const P1 = P[f.pose] || P.stand; if (P1.sit || f.view && /fly|sit/.test(f.pose || "")) continue; const x = f.walk ? f.walk[0] + (f.walk[1] - f.walk[0]) * clamp((t - f.walk[2]) / (f.walk[3] - f.walk[2]), 0, 1) : f.x, r = (f.h || 44) * 0.23, X0 = w.dx0 + (x - w.cx) * w.z, Y0 = w.dy0 + (f.y + 0.4 - w.cy) * w.z; al(c, 0.6, () => { const gr = c.createRadialGradient(0, 0, 0, 0, 0, r * w.z); gr.addColorStop(0, "#000"); gr.addColorStop(1, "rgba(0,0,0,0)"); c.save(); c.translate(X0, Y0); c.scale(1, 0.17); c.fillStyle = gr; c.fillRect(-r * w.z, -r * w.z, r * 2 * w.z, r * 2 * w.z); c.restore(); }); }
+    if (!w.soft) for (const f of l) if (!f.view || f.y < 100) { const P1 = P[f.pose] || P.stand; if (P1.sit || f.view && /fly|sit/.test(f.pose || "")) continue; const x = walkAt(f, t).x, r = (f.h || 44) * 0.23, X0 = w.dx0 + (x - w.cx) * w.z, Y0 = w.dy0 + (f.y + 0.4 - w.cy) * w.z; al(c, 0.6, () => { const gr = c.createRadialGradient(0, 0, 0, 0, 0, r * w.z); gr.addColorStop(0, "#000"); gr.addColorStop(1, "rgba(0,0,0,0)"); c.save(); c.translate(X0, Y0); c.scale(1, 0.17); c.fillStyle = gr; c.fillRect(-r * w.z, -r * w.z, r * 2 * w.z, r * 2 * w.z); c.restore(); }); }
     FOLK.draw(c, l, w);
   }
   // the crowd stands still enough to be painted eight times a second, on a picture of its own as wide as the room
@@ -210,9 +221,9 @@ const STG = (function () {
   const eyeOf = (f) => { const e = FOLK.eyes(f); if (e) { const w = 9 - e[2]; return [e[0] * 234 / w, 50 - (e[1] - 1.5385) * 234 / w]; } const h = headOf(f); return [h[0], h[1] + 2]; };
   function cover3(s, i) {
     const l = s.lines || [], q = l[i], d = q && q[2] || {}, P0 = (s.cast || []).filter((f) => f.who !== "FOLK"); if (d.over && !d.cam) { const e = d.side || 1, k = d.close ? 1.14 : 1; return [e * 7, 57 - (d.close ? 2 : 0), 2.15 * k, e * 7.6, 56.4 - (d.close ? 2 : 0), 2.28 * k]; }
-    if (d.cam) { const m = d.cam; return m[2] > 1.25 && m[2] < 2.2 && m[1] > 47 ? m.map((v, k) => (k % 3 === 2 ? v * 1.2 : v)) : m; } if (!q || s.still || !P0.length) return null; const who = P0.find((f) => f.who === q[0]); if (i === 0 && !d.close || !who) return null;
-    const same = i > 0 && l[i - 1][0] === q[0], n = P0.length, close = d.close || (n > 1 ? !same && i % 4 !== 3 || q[1].length > 74 : i % 2 === 1); if (!close) { const a = P0.map(eyeOf), x0 = Math.min(...a.map((v) => v[0])), x1 = Math.max(...a.map((v) => v[0])), y = a.reduce((v, p) => v + p[1], 0) / n, z = clamp(92 / (x1 - x0 + 34), 1.35, 2.1) * (who.kid ? 1.25 : 1) * (who.view ? 0.75 : 1); return [(x0 + x1) / 2, y + 11 / z, z]; }
-    const [x, y] = eyeOf(who), z = Math.max(1.3, 44 / (who.h || 44) * (who.kid && who.who !== "KID" ? 0.85 : 1)) * (who.view ? 1.0 : 1) * (d.close > 1 ? 1.55 + d.close * 0.95 : 3.1) / (who.h > 60 ? 1 : 1), k = who.h > 60 ? 0.62 : 1; return [x + (who.view ? 0 : (who.face || 1) * 11 / z), y + 11 / (z * k), z * k];
+    if (d.cam) { const m = d.cam; return m[2] > 1.25 && m[2] < 2.2 && m[1] > 47 ? m.map((v, k) => (k % 3 === 2 ? v * 1.2 : v)) : m; } if (!q || s.still || !P0.length) return null; const who = P0.find((f) => f.who === q[0]), pilot = who && FOLK.tall(who) > 80; if (i === 0 && !d.close || !who) return null;
+    const same = i > 0 && l[i - 1][0] === q[0], n = P0.length, close = d.close || (n > 1 ? !same && i % 4 !== 3 || q[1].length > 74 : i % 2 === 1); if (!close) { const a = P0.map(eyeOf), x0 = Math.min(...a.map((v) => v[0])), x1 = Math.max(...a.map((v) => v[0])), y = a.reduce((v, p) => v + p[1], 0) / n, z = pilot ? 1.3 : clamp(92 / (x1 - x0 + 34), 1.35, 2.1) * (who.kid ? 1.25 : 1); return [(x0 + x1) / 2, y + 11 / z, z]; }
+    const [x, y] = eyeOf(who), z = pilot ? 1.3 + 0.22 * (d.close > 1 ? d.close : 1) : clamp(44 / FOLK.tall(who), 0.9, 1.35) * (d.close > 1 ? 1.55 + d.close * 0.95 : 3.1); return [x + (who.view ? 0 : (who.face || 1) * (pilot ? 17 : 11) / z), y + (pilot ? 15 : 11) / z, z];
   }
   function coverage(s, i) {
     if (CUT.S.d3) return cover3(s, i);
@@ -238,19 +249,11 @@ const STG = (function () {
   R.bay = (c, W, t, s) => {
     space(c, W, t, { world: [W * 0.16, 74, 25], seed: 44 }); deep(c, 0.8, () => al(c, 0.10 + 0.03 * Math.sin(t * 3), () => { c.fillStyle = "#5ab8ff"; c.fillRect(-W, -10, W * 2, 100); }));
     if (s.traffic !== 0) deep(c, 0.6, () => { const p = (t * 0.05 + (s.traffic || 0.2)) % 1; jet(c, "bayT", "Starlight", W * (0.5 - p), 26 + Math.sin(p * 5) * 3, 7, Math.PI, t, { fire: 0.8 }); });
-    plate(c, "bay"); for (const k of [-1, 1]) if (Math.sin(t * 2.6 + k) > 0.3) deep(c, 0.88, () => glow(c, k * 71, 12, 3, "#ff4a3a", 0.9));
-    for (const [n, x, L, o] of s.ships || []) ship(c, n, x, L, t, o || {}); if (s.parts) s.parts(c, W, t); motes(c, W, t, "#9fd0ff", 20);
+    plate(c, "bay"); for (const k of [-1, 1]) if (Math.sin(t * 2.6 + k) > 0.3) deep(c, 0.88, () => { const [x, y] = at3(k * 8.95, 12.4, 6.75); glow(c, x, y, 3, "#ff4a3a", 0.9); });
+    for (const n of s.ships || []) ship(c, n, t); if (s.parts) s.parts(c, W, t); motes(c, W, t, "#9fd0ff", 20);
   };
-  const docks = {}; function dock(n) {
-    if (docks[n]) return docks[n]; const im = getImage(n === "Badger" ? "Badger.png" : SHIPS[n].image); if (!ok(im)) return null; const m3 = MDL.has && MDL.has(n), N = 1100, v = document.createElement("canvas"); v.width = v.height = N; const q = v.getContext("2d"); q.translate(N / 2, N / 2); q.imageSmoothingQuality = "high"; if (!SKIN.doll(q, "dock" + n, im, n, 0, 0, N * 0.92, -Math.PI / 2, 1, { fire: 0, speed: 0 })) return null; q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = "source-atop";
-    const g = q.createLinearGradient(0, 0, 0, N); g.addColorStop(0, "rgba(16,34,78,0.10)"); g.addColorStop(0.55, "rgba(10,22,52,0.34)"); g.addColorStop(1, "rgba(4,9,24,0.66)"); q.fillStyle = g; q.fillRect(0, 0, N, N); const h = q.createLinearGradient(0, 0, N, 0); h.addColorStop(0, "rgba(0,0,8,0.38)"); h.addColorStop(0.3, "rgba(0,0,0,0)"); h.addColorStop(0.7, "rgba(0,0,0,0)"); h.addColorStop(1, "rgba(0,0,8,0.38)"); q.fillStyle = h; q.fillRect(0, 0, N, N); const mk = (k) => { const w = document.createElement("canvas"); w.width = w.height = Math.round(N / k); return [w, w.getContext("2d")]; }, [a, qa] = mk(4), [b, qb] = mk(3); qa.imageSmoothingQuality = qb.imageSmoothingQuality = "high"; qa.drawImage(v, 0, 0, a.width, a.width); qb.drawImage(a, 0, 0, b.width, b.width); return (docks[n] = [v, b]);
-  }
-  // a ship on its cradle, nose up. L: how long. half: only up to there (it is being built)
-  function ship(c, n, x, L, t, o) {
-    const y = 78 - L * 0.52; deep(c, 0.94, () => { cone(c, x, 5, -12, x, 24, 80, "#cfe6ff", 0.10); al(c, 0.75, () => { const g = c.createRadialGradient(x, 0, 0, x, 0, L * 0.5); g.addColorStop(0, "#000"); g.addColorStop(1, "rgba(0,0,0,0)"); c.save(); c.translate(0, 80); c.scale(1, 0.13); c.fillStyle = g; c.fillRect(x - L, -L, L * 2, L * 2); c.restore(); }); });
-    const k = L / 60; { const im = img("cradle"), r = PL.cradle; if (r && ok(im)) deep(c, 0.94, () => { c.save(); c.translate(x, 80); c.scale(k * 1.03, k * 1.03); c.translate(0, -88); c.drawImage(im, r[0], r[1], r[2], r[3]); c.restore(); }); }
-    deep(c, 0.95, () => { const D2 = dock(n), w = L / 0.92, b = clamp((cam.z - 1.35) / 0.5, 0, 0.85); if (D2) al(c, o.alpha === undefined ? 1 : o.alpha, () => { c.drawImage(D2[0], x - w / 2, y - w / 2, w, w); if (b > 0) al(c, b, () => c.drawImage(D2[1], x - w / 2, y - w / 2, w, w)); al(c, 0.12, () => { c.save(); c.translate(0, 161); c.scale(1, -1); c.drawImage(D2[1], x - w / 2, y - w / 2, w, w); c.restore(); }); }); if (!o.off) glow(c, x, 79, L * 0.42, "#5aa8ff", 0.2); });
-  }
+  // the ships in a room are pictures of the 3D models at full size, made with the camera of the room (tools/scenes/ships3.py): comet, badger (from the right), left, right (one on each side), venge, shop, hall
+  const ship = (c, n, t) => { plate(c, "ship_" + n, 0.92, { near: 84 }); };
   const past = (t, s) => (s.shade ? clamp((t - s.shade) / 6.5, 0, 1) : 0), dim = (t, s) => { const k = past(t, s); return k > 0.3 && k < 0.75 ? (Math.sin(t * 41) * Math.sin(t * 23) > 0.1 ? 0.35 : 0.8) : 1; };
   R.mess = (c, W, t, s) => {
     space(c, W, t, { world: [44, 62, 17], seed: 71, gas: 0.6 }); const k = past(t, s); if (k > 0 && k < 1) { const v = shadeOf("Dreadnaught1.png"); if (v) deep(c, 0.45, () => { const w = 96, x = 100 - k * 190; c.drawImage(v, x - w / 2, 33 - w * 0.375, w, w * 0.75); glow(c, x - w * 0.3, 31, 8, "#ff4a20", 0.4 + 0.15 * Math.sin(t * 6)); }); }
@@ -265,10 +268,10 @@ const STG = (function () {
   let _tin = null; function tin() { if (_tin) return _tin; const W = 172, H = 240, v = document.createElement("canvas"); v.width = W; v.height = H; const q = v.getContext("2d"), im = q.createImageData(W, H), D = im.data, R0 = 80, cx = W / 2, top = 18, bot = 222, ry = 12; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const u = (x + 0.5 - cx) / R0; if (Math.abs(u) >= 1) continue; const cu = Math.sqrt(1 - u * u), yb = bot + cu * ry, yt = top + cu * ry, lid = ((x - cx) / R0) ** 2 + ((y - top) / ry) ** 2, o = (y * W + x) * 4; if (y > yb || y < yt && lid > 1) continue; const n = ART.fbm(x / 22, y / 22, 4, 3), an = Math.asin(u), li = Math.max(0, Math.cos(an + 0.75)) * 0.95 + Math.pow(Math.max(0, Math.cos(an + 0.85)), 26) * 0.7 + Math.max(0, Math.cos(an - 1.45)) * 0.16 + 0.06; let r, g, b; if (y < yt) { const k = lid > 0.78 ? 1.25 : 0.72 + 0.2 * u * -1; r = 150 * k; g = 160 * k; b = 172 * k; D[o] = r; D[o + 1] = g; D[o + 2] = b; D[o + 3] = 255; continue; }
       const h = (y - yt) / (yb - yt), rib = h < 0.07 || h > 0.93, peel = h > 0.70 + 0.10 * n && u > 0.25 + 0.3 * n; if (rib || peel) { const k = 0.8 + 0.25 * Math.sin(h * 90); [r, g, b] = [168 * k, 178 * k, 190 * k]; } else if (h > 0.34 && h < 0.62) { [r, g, b] = [232, 214, 176]; if (Math.hypot(u * 1.25 + 0.15, (h - 0.48) * 6.2) < 0.62) [r, g, b] = [196, 92, 40]; } else if (Math.abs(h - 0.32) < 0.012 || Math.abs(h - 0.64) < 0.012) [r, g, b] = [214, 170, 70]; else [r, g, b] = [150, 30, 32]; const w = 0.82 + 0.36 * n, e = h < 0.08 ? 0.8 : 1; D[o] = Math.min(255, r * li * w * e); D[o + 1] = Math.min(255, g * li * w * e); D[o + 2] = Math.min(255, b * li * w * e); D[o + 3] = 255; } q.putImageData(im, 0, 0); return (_tin = v); }
   F.mess = (c, W, t, s) => {
-    const y = 80.4; deep(c, 1.0, () => {
+    const y = 72.4; deep(c, 1.0, () => {
       if (s.food === "empty") { bowl(c, -4.6, y, 0, "#20242b"); bowl(c, 5.4, y, 0, "#20242b"); } else if (s.food === "bowl") { bowl(c, -4.6, y, t); bowl(c, 5.4, y, t); } else if (s.food === "one") { bowl(c, -8, y, 0); bowl(c, 8, y, t); } else if (s.food === "mug") { mug(c, -3.6, y); mug(c, 3.4, y); }
       if (s.cans) { const C = tin(), can = (x, y0, n) => { al(c, 0.5, () => { c.fillStyle = "#000"; c.beginPath(); c.ellipse(x + 0.7, y0 - 0.05, 2.9, 0.5, 0, 0, TAU); c.fill(); }); c.save(); c.translate(x, y0); if (n % 3 === 1) c.scale(-1, 1); c.drawImage(C, -2.15, -5.75, 4.3, 6.0); c.restore(); }; for (let i = 0; i < 6; i++) { const x = -17 + i * 7; can(x, y, i); if (i % 2) can(x + (i === 3 ? 0.25 : -0.15), y - 5.2, i + 1); } for (const [i, a, b] of [[0, "#d6ff9a", "#3f7a1c"], [1, "#ffffff", "#7d8f6a"]]) { const X0 = -13.5 + (i ? 7 : 0) + Math.sin(t * 1.4 + i) * 0.5, g = c.createRadialGradient(X0 - 0.3, y - 1.25, 0.05, X0, y - 0.9, 0.95); g.addColorStop(0, a); g.addColorStop(1, b); al(c, 0.5, () => { c.fillStyle = "#000"; c.beginPath(); c.ellipse(X0 + 0.3, y, 1.1, 0.25, 0, 0, TAU); c.fill(); }); c.fillStyle = g; c.beginPath(); c.arc(X0, y - 0.9, 0.95, 0, TAU); c.fill(); } }
-    }); deep(c, 1.02, () => { X(c, [[0, "#15100e"], [0.25, "#0c0a0b"], [1, "#040406"]], -61, 83.5, 122, 40); c.fillStyle = "#000"; for (let i = 0; i < 9; i++) al(c, 0.5, () => c.fillRect(-61 + i * 15.2, 84, 0.4, 40)); }); plate(c, "mess_front", 1.02, { sharp: 1 }); if (s.night) deep(c, 1.02, () => al(c, 0.45, () => { c.fillStyle = "#010207"; c.fillRect(-W, 84, W * 2, 40); })); dark(c, W, (1 - dim(t, s)) * 0.5);
+    }); plate(c, "mess_front", 1.02, { sharp: 1 }); if (s.night) deep(c, 1.02, () => al(c, 0.45, () => { c.fillStyle = "#010207"; c.fillRect(-W, 73.4, W * 2, 50); })); dark(c, W, (1 - dim(t, s)) * 0.5);
   };
 
   // ── Over the table ── a picture made of light. holo: what is on it
@@ -320,7 +323,7 @@ const STG = (function () {
     if (s.pod) { const [px, py] = s.pod; { const im = img("simpod"), r = PL.simpod; if (r && ok(im)) { c.save(); c.translate(px + 24, py - 66); glow(c, 0, 58, 30, "#4ab8ff", 0.35 * fl); c.drawImage(im, r[0] - 5, r[1] + 1, r[2], r[3]); for (let i = 0; i < 5; i++) beam(c, [[17, 45 + i], [19, 65 - i], [-8 + i * 3, 62 - i], [-14 + i * 4, 44 + i]], "#6fc4ff", 0.035 * fl); c.restore(); } } } motes(c, W, t, "#7fc8ff", 16);
   };
   R.hall = (c, W, t, s) => {
-    space(c, W, t, { world: [W * 0.22, 62, 14], seed: 9, low: "#1a3a6c" }); deep(c, 0.6, () => { const p = (t * 0.045 + 0.2) % 1; jet(c, "hallA", "Starlight", W * (0.6 - p * 1.2), 22, 8, Math.PI, t, {}); if (s.comet) jet(c, "hallB", "Comet", 14, 38, 24, Math.PI + 0.05 + Math.sin(t * 0.7) * 0.01, t, { fire: 0.12, speed: 0.1 }); }); plate(c, "hall"); motes(c, W, t, "#bfe0ff", 22);
+    space(c, W, t, { world: [W * 0.22, 62, 14], seed: 9, low: "#1a3a6c" }); deep(c, 0.6, () => { const p = (t * 0.045 + 0.2) % 1; jet(c, "hallA", "Starlight", W * (0.6 - p * 1.2), 22, 8, Math.PI, t, {}); }); if (s.comet) plate(c, "ship_hall", 0.80, { near: 999, y: Math.sin(t * 0.7) * 0.35 }); plate(c, "hall"); motes(c, W, t, "#bfe0ff", 22);
   };
   R.office = (c, W, t, s) => {
     c.fillStyle = "#140a05"; c.fillRect(-W, -20, W * 2, 140); plate(c, "office"); const [x, y, k] = at3(-1.25, 4.2, 2.95), w = 1.62 * 26 * k, h = 1.12 * 26 * k; deep(c, 0.88, () => { c.fillStyle = "#05121c"; c.fillRect(x - w / 2, y - h / 2, w, h); c.strokeStyle = "#ff9a5a"; c.lineWidth = 0.45; c.beginPath(); const n = clamp(t / 2.4, 0, 1); for (let i = 0; i <= 40 * n; i++) { const u = i / 40, Y = y - 1 + Math.sin(u * 7.4) * 3.4 * u; c[i ? "lineTo" : "moveTo"](x - w / 2 + 2 + u * (w - 7), Y); } c.stroke(); c.strokeStyle = "#6fc4ff"; c.beginPath(); c.moveTo(x + w / 2 - 4.6, y - h / 2 + 2); c.lineTo(x + w / 2 - 4.6, y + h / 2 - 5); c.stroke(); if (n >= 1 && Math.sin(t * 5) > -0.5) txt(c, "FAILED", x, y + h / 2 - 1.8, "#ff4a3a", 3.4); }); cone(c, 34, 26, -10, -30, 40, 110, "#ffb060", 0.09); motes(c, W, t, "#ffcf90", 34);
@@ -342,21 +345,21 @@ const STG = (function () {
       const f = s.fast ? 1 : 0; if (f) { c.strokeStyle = "#cfe4ff"; for (let i = 0; i < 40; i++) { const u = (t * (0.8 + h1(i)) + h1(i * 3)) % 1, y = h1(i * 7) * 80 - 5; al(c, 0.35, () => { c.lineWidth = 0.25; c.beginPath(); c.moveTo(W * (0.6 - u * 1.3), y); c.lineTo(W * (0.6 - u * 1.3) + 9, y); c.stroke(); }); } }
       if (s.out === "station") { const im = getImage("PicketStation.webp"); if (ok(im)) { const k = 1 - 0.4 * ease(t / 12), w = 46 * k; c.drawImage(im, 26 - w / 2 + t * 0.4, 34 - w * 0.375, w, w * 0.75); } } else if (s.out === "sun" || s.out === "dead") { const im = getImage(s.out === "sun" ? "LiveSun.webp" : "DeadSun.webp"), r = 21; glow(c, 34, 36, r * 2.3, s.out === "sun" ? "#ffb04a" : "#ff4a12", s.out === "sun" ? 0.8 : 0.22); if (ok(im)) c.drawImage(im, 34 - r, 36 - r, r * 2, r * 2); } else if (s.out === "eater") { glow(c, 34, 36, 44, "#ff8a2a", 0.4); EAT.drawEater(c, 34, 36, 50, { t: t * 60, sun: 0.85, glow: 1 }); }
       if (s.out === "moon") { const x = 32, y = 38, r = 22, g = c.createRadialGradient(x - 10, y - 10, 2, x, y, r); g.addColorStop(0, "#5a606c"); g.addColorStop(0.6, "#2a2e38"); g.addColorStop(1, "#05060a"); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); } if (s.outside) s.outside(c, W, t);
-    }); plate(c, "cockpit", 0.96);
+    }); plate(c, "cockpit", 1);
   };
   // the same cockpit, and you are the instruments: he looks at you. mirror: what he sees, on the glass (a picture from assets/)
   R.front = (c, W, t, s) => {
     const sh = s.shake ? s.shake * (Math.sin(t * 37) + Math.sin(t * 53)) * 0.3 : 0; c.translate(sh, sh * 0.6); c.fillStyle = "#02040a"; c.fillRect(-W, -20, W * 2, 140); space(c, W, t, { world: s.world ? [-W * 0.30, 40, 12] : 0, seed: s.seed || 33, a: s.gasA, b: s.gasB, gas: 0.7 });
-    if (s.behind) deep(c, 0.4, () => { const im = getImage(s.behind[0]); if (ok(im)) { const [, x, y, w] = s.behind, k = w * (1 - 0.10 * ease(t / 14)); c.drawImage(im, x - k / 2, y - k / 2 * im.naturalHeight / im.naturalWidth, k, k * im.naturalHeight / im.naturalWidth); } }); plate(c, "front", 0.92); const L = s.lamp || (s.red ? "#ff4a3a" : "#4ab8ff"), a = s.red ? 0.30 + 0.25 * Math.sin(t * 6) : 0.30 + 0.04 * Math.sin(t * 9); deep(c, 0.94, () => { glow(c, 0, 84, 62, L, a); });
+    if (s.behind) deep(c, 0.4, () => { const im = getImage(s.behind[0]); if (ok(im)) { const [, x, y, w] = s.behind, k = w * (1 - 0.10 * ease(t / 14)); c.drawImage(im, x - k / 2, y - k / 2 * im.naturalHeight / im.naturalWidth, k, k * im.naturalHeight / im.naturalWidth); } }); plate(c, "front", 1); const L = s.lamp || (s.red ? "#ff4a3a" : "#4ab8ff"), a = s.red ? 0.30 + 0.25 * Math.sin(t * 6) : 0.24 + 0.04 * Math.sin(t * 9); glow(c, 0, 72, 34, L, a);
   };
   F.front = (c, W, t, s) => {
-    plate(c, "front_front", 1.08, { sharp: 1 }); if (s.mirror) { const m = s.mirror, im = getImage(m[0]); if (ok(im)) deep(c, 1.16, () => { const w = m[3] || 60, x = m[1] + t * (m[5] || 0.35), y = m[2], h = w * im.naturalHeight / im.naturalWidth; c.save(); c.globalCompositeOperation = "lighter"; glow(c, x, y, w * 0.9, m[4] || "#ffb070", 0.16); al(c, 0.13, () => { c.translate(x, y); c.scale(-1, 1); c.drawImage(im, -w / 2, -h / 2, w, h); }); c.restore(); }); }
+    plate(c, "front_front", 1, { sharp: 1 }); if (s.mirror) { const m = s.mirror, im = getImage(m[0]); if (ok(im)) deep(c, 1.16, () => { const w = m[3] || 60, x = m[1] + t * (m[5] || 0.35), y = m[2], h = w * im.naturalHeight / im.naturalWidth; c.save(); c.globalCompositeOperation = "lighter"; glow(c, x, y, w * 0.9, m[4] || "#ffb070", 0.16); al(c, 0.13, () => { c.translate(x, y); c.scale(-1, 1); c.drawImage(im, -w / 2, -h / 2, w, h); }); c.restore(); }); }
     deep(c, 1.16, () => { c.save(); c.globalCompositeOperation = "lighter"; for (const [x, w, k] of [[-46, 15, 0.050], [-24, 4, 0.04], [38, 22, 0.045]]) { const g = c.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, "rgba(160,200,255,0)"); g.addColorStop(0.5, "rgba(160,200,255," + k + ")"); g.addColorStop(1, "rgba(160,200,255,0)"); c.fillStyle = g; c.transform(1, 0, -0.35, 1, 18, 0); c.fillRect(x, -20, w, 104); c.transform(1, 0, 0.35, 1, -18, 0); } c.restore(); });
     if (s.red) al(c, 0.09 + 0.08 * Math.sin(t * 6), () => { c.fillStyle = "#ff2a1a"; c.globalCompositeOperation = "lighter"; c.fillRect(-W, -20, W * 2, 140); c.globalCompositeOperation = "source-over"; }); motes(c, W, t, "#9fd0ff", 10);
   };
-  F.cockpit = (c, W, t, s) => { plate(c, "cockpit_front", 1.04, { sharp: 1 }); glow(c, 28, 57, 15, s.red ? "#ff4a3a" : "#5ab8ff", (s.red ? 0.35 + 0.3 * Math.sin(t * 6) : 0.38) + 0.05 * Math.sin(t * 11)); if (s.red) al(c, 0.10 + 0.08 * Math.sin(t * 6), () => { c.fillStyle = "#ff2a1a"; c.globalCompositeOperation = "lighter"; c.fillRect(-W, -20, W * 2, 140); c.globalCompositeOperation = "source-over"; }); };
+  F.cockpit = (c, W, t, s) => { plate(c, "cockpit_front", 1, { sharp: 1 }); glow(c, 26, 74, 13, s.red ? "#ff4a3a" : "#5ab8ff", (s.red ? 0.35 + 0.3 * Math.sin(t * 6) : 0.38) + 0.05 * Math.sin(t * 11)); if (s.red) al(c, 0.10 + 0.08 * Math.sin(t * 6), () => { c.fillStyle = "#ff2a1a"; c.globalCompositeOperation = "lighter"; c.fillRect(-W, -20, W * 2, 140); c.globalCompositeOperation = "source-over"; }); };
   R.shop = (c, W, t, s) => {
-    space(c, W, t, { world: [72, 46, 12], seed: 61, gas: 0.6, a: "#a05a3a", b: "#5a4ad0" }); plate(c, "shop"); if (s.ships) for (const [n, x, L, o] of s.ships) deep(c, 0.94, () => { jet(c, "shop" + n + x, n, x, 78 - L * 0.55, L, -Math.PI / 2, t, { fire: 0, speed: 0, alpha: o && o.alpha }); });
+    space(c, W, t, { world: [72, 46, 12], seed: 61, gas: 0.6, a: "#a05a3a", b: "#5a4ad0" }); plate(c, "shop"); for (const n of s.ships || []) ship(c, n, t);
     if (s.weld) { const [x, y] = s.weld, on = Math.sin(t * 1.3) > -0.2 && Math.sin(t * 47) > -0.6; if (on) { glow(c, x, y, 16, "#bfe0ff", 0.85); glow(c, x, y, 5, "#ffffff", 1); for (let i = 0; i < 16; i++) { const u = (t * 1.9 + h1(i)) % 1, a = -0.4 - h1(i * 3) * 2.4, v = 10 + h1(i * 7) * 16; al(c, 1 - u, () => { c.fillStyle = i % 3 ? "#ffd27a" : "#ffffff"; c.fillRect(x + Math.cos(a) * v * u, y + Math.sin(a) * v * u + 26 * u * u, 0.5, 0.5); }); } } } motes(c, W, t, "#ffd0a0", 26);
   };
   // the command ship. out: like the cockpit. crowd: the whole crew is standing
@@ -373,15 +376,16 @@ const STG = (function () {
   const crates = (c) => plate(c, "crates", 1, { sharp: 1 });
 
   // everything a scene needs, asked for before it starts
-  const roomsOf = (l) => { const o = new Set(); for (const s of l) for (const k of [s.set, ...(s.lines || []).map((q) => q[2] && q[2].set && q[2].set.set).filter(Boolean)]) for (const n of ({ mess: ["mess", "mess_front"], bay: ["bay", "cradle"], sim: ["sim", "simpod"], town: ["town", "town_dark"], cockpit: ["cockpit", "cockpit_front"], front: ["front", "front_front"], tape: ["front", "front_front"] })[k] || (PL[k] ? [k] : [])) o.add(n); return [...o]; };
+  const PARTS = { mess: ["mess", "mess_front"], sim: ["sim", "simpod"], town: ["town", "town_dark"], cockpit: ["cockpit", "cockpit_front"], front: ["front", "front_front"], tape: ["front", "front_front"] }, platesOf = (k, s) => [...(PARTS[k] || (PL[k] ? [k] : [])), ...(s.ships && Array.isArray(s.ships) ? s.ships.map((n) => "ship_" + n) : []), ...(s.comet ? ["ship_hall"] : [])];
+  const roomsOf = (l) => { const o = new Set(); for (const s of l) for (const k of [s.set, ...(s.lines || []).map((q) => q[2] && q[2].set && q[2].set.set).filter(Boolean)]) for (const n of platesOf(k, s)) o.add(n); return [...o]; };
   // how much of a scene has arrived, 0 to 1
   function got(l) { const r = roomsOf(l), p = FOLK.on() ? [...new Set(whole(l).map(FOLK.name))].filter((k) => FOLK.CAST[k]) : []; if (!r.length && !p.length) return 1; let n = 0; for (const q of r) if (img(q).complete) n++; for (const k of p) { const w = FOLK.load(k); if (w.ok || w.bad) n += 2; } return n / (r.length + p.length * 2); }
   const warm = (l) => FOLK.warm(whole(l).filter((f) => FOLK.CAST[FOLK.name(f)]));
-  function need(l) { l = l.map((s) => { if (typeof s !== "function") return s; try { return s(); } catch (e) { return null; } }).filter(Boolean); for (const f of whole(l)) if (FOLK.CAST[FOLK.name(f)]) FOLK.load(FOLK.name(f)); const o = new Set(); for (const s of l) { const s0 = typeof s === "function" ? null : s; if (!s0) continue; for (const k of [s0.set, ...(s0.lines || []).map((q) => q[2] && q[2].set && q[2].set.set).filter(Boolean)]) for (const n of { mess: ["mess", "mess_front"], bay: ["bay", "cradle"], sim: ["sim", "simpod"], town: ["town", "town_dark"], cockpit: ["cockpit", "cockpit_front"], front: ["front", "front_front"], tape: ["front", "front_front"] }[k] || (PL[k] ? [k] : [])) o.add(n); } let i = 0; for (const n of o) { const im = img(n); if (im.decode) im.decode().then(() => setTimeout(() => { if (CUT.S.on && ok(im)) blurred(n, im); }, 60 * i++)).catch(() => {}); } setTimeout(cloth, 30); return [...o]; }      // the soft copies too: made here, not at the first close-up
+  function need(l) { l = l.map((s) => { if (typeof s !== "function") return s; try { return s(); } catch (e) { return null; } }).filter(Boolean); for (const f of whole(l)) if (FOLK.CAST[FOLK.name(f)]) FOLK.load(FOLK.name(f)); const o = roomsOf(l); let i = 0; for (const n of o) { const im = img(n); if (im.decode) im.decode().then(() => setTimeout(() => { if (CUT.S.on && ok(im)) blurred(n, im); }, 60 * i++)).catch(() => {}); } setTimeout(cloth, 30); return o; }      // the soft copies too: made here, not at the first close-up
   // over somebody's shoulder: [who is near, who you look at], side: where the other one stands (1 right, -1 left)
   function over([a, b], side, o) { side = side || 1; o = o || {}; if (FOLK.on()) return [Object.assign({ who: b, id: "o", view: "front", x: side * 9, y: 92, h: b === "COMMAND" || b === "INSTRUCTOR" ? 49 : b === "BADGER" ? 47 : b === "KID" ? 27 : 45, arms: b === "COMMAND" ? "back" : "down", turn: -side * 24 }, o.them || {}), Object.assign({ who: a, id: "n", view: "back", soft: 1, x: -side * 22, y: 159, h: a === "KID" ? 74 : a === "BADGER" ? 122 : a === "COMMAND" ? 126 : 116, turn: -side * 24, tilt: side * 0.03 }, o.me || {})]; return [Object.assign({ who: b, id: "o", view: "front", x: side * 15, y: 92, h: b === "COMMAND" || b === "INSTRUCTOR" ? 49 : b === "BADGER" ? 47 : b === "KID" ? 26 : 45, arms: b === "COMMAND" ? "back" : "down", light: -side, coat: b === "COMMAND" || b === "INSTRUCTOR" || b === "MARIGOLD" ? 1 : 0, turn: -side * 6 }, o.them || {}), Object.assign({ who: a, id: "n", view: "back", soft: 1, x: -side * 50, y: 143, h: 184, light: side, coat: 0, tilt: side * 0.03, dim: 0.8 }, o.me || {})]; }
   // a scene waits for its room, but not for long: black, and then it fades in
-  const ready = (s) => { const k = s && s.set, n = { mess: ["mess"], bay: ["bay"], sim: ["sim"], town: ["town_dark"], cockpit: ["cockpit"], front: ["front"] }[k] || (PL[k] ? [k] : []); return n.every(q => ok(img(q)) || img(q).complete); };
-  function clear() { act.clear(); held.clear(); FOLK.clear(); talk.k = ""; crowd.k = ""; for (const k in soft) delete soft[k]; for (const k in docks) delete docks[k]; }
+  const ready = (s) => !s || !s.set || platesOf(s.set, s).every((q) => img(q).complete);
+  function clear() { act.clear(); held.clear(); FOLK.clear(); talk.k = ""; crowd.k = ""; for (const k in soft) delete soft[k]; }
   return { got, warm, crew, folks, whole, nebula, bone, PL, at3, deep, plate, cam, look, paints, person, coverage, grain, motes, need, ready, clear, over, crates, boat, space, light, headOf, S };
 })();
