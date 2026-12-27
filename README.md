@@ -313,3 +313,7 @@ The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter
 - Levels `l21` to `l25`, `levels/act3_lines.js`, `levels/act3_map.js` (`eaters`: the strip with the days). The name of `l25` changes when you have seen why.
 - Music: `rain`, `both`, `dawn` and `sun` in `tools/music/songs.py`; `sun` has a sixth loop, `escape`.
 - Tools: `tools/model/eld.py`, `eldbake.mjs`, `eldpack.py`, `nova.py`, `novabake.py`, `tools/planets/land.c` and `gas.c`.
+
+## V1.44.1: the Root fights alone
+
+- `act3.js`: the Root no longer calls Leeches, and whoever is left from the fight before is taken out when it wakes up.
