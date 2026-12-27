@@ -317,3 +317,7 @@ The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter
 ## V1.44.1: the Root fights alone
 
 - `act3.js`: the Root no longer calls Leeches, and whoever is left from the fight before is taken out when it wakes up.
+
+## V1.44.2: the sun fight from further away
+
+- `sun.js`: `ZO` is how far back the camera is while you fly the SuperNova (1.7 times what it was). `vh()` is the height of the view in its own units; prompts on the glass keep their size.

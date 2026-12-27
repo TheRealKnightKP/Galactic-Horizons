@@ -1,4 +1,4 @@
-const CACHE = "galactic-horizons-v1.44.1";
+const CACHE = "galactic-horizons-v1.44.2";
 const ASSETS = [
   "./index.html",
   "./style.css",
@@ -965,4 +965,5 @@ the engine that iPhones use, without one error.
 -V1.43.1 - THE SCENES, AT THE RIGHT SIZE. Everybody walks where their feet point now, no more crab walking. The cockpit is one cockpit: from the side and from the front you see the same seat, the same sticks and the same screens, and the pilot fits in it. The ships in the hangar are real size, twelve meters of Comet over your head instead of a toy on a stand, and the hangar got bigger so they fit. People are as tall as they should be next to doors and counters, and when two of them talk they look each other in the eyes. And the empty Tempest in Long Shadow is gone. It was too easy to win in it, so now you climb that one in your own ship.
 -V1.44.0 - THE SUN LOOKED BACK. Act 3 has started. Five new missions in a new system, Vesper, and most of them are under the clouds, because above the clouds they hear you coming. The Eldritch have their own ships now: Husks that get up again as long as something tells them to, Leeches that hold on to you, Weepers with acid that burns, Graspers with very long arms, Choirs you should really parry, and nests with a yolk. One planet is a war between them and the Harvesters, and one Harvester carrier has a very bad minute. One is a storm with somebody in it who paints two white lines. One is a race against a morning that is nine hundred degrees. And then there is the ninth Sun Eater, next to a red sun. I am not going to say anything about that one. You get a bigger ship. Also four new songs with a lot of guitar in them, five scenes, five pages in the notes, five things on Badger's list, and the test area is about the Eldritch.
 -V1.44.1 - THE ROOT, ALONE. No more little guys in the Root fight. It is you and the big thing with the arms, and anybody who followed you there is gone when it wakes up.
+-V1.44.2 - FURTHER BACK. In the sun fight the camera is a lot further away, so you see the whole thing and what is coming at you. The SuperNova is faster, because there is more room now, and its guns reach across all of it.
 */
