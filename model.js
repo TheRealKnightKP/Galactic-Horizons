@@ -76,6 +76,7 @@ const MDL = (function () {
     "EnemyMedic.png": ["Healer3D.webp", 440, 240, 3], "EnemyBulwark.png": ["Bulwark3D.webp", 440, 240, 3], "EnemyPrometheus.png": ["Prometheus3D.webp", 900, 460, 1],
     "Starlight.png": ["Starlight3D.webp", 176, 56, 7], "Galactic_Horizons_Falcon.png": ["Falcon3D.webp", 176, 56, 7], "Galactic_Horizons_AllyRaptor.png": ["AllyRaptor3D.webp", 176, 56, 7], "Medic.png": ["Medic3D.webp", 300, 118, 5], "Bulwark.png": ["AllyBulwark3D.webp", 400, 200, 3], "Tempest.png": ["Tempest3D.webp", 400, 190, 3],
     "Galactic_Horizons_Rougue.png": ["AllyRouge3D.webp", 264, 84, 5], "Galactic_Horizons_Wasp.png": ["Wasp3D.webp", 300, 80, 5], "Galactic_Horizons_Marauder.png": ["Marauder3D.webp", 360, 108, 5], "Galactic_Horizons_Supernova.png": ["Supernova3D.webp", 360, 112, 5], "Hauler.png": ["Hauler3D.webp", 440, 210, 1],
+    "Husk.png": ["Husk3D.webp", 176, 62, 7], "Leech.png": ["Leech3D.webp", 132, 40, 3], "Weeper.png": ["Weeper3D.webp", 264, 104, 5], "Grasper.png": ["Grasper3D.webp", 360, 188, 5], "Choir.png": ["Choir3D.webp", 400, 262, 3], "Carrier.png": ["Carrier3D.webp", 900, 500, 1], "Nest.png": ["Nest3D.webp", 420, 190, 1], "NestOpen.png": ["NestOpen3D.webp", 420, 190, 1], "EldritchComet1.png": ["Shadow3D.webp", 176, 60, 7],      // the Eldritch (eld.js)
     "Dreadnaught1.png": DN, "Dreadnaught2.png": DN, "Dreadnaught3.png": DN,
   };
   const fileOf = new Map(), D3 = (img) => { if (!img || !img.src || !S.on) return null; let q = fileOf.get(img); if (q === undefined) { q = FOE3[img.src.split("/").pop()] || null; fileOf.set(img, q); } return q; };
@@ -91,7 +92,7 @@ const MDL = (function () {
   }
   // the ones a mission needs, the ones a script brings in too, unpacked before it starts, one at a time. The others go
   function filesOf(lv) {
-    const L = GH_LEVELS[lv], s = new Set(), t = L ? JSON.stringify([L.encounters, L.allies, L.wrecks]) : ""; for (const n in ENEMIES) if (!L || t.includes('"' + n + '"')) s.add(ENEMIES[n].image); for (const n in WING.DEF) if (!L || t.includes('"' + n + '"')) s.add(WING.DEF[n].img); if (L && L.skin) s.add(SHIPS[L.skin].image); if (L && (L.haven || L.friends)) s.add("Hauler.png"); if (L) for (const f of SKIN.needs(lv).keys()) s.add(f); if (/"job":"(rings|learn)"/.test(t)) s.add(ENEMIES.Raptor.image); return Object.keys(FOE3).filter((f) => s.has(f));
+    const L = GH_LEVELS[lv], s = new Set(), t = L ? JSON.stringify([L.encounters, L.allies, L.wrecks, L.uses]) : "", all = Object.assign({}, FOE.EXTRA, ENEMIES); for (const n in all) if (L ? t.includes('"' + n + '"') : ENEMIES[n]) s.add(all[n].image); if (s.has("Nest.png")) { s.add("NestOpen.png"); s.add("Leech.png"); } for (const n in WING.DEF) if (!L || t.includes('"' + n + '"')) s.add(WING.DEF[n].img); if (L && L.skin) s.add(SHIPS[L.skin].image); if (L && (L.haven || L.friends)) s.add("Hauler.png"); if (L) for (const f of SKIN.needs(lv).keys()) s.add(f); if (/"job":"(rings|learn)"/.test(t)) s.add(ENEMIES.Raptor.image); return Object.keys(FOE3).filter((f) => s.has(f));
   }
   let runF = 0; async function loadFoes(lv) {
     const me = ++runF, l = filesOf(lv), use = new Set(l.map((f) => FOE3[f][0])); for (const f in FOE3) if (!use.has(FOE3[f][0])) delete small[FOE3[f][0]];

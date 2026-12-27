@@ -80,7 +80,7 @@ const LOOK = (function () {
     if (!low() && frameCount % 4 === 0) FX.burst(player.x + player.w * (0.3 + 0.4 * Math.random()), player.y + player.h * (0.3 + 0.4 * Math.random()), 1, 1.6, 22, 1.6, "#cfeaff");
   }
   function ship(o) {
-    const c = ctx, cx = o.x + o.w / 2, cy = o.y + o.h / 2; if (!edgeOn(cx, cy, Math.max(o.w, o.h))) return;
+    if (o._nodraw || o === player && A3.helm()) return; const c = ctx, cx = o.x + o.w / 2, cy = o.y + o.h / 2; if (!edgeOn(cx, cy, Math.max(o.w, o.h))) return;
     const P = o === player; if (o._lookT > 0 && !SUB) o._lookT--; if (!P && !o.isAlly && (AIM.S.tgt === o || Math.hypot(cx - aimCursor.x, cy - aimCursor.y) < Math.max(o.w, o.h) * 0.6)) o._lookT = Math.max(o._lookT || 0, 26);
     if (o.isAlly) o._lookT = Math.max(o._lookT || 0, o.hp < o.maxHp ? 30 : 0);
     if (o.animFrames && o.animPattern) { o._animTick = (o._animTick || 0) + (SUB ? 0 : 1); o.img = getImage(o.animFrames[o.animPattern[Math.floor(o._animTick / (o.animSpeed || 20)) % o.animPattern.length]]); }

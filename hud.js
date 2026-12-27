@@ -73,7 +73,7 @@ const HUD = (function () {
   function guns(c) {
     const u = U(), n = GN.lim(), cw = (touch() ? 38 : 46) * u, ch = (touch() ? 24 : 30) * u, gap = 4, tw = n * cw + (n - 1) * gap, x0 = GAME_W / 2 - tw / 2, y0 = GAME_H - ch - 11 * u, kb = !touch() && Input.info().aim !== "pad", G = GN.S;
     for (let i = 0; i < n; i++) {
-      const m = GN.MODES[i], on = i === G.mode, x = x0 + i * (cw + gap), y = y0 - (on ? 4 : 0), f = clamp(GN.fracOf(i), 0, 1), dead = m.res === "heat" && G.lock || f <= 0;
+      const m = GN.MODES[i], on = i === G.mode, x = x0 + i * (cw + gap), y = y0 - (on ? 4 : 0), sn = A3.helm(), f = clamp(sn ? SUN.frac(i) : GN.fracOf(i), 0, 1), dead = !sn && (m.res === "heat" && G.lock || f <= 0);
       c.globalAlpha = on ? 0.82 : 0.5; c.fillStyle = on ? "#0c1626" : "#050a14"; slant(c, x, y, cw, ch, 5); c.fill(); c.globalAlpha = on ? 1 : 0.5; c.strokeStyle = m.color; c.lineWidth = on ? 2 : 1; c.stroke();
       if (on) { c.globalAlpha = 0.18; c.fillStyle = m.color; c.fill(); }
       GN.icon(c, m.id, x + cw / 2 + 2, y + ch * 0.46, ch * 0.30, dead ? "#6a7482" : m.color, on ? 1 : 0.72);
@@ -81,10 +81,10 @@ const HUD = (function () {
       if (kb) { text(c, i + 1 + "", x + 7, y + 9 * u, on ? "#ffffff" : "#a9bdd4", 7.5 * u); const a = CAST[m.id], key = a && Input.label("keyboard", a).split(" / ")[0]; if (key) text(c, key, x + cw - 1, y + 9 * u, m.color, 7.5 * u, "right", 0.85); }
     }
     const m = GN.MODES[G.mode], y = GAME_H - 3 * u; let t = m.vname ? m.name + " / " + m.vname : m.name, col = m.color;
-    if (m.res === "heat") { if (G.overBoom > 0) { t = "OVERLOAD"; col = "#ff3a2a"; } else if (G.lock) { t = G.over > 0 ? "KEEP FIRING = BOOM" : "OVERHEAT"; col = "#ff6a4a"; } }
+    if (A3.helm()) t = SUN.name(G.mode); else if (m.res === "heat") { if (G.overBoom > 0) { t = "OVERLOAD"; col = "#ff3a2a"; } else if (G.lock) { t = G.over > 0 ? "KEEP FIRING = BOOM" : "OVERHEAT"; col = "#ff6a4a"; } }
     else if (m.res === "mag") { if (G.reloadT > 0) { t = "RELOAD: TAP IN THE GREEN"; col = "#9fb4c8"; } else t += "  " + G.mag + "/" + G.magMax + (G.buff > 0 ? "  +20%" : ""); } else if (m.res === "missiles") t += "  " + G.miss + "/" + G.missMax; else if (m.res === "saws") t += "  " + SAW.count() + "/" + SAW.max();
     text(c, t, GAME_W / 2, y, col, 8.5 * u, "center");
-    if (m.id === "beacon" && GN.devSlots() > 0) for (let i = 0; i < GN.T.bcn.max; i++) { c.globalAlpha = 0.9; c.fillStyle = i < GN.devSlots() ? m.color : "rgba(255,255,255,0.15)"; c.fillRect(x0 + tw + 8 + i * 6, y0 + ch - 9, 4, 8); }
+    if (m.id === "beacon" && !A3.helm() && GN.devSlots() > 0) for (let i = 0; i < GN.T.bcn.max; i++) { c.globalAlpha = 0.9; c.fillStyle = i < GN.devSlots() ? m.color : "rgba(255,255,255,0.15)"; c.fillRect(x0 + tw + 8 + i * 6, y0 + ch - 9, 4, 8); }
   }
   const CAST = { burst: "ball", missile: "mark", utility: "hook", beacon: "device", saw: "recall", precision: "snap" };
   // the name of the mission, in the first seconds of it (V1.40)
@@ -113,7 +113,7 @@ const HUD = (function () {
   function tick(c, x, y, g) { c.beginPath(); for (const [a, b] of [[1, 0], [-1, 0], [0, -1]]) { c.moveTo(x + a * g, y + b * g); c.lineTo(x + a * (g + 8), y + b * (g + 8)); } c.stroke(); }
   function draw(c) {
     if (!player) return; if (CUT.draw(c)) return; TER.clouds(c, true); SIM.glass(c); c.save(); c.textBaseline = "alphabetic";
-    if (!(typeof EV !== "undefined" && EV.bars && EV.bars())) { threats(c); { const l = SCR.notch(); if (l) { c.save(); c.translate(l, 0); } vitals(c); style(c); if (l) c.restore(); } objective(c); mission(c); LAB.draw(c); SIM.drawHUD(c); JOB.drawHUD(c); ACT.drawHUD(c); DUO.drawHUD(c); SNF.drawHUD(c); A2.drawHUD(c); EAT.drawHUD(c); BOX.drawHUD(c); motion(c); guns(c); wing(c); AIM.draw(c); crosshair(c); GN.drawWheel(c); }
+    if (!(typeof EV !== "undefined" && EV.bars && EV.bars())) { threats(c); { const l = SCR.notch(); if (l) { c.save(); c.translate(l, 0); } if (!A3.helm()) vitals(c); style(c); if (l) c.restore(); } objective(c); mission(c); LAB.draw(c); SIM.drawHUD(c); JOB.drawHUD(c); ACT.drawHUD(c); DUO.drawHUD(c); SNF.drawHUD(c); A2.drawHUD(c); EAT.drawHUD(c); A3.drawHUD(c); BOX.drawHUD(c); motion(c); guns(c); wing(c); AIM.draw(c); crosshair(c); GN.drawWheel(c); }
     EV.draw(c);
     if (ST.S.deadT > 0) { const k = 1 - ST.S.deadT / ST.T.deathFrames; c.globalAlpha = Math.min(0.75, k * 2); c.fillStyle = "#1a0206"; c.fillRect(0, 0, GAME_W, GAME_H); text(c, "DESTROYED", GAME_W / 2, GAME_H / 2, "#ff5a6a", 38, "center", Math.min(1, k * 3)); if (LV.on()) text(c, "back to the last checkpoint", GAME_W / 2, GAME_H / 2 + 24, "#c9d6e4", 12, "center", Math.min(1, k * 3)); }
     c.restore();

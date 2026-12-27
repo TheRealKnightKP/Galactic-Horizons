@@ -5,7 +5,7 @@ const PILOT = (function () {
   "use strict";
   const COL = { D: "#8a97a6", C: "#9fe8ff", B: "#7dff8a", A: "#ffe14a", S: "#ff9a2e", P: "#ff3df0" }, S = { ask: false, msg: "" };
   const $ = (id) => document.getElementById(id), esc = (s) => DARE.esc(s).replace(/"/g, "&quot;"), missions = (act) => Object.values(GH_LEVELS).filter((l) => l.act === act && l.order && !l.secret).sort((a, b) => a.order - b.order);
-  const TITLE = [["l20", "Pilot. Still here"], ["l16", "Pilot of the Vengeance"], ["l11", "Pilot, across the border"], ["l05", "Comet pilot, alone"], ["l09", "Comet pilot"], ["l08", "Test pilot"], ["l00", "Cadet, top of the board"]];
+  const TITLE = [["l25", "Pilot. Threw a planet once"], ["l23", "Pilot. Knows who it is"], ["l20", "Pilot. Still here"], ["l16", "Pilot of the Vengeance"], ["l11", "Pilot, across the border"], ["l05", "Comet pilot, alone"], ["l09", "Comet pilot"], ["l08", "Test pilot"], ["l00", "Cadet, top of the board"]];
 
   function stats() {
     const s = LV.loadSave(), l = Object.entries(s.levels).filter(([k]) => GH_LEVELS[k] && !GH_LEVELS[k].secret).map(([, v]) => v), n = (r) => l.filter((v) => v.rank === r).length, sum = (f) => l.reduce((a, v) => a + (v[f] || 0), 0), st = (s.story || {}).l09;

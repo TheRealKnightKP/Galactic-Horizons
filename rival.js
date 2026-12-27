@@ -14,7 +14,7 @@ const RIV = (function () {
   const mx = (o) => o.x + o.w / 2, my = (o) => o.y + o.h / 2, GUNS = ["PRECISION", "BURST", "MISSILES", "UTILITY", "THE BEACON", "THE BLADES"], RED = "#ff4a62";
   const S = { ses: null, rec: [], ghosts: [], wires: [], blades: [], hook: null, me: null, path: [], e: null, last: {}, rallies: 0, best: 0, read: null, said: {}, dodged: 0, echoes: 0, deaths: 0, told: [] };
   const save = () => LV.loadSave(), blank = () => ({ t: 0, g: [0, 0, 0, 0, 0, 0], d: 0, dn: 0, side: 0, sn: 0, dash: [0, 0, 0, 0], par: 0, wh: 0, hooks: 0, devs: 0, balls: 0, wins: 0 });
-  const sb = () => LV.on() && LV.S.key === "l15", here = () => LV.on() && LV.S.key === "echo" || sb() || LAB.on(), open = () => !!LV.bestOf("l00") && Object.keys(save().levels).filter(k => k !== "echo").length >= 4, version = () => ((save().me || {}).wins || 0) + 1;
+  const sb = () => LV.on() && (LV.S.key === "l15" || !!(LV.cur() && LV.cur().hunter)), here = () => LV.on() && LV.S.key === "echo" || sb() || LAB.on(), open = () => !!LV.bestOf("l00") && Object.keys(save().levels).filter(k => k !== "echo").length >= 4, version = () => ((save().me || {}).wins || 0) + 1;
 
   // ── Watching ───────────────────────────────────────────────  every step of a mission (story.js)
   function near() { let b = null, d = 900; for (const e of enemies) { if (e.dead || e._dummy) continue; const q = Math.hypot(mx(e) - mx(player), my(e) - my(player)) - e.w * 0.35; if (q < d) { d = q; b = e; } } return b ? [b, d] : null; }
@@ -98,7 +98,7 @@ const RIV = (function () {
 
   // ── Flying ─────────────────────────────────────────────────  (game.js, in place of the other brains)
   function think(e) {
-    if (!e.r) birth(e); if (e._sb && A2.him(e, e.r)) return; const r = e.r, p = r.p, D = [mx(player) - mx(e), my(player) - my(e)], d = Math.hypot(D[0], D[1]) || 1, a = Math.atan2(D[1], D[0]), top = player.maxSpeed * (r.dashT > 0 ? 3.1 : 0.9 + 0.04 * r.ph) * (e._slow || 1); regenShieldFaces(e, 0.01);
+    if (!e.r) birth(e); if (e._sb && (A3.cur() ? A3.him : A2.him)(e, e.r)) return; const r = e.r, p = r.p, D = [mx(player) - mx(e), my(player) - my(e)], d = Math.hypot(D[0], D[1]) || 1, a = Math.atan2(D[1], D[0]), top = player.maxSpeed * (r.dashT > 0 ? 3.1 : 0.9 + 0.04 * r.ph) * (e._slow || 1); regenShieldFaces(e, 0.01);
     if (r.inv > 0) r.inv--; if (r.dashCd > 0) r.dashCd--; if (r.dashes < 3 && --r.dashR <= 0) { r.dashes++; r.dashR = 70; } if (r.parCd > 0) r.parCd--; for (const k in r.cds) if (r.cds[k] > 0) r.cds[k]--; learn(r); air(e, r); rope(e, r, a, d); if (frameCount - r.trF > 1500) { r.trF = frameCount; for (const k in r.tr) r.tr[k] = Math.max(0, r.tr[k] - 1); }
     const f = e.hp / e.maxHp, ph = f > 0.66 ? 1 : f > 0.33 ? 2 : 3; if (ph > r.ph) { r.ph = ph; r.act = null; r.line = r.bline = null; r.cd = 90; e.stunTimer = 50; r.echoCd = 0; r.mendCd = 0; FX.ring("ring", mx(e), my(e), 20, 520, 30, RED, 1, 7); addShake(7); FX.hitStop(4); SND.play("phase"); enemyBullets.length = 0; if (ph === 2) say("ph2", ["Six seconds ago you were over there. Look."]); else say("ph3", ["What do you have that I don't?", ["GALIANT", "I get to change my mind."]]); }
     if (e.stunTimer > 0) { e.stunTimer -= 1; e.vx *= 0.94; e.vy *= 0.94; e.x += e.vx; e.y += e.vy; r.act = null; r.line = r.bline = null; bounds(e); return; } if (ST.S.deadT > 0) { e.vx *= 0.95; e.vy *= 0.95; return; }

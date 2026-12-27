@@ -82,7 +82,7 @@ const ST = (function () {
   // ── Scale ──────────────────────────────────────────────────
   function sizeFor(name, fallbackW) { return T.size[name] || Math.round((fallbackW || 40) * 1.6); }
   // the width of the hero that shots, claws and mines feel. Walls and rocks feel the whole ship
-  const hurtW = () => S.on && !WING.S.boarded && T.hurt[currentShipName] || player.w;
+  const hurtW = () => A3.helm() ? SUN.hurtW() : S.on && !WING.S.boarded && T.hurt[currentShipName] || player.w;
   // Resize an enemy that was just built by createEnemyObject. Turret offsets are pixels from the centre,
   // so they scale with the hull. Speed scales like the hero's so the world feels consistent.
   function sizeEnemy(e, name) {
@@ -114,14 +114,14 @@ const ST = (function () {
   function toWorldX(sx) { return S.cam.x + (sx - GAME_W / 2) / S.cam.zt; }
   function toWorldY(sy) { return S.cam.y + (sy - GAME_H / 2) / S.cam.zt; }
   function camUpdate(snap) {
-    if (EV.camera(S.cam)) { const c = S.cam; window.viewW = GAME_W / c.zt; window.viewH = GAME_H / c.zt; window.camX = c.x - window.viewW / 2; window.camY = c.y - window.viewH / 2; return; }
+    if (EV.camera(S.cam) || A3.helm() && SUN.cam(S.cam)) { const c = S.cam; window.viewW = GAME_W / c.zt; window.viewH = GAME_H / c.zt; window.camX = c.x - window.viewW / 2; window.camY = c.y - window.viewH / 2; return; }
     const p = player, pcx = p.x + p.w / 2, pcy = p.y + p.h / 2;
     const hw = GAME_W / 2, hh = GAME_H / 2;
     const sx = aimCursor.sx === undefined ? hw : aimCursor.sx, sy = aimCursor.sy === undefined ? hh : aimCursor.sy;
     const nx = clamp((sx - hw) / hw, -1, 1), ny = clamp((sy - hh) / hh, -1, 1);
     const mag = Math.min(1, Math.hypot(nx, ny));
     const c = S.cam;
-    let wide = LV.on() && LV.cur() && LV.cur().wide || 0; const hw0 = HX.wide(); wide = 1 - (1 - wide) * (1 - hw0); for (const e of enemies) if (!e.dead && e.w > 700) wide = Math.max(wide, clamp(1 - (Math.hypot(e.x + e.w / 2 - pcx, e.y + e.h / 2 - pcy) - 900) / 500, 0, 1) * Math.max(e._dr ? 0.42 : 0.36, hw0 + 0.24));   // a giant is near: step back so you can see it
+    let wide = LV.on() && LV.cur() && LV.cur().wide || 0; const hw0 = HX.wide(); wide = Math.max(A3.wide(), 1 - (1 - wide) * (1 - hw0)); for (const e of enemies) if (!e.dead && e.w > 700) wide = Math.max(wide, clamp(1 - (Math.hypot(e.x + e.w / 2 - pcx, e.y + e.h / 2 - pcy) - 900) / 500, 0, 1) * Math.max(e._dr ? 0.42 : 0.36, hw0 + 0.24));   // a giant is near: step back so you can see it
     const dc = DUO.cam(), zTarget = dc ? dc.z : zBase() * (1 - T.zoomOutMax * mag * mag) * (1 - wide);
     c.zt += (zTarget - c.zt) * (snap ? 1 : dc ? 0.09 : T.zoomSmooth);
     c.zoomOut = 1 - c.zt / zBase();
@@ -203,7 +203,7 @@ const ST = (function () {
     S.dashT--;
     if (S.dashT === 0) { const k = p.maxSpeed * T.dash.carry; p.vx = S.dashX * k; p.vy = S.dashY * k; }
     // ghost trail
-    if (S.dashT % 2 === 0) FX.ghost(p.x + p.w / 2, p.y + p.h / 2, p.rotation || 0, p.w, p.h, "#8fd4ff", 15, 0.5);
+    if (S.dashT % 2 === 0 && !A3.helm()) FX.ghost(p.x + p.w / 2, p.y + p.h / 2, p.rotation || 0, p.w, p.h, "#8fd4ff", 15, 0.5);
     return true;
   }
   function addMomentum(n) { S.mom = clamp(S.mom + (n > 0 ? n * STY.mul("mom") : n), 0, T.mom.max); }
@@ -242,7 +242,7 @@ const ST = (function () {
   function poll() { { const b = EV.on(); if (b !== S.barsCls) { S.barsCls = b; document.body.classList.toggle("scene", b); } } if (S.on && typeof player !== "undefined" && player && !gamePaused) GN.wheelTick(); }
   function timeK() { const W = GN.wheel; return S.on && W.open && performance.now() - W.at < T.wheelSlowMs ? T.wheelSlow : S.on ? DUO.slow() : 1; }
 
-  function onKill(e) { if (!active() || !e || e.isAlly) return; IMP.killed(e, !e._byAlly); DUO.killed(e); if (!e._byAlly) { STY.onKill(e); HX.onKill(e); } LV.onKill(e); EAT.died(e); }
+  function onKill(e) { if (!active() || !e || e.isAlly) return; IMP.killed(e, !e._byAlly); DUO.killed(e); if (!e._byAlly) { STY.onKill(e); HX.onKill(e); } LV.onKill(e); EAT.died(e); A3.died(e); }
 
   // ── Haptics ────────────────────────────────────────────────
   // navigator.vibrate works on Android Chrome. iOS Safari has no vibration API, so it is simply silent there.
@@ -350,10 +350,10 @@ const ST = (function () {
   }
   function frame() {   // one logic step (called from _gameFrame)
     if (LV.frozen()) return;                                 // the end screen is up
-    if (EV.tick()) { SNF.film(); A2.film(); EAT.film(); camUpdate(); KIT.tick(); updateThrusterParticles(); FX.update(); IMP.tick(); updateHitEffects(); for (const e of enemies) if (e._tgActive) e._tgActive = 0; return; }      // a cutscene: only the camera and the pictures move
+    if (EV.tick()) { SNF.film(); A2.film(); EAT.film(); A3.film(); camUpdate(); KIT.tick(); updateThrusterParticles(); FX.update(); IMP.tick(); updateHitEffects(); for (const e of enemies) if (e._tgActive) e._tgActive = 0; return; }      // a cutscene: only the camera and the pictures move
     observePlayer();
-    updatePlayer(); HX.tick(); RIG.tick(); GN.update(); WING.update(); updateEnemies(); FOE.air(); KIT.tick(); updateBullets(); checkCollisions();
-    if (player && !player.dead && frameCount % 2 === 0) spawnThrusterParticles(player, true, currentShipName);      // the flame itself is drawn by look.js, these are the sparks it leaves
+    updatePlayer(); if (A3.helm()) SUN.fly(); else { HX.tick(); RIG.tick(); GN.update(); WING.update(); } updateEnemies(); FOE.air(); KIT.tick(); updateBullets(); checkCollisions();
+    if (player && !player.dead && frameCount % 2 === 0 && !A3.helm()) spawnThrusterParticles(player, true, currentShipName);      // the flame itself is drawn by look.js, these are the sparks it leaves
     updateThrusterParticles(); FX.update(); IMP.tick();
     tick(); NOX.tick(); DUO.tick(); STY.tick(); LV.update(); BOX.tick(); RIV.watch(); RIV.note();
     if (S.deadT > 0) { if (--S.deadT === 0) respawn(); }

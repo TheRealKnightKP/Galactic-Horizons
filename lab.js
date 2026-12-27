@@ -7,24 +7,26 @@ const LAB = (function () {
   "use strict";
   const n = (k) => (RX.S.n[k] || 0) > 0;
   const him = () => allies.find(a => a.type === "Badger" && !a.dead);
-  const FILMS = [["THE ROOF", "opening"], ["A REAL WALL", "sim_end"], ["CLASSIFIED", "test_out"], ["THREE WEEKS", "lantern_in"], ["THE BELT", "belt_in"], ["MUGS", "belt_out"], ["RED TIDE", "tide_in"], ["THE LOCKERS", "tide_out"], ["THE REEF", "reef_in"], ["ONE SECOND", "reef_out"], ["LAMP OUT", "sky_in"], ["TWO WAS ENOUGH", "sky_out"], ["THE CANS", "hall_in"], ["BONES", "hall_out"], ["NINE YEARS", "shadow_in"], ["ONE LINE", "shadow_out"], ["THE BOAT", "bone_in"], ["THE END OF THE ACT", "act_end"], ["THE BORDER", "quiet_in"], ["DON'T", "quiet_out"], ["A BIG ROOM", "two_in"], ["WHEN?", "call_in"], ["THE DARK SUN", "sun_in"], ["ELEVEN SECONDS", "sun_out"], ["THEY KNEW", "shadowb_out"], ["MADE OF TWO", "made_in"], ["THE END OF THE ROAD", "road_out"], ["ONE TARGET", "eat_in"], ["ONE SHIP FITS", "eat_gap"], ["IT STAYS ON", "last_out"]], SONGS = [["NONE", ""], ["RED TIDE", "l02"], ["GLASS REEF", "l03"], ["LOW SKY", "l06"], ["LONG HALL", "l07"], ["LANTERN", "l09"], ["LAST CALL", "l13"], ["DARK SUN", "l14"], ["MADE OF TWO", "l16"], ["BONE ROAD", "l17"], ["THE SUN EATER", "l18"], ["THE THROAT", "l19"]];
+  const FILMS = [["IT WAS OURS", "vesper_in"], ["ONE MINUTE", "both_out"], ["DON'T LOOK", "weather_out"], ["THE DRAWINGS", "nine_in"], ["FASTER WHEN FULL", "nine_out"], ["THE ROOF", "opening"], ["A REAL WALL", "sim_end"], ["CLASSIFIED", "test_out"], ["THREE WEEKS", "lantern_in"], ["THE BELT", "belt_in"], ["MUGS", "belt_out"], ["RED TIDE", "tide_in"], ["THE LOCKERS", "tide_out"], ["THE REEF", "reef_in"], ["ONE SECOND", "reef_out"], ["LAMP OUT", "sky_in"], ["TWO WAS ENOUGH", "sky_out"], ["THE CANS", "hall_in"], ["BONES", "hall_out"], ["NINE YEARS", "shadow_in"], ["ONE LINE", "shadow_out"], ["THE BOAT", "bone_in"], ["THE END OF THE ACT", "act_end"], ["THE BORDER", "quiet_in"], ["DON'T", "quiet_out"], ["A BIG ROOM", "two_in"], ["WHEN?", "call_in"], ["THE DARK SUN", "sun_in"], ["ELEVEN SECONDS", "sun_out"], ["THEY KNEW", "shadowb_out"], ["MADE OF TWO", "made_in"], ["THE END OF THE ROAD", "road_out"], ["ONE TARGET", "eat_in"], ["ONE SHIP FITS", "eat_gap"], ["IT STAYS ON", "last_out"]], SONGS = [["NONE", ""], ["RED TIDE", "l02"], ["GLASS REEF", "l03"], ["LOW SKY", "l06"], ["LONG HALL", "l07"], ["LANTERN", "l09"], ["LAST CALL", "l13"], ["DARK SUN", "l14"], ["MADE OF TWO", "l16"], ["BONE ROAD", "l17"], ["THE SUN EATER", "l18"], ["THE THROAT", "l19"], ["UNDER THE CLOUDS", "l21"], ["BOTH OF THEM", "l22"], ["AHEAD OF THE DAWN", "l24"], ["SUN EATER NINE", "l25"]];
   const film = () => { const f = FILMS[S.val.film || 0]; Input.releaseAll(); CUT.play(f[1], () => { S.saw["f" + S.val.film] = true; S.saw.n = (S.saw.n || 0) + 1; if (FOLK.S.flat) S.saw.shapes = true; flip("film", true); }); };
   const hide = () => { const a = Math.random() * 6.2832; BOX.begin("lab", Object.assign({}, GH_BOXES.l06, { at: [window.quadW / 2 + Math.cos(a) * 1500, Math.max(200, Math.min(window.quadH - 200, window.quadH / 2 + Math.sin(a) * 1500))] })); };
   const NOW = {
-    quick: "film",
-    ver: "1.43", title: "FACES", sub: "the people in the scenes are people now. They look at each other, and you can tell what they think",
+    quick: "eld",
+    ver: "1.44", title: "THEY GET UP AGAIN", sub: "the Eldritch. All of them, one of each, and nobody else to worry about",
     list: [
-      ["scene", "Pick a SCENE and WATCH it", () => S.saw.n > 0],
-      ["three", "WATCH two more. Look at whoever is not talking", () => S.saw.n > 2],
-      ["tape", "RECORDING: meet one of the four who never came back", () => !!S.saw.tape],
-      ["shapes", "PEOPLE: put the black shapes back, and watch one like that", () => !!S.saw.shapes],
-      ["tips", "LOADING: look at the new loading screen. Tap it for another line", () => (S.saw.tips || 0) > 2],
-      ["ribs", "And while you are here: tear the RIBCAGE off the DOMINION", () => { const e = big("Dominion"); return !!e && e.mod.parts.ribs.gone; }],
+      ["up", "Shoot a HUSK down and watch it GET UP AGAIN", () => ELD.S.rose > 0],
+      ["stay", "Shoot one while it is down", () => ELD.S.stayed > 0],
+      ["yolk", "The NEST: shoot it while it is OPEN. Or HOOK the yolk out", () => ELD.S.yolks > 0],
+      ["leech", "Let a LEECH hold on, and DASH", () => ELD.S.shaken > 0],
+      ["fire", "Light the WEEPER'S ACID with something that burns", () => ELD.S.fire > 0],
+      ["flesh", "Rip the FLESH off somebody. The ship lets go", () => ELD.S.freed > 0],
+      ["echo", "SEND ME a CHOIR, and PARRY its voice", () => ELD.S.echoed > 0],
     ],
-    ships: [["Raptor", 460, -0.4, 2], ["Rouge", 620, 0.9, 1], ["Corsair", 640, 2.6, 1], ["Sprite", 520, -2.0, 2], ["Healer", 900, 1.7, 1], ["Dominion", 1050, 0.2, 1]],
+    ships: [["Husk", 460, -0.4, 3], ["Leech", 560, 2.2, 3], ["Weeper", 700, 0.9, 1], ["Nest", 640, -1.6, 1], ["Grasper", 860, 2.9, 1]],
     born: (e) => { S.saw = S.saw || {}; if (S.saw.pp === undefined) { S.saw.pp = GN.S.perfects; IMP.S.n = {}; } if (!BOX.S.test) hide(); if (!him()) { DUO.reset(true); WING.spawn("Badger", player.x - 80, player.y + 70, { name: "BADGER" }); } },
     watch: () => { const b = him(); if (LOAD.on()) S.saw.tips = Math.max(S.saw.tips || 0, LOAD.S.read - (S.saw.read0 || 0)); DARE.step(); if (DARE.S.test && DARE.S.d && DARE.S.d.ev && DARE.ok()) (S.saw.dares = S.saw.dares || {})[DARE.S.d.ev] = 1; if (S.slots.some(q => q.e && q.e.type === "Bulwark" && q.e._rx && q.e._rx.open > 0)) S.saw.open = true; for (const q of S.slots) if (q.e && q.e.type === "Corsair" && q.e.dead) S.saw.corsair = true; if (BOX.S.str > 0.02) S.saw.heard = true; if (BOX.S.str > 0.72) S.saw.warm = true; if (b && b.down > 0 && b.down < 9999 && --b.down === 0) b.vanguardActive = false; },
     switches: [
+      ["eld", "SEND ME", [["NOTHING", ""], ["A CHOIR", "Choir"], ["A CARRIER", "Carrier"], ["A NEST", "Nest"], ["A GRASPER", "Grasper"], ["HARVESTERS", "Rouge"]], (v) => { if (S.t > 0 && v) for (let i = 0; i < (v === "Rouge" ? 3 : 1); i++) { const e = ST.spawnAt(v, player.x + 620 + i * 90, player.y - 120 + i * 120); if (e) e._warp = 16; } }],
       ["film", "SCENE", FILMS, () => {}],
       ["play", "WATCH", [["▶", 0], ["▶", 1]], () => { if (S.t > 0) film(); }],
       ["tape", "RECORDING", [["TOVA", "l09"], ["TOVA AGAIN", "l06"], ["RIN", "l01"], ["RIN AGAIN", "l07"], ["MILO", "l02"], ["MILO AGAIN", "l04"], ["OSK", "l03"], ["OSK AGAIN", "l05"]], (v) => { if (S.t > 0) { Input.releaseAll(); GH_CUTS.tape_lab = [CUT.SETS.tapeOf(GH_BOXES[v])]; CUT.play("tape_lab", () => { S.saw.tape = true; }); } }],

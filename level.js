@@ -61,10 +61,10 @@ const LV = (function () {
     if (lin()) { player.x = CUR.start.x - player.w / 2; player.y = CUR.start.y - player.h / 2; TER.load(CUR); ART.forget(8); if (CUR.env && CUR.env.planets) ready(S.key); buildRocks(); S.rockHits = 0; ART.bakeAll(rocks.filter(k => !k.tall), CUR.start.x, CUR.start.y, S.key); TER.tops(rocks.filter(k => k.tall), CUR.start.x, CUR.start.y); if (TER.kind() === "atmo") TER.cloudArt(); for (const p of (CUR.env && CUR.env.planets) || []) { if (p.dim === undefined) p.dim = 0.5; ART.planet(p); } }      // paint everything now, not in the middle of a fight
     else { rocks = []; TER.load(null); }
     S.start = { x: player.x, y: player.y };
-    for (const [t, x, y, o] of (lin() && CUR.allies) || []) WING.spawn(t, x, y, o); HX.escort(); if (lin()) ACT.begin(S.key); A2.begin(); EAT.begin(); S.wing0 = WING.pack();
+    for (const [t, x, y, o] of (lin() && CUR.allies) || []) WING.spawn(t, x, y, o); HX.escort(); if (lin()) ACT.begin(S.key); A2.begin(); EAT.begin(); A3.begin(); S.wing0 = WING.pack();
   }
   function close() {
-    RIV.keep(); SNF.close(); A2.close(); EAT.close(); S.on = false; ACT.close(); SIM.close(); TER.load(null); if (S.key) CUR = L; S.done = false; S.shown = false;
+    RIV.keep(); SNF.close(); A2.close(); EAT.close(); A3.close(); S.on = false; ACT.close(); SIM.close(); TER.load(null); if (S.key) CUR = L; S.done = false; S.shown = false;
     const el = document.getElementById("lvEnd"); if (el) el.remove();
     if (_key) { document.removeEventListener("keydown", _key, true); _key = null; }
   }
@@ -145,7 +145,7 @@ const LV = (function () {
     if (player && player.dead) return;
     if (!SIM.teaching()) S.clock++; if (S.clock === 1 && !SIM.teaching() && !CUR.sim) SND.play("phase", { volume: 0.45, pitch: 0.8 });                            // lessons are not on the clock
     if (ST.S.deadT > 0) return;
-    rockStep(); SIM.tick(); JOB.tick(); MID.tick(); DARE.step(); SNF.step(); A2.step(); EAT.step();
+    rockStep(); SIM.tick(); JOB.tick(); MID.tick(); DARE.step(); SNF.step(); A2.step(); EAT.step(); A3.step();
     ACT.tick(); let allClear = true;
     for (const en of encs()) {
       const st = S.enc[en.id] || 0;
@@ -192,7 +192,7 @@ const LV = (function () {
   // hot: full of fuel. Any shot sets it off and everything near it pays, you too. crystal: bends a hitscan to the nearest ship like a ball does, then goes dark for a while
   function heatRock(k, dmg, mine) { if (k.dead) return; k.hp -= dmg; k.lit = 14; if (k.hp <= 0) blow(k, mine); }
   function blow(k, mine) {
-    if (k.dead) return; k.dead = true; const R = 120 + k.r * 1.1; rocks = rocks.filter(q => q !== k); S.blown = (S.blown || 0) + 1; LOOK.explode(k.x, k.y, R * 1.5, 0, 0); SND.play("boom", { x: k.x }); addShake(4);
+    if (k.dead) return; k.dead = true; ELD.heat(k.x, k.y, 160); const R = 120 + k.r * 1.1; rocks = rocks.filter(q => q !== k); S.blown = (S.blown || 0) + 1; LOOK.explode(k.x, k.y, R * 1.5, 0, 0); SND.play("boom", { x: k.x }); addShake(4);
     const w = player.weaponStats || {}; for (const e of enemies.slice()) { if (e.dead) continue; const d = Math.hypot(e.x + e.w / 2 - k.x, e.y + e.h / 2 - k.y) - Math.min(e.w, e.h) * 0.4; if (d > R) continue; const a = Math.atan2(e.y + e.h / 2 - k.y, e.x + e.w / 2 - k.x); GN.K.strike(e, e.x + e.w / 2 - Math.cos(a) * e.w * 0.3, e.y + e.h / 2 - Math.sin(a) * e.w * 0.3, a, (w.damage || 40) * 5 * (1 - Math.max(0, d) / R * 0.5), 30, "ballistic", 7, "#ffb04a", { _gn: "ray", _boom: true }); e.vx = (e.vx || 0) + Math.cos(a) * 5; e.vy = (e.vy || 0) + Math.sin(a) * 5; if (mine) STY.feed("overload", 30); }
     const d = Math.hypot(pcx() - k.x, pcy() - k.y); if (d < R && !(player.dodgeIFrames > 0)) applyDamage(player, { damage: 0.12 * ((player.maxHp || 0) + (player.maxShields || 0) + (player.maxArmor || 0)), category: "ballistic", weaponSize: 5, penetration: 10, x: pcx(), y: pcy() });
     for (const q of rocks) if (q.hot && !q.dead && Math.hypot(q.x - k.x, q.y - k.y) < R + q.r) q.fuse = 7 + Math.random() * 6 | 0;
@@ -204,7 +204,7 @@ const LV = (function () {
   function crystals() { const o = []; if (!active() || !lin()) return o; const c = ST.S.cam; for (const k of rocks) if (k.cry && k.cd <= 0 && Math.abs(k.x - c.x) < 900 && Math.abs(k.y - c.y) < 600) { k.node = k.node || { _isCrys: true, k }; const n = k.node; n.x = k.x - k.r; n.y = k.y - k.r; n.w = n.h = k.r * 2; n.r = k.r * 0.95; o.push(n); } return o; }
   function struck(k) { k.cd = 150; k.lit = 14; S.bends = (S.bends || 0) + 1; FX.ring("ring", k.x, k.y, k.r * 0.5, k.r * 2.2, 14, "#9fe8ff", 1, 3); FX.label(k.x, k.y - k.r - 8, "CRYSTAL", "#9fe8ff", 11, 34); SND.play("catch", { x: k.x }); }
   // a hitscan line sets off the hot rocks it crosses
-  function shootLine(x1, y1, x2, y2, dmg) { if (!active() || !rocks.length) return; const L = Math.hypot(x2 - x1, y2 - y1) || 1, c = (x2 - x1) / L, s = (y2 - y1) / L; for (const k of rocks.slice()) { if (!k.hot) continue; const dx = k.x - x1, dy = k.y - y1, p = dx * c + dy * s; if (p > 0 && p < L + k.r && Math.abs(-dx * s + dy * c) < k.r) heatRock(k, dmg, true); } }
+  function shootLine(x1, y1, x2, y2, dmg) { ELD.line(x1, y1, x2, y2); A3.line(x1, y1, x2, y2); if (!active() || !rocks.length) return; const L = Math.hypot(x2 - x1, y2 - y1) || 1, c = (x2 - x1) / L, s = (y2 - y1) / L; for (const k of rocks.slice()) { if (!k.hot) continue; const dx = k.x - x1, dy = k.y - y1, p = dx * c + dy * s; if (p > 0 && p < L + k.r && Math.abs(-dx * s + dy * c) < k.r) heatRock(k, dmg, true); } }
   // how far a straight line goes before a rock (not a crystal) or a wall stops it. soft = rocks do not stop it
   function block(x, y, a, R, soft) { if (!active() || !lin()) return R; const c = Math.cos(a), s = Math.sin(a); if (!soft) for (const k of rocks) { if (k.cry) continue; const dx = k.x - x, dy = k.y - y, p = dx * c + dy * s; if (p < 0 || p > R + k.r) continue; const q = Math.abs(-dx * s + dy * c), r = k.r * 0.86; if (q < r) { const h = p - Math.sqrt(r * r - q * q); if (h > 0) R = Math.min(R, h); } } return Math.min(R, TER.ray(x, y, a, R)); }
   // something solid for the hook to hold on to
@@ -263,7 +263,7 @@ const LV = (function () {
       S.kills = 0; for (const en of real()) if (S.enc[en.id] === 2) for (const w of wavesOf(en)) S.kills += w.length; S.wave = {}; S.calm = 0; S.gate = false;      // only what is really over counts: the rest you fight again
       STY.restore(stl.earned);
       EV.unpack(stl.ev); FOE.sweep(); enemies = [];                                                    // drones, summoned ships, rings and falling shells go too
-      enemyBullets.length = 0; playerBullets.length = 0; debris.length = 0; _debrisArea = 0; WING.unpack(stl.wing || S.wing0); JOB.undo(); ACT.unpack(stl.act); recount(); player.x = stl.x; player.y = stl.y; SNF.restore(); A2.restore(); EAT.restore();      // allies come back as they were at the checkpoint
+      enemyBullets.length = 0; playerBullets.length = 0; debris.length = 0; _debrisArea = 0; WING.unpack(stl.wing || S.wing0); JOB.undo(); ACT.unpack(stl.act); recount(); player.x = stl.x; player.y = stl.y; SNF.restore(); A2.restore(); EAT.restore(); A3.restore();      // allies come back as they were at the checkpoint
       return { x: stl.x, y: stl.y };
     }
     const cp = S.cps.length ? S.cps.pop() : null;      // used up: the next death goes one further back
@@ -323,7 +323,7 @@ const LV = (function () {
   function target() {
     if (LAB.S.mid && LAB.on()) return MID.target(LAB.S.mid);
     if (!lin()) { if (S.boss && !S.done) { const b = enemies.find(q => q._boss && !q.dead); return b ? { x: b.x + b.w / 2, y: b.y + b.h / 2, t: "KILL THE " + b.type.toUpperCase() } : null; } return null; }
-    const at = ACT.target() || SNF.target() || A2.target() || EAT.target(); if (at) return at;
+    const at = ACT.target() || SNF.target() || A2.target() || EAT.target() || A3.target(); if (at) return at;
     if (SIM.teaching()) return null; { const jt = JOB.target(); if (jt) return jt; } for (const en of encs()) if (!en.run && !en.act && (!S.enc[en.id] || S.enc[en.id] === 1)) { if (S.enc[en.id] === 1) { let e = null, n = 0, d = 1e9; for (const q of enemies) { if (!q._lv || q.dead || q._enc !== en.id) continue; n++; const v = q._boss ? -1 : Math.hypot(q.x - player.x, q.y - player.y); if (v < d) { d = v; e = q; } } return e ? { x: e.x + e.w / 2, y: e.y + e.h / 2, t: e._boss || en.id === "boss" ? (en.name ? "DEFEAT " + en.name : "DEFEAT IT") : (en.name ? en.name + "  \u00b7  " : "") + n + " LEFT" } : { x: en.at.x, y: en.at.y, t: en.name }; } return { x: en.at.x, y: en.at.y, t: en.job || en.name === "" ? "GO" : "ADVANCE" }; }
     if (CUR.arena) return null; return { x: CUR.exit.x, y: CUR.exit.y, t: S.gate ? "REACH THE GATE" : "CLEAR THE AREA" };
   }
@@ -346,11 +346,11 @@ const LV = (function () {
       if (p.dim === undefined) p.dim = 0.5;      // the ships in front have to stand out
       ART.drawPlanet(c2, p, sx, sy, r);
     }
-    ACT.drawBack(c2); SNF.sun(c2, cam); EAT.sky(c2, cam);
+    ACT.drawBack(c2); SNF.sun(c2, cam); EAT.sky(c2, cam); A3.sky(c2, cam);
   }
   function drawWorld(c2) {                            // inside the camera transform
     if (!active() || !lin()) return;
-    const cam = ST.S.cam, vw = GAME_W / cam.zt / 2 + 150, vh = GAME_H / cam.zt / 2 + 150; S.drawn = 0; ART.step(); TER.paintSome(3); TER.draw(c2); JOB.drawWorld(c2); A2.under(c2); EAT.under(c2, cam);
+    const cam = ST.S.cam, vw = GAME_W / cam.zt / 2 + 150, vh = GAME_H / cam.zt / 2 + 150; S.drawn = 0; ART.step(); TER.paintSome(3); TER.draw(c2); JOB.drawWorld(c2); A2.under(c2); EAT.under(c2, cam); A3.under(c2);
     c2.save();
     const far = TER.on() && TER.kind() === "atmo" ? 1 / TER.T.ground : 1;      // a tower's foot can be in view while its top is not
     if (far > 1) rocks.sort((a, b) => Math.hypot(b.x - cam.x, b.y - cam.y) - Math.hypot(a.x - cam.x, a.y - cam.y));      // they lean away from you, so the near ones go on top
@@ -414,5 +414,5 @@ const LV = (function () {
 
   function info() { return { on: S.on, clock: S.clock, scriptT: S.scriptT, next: S.next, boss: S.boss, kills: S.kills, total: S.total, deaths: S.deaths, cps: S.cps.length, cpCount: S.cpCount, done: S.done, shown: S.shown, alive: alive(), result: S.result, key: S.key, enc: S.enc, gate: S.gate, rocks: rocks.length, drawn: S.drawn, rockHits: S.rockHits }; }
 
-  return { early, ready, live, wake, SLOTS, useSlot, peek, putSlot, eraseSlot, isOpen, slot: () => _slot, recount, L, S, ORDER, begin, close, update, rollback, onKill, finish, gradeOf, result, drawHUD, frozen, info, showEnd, on: active, saveCheckpoint, alive, fmt, has, worldOf, drawBackdrop, drawWorld, loadSave, writeSave, nextOf, wavesOf, block, anchorAt, crystals, struck, shootLine, blow, recordRun, bestOf, wipeSave, target, defs, cur: () => CUR, rocks: () => rocks };
+  return { early, ready, live, wake, SLOTS, useSlot, peek, putSlot, eraseSlot, isOpen, slot: () => _slot, recount, L, S, ORDER, begin, close, update, rollback, onKill, finish, gradeOf, result, drawHUD, frozen, info, showEnd, on: active, saveCheckpoint, alive, fmt, has, worldOf, drawBackdrop, drawWorld, loadSave, writeSave, nextOf, wavesOf, block, anchorAt, crystals, struck, shootLine, blow, recordRun, bestOf, wipeSave, target, defs, cur: () => CUR, rocks: () => rocks, noRocks: () => { rocks = []; } };
 })();

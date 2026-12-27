@@ -104,7 +104,7 @@ GH_LINES.l17 = {
   end: [["GALIANT", "Command, I see it. I see where they go."], ["GALIANT", "It's eating a sun. Right now. It's just... eating it."]],
 };
 GH_LINES.l18 = {
-  start: [["COMMAND", "All ships. Three anchors hold up its shield. Break them and it's only a machine."], ["MERCY", "Only a machine, he says."]],
+  start: [["COMMAND", "All ships. Three anchors hold up its shield. Break them and it's only a machine."], ["MERCY", "Only a machine, she says."]],
   e1: [["HAMMER", "Line is open! Go, Vengeance, go!"]],
   say_lance: [["MERCY", "It's lighting up! Everybody off that line!"], ["GALIANT", "It doesn't care what's in the way. So let's put something in the way."]],
   say_anchor1: [["COMMAND", "One down. The shield is flickering."]],

@@ -996,9 +996,9 @@ const GN = (function () {
   }
 
   // ── Parry ──────────────────────────────────────────────────
-  function parryReady() { return !!player && !player.dead && !S.mend && S.parryT <= 0 && S.parryRec <= 0; }
+  function parryReady() { if (A3.helm() && SUN.S.hold) return true; return !!player && !player.dead && !S.mend && S.parryT <= 0 && S.parryRec <= 0; }
   function parry() {
-    if (!parryReady()) return false;
+    if (A3.helm() && SUN.press()) return true; if (!parryReady()) return false;
     S.parryT = S.parryW = hero().parry; S.parryHit = 0; S.parryPerfect = false; S.last = "parry";
     const c = pc();
     FX.ring("ring", c.x, c.y, player.w * 0.6, player.w * 1.9, 10, "#9fe8ff", 0.8, 2);
@@ -1585,5 +1585,5 @@ const GN = (function () {
       exposed: S.exposed, devs: S.dev.filter(d => !d.dead).length, saws: typeof SAW !== "undefined" ? SAW.info() : null, arc: S.arc ? S.arc.kind : null, over: S.over, overBoom: S.overBoom, overloads: S.overloads, combos: S.combos, chains: S.chains, shocks: S.shocks, balls: liveBalls().length, overHuge: !!S.overHuge, perfects: S.perfects, reloadMisses: S.reloadMisses, swaps: S.swaps, shots: S.shots, cd: S.cds[S.mode], swapCd: S.swapCd, last: S.last };
   }
 
-  return { lim, MODES, HERO, COMBO, T, S, shock, trace, liveBalls, onLanded, explode, reset, update, pick, swap, swapLast, wheelTick, tapAt, detonate, surge, healHull, mendTick, boomMissile, applyOC, launchBall, orbCount, placeDevice, devSlots, tearPart, cast, quick: (id) => { S.castReq = { id, f: frameCount }; }, snap, icon: _icon, K: { pc, ws, isVeng, shotCol, vx, buzz, aimAngle, bcx, bcy, strike, castRay, segDist, segX, enemyAt, boom, boomMissile, isMsl, applyOC, launchBall, healHull, cool, addHeat, mode, hero }, toNuke, enemyAt, ball: () => { S.ballReq = true; }, releaseHook, wheelPtr, drawWheel, wheel: W, parry, parryReady, drawWorld, drawHUD, info, castRay, reloadFrac, fracOf: (i) => { const m = MODES[i]; return m.res === "saws" ? SAW.frac() : m.res === "heat" ? 1 - S.heat / T.heat.max : m.res === "mag" ? (S.reloadT > 0 ? reloadFrac() : S.mag / S.magMax) : S.miss / S.missMax; } };
+  return { lim, MODES, HERO, COMBO, T, S, shock, trace, liveBalls, onLanded, explode, reset, update, pick, swap, swapLast, wheelTick, tapAt, detonate, surge, healHull, mendTick, boomMissile, applyOC, launchBall, orbCount, placeDevice, devSlots, tearPart, cast, parryTick, quick: (id) => { if (A3.helm()) { SUN.hook(); return; } S.castReq = { id, f: frameCount }; }, snap, icon: _icon, K: { pc, ws, isVeng, shotCol, vx, buzz, aimAngle, bcx, bcy, strike, castRay, segDist, segX, enemyAt, boom, boomMissile, isMsl, applyOC, launchBall, healHull, cool, addHeat, mode, hero }, toNuke, enemyAt, ball: () => { S.ballReq = true; }, releaseHook, wheelPtr, drawWheel, wheel: W, parry, parryReady, drawWorld, drawHUD, info, castRay, reloadFrac, fracOf: (i) => { const m = MODES[i]; return m.res === "saws" ? SAW.frac() : m.res === "heat" ? 1 - S.heat / T.heat.max : m.res === "mag" ? (S.reloadT > 0 ? reloadFrac() : S.mag / S.magMax) : S.miss / S.missMax; } };
 })();

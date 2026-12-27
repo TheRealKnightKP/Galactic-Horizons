@@ -1,12 +1,38 @@
 // rooms.js - space, for the scenes between missions (V1.30.0). Added to cut.js (CUT.SETS), which explains how a scene works. The rooms with people in them are in stage.js.
 //
 //   galaxy    from one hangar to all of it. The end of the act
-//   darksun, eater, tape
+//   darksun, eater, tape, supernova
+//   SKY       what is outside of a window in Act 3 (out: "clouds" "storm" "redsun" "novasky"), and the sky over Kestrel
 // Units: the screen is 100 high, x = 0 is the middle.
 (function () {
   "use strict";
   const { X, glow, beam, poly, txt, stars, jet, h1, ease, clamp } = CUT.K, TAU = 6.2832, R = CUT.SETS, F = CUT.FRONT;
   const al = (c, a, f) => { const g = c.globalAlpha; c.globalAlpha = g * a; f(); c.globalAlpha = g; };
+
+  // ── Act 3: behind the glass ── (stage.js draws the window after this)
+  const SKY = CUT.SKY = {}; const wrap = (v, m) => ((v % m) + m) % m;
+  // on the way down through green clouds, with rain on the glass. storm: the same thing, purple, and with lightning
+  function cloudy(c, W, t, col, dark, bolt, seed) {
+    X(c, [[0, dark], [0.6, col[2]], [1, dark]], -W, -30, W * 2, 170); const fl = bolt ? Math.max(0, Math.sin(t * 1.9 + 1) * Math.sin(t * 7.1) * Math.sin(t * 0.7 + 0.4) - 0.38) * 2.4 : 0; if (fl > 0) { const x = W * (h1((t * 1.1 | 0) + seed) - 0.5); glow(c, x, 20, 90, "#dcd4ff", fl); al(c, Math.min(1, fl * 1.7), () => { c.strokeStyle = "#f4f0ff"; c.lineWidth = 0.6; c.beginPath(); let q = x, y = -8; c.moveTo(q, y); for (let i = 0; i < 10; i++) { q += (h1(i + (t * 2 | 0) * 9) - 0.5) * 11; y += 7; c.lineTo(q, y); } c.stroke(); }); }
+    for (let i = 0; i < 34; i++) { const z = 0.35 + h1(i * 3 + seed), x = wrap(h1(i + seed) * W * 2.2 - t * 30 * z * z, W * 2.2) - W * 1.1, y = h1(i * 7 + seed) * 110 - 8, r = (16 + h1(i * 5) * 26) * z; al(c, 0.40 + 0.25 * z, () => { const g = c.createRadialGradient(x, y - r * 0.2, 0, x, y, r); g.addColorStop(0, i % 3 ? col[i % 2] : col[3]); g.addColorStop(0.55, col[i % 2] + "66"); g.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = g; c.save(); c.translate(x, y); c.scale(1.8, 1); c.translate(-x, -y); c.fillRect(x - r, y - r, r * 2, r * 2); c.restore(); }); }
+    c.strokeStyle = "#d8ecff"; for (let i = 0; i < 70; i++) { const u = wrap(t * (1.6 + h1(i)) + h1(i * 3), 1), x = W * (0.62 - u * 1.3), y = h1(i * 7) * 100 + u * 12; al(c, 0.16, () => { c.lineWidth = 0.16 + 0.12 * h1(i * 9); c.beginPath(); c.moveTo(x, y); c.lineTo(x + 6, y - 0.9); c.stroke(); }); }
+  }
+  SKY.clouds = (c, W, t) => cloudy(c, W, t, ["#5f8a68", "#2b4a42", "#20403a", "#9fc49a"], "#0c1c18", 0, 5);
+  SKY.storm = (c, W, t) => cloudy(c, W, t, ["#8a78b0", "#4a3a66", "#352a54", "#c0a8d8"], "#120c24", 1, 9);
+  // a sun that has the wrong colour, and something that is not moving in front of it
+  SKY.redsun = (c, W, t, s, x) => { if (x > 100) { glow(c, 0, 30, W * 0.7, "#ff2a1a", 0.10); return; } const im = getImage("LiveSun.webp"), r = 24, y = 36; glow(c, x, y, r * 2.6, "#ff2a1a", 0.6); if (im.complete && im.naturalWidth) { c.drawImage(im, x - r * 1.14, y - r * 1.14, r * 2.28, r * 2.28); c.save(); c.beginPath(); c.arc(x, y, r, 0, TAU); c.clip(); c.globalCompositeOperation = "multiply"; c.fillStyle = "#ff5040"; c.fillRect(x - r, y - r, r * 2, r * 2); c.restore(); } EAT.drawEater(c, x - 17, y + 13, 15, { t: 0, sun: 0, glow: 0.1 }); };
+  // where a sun was, a minute ago
+  SKY.novasky = (c, W, t, s, x) => { const X0 = x > 100 ? 0 : x, y = x > 100 ? 24 : 36, k = x > 100 ? 0.4 : 1, r = 13 + t * 0.8; for (let i = 0; i < 4; i++) glow(c, X0, y, r * (1.2 + i * 1.1), ["#ffffff", "#ffd0a0", "#ff6a3a", "#a02a4a"][i], [0.95, 0.6, 0.42, 0.4][i] * k); c.save(); c.globalCompositeOperation = "lighter"; for (let i = 0; i < 46; i++) { const a = h1(i) * TAU, d = r * (0.7 + 1.9 * h1(i * 3)), q = r * (0.25 + 0.5 * h1(i * 7)); glow(c, X0 + Math.cos(a) * d, y + Math.sin(a) * d * 0.8, q, i % 3 ? "#ff5a3a" : "#ffb070", 0.16 * k); } c.strokeStyle = "#ffd8b8"; for (let i = 0; i < 2; i++) { al(c, (0.45 - i * 0.18) * k, () => { c.lineWidth = 0.5 - i * 0.2; c.beginPath(); c.ellipse(X0, y, r * (2.1 + i * 0.8), r * (1.7 + i * 0.66), 0.2, 0, TAU); c.stroke(); }); } c.restore(); };
+  // morning over Kestrel, and eight wheels in the sky. wheels: from that second on you see them
+  SKY.wheels = (c, W, t, s) => { X(c, [[0, "#0b1430"], [0.45, "#3a4a7c"], [0.7, "#c98a6a"], [1, "#ffcf90"]], -W, -20, W * 2, 110); const sx = W * 0.06, sy = 40, d = clamp((t - s.wheels) / 7, 0, 1); glow(c, sx, sy, 60 - 14 * d, "#ffd89a", 0.9 - 0.3 * d); glow(c, sx, sy, 15, "#ffffff", 1); c.fillStyle = "#fffdf2"; c.beginPath(); c.arc(sx, sy, 5.4, 0, TAU); c.fill(); for (let i = 0; i < 14; i++) { const x = wrap(h1(i) * W * 1.6 + t * 0.8, W * 1.6) - W * 0.8, y = 26 + h1(i * 7) * 34, r = 9 + h1(i * 5) * 14; al(c, 0.16, () => { c.fillStyle = "#ffd8c0"; c.beginPath(); c.ellipse(x, y, r * 2, r * 0.18, 0, 0, TAU); c.fill(); }); } for (let i = 0; i < 8; i++) { const u = clamp((t - s.wheels - i * 0.5) / 3.4, 0, 1); if (u <= 0) continue; const x = W * (-0.25 + i * 0.09) + Math.sin(t * 0.1 + i) * 0.6, y = [30, 14, 24, 8, 12, 25, 11, 27][i] - 3 * u, q = [7, 11, 5.5, 8, 6, 5, 12, 7][i] * (0.7 + 0.3 * u); al(c, ease(u), () => { glow(c, x, y, q * 0.9, "#ff9a4a", 0.35); EAT.drawEater(c, x, y, q * 1.5, { t: t * 60 + i * 40, sun: 0, glow: 0.8 }); c.save(); c.globalCompositeOperation = "source-over"; al(c, 0.28, () => { c.fillStyle = "#5a5a86"; c.beginPath(); c.arc(x, y, q * 0.72, 0, TAU); c.fill(); }); c.restore(); }); } };
+
+  // ── The SuperNova leaves ── a real 3D ship where the device can do it (sol.js), a picture of it where it cannot
+  R.supernova = (c, W, t, s) => {
+    c.fillStyle = "#03050c"; c.fillRect(-W, -20, W * 2, 140); const m = STG.cam; stars(c, W, 130, 110, t, 71); glow(c, -W * 0.34, 4, 90, "#3f6cff", 0.28); glow(c, W * 0.42, 92, 70, "#c06a3a", 0.22); ART.titlePlanet(c, W * 0.30, 96, 44); const u = t / (s.t || 8), k = 18 + u * 5, x = -W * 0.17 + ease(u) * W * 0.24, y = 48 - u * 3; let done = false;
+    if (typeof SOL !== "undefined" && SOL.ok()) { SOL.model("nova"); const N = SOL.models.nova; if (N && N.ok) { const H = 720, V = Math.round(H * W / 100), f = H / 100; SOL.begin(V, H, IS_MOBILE ? 0.7 : 1); SOL.ship({ m: "nova", x: (x + W / 2) * f, y: y * f, z: 0, k: k * f, yaw: -0.10 - u * 0.10, pitch: 0.42 - u * 0.16, roll: 0.62 - u * 0.34, spin: t * 0.5, light: [V * 0.2, -H, 900], lc: [1, 0.96, 0.9], amb: [0.16, 0.22, 0.42], lk: 1.7, glow: 1.2, t: t * 60 }); c.save(); c.translate(-W / 2, 0); c.scale(1 / f, 1 / f); SOL.end(c); c.restore(); done = true; } }
+    if (!done) { const im = getImage("Nova3D.webp"); if (im.complete && im.naturalWidth) { const w = k * 3.1; c.drawImage(im, x - w / 2, y - w * im.naturalHeight / im.naturalWidth / 2, w, w * im.naturalHeight / im.naturalWidth); } } void m;
+    for (let i = 0; i < 4; i++) { const X0 = -W * 0.5 + ((t * (5.5 + i) + i * 31) % (W * 1.25)), Y = [14, 82, 24, 70][i] + Math.sin(t * 0.8 + i) * 1.2; jet(c, "nv" + i, "Starlight", X0, Y, 5.5 - (i % 2), -0.03, t, { fire: 1 }); }
+  };
 
   // ── The sun that is out ── live: it still shines until that second
   R.darksun = (c, W, t, s) => {

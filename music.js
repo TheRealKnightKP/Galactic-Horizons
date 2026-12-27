@@ -35,6 +35,11 @@ const MUS = (function () {
     l18:   { bpm: 150, root: -4, mode: "minor", ch: [0, 6, 5, 4], seed: 163 },
     l19:   { bpm: 140, root: -11, mode: "phryg", ch: [0, 1, 0, 6], seed: 167 },
     l20:   { bpm: 170, root: -9, mode: "phryg", ch: [0, 1, 5, 1], seed: 173 },
+    l21:   { bpm: 126, root: -11, mode: "phryg", ch: [0, 1, 0, 3], seed: 211 },
+    l22:   { bpm: 144, root: -10, mode: "phryg", ch: [0, 5, 0, 1], seed: 223 },
+    l23:   { bpm: 153, root: -9, mode: "phryg", ch: [0, 5, 2, 6], seed: 233 },
+    l24:   { bpm: 172, root: -6, mode: "minor", ch: [0, 5, 2, 6], seed: 227 },
+    l25:   { bpm: 176, root: -4, mode: "phryg", ch: [0, 1, 5, 1], seed: 229 },
     l14:   { bpm: 118, root: -11, mode: "phryg", ch: [0, 1, 0, 5], seed: 113 },
     film:  { bpm: 104, root: -7, mode: "dorian", ch: [0, 5, 3, 4], seed: 29 },
   };
@@ -68,11 +73,17 @@ const MUS = (function () {
     l17:  { bpm: 172 * Math.pow(2, -4 / 12), bars: 16, stems: { calm: "music_road_calm", fight: "music_road_fight", heavy: "music_road_heavy", boss: "music_road_boss", last: "music_road_last" } },      // the Bone Road: a caravan
     l18:  { bpm: 172 * Math.pow(2, -1 / 12), bars: 16, stems: { calm: "music_fleet_calm", fight: "music_fleet_fight", heavy: "music_fleet_heavy", boss: "music_fleet_boss", last: "music_fleet_last" } },      // the Sun Eater: everybody
     l19:  { bpm: 172 * Math.pow(2, -5 / 12), bars: 16, stems: { calm: "music_throat_calm", fight: "music_throat_fight", heavy: "music_throat_heavy", boss: "music_throat_boss", last: "music_throat_last" } },      // the Throat: an organ
+    // V1.44: the Eldritch have guitars
+    l21:  { bpm: 172 * Math.pow(2, -5 / 12), bars: 16, stems: { calm: "music_rain_calm", fight: "music_rain_fight", heavy: "music_rain_heavy", boss: "music_rain_boss", last: "music_rain_last" } },      // Under the Clouds: low and slow, and somebody sings
+    l22:  { bpm: 172 * Math.pow(2, -3 / 12), bars: 16, stems: { calm: "music_both_calm", fight: "music_both_fight", heavy: "music_both_heavy", boss: "music_both_boss", last: "music_both_last" } },      // Both of Them: two bars of machine, two bars of monster
+    l24:  { bpm: 172 * Math.pow(2, 1 / 12), bars: 16, stems: { calm: "music_dawn_calm", fight: "music_dawn_fight", heavy: "music_dawn_heavy", boss: "music_dawn_boss", last: "music_dawn_last" } },      // Ahead of the Dawn: a sprint
+    l25:  { bpm: 172 * Math.pow(2, 3 / 12), bars: 16, stems: { calm: "music_sun_calm", fight: "music_sun_fight", heavy: "music_sun_heavy", boss: "music_sun_boss", last: "music_sun_last", scene: "music_sun_escape" } },      // the sun. sun.js says which loop: fight (it looked at you), heavy (arms), boss (a solo on top), last (the planet), scene (the way out)
     film: { bpm: 172 * Math.pow(2, 2 / 12), bars: 16, stems: { calm: "music_throne_calm", scene: "music_throne_scene", brief: "music_film_brief", grief: "music_film_grief" } },      // the scenes between missions. warm: two strings that answer each other. cold: only one. brief: orders. grief: the other half, alone
     l15:  { bpm: 172 * Math.pow(2, -2 / 12), bars: 16, stems: { calm: "music_badger_calm", fight: "music_badger_fight", heavy: "music_badger_heavy", boss: "music_badger_boss", last: "music_badger_last", scene: "music_badger_calm" } },      // his half of the tune
     hero: { bpm: 172, bars: 48, stems: { hero: "music_galiant" } },
   };
   REC.l20 = REC.l05;      // the throne comes back: it is the same enemy
+  REC.l23 = REC.l15;      // it is him
   const RMIX = {                                                 // how loud each loop is at each heat. boss goes on top of heavy
     calm: [1.5, 1.5, 0, 0, 0, 0, 0, 0, 0], fight: [0, 0, 1.25, 0, 0, 0, 0, 0, 0], heavy: [0, 0, 0, 1.15, 1.05, 0, 0, 0, 0], boss: [0, 0, 0, 0, 1.15, 0, 0, 0, 0], last: [0, 0, 0, 0, 0, 1.2, 0, 0, 0], hero: [1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2, 1.2], scene: [0, 0, 0, 0, 0, 0, 1.5, 0, 0], brief: [0, 0, 0, 0, 0, 0, 0, 1.5, 0], grief: [0, 0, 0, 0, 0, 0, 0, 0, 1.5],      // scene: only when a level asks for it. brief, grief: only between missions
   };
@@ -80,7 +91,7 @@ const MUS = (function () {
   // then the guitars take over for twelve
   const RIFF = { from: 4, vol: 1.1 };
   const mix = (k) => S.hero ? 0 : S.level === 2 && S.riff && (k === "fight" || k === "heavy") ? (k === "heavy" ? RIFF.vol : 0) : RMIX[k][S.level];
-  const BASE = "l01", KEY = { menu: -3, film: 2, l00: -5, l08: 0, l09: -2, echo: 0, l01: 0, l02: -1, l03: 1, l06: -2, l07: -3, l04: -4, l05: 2, l14: -6, l11: -5, l12: 1, l13: -5, l15: -2, l16: 3, l17: -4, l18: -1, l19: -5, l20: 2 }, rate = () => Math.pow(2, (KEY[S.song] || 0) / 12);
+  const BASE = "l01", KEY = { menu: -3, film: 2, l00: -5, l08: 0, l09: -2, echo: 0, l01: 0, l02: -1, l03: 1, l06: -2, l07: -3, l04: -4, l05: 2, l14: -6, l11: -5, l12: 1, l13: -5, l15: -2, l16: 3, l17: -4, l18: -1, l19: -5, l20: 2, l21: -5, l22: -3, l23: -2, l24: 1, l25: 3 }, rate = () => Math.pow(2, (KEY[S.song] || 0) / 12);
   const own = (k) => k !== "hero" && k !== BASE && !!REC[k], base = () => own(S.song) ? S.song : BASE;      // the levels that matter have their own song, recorded in their own key
   const PRE = 0.5, BLEND = { hero: 0.8, back: 1.0, song: 0.5, up: 0.1 },      // seconds, as time constants: a blend is over after about three of them
     HERO = { rank: 4, keep: 64, cycle: 8, quiet: 24, up: 32 }, bank = {}, live = { base: null, hero: null };      // bank: loaded files. live: what is running

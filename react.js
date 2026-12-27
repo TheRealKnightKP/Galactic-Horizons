@@ -45,7 +45,7 @@ const RX = (function () {
   const bomb = (e, id) => !!(BOMB[e.type] && BOMB[e.type].includes(id)), tag = (e, id) => (charge(e, id) > T.minCharge ? "charged" : bomb(e, id) ? "bomb" : "");
   // a big hole in space where a thing used to be. Heat for everything around it
   function blast(x, y, R, dmg, o) {
-    o = o || {}; LOOK.explode(x, y, R * 1.5, 0, 0); snd("boom", x); FX.ring("ring", x, y, 10, R, 16, o.col || "#ffb04a", 1, 5); addShake(Math.min(5, R / 40)); GN.K.buzz(35, "blast"); FX.hitStop(2); const w = ws(), src = GN.S.src; GN.S.src = null;
+    o = o || {}; ELD.heat(x, y, R * 0.8); LOOK.explode(x, y, R * 1.5, 0, 0); snd("boom", x); FX.ring("ring", x, y, 10, R, 16, o.col || "#ffb04a", 1, 5); addShake(Math.min(5, R / 40)); GN.K.buzz(35, "blast"); FX.hitStop(2); const w = ws(), src = GN.S.src; GN.S.src = null;
     for (const e of enemies.slice()) {
       if (e.dead || e.isAlly || e === o.skip) continue; const d = Math.hypot(mx(e) - x, my(e) - y) - Math.min(e.w, e.h) * 0.42; if (d > R) continue; const a = Math.atan2(my(e) - y, mx(e) - x), k = 1 - Math.max(0, d) / R * 0.5, r = Math.min(Math.hypot(mx(e) - x, my(e) - y), Math.min(e.w, e.h) * 0.4);
       GN.K.strike(e, mx(e) - Math.cos(a) * r, my(e) - Math.sin(a) * r, a, w.damage * dmg * k, 40, "ballistic", 7, "#ffb04a", { _gn: "ray", _rx: true }); if (e.dead) continue; crack(e, T.slam, x, y); if (e.w < 200) { e.vx = (e.vx || 0) + Math.cos(a) * 5 * k; e.vy = (e.vy || 0) + Math.sin(a) * 5 * k; }

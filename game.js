@@ -1926,6 +1926,7 @@ function endGame(won) {
 // ============================================================
 // FX reads what a hit changed (damage numbers, shield breaks, the chromatic hit flash) and never alters it.
 function applyDamage(target,bullet) {
+  if (target === player && window.gameMode === "story" && A3.helm()) { SUN.hit(bullet); return; }      // V1.44: the SuperNova has no health, it has parts (sun.js)
   if (target._god) { ACT.deaf(target, bullet); return; }
   if (target.type === "Echo" && RIV.dodge(target, bullet)) return;
   if (target._inv > 0 && window.gameMode === "story") { FOE.absorb(target, bullet); return; }      // V1.14: an Ascendant out of phase
@@ -2318,6 +2319,7 @@ function drawDebris(){
 
 function killEnemy(e, source){
   if(!e || e.dead) return false;
+  if(window.gameMode==="story" && ELD.fake(e)) return false;   // V1.44: some of them get up again (eld.js)
   e.dead = true;
   if(window.gameMode==="story") ST.onKill(e);
   if(window.gameMode==="story") LOOK.explode(e.x+e.w/2,e.y+e.h/2,e.w,e.vx,e.vy); else spawnDeathEffect(e);
@@ -2333,7 +2335,7 @@ function killEnemy(e, source){
   try { affixOnDeath(e); } catch(err) {}
   try { if(ml("martyr") && player.hp < player.maxHp*0.40) player.hp = Math.min(player.maxHp, player.hp + player.maxHp*0.06*ml("martyr")); } catch(err) {}
   try { if(e.affix && typeof noteAffixKill==="function") noteAffixKill(); } catch(err) {}
-  try { if(!(e.kit && KIT.shatter(e))) spawnDebris(e); } catch(err) {}
+  try { if(!e._nodraw && !(e.kit && KIT.shatter(e))) spawnDebris(e); } catch(err) {}
   try {
     if(typeof descentActive!=="undefined" && descentActive){
       if(!e._hasFired) alertAdd(ALERT_SILENT_KILL);
@@ -3615,9 +3617,9 @@ function updateEnemies() {
   const smallList=enemies.filter(e=>isSmallEnemy(e.type)&&!e.dead);
   const totalSmall=smallList.length;
   enemies.forEach(e=>{
-    const _foe=_wing?WING.foeOf(e):null, pcx=_foe?_foe.x+_foe.w/2:_PX, pcy=_foe?_foe.y+_foe.h/2:_PY;   // Story Mode: an enemy may go for one of your allies instead
+    const _foe=(window.gameMode==="story"&&ELD.foe(e))||(_wing?WING.foeOf(e):null), pcx=_foe?_foe.x+_foe.w/2:_PX, pcy=_foe?_foe.y+_foe.h/2:_PY;   // Story Mode: an enemy may go for one of your allies instead
     if(CB.tick(e)) return;
-    if(e.type==="Echo"){ RIV.think(e); return; } if(EAT.think(e)) return;   // V1.28: it flies like you (rival.js)
+    if(e.type==="Echo"){ RIV.think(e); return; } if(EAT.think(e)||A3.think(e)) return;   // V1.28: it flies like you (rival.js)
     if(e._fb){ FOE.tick(e,pcx,pcy,_foe); return; }   // R9: Story Mode ships think for themselves (foes.js)
     if(e.isShadowComet){ updateShadowCometAI(e); regenShieldFaces(e, 0.01); return; }
     if(e.isShadowVengance){ updateShadowVenganceAI(e); regenShieldFaces(e, 0.008); return; }
@@ -4004,7 +4006,7 @@ function render() {
   try{ if(typeof descentDrawWorld==="function") descentDrawWorld(); }catch(e){}
   if (_story) { WING.draw(ctx); RIG.draw(ctx); LOOK.ship(player); LOOK.telegraphs(); LOOK.bullets(); GN.drawWorld(ctx); }
   else { drawAffixAuras(); drawDistortMeters(); drawEntity(player); drawRailgunCharge(); drawTelegraphs(); drawDodgeAura(); drawTargetLock(); drawAimArrow(); drawAimCursor(); drawBullets(); }
-  drawNukeRings(); drawBeamFlashes(); drawHitEffects(); drawDeathEffects(); drawBeamWarnings(); CB.drawOver(); SH.drawOver(); if (_story) { LOOK.explosions(ctx); IMP.draw(ctx); EAT.over(ctx); } FX.draw();
+  drawNukeRings(); drawBeamFlashes(); drawHitEffects(); drawDeathEffects(); drawBeamWarnings(); CB.drawOver(); SH.drawOver(); if (_story) { LOOK.explosions(ctx); IMP.draw(ctx); EAT.over(ctx); A3.over(ctx); } FX.draw();
 
   // Restore camera offset before drawing HUD (HUD is screen-space)
   if (_isUni || _shakeOn) { ctx.restore(); }
@@ -4014,7 +4016,7 @@ function render() {
   if(window.gameMode!=="story"){ drawHeatBar(); drawReloadBar(); drawAmmoCounter(); }   // Story Mode has its own gun gauges (guns.js)
   try{ if(typeof descentDrawHUD==="function") descentDrawHUD(); }catch(e){}
 
-  if (window.gameMode === "story") { LOOK.dust(ctx); NOX.draw(ctx); IMP.edge(ctx); A2.title(ctx); ST.drawHUD(ctx); }
+  if (window.gameMode === "story") { LOOK.dust(ctx); NOX.draw(ctx); IMP.edge(ctx); A2.title(ctx); A3.air(ctx); ST.drawHUD(ctx); }
   else if (_isUni) {
     // Universe overlay: asteroids, station, POIs, mining beam, universe HUD
     if (typeof uniRenderOverlay === "function") uniRenderOverlay();

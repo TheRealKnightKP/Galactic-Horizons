@@ -27,4 +27,9 @@ window.GH_DARES = {
   l18: { s: "Use all six guns in one fight. Nobody ever uses all six. It hurts my feelings.", w: "GUNS USED", ev: "guns", n: 6 },
   l19: { s: "Ten parries, somewhere too small to turn around.", w: "PARRIES", ev: "parry", n: 10 },
   l20: { s: "Come back. That's it. That's the whole dare.", w: "COME BACK" },
+  l21: { s: "Eight crashes. If it keeps getting up, it doesn't mind.", w: "CRASHES", ev: "crash", n: 8 },
+  l22: { s: "When two people are fighting, parry both of them. Eight times. Be fair about it.", w: "PARRIES", ev: "parry", n: 8 },
+  l23: { s: "Thirty close ones, in the worst weather you can find.", w: "CLOSE ONES", ev: "graze", n: 30 },
+  l24: { s: "Be home before the sun comes up. And don't burn anything: half your hull, at least.", w: "HULL OVER HALF", no: "hull", k: 0.5 },
+  l25: { s: "One day they'll let you fly something really, really big. Don't die in it. I want to hear about it.", w: "NO DEATHS", no: "die" },
 };

@@ -302,3 +302,14 @@ The small ones (1.25.0): `small.js` (`SML`). `wreck(e)` is asked by `KIT.shatter
 - `stage.js`: `walkAt()` (steps as long as the way they make), `see` in a scene (what they look at when nobody talks), ships are `ships: ["comet"]` instead of a drawing stood on its tail.
 - New rooms: the hangar (23 m wide), the counter of the mess, and one cockpit model for both angles (`pit()` in `tools/scenes/sets.py`). `tools/scenes/ships3.py` renders the 3D ships into the rooms.
 - Long Shadow: no Tempest to take over. In Act 2 and in practice nothing changed.
+
+## V1.44.0: Act 3, the first half
+
+- `eld.js` (module ELD): the Eldritch. Types live in `FOE.EXTRA`, not in `ENEMIES`, so arcade never picks one. `war: true` on a level: Harvesters and Eldritch fight each other (`ELD.foe()`), what a Grasper holds long enough changes sides (`ELD.turn()`).
+- `act3.js` (module A3): what only these missions have. `map.air` (rain, ash, spores, dust, lightning), `dawn` (daylight that follows you, towers of rock give shade), `hunter` (he crosses the screen, then a short fight on top of `rival.js`), `takes` (something takes the boss at 62%), and the Root. The Root remembers its phase after a death.
+- `ten.js` (module TEN): the big arms. Lane or slice first, then the arm, then its eye. Shoot the eye out and it is nailed down.
+- `sol.js` (module SOL): WebGL2 for the sun with the face, the arms, small planets and the SuperNova. Without WebGL2 `sun.js` draws pictures of them instead (`SunShut.webp`, `SunOpen.webp`, `NovaTop.webp`).
+- `sun.js` (module SUN): mission 25. You fly the SuperNova: a fixed view 1080 units high, six guns of its own, thirteen parts instead of health (`PARTS`, `lose()`, `hook()`). Every part of the fight is a checkpoint. `tunnel.js` (module TUN): the way out through the ship.
+- Levels `l21` to `l25`, `levels/act3_lines.js`, `levels/act3_map.js` (`eaters`: the strip with the days). The name of `l25` changes when you have seen why.
+- Music: `rain`, `both`, `dawn` and `sun` in `tools/music/songs.py`; `sun` has a sixth loop, `escape`.
+- Tools: `tools/model/eld.py`, `eldbake.mjs`, `eldpack.py`, `nova.py`, `novabake.py`, `tools/planets/land.c` and `gas.c`.

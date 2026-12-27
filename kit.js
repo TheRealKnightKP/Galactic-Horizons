@@ -64,6 +64,39 @@ const KIT = (function () {
       { id: "skull", n: "Skull", f: 0.10, job: "nose", p: [[0, .36], [.30, .34], [.36, .40], [.36, .60], [.30, .66], [0, .64]] },
       { id: "engine", n: "Engine", f: 0.05, job: "engine", p: [[.86, .42], [1, .42], [1, .58], [.86, .58]] } ] },
   };
+  // the Eldritch (V1.44, eld.js). The flesh is the pilot: take it off and the ship lets go
+  Object.assign(DEF, {
+    Husk: { parts: [
+      { id: "flesh", n: "Flesh", f: 0.34, job: "flesh", p: [[.32, .12], [.70, .12], [.74, .42], [.32, .43]] },
+      { id: "wing", n: "Wing", m: true, f: 0.45, job: "gun", p: [[.04, .42], [.30, .16], [.62, 0], [.80, 0], [.72, .22], [.62, .34], [.30, .42]] },
+      { id: "engine", n: "Engine", f: 0.4, job: "engine", p: [[.76, .34], [1, .34], [1, .66], [.76, .66]] },
+      { id: "nose", n: "Nose", f: 0.5, job: "nose", p: [[.08, .43], [.50, .43], [.50, .60], [.08, .60]] } ] },
+    Leech: { parts: [
+      { id: "tail", n: "Tail", f: 0.6, job: "none", p: [[.70, 0], [1, 0], [1, 1], [.70, 1]] } ] },
+    Weeper: { parts: [
+      { id: "flesh", n: "Flesh", f: 0.26, job: "flesh", p: [[.24, .60], [.62, .54], [.64, .90], [.30, .96]] },
+      { id: "pod", n: "Acid pod", m: true, f: 0.2, job: "missile", p: [[.62, 0], [1, 0], [1, .36], [.62, .36]] },
+      { id: "wing", n: "Wing", m: true, f: 0.24, job: "gun", p: [[.16, 0], [.62, 0], [.62, .38], [.20, .40]] },
+      { id: "nose", n: "Nose", f: 0.25, job: "nose", p: [[0, .40], [.20, .40], [.26, .50], [.20, .60], [0, .60]] },
+      { id: "engine", n: "Engine", f: 0.2, job: "engine", p: [[.70, .40], [.84, .38], [.84, .62], [.70, .60]] } ] },
+    Grasper: { parts: [
+      { id: "arm", n: "Arms", f: 0.20, job: "arm", p: [[0, .16], [.12, .16], [.13, .34], [.13, .70], [.12, .90], [0, .90]] },
+      { id: "flesh", n: "Flesh", f: 0.24, job: "flesh", p: [[.13, .30], [.42, .28], [.44, .70], [.13, .68]] },
+      { id: "podT", n: "Pod", f: 0.18, job: "gun", p: [[.20, 0], [1, 0], [1, .33], [.44, .33], [.20, .28]] },
+      { id: "wingB", n: "Wing", f: 0.2, job: "none", p: [[.38, .68], [.84, .66], [.88, .98], [.44, .98]] },
+      { id: "engine", n: "Engine", f: 0.15, job: "engine", p: [[.84, .36], [1, .34], [1, .64], [.84, .64]] } ] },
+    Choir: { parts: [
+      { id: "flesh", n: "Its voice", f: 0.16, job: "flesh", p: [[.27, .28], [.50, .24], [.67, .32], [.67, .68], [.50, .76], [.27, .72]] },
+      { id: "shield", n: "Shield wall", m: true, f: 0.45, job: "plate", p: [[0, .50], [0, .40], [.28, 0], [.48, .08], [.40, .27], [.27, .28], [.27, .50]] },
+      { id: "pod", n: "Acid pod", m: true, f: 0.12, job: "gun", p: [[.50, 0], [1, 0], [1, .30], [.50, .30]] },
+      { id: "engine", n: "Engine", f: 0.1, job: "engine", p: [[.80, .38], [.95, .36], [.95, .64], [.80, .62]] } ] },
+    Carrier: { parts: [
+      { id: "eye", n: "The hole", f: 1, lock: true, job: "eye", p: [[.44, .42], [.50, .50], [.44, .58], [.38, .50]] },
+      { id: "flesh", n: "Flesh", f: 0.09, job: "flesh", p: [[.52, .18], [.92, .22], [.92, .36], [.52, .40]] },
+      { id: "claw", n: "Bone claw", m: true, f: 0.07, job: "claw", p: [[.20, .05], [.50, .05], [.50, .24], [.36, .32], [.34, .44], [.24, .44], [.20, .36]] },
+      { id: "bay", n: "Brood pouch", m: true, f: 0.07, job: "bay", p: [[.58, 0], [1, 0], [1, .22], [.58, .18]] },
+      { id: "skull", n: "Skull", f: 0.09, job: "nose", p: [[0, .40], [.18, .38], [.20, .50], [.18, .62], [0, .60]] },
+      { id: "engine", n: "Engine", f: 0.05, job: "engine", p: [[.86, .42], [.97, .40], [.97, .60], [.86, .58]] } ] } });
   const S = { broke: 0, gibs: [], torn: 0 };
   const rng = (seed) => { let s = seed || 1; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; };
   // build: mirror the twins, roughen the cut edges, find centres

@@ -86,4 +86,29 @@ window.GH_NOTES = {
     "When it broke open, boats came out of it. Little ones. I had them in my sights for a long time.",
     "Everybody has gone home. The sun is on. I'm going to sit here for a minute.",
     "I'll show you when I find you." ] },
+  // act three
+  l21: { t: "Vesper Bay", pic: "note_l21.webp", s: [
+    "They listen. That's how they find you. So you fly where it rains, and you hope the rain is louder than you are.",
+    "The ones I shot down got up again. There was a thing on a rock that told them to. When I broke it, they finally stayed down.",
+    "-I counted the numbers on the wings.",
+    "I gave Command the numbers from the wings. Twenty-six ships. She read every one of them out loud." ] },
+  l22: { t: "Both of them", pic: "note_l22.webp", s: [
+    "I always thought the Harvesters were the ones you run away from.",
+    "They have been running for thirty years. That's what the road was for, and the machines, and Calder. They're not greedy. They're scared, and they're very good engineers.",
+    "-I feel sorry for them.",
+    "I feel sorry for them, and I'm going to stop them. I didn't know you could do both." ] },
+  l23: { t: "His wing", pic: "note_l23.webp", s: [
+    "He comes in from the left. He always came in from the left. I built his wing onto my left side so I'd stop looking for him there.",
+    "For one second it was really him, and he used it to tell me not to do something. He could have said hi.",
+    "It pulls left when he's close. I checked the wing twice. There's nothing wrong with it." ] },
+  l24: { t: "Nine hundred degrees", pic: "note_l24.webp", s: [
+    "A day here is four hundred hours long. If you fly at the right speed, it never starts.",
+    "The big root had an eye in it. It only opened when it hurt, and then it looked straight up. Not at me. At the sun.",
+    "I think it was asking for help." ] },
+  l25: { t: "The sun looked back", pic: "note_l25.webp", s: [
+    "I read the drawings. I want that written down somewhere. Everybody says I guessed. Page forty: the barrel is also the way out.",
+    "One gun, with a ship around it. It fired more in ten minutes than in the nine years before that. I think it liked it.",
+    "-I'm sorry about the planet.",
+    "Nobody lived there anymore. I looked first. I had about a second, but I looked.",
+    "He told me not to go. If I had listened, it would still be up there, wearing a sun like a coat. So I don't know who told me that." ] },
 };

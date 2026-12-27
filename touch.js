@@ -188,12 +188,12 @@ const TCH = (function () {
     if (on && D.m > 0) { c.strokeStyle = B; c.beginPath(); c.arc(62, 62, 55, -1.5708, -1.5708 + 6.2832 * D.m / DUO.T.max); c.stroke(); } c.strokeStyle = "#0a1220"; c.lineWidth = 4; c.beginPath(); c.moveTo(62, 110); c.lineTo(62, 124); c.stroke(); c.globalAlpha = on ? (rdy ? 1 : 0.55) : 0.25; DUO.icon(c, 62, 60, 30, "#7fd0ff", on ? "#ffffff" : "#4a5566"); c.globalAlpha = 1; el.style.boxShadow = rdy ? "0 0 " + (frameCount >> 3 & 1 ? 20 : 12) + "px 3px " + B : "none";
   }
   function refresh(force) {
-    if (!lay) return; duoBtn(force); lampBtn(force); const m = GN.S.mode, M = GN.MODES[m], f = GN.fracOf ? GN.fracOf(m) : 1, warn = GN.S.lock && M.res === "heat", rdy = ST.S.mom >= GN.T.surge.cost, key = m + "|" + Math.round(f * 24) + "|" + warn + "|" + rdy + "|" + ST.S.charges + "|" + ST.S.boostOn;
+    if (!lay) return; duoBtn(force); lampBtn(force); const m = GN.S.mode, M = GN.MODES[m], f = GN.fracOf ? GN.fracOf(m) : 1, warn = GN.S.lock && M.res === "heat", rdy = ST.S.mom >= GN.T.surge.cost, key = m + "|" + Math.round(f * 24) + "|" + warn + "|" + rdy + "|" + ST.S.charges + "|" + ST.S.boostOn + "|" + (A3.helm() ? 1 + SUN.S.ph : ""), helm = A3.helm(), mash = helm && SUN.S.ph === "hold";
     if (!force && key === _key) return; _key = key;
     const F = lay.els.stFire, A = lay.els.stAlt, c = warn ? "#ff5a3a" : M.color;
-    F.innerHTML = '<span style="font-size:17px">' + M.short + '</span><span style="font-size:9px;opacity:.8">' + (warn ? "HOT" : m === 0 ? "HOLD = CHARGE" : "SLIDE = SWAP") + '</span>'; F.style.color = c; F.style.borderColor = "transparent";
+    F.innerHTML = '<span style="font-size:' + (helm ? 13 : 17) + 'px">' + (mash ? "MASH" : helm ? ["LANCE", "SIDES", "NUKE", "HAIL", "BEACON", "BLADES"][m] : M.short) + '</span><span style="font-size:9px;opacity:.8">' + (mash ? "" : warn ? "HOT" : m === 0 ? "HOLD = CHARGE" : "SLIDE = SWAP") + '</span>'; F.style.color = c; F.style.borderColor = "transparent";
     F.style.background = "radial-gradient(circle, rgba(12,18,30,0.94) 0 62%, transparent 63%), conic-gradient(" + c + " " + Math.round(f * 360) + "deg, rgba(255,255,255,0.14) 0)"; F.style.backgroundOrigin = "border-box";
-    A.innerHTML = '<span style="font-size:13px">' + ALT[M.id] + '</span><span style="font-size:8px;opacity:.75">SLIDE = ANY</span>'; A.style.color = A.style.borderColor = M.color;
+    A.innerHTML = '<span style="font-size:13px">' + (helm ? "CHAIN" : ALT[M.id]) + '</span><span style="font-size:8px;opacity:.75">' + (helm ? "PARTS, ROCKS" : "SLIDE = ANY") + '</span>'; A.style.color = A.style.borderColor = M.color;
     lay.els.stPower.style.opacity = clamp(layoutState().opacity * (rdy ? 1 : 0.55), 0.2, 1);
     lay.els.stDash.style.borderColor = ST.S.boostOn ? "#ffd24a" : ST.S.charges > 0 ? "rgba(170,220,255,0.9)" : "rgba(120,140,160,0.45)";
   }
